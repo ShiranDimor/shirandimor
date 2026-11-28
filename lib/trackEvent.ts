@@ -1,5 +1,6 @@
 import { track } from '@vercel/analytics';
 import { getStoredSource } from '@/lib/attribution';
+import { supabase } from '@/lib/supabase';
 
 export type FunnelEvent =
   | 'free_group_lead_submitted'
@@ -68,10 +69,17 @@ export function trackFunnelEvent(
   if (isNoTrackMode()) return;
 
   track(event, props);
-  fetch('/api/track-event', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ event, phone: identity?.phone, email: identity?.email, source: getStoredSource() }),
+  // session מקומי בלבד (בלי קריאת רשת) - אם שירן מחוברת ברקע כאדמין בדפדפן שבו היא בודקת,
+  // השרת ידלג על האירוע (ר' /api/track-event), גם אם היא לא הקלידה את המייל שלה בטופס עצמו
+  supabase.auth.getSession().then(({ data: { session } }) => {
+    fetch('/api/track-event', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        ...(session?.access_token ? { Authorization: `Bearer ${session.access_token}` } : {}),
+      },
+      body: JSON.stringify({ event, phone: identity?.phone, email: identity?.email, source: getStoredSource() }),
+    }).catch(() => {});
   }).catch(() => {});
 
   const fbq = (window as any).fbq;

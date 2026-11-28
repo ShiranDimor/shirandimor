@@ -45,6 +45,26 @@ export async function POST(request: Request) {
   const ua = request.headers.get('user-agent') || '';
   if (!ua || BOT_UA.test(ua)) return NextResponse.json({ ok: true, skipped: 'bot' });
 
+  // שירן בודקת את האתר בעצמה (למשל דרך טפסי ליווי) - בלי הסינון הזה הבדיקות שלה היו מתערבבות
+  // עם לידים אמיתיים במשפך ההמרה. שני מקורות זיהוי: המייל שהיא הקלידה בטופס עצמו (גם בלי
+  // להיות מחוברת), ו-session מחובר עם role=admin (למשל אם היא מחוברת ברקע בדפדפן)
+  if (email?.trim().toLowerCase() === 'shiran@shirandimor.com') {
+    return NextResponse.json({ ok: true, skipped: 'admin' });
+  }
+
+  const authHeader = request.headers.get('Authorization') || '';
+  const token = authHeader.replace('Bearer ', '');
+  if (token) {
+    const { data: { user } } = await supabaseAdmin.auth.getUser(token).catch(() => ({ data: { user: null } }));
+    if (user) {
+      if (user.email?.toLowerCase() === 'shiran@shirandimor.com') {
+        return NextResponse.json({ ok: true, skipped: 'admin' });
+      }
+      const { data: profile } = await supabaseAdmin.from('profiles').select('role').eq('id', user.id).maybeSingle();
+      if (profile?.role === 'admin') return NextResponse.json({ ok: true, skipped: 'admin' });
+    }
+  }
+
   if (phone || email) {
     const isSubscriber = (await isActiveSubscriber(phone, email)) || (await isContactInSubscribersGroupMonday(phone, email));
     if (isSubscriber) return NextResponse.json({ ok: true, skipped: true });
