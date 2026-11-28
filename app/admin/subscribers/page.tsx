@@ -17,6 +17,7 @@ type ApprovedSub = {
   hasPushSub: boolean;
   terms_accepted_at: string | null;
   trial_abuse_detected_at: string | null;
+  lastLogin: string | null;
 };
 
 type RevenueItem = { name: string | null; email: string | null; phone: string | null; joinDate: string | null; price: number };
@@ -38,6 +39,13 @@ function normalizePhoneLocal(raw: string | null | undefined): string {
 
 function normalizeEmailLocal(raw: string | null | undefined): string {
   return (raw || '').trim().toLowerCase();
+}
+
+// null = מעולם לא נכנס/ה - נספר כ"בסיכון" לצד מי שלא נכנס/ה הרבה זמן (14 יום), כדי לזהות
+// מנויים שעלולים לא לשים לב שהם משלמים בלי להשתמש בפועל
+function daysSinceLogin(lastLogin: string | null): number | null {
+  if (!lastLogin) return null;
+  return Math.floor((Date.now() - new Date(lastLogin).getTime()) / (24 * 60 * 60 * 1000));
 }
 
 export default function AdminSubscribersPage() {
@@ -410,7 +418,20 @@ export default function AdminSubscribersPage() {
     const { data: pushRows } = await supabase.from('push_subscriptions').select('user_id').in('user_id', data.map((d) => d.id)).is('invalid_at', null);
     const withPush = new Set((pushRows || []).map((r) => r.user_id).filter(Boolean));
 
-    setApprovedSubs(data.map((d) => ({ ...d, hasPushSub: withPush.has(d.id) })));
+    // "כניסה אחרונה" (auth.users.last_sign_in_at) - שדה בסכמת auth, לא נגיש ישירות מה-client,
+    // חייב route עם הרשאת אדמין (ר' api/admin/subscribers/last-logins)
+    const { data: { session } } = await supabase.auth.getSession();
+    const lastLogins: Record<string, string | null> = {};
+    try {
+      const res = await fetch('/api/admin/subscribers/last-logins', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${session?.access_token}` },
+        body: JSON.stringify({ ids: data.map((d) => d.id) }),
+      });
+      if (res.ok) Object.assign(lastLogins, (await res.json()).lastLogins || {});
+    } catch {}
+
+    setApprovedSubs(data.map((d) => ({ ...d, hasPushSub: withPush.has(d.id), lastLogin: lastLogins[d.id] ?? null })));
   }
 
   async function refreshApprovedSubs() {
@@ -772,6 +793,9 @@ export default function AdminSubscribersPage() {
               {sub.phone && <div className="email" style={{ marginTop: '2px' }}>{sub.phone}</div>}
               <div className="email" style={{ marginTop: '2px' }}>
                 תאריך הצטרפות: {sub.subscription_started_at ? new Date(sub.subscription_started_at).toLocaleDateString('he-IL') : '—'}
+              </div>
+              <div className="email" style={{ marginTop: '2px', color: daysSinceLogin(sub.lastLogin) === null || daysSinceLogin(sub.lastLogin)! >= 14 ? 'var(--loss)' : undefined }}>
+                כניסה אחרונה: {sub.lastLogin ? new Date(sub.lastLogin).toLocaleDateString('he-IL') : 'מעולם לא נכנס/ה'}
               </div>
             </div>
             <div style={{ textAlign: 'left', flexShrink: 0 }}>
