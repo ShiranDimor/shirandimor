@@ -44,9 +44,11 @@ async function monday(query: string, variables: Record<string, unknown>) {
 
 const ABANDON_COLUMN_TITLE = 'התחיל תשלום ולא שילם';
 
-// תמיד נפתח ליד חדש ב"לידים חדשים" עם סטטוס "התחיל תשלום ולא שילם" (ביקשה שירן 29.11 - שינוי
-// סטטוס/הערה על כרטיס קיים בקבוצה אחרת לא נראה לה). אם כבר יש לו כרטיס אחר, ההערה על הליד
-// החדש אומרת באיזו קבוצה הוא נמצא, כדי שיהיה ברור שזה אותו אדם
+// ביקשה שירן 29.11: מי שהתחיל תשלום ולא שילם צריך להופיע ב"לידים חדשים" עם סטטוס "התחיל תשלום ולא שילם"
+// (שינוי סטטוס על כרטיס בקבוצה אחרת לא נראה לה). אבל אם כבר יש לו כרטיס ב"לידים חדשים" - למשל הכרטיס
+// "דף ₪1 - בדרך לתשלום" שנפתח דקות קודם כשמילא שם ונייד - מעדכנים את הכרטיס הזה ולא פותחים כפול
+// (אורי גור 29.11 קיבל שני כרטיסים). כרטיס חדש נפתח רק אם אין לו כרטיס ב"לידים חדשים".
+const NEW_LEADS_GROUP = 'לידים חדשים';
 async function markInMonday(phone9: string, name: string | null, source: string | null, at: Date) {
   const boardId = process.env.MONDAY_BOARD_ID;
   if (!process.env.MONDAY_API_TOKEN || !boardId) return;
@@ -57,36 +59,45 @@ async function markInMonday(phone9: string, name: string | null, source: string 
   const dateCol = cols.find((c) => c.title === ABANDON_COLUMN_TITLE)?.id;
   const campaignCol = cols.find((c) => c.title === 'campaign_name')?.id;
   const statusCol = cols.find((c) => c.title === 'סטטוס טיפול')?.id || 'status';
-  const leadGroup = (board?.groups || []).find((g: { title: string }) => g.title === 'לידים חדשים')?.id;
+  const leadGroup = (board?.groups || []).find((g: { title: string }) => g.title === NEW_LEADS_GROUP)?.id;
   if (!phoneCol) return;
-  let existing: { id: string; name: string; group: string } | null = null;
+  const hits: { id: string; name: string; group: string; created: string }[] = [];
   let cursor: string | null = null;
   do {
     const page: any = await monday(
-      `query ($b: ID!, $c: String, $cols: [String!]) { boards(ids: [$b]) { items_page(limit: 200, cursor: $c) { cursor items { id name group { title } column_values(ids: $cols) { text } } } } }`,
+      `query ($b: ID!, $c: String, $cols: [String!]) { boards(ids: [$b]) { items_page(limit: 200, cursor: $c) { cursor items { id name created_at group { title } column_values(ids: $cols) { text } } } } }`,
       { b: boardId, c: cursor, cols: [phoneCol] }
     );
     const ip = page?.data?.boards?.[0]?.items_page;
-    const hit = (ip?.items || []).find((it: { column_values: { text: string | null }[] }) => digits9(it.column_values?.[0]?.text) === phone9);
-    if (hit) { existing = { id: hit.id, name: hit.name, group: hit.group?.title || '' }; break; }
+    for (const it of ip?.items || []) {
+      if (digits9(it.column_values?.[0]?.text) === phone9) hits.push({ id: it.id, name: it.name, group: it.group?.title || '', created: it.created_at || '' });
+    }
     cursor = ip?.cursor || null;
   } while (cursor);
-  const cv: Record<string, unknown> = {
-    [phoneCol]: { phone: `972${phone9}`, countryShortName: 'IL' },
-    [statusCol]: { label: ABANDON_COLUMN_TITLE },
-  };
+  hits.sort((a, b) => b.created.localeCompare(a.created));
+  const inNewLeads = hits.find((h) => h.group === NEW_LEADS_GROUP);
+  const other = hits.find((h) => h.group !== NEW_LEADS_GROUP);
+  const cv: Record<string, unknown> = { [statusCol]: { label: ABANDON_COLUMN_TITLE } };
   if (dateCol) cv[dateCol] = { date: at.toLocaleDateString('en-CA', { timeZone: 'Asia/Jerusalem' }) };
+  const note = `💳 נכנס/ה לתשלום ב-Grow (${at.toLocaleString('he-IL', { timeZone: 'Asia/Jerusalem' })}${source ? `, מקור: ${source}` : ''}) ואחרי שעה עדיין לא שילם/ה. כדאי לפנות.`;
+  if (inNewLeads) {
+    await monday(
+      `mutation ($b: ID!, $i: ID!, $cv: JSON!) { change_multiple_column_values(board_id: $b, item_id: $i, column_values: $cv, create_labels_if_missing: true) { id } }`,
+      { b: boardId, i: inNewLeads.id, cv: JSON.stringify(cv) }
+    );
+    await monday(`mutation ($i: ID!, $body: String!) { create_update(item_id: $i, body: $body) { id } }`, { i: inNewLeads.id, body: note }).catch(() => {});
+    return;
+  }
+  cv[phoneCol] = { phone: `972${phone9}`, countryShortName: 'IL' };
   if (campaignCol) cv[campaignCol] = `דף ₪1 - התחיל תשלום ולא שילם${source ? ` (${source})` : ''}`;
   const created = await monday(
     `mutation ($b: ID!, $g: String, $n: String!, $cv: JSON) { create_item(board_id: $b, group_id: $g, item_name: $n, column_values: $cv, create_labels_if_missing: true) { id } }`,
-    { b: boardId, g: leadGroup || null, n: name || existing?.name || `0${phone9}`, cv: JSON.stringify(cv) }
+    { b: boardId, g: leadGroup || null, n: name || other?.name || `0${phone9}`, cv: JSON.stringify(cv) }
   );
   const itemId = created?.data?.create_item?.id;
-  const note = `💳 נכנס/ה לתשלום ב-Grow (${at.toLocaleString('he-IL', { timeZone: 'Asia/Jerusalem' })}${source ? `, מקור: ${source}` : ''}) ואחרי שעה עדיין לא שילם/ה. כדאי לפנות.`
-    + (existing ? `\nכבר יש לו/ה כרטיס במאנדיי: "${existing.name}" בקבוצה "${existing.group}".` : '');
-  if (itemId) await monday(`mutation ($i: ID!, $body: String!) { create_update(item_id: $i, body: $body) { id } }`, { i: itemId, body: note });
-  if (existing) {
-    await monday(`mutation ($i: ID!, $body: String!) { create_update(item_id: $i, body: $body) { id } }`, { i: existing.id, body: `💳 התחיל/ה תשלום ולא שילם/ה - נפתח ליד חדש ב"לידים חדשים".` }).catch(() => {});
+  if (itemId) await monday(`mutation ($i: ID!, $body: String!) { create_update(item_id: $i, body: $body) { id } }`, { i: itemId, body: note + (other ? `\nכבר יש לו/ה כרטיס במאנדיי: "${other.name}" בקבוצה "${other.group}".` : '') });
+  if (other) {
+    await monday(`mutation ($i: ID!, $body: String!) { create_update(item_id: $i, body: $body) { id } }`, { i: other.id, body: `💳 התחיל/ה תשלום ולא שילם/ה - נפתח ליד חדש ב"לידים חדשים".` }).catch(() => {});
   }
 }
 
@@ -144,7 +155,7 @@ export async function runPaymentAbandonCheck() {
       const phoneLine = phone9 ? ` · 0${phone9}` : '';
       const from = a.source === 'fb_form' ? ' (מטופס הלידים בפייסבוק)' : '';
       await sendPushToAdmins(
-        { title: `💳 ${who} התחיל/ה תשלום ולא סיים/ה`, body: `לחץ/ה על "המשך לתשלום" לפני שעה${from} ולא השלים/ה ב-Grow${phoneLine}.${phone9 ? ' נפתח ליד ב"לידים חדשים" עם סטטוס "התחיל תשלום ולא שילם".' : ' לא הצלחתי לזהות מי - כדאי להציץ בלידים האחרונים מהטופס במאנדיי.'}`, url: '/admin' },
+        { title: `💳 ${who} התחיל/ה תשלום ולא סיים/ה`, body: `לחץ/ה על "המשך לתשלום" לפני שעה${from} ולא השלים/ה ב-Grow${phoneLine}.${phone9 ? ' הכרטיס שלו/ה ב"לידים חדשים" מסומן "התחיל תשלום ולא שילם".' : ' לא הצלחתי לזהות מי - כדאי להציץ בלידים האחרונים מהטופס במאנדיי.'}`, url: '/admin' },
         'announcement',
         `abandon-${a.id}`
       );
