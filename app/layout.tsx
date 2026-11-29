@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import { Analytics } from '@vercel/analytics/react';
 import MetaPixel from '@/components/MetaPixel';
+import MetaPurchaseTracker from '@/components/MetaPurchaseTracker';
 import WhatsAppFloatButton from '@/components/WhatsAppFloatButton';
 import DorChatWidget from '@/components/DorChatWidget';
 import NotificationBell from '@/components/NotificationBell';
@@ -38,6 +39,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <TermsGate />
         <Analytics />
         <MetaPixel />
+        <MetaPurchaseTracker />
       </body>
     </html>
   );
