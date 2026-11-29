@@ -440,14 +440,23 @@ async function findItemIdByPhone(token: string, boardId: string, phoneColumnId: 
   return null;
 }
 
+// תשובות השאלון נשמרות כקודים באנגלית (emotion_driven וכו') - בהערה במאנדיי מציגים את הטקסט בעברית
+// כפי שהופיע בשאלון (שירן 29.11: "למה באנגלית?")
+function he(questionId: string, value: unknown): string {
+  const vals = Array.isArray(value) ? value.map(String) : value == null || value === '' ? [] : [String(value)];
+  if (!vals.length) return '';
+  const opts = findOptions(questionId, vals);
+  return vals.map((v) => opts.find((o) => o.value === v)?.label || v).join(', ');
+}
+
 function buildInsightsNote(row: Record<string, any>, completed: boolean) {
   if (!completed) {
     const lines = [
       '"תוכנית המסחר ל-30 יום" נפתחה באתר, בלי השלמה.',
       row.source ? `מקור: ${row.source}` : null,
       `עצירה בשלב ${row.current_step ?? 0} בשאלון`,
-      Array.isArray(row.trading_motivation) && row.trading_motivation.length ? `מה רוצה מהמסחר: ${row.trading_motivation.join(', ')}` : null,
-      row.trading_experience ? `המצב מול מסחר: ${row.trading_experience}` : null,
+      Array.isArray(row.trading_motivation) && row.trading_motivation.length ? `מה רוצה מהמסחר: ${he('trading_motivation', row.trading_motivation)}` : null,
+      row.trading_experience ? `המצב מול מסחר: ${he('trading_experience', row.trading_experience)}` : null,
     ].filter(Boolean);
     return lines.join('\n');
   }
@@ -458,14 +467,14 @@ function buildInsightsNote(row: Record<string, any>, completed: boolean) {
   const lines = [
     '"תוכנית המסחר ל-30 יום" הושלמה באתר.',
     row.source ? `מקור: ${row.source}` : null,
-    row.computed_profile ? `פרופיל: ${row.computed_profile}` : null,
-    Array.isArray(row.trading_motivation) && row.trading_motivation.length ? `מה רוצה מהמסחר: ${row.trading_motivation.join(', ')}` : null,
-    Array.isArray(row.self_talk) && row.self_talk.length ? `משפט מוכר: ${row.self_talk.join(', ')}` : null,
-    Array.isArray(row.money_fear) && row.money_fear.length ? `מה מטריד בקשר לכסף: ${row.money_fear.join(', ')}` : null,
-    row.environment_influence ? `הסביבה: ${row.environment_influence}` : null,
-    Array.isArray(row.progress_markers) && row.progress_markers.length ? `מה ירגיש כהתקדמות: ${row.progress_markers.join(', ')}` : null,
-    row.definition_of_success ? `סימן להצלחה: ${row.definition_of_success}` : null,
-    row.personal_rule ? `הכלל האישי: ${row.personal_rule}` : null,
+    row.computed_profile ? `פרופיל: ${content.title}` : null,
+    Array.isArray(row.trading_motivation) && row.trading_motivation.length ? `מה רוצה מהמסחר: ${he('trading_motivation', row.trading_motivation)}` : null,
+    Array.isArray(row.self_talk) && row.self_talk.length ? `משפט מוכר: ${he('self_talk', row.self_talk)}` : null,
+    Array.isArray(row.money_fear) && row.money_fear.length ? `מה מטריד בקשר לכסף: ${he('money_fear', row.money_fear)}` : null,
+    row.environment_influence ? `הסביבה: ${he('environment_influence', row.environment_influence)}` : null,
+    Array.isArray(row.progress_markers) && row.progress_markers.length ? `מה ירגיש כהתקדמות: ${he('progress_markers', row.progress_markers)}` : null,
+    row.definition_of_success ? `סימן להצלחה: ${he('definition_of_success', row.definition_of_success)}` : null,
+    row.personal_rule ? `הכלל האישי: ${he('personal_rule', row.personal_rule)}` : null,
     weekOneWinLabels.length ? `לתזכורת בעוד שבוע - הסימן שההתחלה הייתה נכונה: ${weekOneWinLabels.join(', ')}` : null,
     `3 הדברים לשבוע הראשון: ${content.threeThings.join(' | ')}`,
   ].filter(Boolean);
