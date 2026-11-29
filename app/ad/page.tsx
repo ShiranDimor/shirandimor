@@ -10,11 +10,13 @@ import { buildMonthlyPortfolioReturns, type MonthlyReturn } from '@/lib/portfoli
 
 // דף נחיתה ייעודי לתנועה ממודעות פייסבוק/אינסטגרם - ר' ביקורת ה-CRO שבוצעה בנובמבר 2026.
 // בכוונה בלי SiteHeader/ניווט בכלל: מי שמגיע/ה הנה כבר לחצ/ה על מודעה ספציפית (חודש ראשון
-// ב-1₪) - מטרה אחת, בלי קישורי "תוכנית מסחר"/"לארגונים"/כניסה-לסוחרים שמסיטים את תשומת הלב.
+// ב-₪1) - מטרה אחת, בלי קישורי "תוכנית מסחר"/"לארגונים"/כניסה-לסוחרים שמסיטים את תשומת הלב.
 // לא דף הבית - route נפרד לגמרי (לא /trial, שתפוס כהפניה ישנה - ר' app/trial/page.tsx)
 export default function AdLandingPage() {
   const [openCount, setOpenCount] = useState(0);
   const [monthlyReturns, setMonthlyReturns] = useState<MonthlyReturn[]>([]);
+  // עד שהנתונים נטענים לא מציגים "0 עסקאות" / "אין עסקאות" - בנייד איטי זה הרושם הראשון מהמודעה
+  const [loaded, setLoaded] = useState(false);
 
   useEffect(() => {
     captureSourceFromUrl();
@@ -29,6 +31,7 @@ export default function AdLandingPage() {
       const { open, closed, initialBalance } = await res.json();
       if (open) setOpenCount(open.length);
       if (closed && closed.length > 0) setMonthlyReturns(buildMonthlyPortfolioReturns(closed, initialBalance, 3));
+      setLoaded(true);
     } catch (e) {
       // לא קריטי לעמוד הזה - אם נכשל, פשוט לא מציגים את בלוק ההוכחה החי, בלי לשבור את שאר הדף
     }
@@ -55,10 +58,10 @@ export default function AdLandingPage() {
         </div>
 
         <a href="/subscribe" className="cta-main" onClick={ctaClick}>
-          מתחילים - חודש ראשון ב-1₪
+          מתחילים - חודש ראשון ב-₪1
         </a>
         <p style={{ fontSize: '11px', color: 'var(--text-tertiary)', textAlign: 'center', margin: '4px 0 0' }}>
-          לאחר מכן ₪400/חודש · בלי התחייבות, ביטול בלחיצה אחת
+          לאחר מכן ₪400/חודש · בלי התחייבות, ביטול בהודעה אחת
         </p>
       </div>
 
@@ -85,7 +88,7 @@ export default function AdLandingPage() {
       <div className="portfolio-teaser">
         <div className="pt-head">
           <div className="pt-title">התיק של שירן</div>
-          <span className="pt-badge">{openCount} עסקאות פתוחות כרגע</span>
+          {loaded && <span className="pt-badge">{openCount} עסקאות פתוחות כרגע</span>}
         </div>
         {monthlyReturns.length > 0 ? (
           <>
@@ -95,7 +98,7 @@ export default function AdLandingPage() {
             </p>
           </>
         ) : (
-          <div style={{ fontSize: '13px', color: 'var(--text-tertiary)', padding: '10px 0' }}>עדיין אין עסקאות סגורות להצגה</div>
+          <div style={{ fontSize: '13px', color: 'var(--text-tertiary)', padding: '10px 0' }}>{loaded ? 'עדיין אין עסקאות סגורות להצגה' : 'טוען את התיק...'}</div>
         )}
         <Link className="teaser-cta" href="/portfolio">צפייה בתיק המסחר המלא ←</Link>
       </div>
@@ -130,8 +133,8 @@ export default function AdLandingPage() {
           <p>זה בדיוק למי שמתחיל/ה מאפס. מתחילים מהבסיס, ביחד, בלי קורס מקדים.</p>
         </details>
         <details className="faq-item" style={{ borderRightColor: 'var(--teal)' }}>
-          <summary>מה קורה אחרי החודש ב-1₪?</summary>
-          <p>ממשיכים אוטומטית ב-₪400/חודש, אלא אם מבטלים - בלחיצה אחת, לפני מועד החיוב הבא, בלי שיחת מכירות ובלי קנס.</p>
+          <summary>מה קורה אחרי החודש ב-₪1?</summary>
+          <p>ממשיכים אוטומטית ב-₪400/חודש, אלא אם מבטלים - בהודעה אחת אליי, לפני מועד החיוב הבא, בלי שיחת מכירות ובלי קנס.</p>
         </details>
         <details className="faq-item" style={{ borderRightColor: 'var(--profit)' }}>
           <summary>אפשר לדבר עם מישהי לפני?</summary>
@@ -140,7 +143,7 @@ export default function AdLandingPage() {
       </div>
 
       <div className="sticky-cta">
-        <a href="/subscribe" onClick={ctaClick}>מתחילים - חודש ראשון ב-1₪</a>
+        <a href="/subscribe" onClick={ctaClick}>מתחילים - חודש ראשון ב-₪1</a>
       </div>
     </div>
   );
