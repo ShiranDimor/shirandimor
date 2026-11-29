@@ -231,7 +231,8 @@ export default function SubscribePage() {
             מדיניות הביטול ב-lib/supportBot.ts (ביטול = הודעת וואטסאפ/מייל לשירן, לא כפתור) */}
         <div style={{ background: 'var(--bg-elevated, rgba(255,255,255,0.04))', borderRadius: '12px', padding: '12px 14px', marginBottom: '14px', fontSize: '12.5px', lineHeight: 1.7, color: 'var(--text-secondary)' }}>
           {!fromForm && <div><strong style={{ color: 'var(--text-primary)' }}>1.</strong> משאירים שם ונייד, כדי שתקבלו ממני עדכונים בזמן אמת.</div>}
-          <div><strong style={{ color: 'var(--text-primary)' }}>{fromForm ? '1.' : '2.'}</strong> בדף הבא (Grow, מאובטח) משלמים <strong style={{ color: 'var(--profit)' }}>₪1</strong>, ומיד מגיע למייל קישור כניסה עם <strong style={{ color: 'var(--profit)' }}>גישה מלאה</strong>. (ב-Grow יופיע "הוראת קבע" - זה המנוי החודשי, שאפשר לבטל בכל רגע.)</div>
+          <div><strong style={{ color: 'var(--text-primary)' }}>{fromForm ? '1.' : '2.'}</strong> בדף הבא (Grow, מאובטח): לוחצים &quot;לתשלום מאובטח&quot;, בוחרים כרטיס אשראי או PayBox, ממלאים שם, נייד ומייל, ומשלמים <strong style={{ color: 'var(--profit)' }}>₪1</strong>. מיד מגיע למייל קישור כניסה עם <strong style={{ color: 'var(--profit)' }}>גישה מלאה</strong>.</div>
+          <div style={{ marginTop: '4px' }}>💡 ב-Grow כתוב <strong style={{ color: 'var(--text-primary)' }}>&quot;הוראת קבע ללא הגבלה&quot;</strong>. זה לא מחייב אתכם לכלום: זה פשוט המנוי החודשי, שרץ עד שמבטלים. היום ₪1, מהחודש השני ₪400.</div>
           <div><strong style={{ color: 'var(--text-primary)' }}>{fromForm ? '2.' : '3.'}</strong> לא מתאים? הודעה אחת אליי בוואטסאפ או במייל לפני החיוב הבא, <strong style={{ color: 'var(--profit)' }}>ולא תחויבו ב-₪400</strong>.</div>
         </div>
 
