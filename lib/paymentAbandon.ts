@@ -30,7 +30,66 @@ async function notifiedRecently(phone9: string): Promise<boolean> {
   return !!data?.length;
 }
 
-// הליד האחרון מטופס פייסבוק שנכנס למאנדיי עד 20 דק' לפני הלחיצה
+async function monday(query: string, variables: Record<string, unknown>) {
+  const res = await fetch('https://api.monday.com/v2', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Authorization: process.env.MONDAY_API_TOKEN || '' },
+    body: JSON.stringify({ query, variables }),
+  });
+  const json = await res.json();
+  if (json?.errors) throw new Error(JSON.stringify(json.errors));
+  return json;
+}
+
+const ABANDON_COLUMN_TITLE = 'התחיל תשלום ולא שילם';
+
+// מסמן במאנדיי: עמודת תאריך "התחיל תשלום ולא שילם" + הערה על הכרטיס. אין כרטיס עם הנייד הזה
+// (למשל מי שלא היה ליד אף פעם) - נפתח כרטיס חדש ב"לידים חדשים", כדי שאף אחד לא ילך לאיבוד
+async function markInMonday(phone9: string, name: string | null, source: string | null, at: Date) {
+  const boardId = process.env.MONDAY_BOARD_ID;
+  if (!process.env.MONDAY_API_TOKEN || !boardId) return;
+  const schema = await monday(`query ($b: ID!) { boards(ids: [$b]) { columns { id title type } groups { id title } } }`, { b: boardId });
+  const board = schema?.data?.boards?.[0];
+  const cols: { id: string; title: string; type: string }[] = board?.columns || [];
+  const phoneCol = cols.find((c) => c.type === 'phone')?.id;
+  const dateCol = cols.find((c) => c.title === ABANDON_COLUMN_TITLE)?.id;
+  const campaignCol = cols.find((c) => c.title === 'campaign_name')?.id;
+  const leadGroup = (board?.groups || []).find((g: { title: string }) => g.title === 'לידים חדשים')?.id;
+  if (!phoneCol) return;
+  let itemId: string | null = null;
+  let cursor: string | null = null;
+  do {
+    const page: any = await monday(
+      `query ($b: ID!, $c: String, $cols: [String!]) { boards(ids: [$b]) { items_page(limit: 200, cursor: $c) { cursor items { id column_values(ids: $cols) { text } } } } }`,
+      { b: boardId, c: cursor, cols: [phoneCol] }
+    );
+    const ip = page?.data?.boards?.[0]?.items_page;
+    const hit = (ip?.items || []).find((it: { column_values: { text: string | null }[] }) => digits9(it.column_values?.[0]?.text) === phone9);
+    if (hit) { itemId = hit.id; break; }
+    cursor = ip?.cursor || null;
+  } while (cursor);
+  const dateVal = { date: at.toLocaleDateString('en-CA', { timeZone: 'Asia/Jerusalem' }) };
+  const note = `💳 נכנס/ה לתשלום ב-Grow (${at.toLocaleString('he-IL', { timeZone: 'Asia/Jerusalem' })}${source ? `, מקור: ${source}` : ''}) ואחרי שעה עדיין לא שילם/ה. כדאי לפנות.`;
+  if (!itemId) {
+    const cv: Record<string, unknown> = { [phoneCol]: { phone: `972${phone9}`, countryShortName: 'IL' } };
+    if (dateCol) cv[dateCol] = dateVal;
+    if (campaignCol) cv[campaignCol] = 'דף ₪1 - התחיל תשלום ולא שילם';
+    const created = await monday(
+      `mutation ($b: ID!, $g: String, $n: String!, $cv: JSON) { create_item(board_id: $b, group_id: $g, item_name: $n, column_values: $cv) { id } }`,
+      { b: boardId, g: leadGroup || null, n: name || `0${phone9}`, cv: JSON.stringify(cv) }
+    );
+    itemId = created?.data?.create_item?.id || null;
+  } else if (dateCol) {
+    await monday(
+      `mutation ($b: ID!, $i: ID!, $cv: JSON!) { change_multiple_column_values(board_id: $b, item_id: $i, column_values: $cv) { id } }`,
+      { b: boardId, i: itemId, cv: JSON.stringify({ [dateCol]: dateVal }) }
+    );
+  }
+  if (itemId) await monday(`mutation ($i: ID!, $body: String!) { create_update(item_id: $i, body: $body) { id } }`, { i: itemId, body: note });
+}
+
+// ליד מטופס פייסבוק שנכנס למאנדיי סביב הלחיצה (עד 30 דק' לפני, או עד 30 דק' אחרי - אם האינטגרציה
+// של מטא→מאנדיי איטית). כמה מועמדים - לוקחים את הקרוב ביותר בזמן
 async function matchFormLead(clickedAt: Date): Promise<{ name: string; phone: string } | null> {
   const token = process.env.MONDAY_API_TOKEN;
   const boardId = process.env.MONDAY_BOARD_ID;
@@ -46,11 +105,13 @@ async function matchFormLead(clickedAt: Date): Promise<{ name: string; phone: st
   const json = await res.json().catch(() => null);
   const items: { name: string; created_at: string; column_values: { id: string; text: string | null }[] }[] = json?.data?.boards?.[0]?.items_page?.items || [];
   const t = clickedAt.getTime();
-  const hit = items.find((it) => {
-    const c = new Date(it.created_at).getTime();
-    const form = it.column_values.find((v) => v.id === 'text_mm9f5fzk')?.text;
-    return !!form && c <= t + 60_000 && c >= t - 20 * 60_000;
-  });
+  const hit = items
+    .filter((it) => {
+      const c = new Date(it.created_at).getTime();
+      const form = it.column_values.find((v) => v.id === 'text_mm9f5fzk')?.text;
+      return !!form && c <= t + 30 * 60_000 && c >= t - 30 * 60_000;
+    })
+    .sort((x, y) => Math.abs(new Date(x.created_at).getTime() - t) - Math.abs(new Date(y.created_at).getTime() - t))[0];
   if (!hit) return null;
   return { name: hit.name, phone: hit.column_values.find((v) => v.id === 'contact_phone')?.text || '' };
 }
@@ -76,16 +137,19 @@ export async function runPaymentAbandonCheck() {
     if (phone9 && (await isPaid(phone9))) outcome = 'paid';
     else if (phone9 && (notifiedPhones.has(phone9) || (await notifiedRecently(phone9)))) outcome = 'duplicate';
     else {
-      const who = name || 'מישהו/י';
+      const who = name || (a.source === 'fb_form' ? 'ליד מטופס הפייסבוק' : 'מישהו/י');
       const phoneLine = phone9 ? ` · 0${phone9}` : '';
       const from = a.source === 'fb_form' ? ' (מטופס הלידים בפייסבוק)' : '';
       await sendPushToAdmins(
-        { title: `💳 ${who} התחיל/ה תשלום ולא סיים/ה`, body: `לחץ/ה על "המשך לתשלום" לפני שעה${from} ולא השלים/ה ב-Grow${phoneLine}. אולי שווה הודעה קצרה ממך.`, url: '/admin' },
+        { title: `💳 ${who} התחיל/ה תשלום ולא סיים/ה`, body: `לחץ/ה על "המשך לתשלום" לפני שעה${from} ולא השלים/ה ב-Grow${phoneLine}.${phone9 ? ' סימנתי במאנדיי (עמודת "התחיל תשלום ולא שילם").' : ' לא הצלחתי לזהות מי - כדאי להציץ בלידים האחרונים מהטופס במאנדיי.'}`, url: '/admin' },
         'announcement',
         `abandon-${a.id}`
       );
       outcome = 'notified';
-      if (phone9) notifiedPhones.add(phone9);
+      if (phone9) {
+        notifiedPhones.add(phone9);
+        await markInMonday(phone9, name, a.source, new Date(a.created_at)).catch((e) => console.error('payment-abandon: סימון במאנדיי נכשל', e));
+      }
     }
     await supabaseAdmin.from('payment_attempts').update({ resolved_at: new Date().toISOString(), outcome, phone_normalized: phone9, name }).eq('id', a.id);
     results.push({ id: a.id, outcome });
