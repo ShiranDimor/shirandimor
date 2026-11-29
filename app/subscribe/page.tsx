@@ -30,7 +30,11 @@ export default function SubscribePage() {
   const [leadPhone, setLeadPhone] = useState('');
   const [sending, setSending] = useState(false);
   const phoneOk = leadPhone.replace(/\D/g, '').length >= 9;
-  const canContinue = leadName.trim().length >= 2 && phoneOk && !sending;
+  // מי שהגיע/ה מטופס הלידים בפייסבוק (src=fb_form) כבר נתן/ה שם ונייד שם, והם כבר במאנדיי -
+  // לא מבקשים שוב (שלוש פעמים פרטים: פייסבוק, כאן, Grow = נקודת נטישה, 29.11). עובר/ת ישר ל-Grow,
+  // והתשלום מזוהה לפי הנייד שמגיע מ-Grow. התראת נטישה מזהה אותו/ה לפי הליד האחרון (lib/paymentAbandon.ts)
+  const [fromForm, setFromForm] = useState(false);
+  const canContinue = (fromForm || (leadName.trim().length >= 2 && phoneOk)) && !sending;
   // מי שלא מחובר/ת (אי אפשר לבדוק לפי session, ר' checkEligibility) אבל הנייד שהקליד/ה כאן
   // כבר ניצל/ה בעבר את הטבת ה-1 ש"ח - לא שולחים אותו/ה ל-Grow בשקט (יכול להיראות כמו תקלה/
   // הונאה כשמצפים ל-1 ש"ח ופתאום רואים 400), מציגים הודעה קצרה וכפתור ברור לתשלום הרגיל
@@ -40,6 +44,17 @@ export default function SubscribePage() {
     if (!canContinue) return;
     setSending(true);
     trackFunnelEvent('payment_link_click');
+
+    if (fromForm) {
+      try {
+        await Promise.race([
+          fetch('/api/payment-attempt', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ source: 'fb_form' }), keepalive: true }),
+          new Promise((r) => setTimeout(r, 1500)),
+        ]);
+      } catch { /* לא חוסמים את המעבר לתשלום */ }
+      window.location.href = GROW_LINK;
+      return;
+    }
 
     let usedBefore = false;
     try {
@@ -83,6 +98,7 @@ export default function SubscribePage() {
   }
 
   useEffect(() => {
+    try { setFromForm(new URLSearchParams(window.location.search).get('src') === 'fb_form'); } catch {}
     captureSourceFromUrl();
     checkEligibility();
   }, []);
@@ -214,12 +230,12 @@ export default function SubscribePage() {
             אז מורידים אי-ודאות - מה קורה בדף הבא, מתי מקבלים גישה, ואיך יוצאים. לשמור מדויק מול
             מדיניות הביטול ב-lib/supportBot.ts (ביטול = הודעת וואטסאפ/מייל לשירן, לא כפתור) */}
         <div style={{ background: 'var(--bg-elevated, rgba(255,255,255,0.04))', borderRadius: '12px', padding: '12px 14px', marginBottom: '14px', fontSize: '12.5px', lineHeight: 1.7, color: 'var(--text-secondary)' }}>
-          <div><strong style={{ color: 'var(--text-primary)' }}>1.</strong> משאירים שם ונייד, כדי שתקבלו ממני עדכונים בזמן אמת.</div>
-          <div><strong style={{ color: 'var(--text-primary)' }}>2.</strong> בדף הבא (Grow, מאובטח) משלמים <strong style={{ color: 'var(--profit)' }}>₪1</strong>, ומיד מגיע למייל קישור כניסה עם <strong style={{ color: 'var(--profit)' }}>גישה מלאה</strong>.</div>
-          <div><strong style={{ color: 'var(--text-primary)' }}>3.</strong> לא מתאים? הודעה אחת אליי בוואטסאפ או במייל לפני החיוב הבא, <strong style={{ color: 'var(--profit)' }}>ולא תחויבו ב-₪400</strong>.</div>
+          {!fromForm && <div><strong style={{ color: 'var(--text-primary)' }}>1.</strong> משאירים שם ונייד, כדי שתקבלו ממני עדכונים בזמן אמת.</div>}
+          <div><strong style={{ color: 'var(--text-primary)' }}>{fromForm ? '1.' : '2.'}</strong> בדף הבא (Grow, מאובטח) משלמים <strong style={{ color: 'var(--profit)' }}>₪1</strong>, ומיד מגיע למייל קישור כניסה עם <strong style={{ color: 'var(--profit)' }}>גישה מלאה</strong>. (ב-Grow יופיע "הוראת קבע" - זה המנוי החודשי, שאפשר לבטל בכל רגע.)</div>
+          <div><strong style={{ color: 'var(--text-primary)' }}>{fromForm ? '2.' : '3.'}</strong> לא מתאים? הודעה אחת אליי בוואטסאפ או במייל לפני החיוב הבא, <strong style={{ color: 'var(--profit)' }}>ולא תחויבו ב-₪400</strong>.</div>
         </div>
 
-        <div style={{ marginBottom: '12px' }}>
+        {!fromForm && <div style={{ marginBottom: '12px' }}>
           <div style={{ fontSize: '13px', lineHeight: 1.6, color: 'var(--text-secondary)', marginBottom: '8px', textAlign: 'center' }}>
             <strong style={{ color: 'var(--text-primary)' }}>לפני התשלום, הכי חשוב לי שתקבלו ממני עדכונים בזמן אמת.</strong><br />משאירים שם ונייד, ואני דואגת שזה יקרה.
           </div>
@@ -227,7 +243,7 @@ export default function SubscribePage() {
             <input style={{ flex: 1, minWidth: 0, background: 'var(--bg-surface)', border: '1px solid var(--border-hairline-strong)', borderRadius: '8px', padding: '11px 12px', color: 'var(--text-primary)', fontFamily: 'var(--font-body)', fontSize: '16px' }} placeholder="שם" value={leadName} onChange={(e) => setLeadName(e.target.value)} autoComplete="name" />
             <input style={{ flex: 1, minWidth: 0, background: 'var(--bg-surface)', border: '1px solid var(--border-hairline-strong)', borderRadius: '8px', padding: '11px 12px', color: 'var(--text-primary)', fontFamily: 'var(--font-body)', fontSize: '16px' }} placeholder="נייד" inputMode="tel" dir="ltr" value={leadPhone} onChange={(e) => setLeadPhone(e.target.value)} autoComplete="tel" />
           </div>
-        </div>
+        </div>}
 
         {showRepeatNotice ? (
           <div style={{ background: 'var(--bg-elevated, rgba(255,255,255,0.04))', borderRadius: '12px', padding: '14px', textAlign: 'center' }}>

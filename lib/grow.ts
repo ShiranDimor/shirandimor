@@ -1,4 +1,4 @@
-import { lookupJoinSource, JOIN_SOURCE_COLUMN_TITLE } from '@/lib/joinSource';
+import { lookupJoinSource, JOIN_SOURCE_COLUMN_TITLE, DIRECT_LABEL } from '@/lib/joinSource';
 const LEAD_GROUP_NAME = 'לידים חדשים';
 const SUBSCRIBER_GROUP_NAME = 'קבוצת סוחרים';
 const MONTHLY_COST_COLUMN_TITLE = 'עלות חודשית ששילם';
@@ -186,6 +186,19 @@ export async function syncGrowPaymentToMonday(
 
     if (existingItemId) {
       let columnsFailed = false;
+
+      // מי שהגיע/ה מטופס הלידים בפייסבוק עובר/ת ישר ל-Grow בלי למלא פרטים באתר, אז אין רשומת
+      // מקור לפי נייד - במקרה כזה לוקחים את שם הטופס מהכרטיס הקיים במאנדיי (עמודת form_name)
+      if (joinSourceColumnId && isFirstMonthPrice && columnValues[joinSourceColumnId] === DIRECT_LABEL) {
+        const formCol = await mondayRequest(
+          token,
+          `query ($itemId: ID!) { items (ids: [$itemId]) { column_values { text column { title } } } }`,
+          { itemId: existingItemId }
+        ).catch(() => null);
+        const cols: { text: string | null; column: { title: string } }[] = formCol?.data?.items?.[0]?.column_values || [];
+        const form = cols.find((c) => c.column?.title === 'form_name')?.text;
+        if (form) columnValues[joinSourceColumnId] = `טופס לידים בפייסבוק: ${form}`;
+      }
 
       if (Object.keys(columnValues).length > 0) {
         await mondayRequest(

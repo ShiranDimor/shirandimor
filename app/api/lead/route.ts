@@ -5,6 +5,7 @@ import { isPhoneBlocked } from '@/lib/blockedContacts';
 import { supabaseAdmin } from '@/lib/instantLogin';
 import { sendPushToUsers } from '@/lib/webPush';
 import { recordSignupSource } from '@/lib/joinSource';
+import { recordPaymentAttempt } from '@/lib/paymentAbandon';
 
 // אם כל ניסיון היצירה במאנדיי נכשל (לא רק סימון כפילות/עדכון, אלא כל הבלוק) - הליד לא נשמר
 // בשום מקום אחר (אין טבלה מקומית ל"לידים טהורים", רק במאנדיי). בלי ההתראה הזו הוא היה נעלם
@@ -112,6 +113,8 @@ export async function POST(request: Request) {
   // מקור ההצטרפות מדף ה-₪1 - נשמר לפני כל שאר הבדיקות, כדי שיהיה זמין כשהתשלום מגיע מ-Grow
   if (typeof joinSrc === 'string') {
     await recordSignupSource(phone, email, joinSrc).catch((e) => console.error('lead: נכשלה שמירת מקור הצטרפות', e));
+    // ניסיון תשלום - אם לא ישולם תוך שעה, שירן מקבלת התראה (lib/paymentAbandon.ts)
+    await recordPaymentAttempt(phone, name, joinSrc).catch(() => {});
   }
 
   // איש קשר חסום - מגיב כמו הרשמה רגילה (בלי לחשוף שהוא חסום) אבל לא יוצר שום ליד/רשומה בפועל
