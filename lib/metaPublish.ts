@@ -112,6 +112,32 @@ export async function publishPhotoStoryToFacebookPage(params: { storyImageBase64
   return { postId: data.post_id || data.id };
 }
 
+// סטורי וידאו לפייסבוק (סטורי עם מוזיקה - ביקשה שירן 29.11). שלושה שלבים לפי ה-API של video_stories:
+// פתיחת העלאה, העלאה מכתובת ציבורית (file_url), וסיום שמפרסם את הסטורי
+export async function publishVideoStoryToFacebookPage(params: { videoUrl: string }): Promise<{ postId: string }> {
+  const { pageId, accessToken: rawToken } = requireCredentials();
+  const accessToken = await resolvePageAccessToken(pageId, rawToken);
+  const endpoint = `https://graph.facebook.com/${GRAPH_API_VERSION}/${pageId}/video_stories`;
+  const startRes = await fetch(endpoint, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ upload_phase: 'start', access_token: accessToken }),
+  });
+  const start = await startRes.json();
+  if (!startRes.ok || !start.video_id || !start.upload_url) throw new Error(`שגיאה בפתיחת סטורי וידאו בפייסבוק: ${start?.error?.message || 'שגיאה לא ידועה'}`);
+  const upRes = await fetch(start.upload_url, { method: 'POST', headers: { Authorization: `OAuth ${accessToken}`, file_url: params.videoUrl } });
+  const up = await upRes.json().catch(() => ({}));
+  if (!upRes.ok || up?.success === false) throw new Error(`שגיאה בהעלאת סטורי וידאו לפייסבוק: ${up?.debug_info?.message || up?.error?.message || upRes.status}`);
+  const finRes = await fetch(endpoint, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ upload_phase: 'finish', video_id: start.video_id, access_token: accessToken }),
+  });
+  const fin = await finRes.json();
+  if (!finRes.ok || fin?.success === false) throw new Error(`שגיאה בפרסום סטורי וידאו בפייסבוק: ${fin?.error?.message || 'שגיאה לא ידועה'}`);
+  return { postId: fin.post_id || start.video_id };
+}
+
 // ---------------------------------------------------------------------------------------------
 // אינסטגרם (Instagram Graph API, דרך אותו טוקן עמוד). דורש חשבון אינסטגרם מקצועי (עסקי/יוצר)
 // שמקושר לעמוד הפייסבוק, וטוקן עם ההרשאות instagram_basic + instagram_content_publish.

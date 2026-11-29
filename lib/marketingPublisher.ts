@@ -16,6 +16,7 @@ import {
   publishInstagramReelIfReady,
   createInstagramVideoStoryContainer,
   publishVideoToFacebookPage,
+  publishVideoStoryToFacebookPage,
 } from '@/lib/metaPublish';
 
 const MARKETING_MEDIA_BUCKET = 'marketing-media';
@@ -133,6 +134,8 @@ export async function publishMarketingPost(
   const post = data as MarketingPostRow;
 
   const isReel = post.content_type === 'reel';
+  // סטורי עם סרטון (תמונת הסטורי + מוזיקה, ביקשה שירן 29.11) עולה כסטורי וידאו; אם הוידאו נכשל - חוזרים לתמונה
+  const storyVideoUrl = post.content_type === 'story' && post.video_source_url ? await ensureVideoUploaded(postId).catch(() => null) : null;
   const videoUrl = isReel ? await ensureVideoUploaded(postId) : null;
   if (isReel && !videoUrl) throw new Error('לרילס הזה אין סרטון');
 
@@ -231,14 +234,44 @@ export async function publishMarketingPost(
   }
 
   // סטורי: לפוסט מסוג סטורי זה התוכן עצמו; לפוסט פיד - רק אם נוצרה לו גרסת סטורי
+  let igStoryViaVideo = false;
+  if (storyVideoUrl && wantsInstagram && !post.ig_story_published_at) {
+    // אינסטגרם מעבד וידאו - אותו מנגנון דו-שלבי של מיכל כמו ברילס
+    try {
+      let storyContainerId = post.ig_story_container_id;
+      if (!storyContainerId) {
+        storyContainerId = (await createInstagramVideoStoryContainer({ videoUrl: storyVideoUrl })).containerId;
+        updates.ig_story_container_id = storyContainerId;
+      }
+      const story = await publishInstagramReelIfReady(storyContainerId);
+      if (story) {
+        Object.assign(updates, { ig_story_id: story.postId, ig_story_published_at: new Date().toISOString() });
+        results.push({ channel: 'אינסטגרם - סטורי וידאו', ok: true });
+      } else {
+        results.push({ channel: 'אינסטגרם - סטורי וידאו', ok: true, pending: true });
+      }
+      igStoryViaVideo = true;
+    } catch (e) {
+      updates.ig_story_container_id = null;
+      console.error('marketingPublisher: סטורי וידאו באינסטגרם נכשל, עובר לתמונה', postId, e);
+    }
+  }
   if (storyImage) {
     if (wantsFacebook) {
       await attempt('פייסבוק - סטורי', Boolean(post.story_published_at), async () => {
+        if (storyVideoUrl) {
+          try {
+            const { postId: id } = await publishVideoStoryToFacebookPage({ videoUrl: storyVideoUrl });
+            return { story_external_post_id: id, story_published_at: new Date().toISOString() };
+          } catch (e) {
+            console.error('marketingPublisher: סטורי וידאו בפייסבוק נכשל, עובר לתמונה', postId, e);
+          }
+        }
         const { postId: id } = await publishPhotoStoryToFacebookPage({ storyImageBase64: storyImage });
         return { story_external_post_id: id, story_published_at: new Date().toISOString() };
       });
     }
-    if (wantsInstagram) {
+    if (wantsInstagram && !igStoryViaVideo) {
       await attempt('אינסטגרם - סטורי', Boolean(post.ig_story_published_at), async () => {
         const { postId: id } = await publishStoryToInstagram({ storyImageBase64: storyImage });
         return { ig_story_id: id, ig_story_published_at: new Date().toISOString() };

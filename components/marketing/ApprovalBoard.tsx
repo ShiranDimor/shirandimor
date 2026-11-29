@@ -523,7 +523,7 @@ function ReviewSheet(props: {
           }}
           style={{ position: 'relative', borderRadius: '14px', overflow: 'hidden', background: 'var(--bg-surface)', margin: '0 auto', maxWidth: isStory ? '300px' : '100%', aspectRatio: isStory ? '9 / 16' : '4 / 5' }}
         >
-          {post.content_type === 'reel' && post.video_url ? (
+          {(post.content_type === 'reel' || post.content_type === 'story') && post.video_url ? (
             <video
               key={post.video_url}
               src={post.video_url}
