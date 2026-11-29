@@ -1,5 +1,6 @@
 import { supabaseAdmin } from '@/lib/instantLogin';
 import { sendPushToAdmins } from '@/lib/webPush';
+import { isPhoneBlocked } from '@/lib/blockedContacts';
 
 // התראה לשירן על "נטישה בתשלום": מישהו/י לחץ/ה "המשך לתשלום" בדף ה-₪1 ועבר/ה ל-Grow, ואחרי
 // שעה עדיין לא שילם/ה. ביקשה שירן 29.11 אחרי ששני לידים מטופס הפייסבוק הגיעו ל-Grow ולא שילמו -
@@ -135,7 +136,8 @@ export async function runPaymentAbandonCheck() {
       if (lead) { phone9 = digits9(lead.phone); name = lead.name; }
     }
     let outcome = 'unknown';
-    if (phone9 && (await isPaid(phone9))) outcome = 'paid';
+    if (phone9 && (await isPhoneBlocked(phone9))) outcome = 'blocked';
+    else if (phone9 && (await isPaid(phone9))) outcome = 'paid';
     else if (phone9 && (notifiedPhones.has(phone9) || (await notifiedRecently(phone9)))) outcome = 'duplicate';
     else {
       const who = name || (a.source === 'fb_form' ? 'ליד מטופס הפייסבוק' : 'מישהו/י');

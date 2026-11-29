@@ -132,18 +132,26 @@ export async function syncMetaLeadsToMonday(dryRun = false) {
   // לידים "פנימיים" שלא פותחים להם כרטיס: הטלפון של שירן/אדמינים (בדיקות של הטופס מחשבון הפייסבוק שלה,
   // קרה ב-28.11) ואנשי קשר חסומים
   const skipPhones = new Set<string>();
+  const blockedPhones = new Set<string>();
   try {
     const { data: admins } = await supabaseAdmin.from('profiles').select('phone').eq('role', 'admin');
     for (const a of admins || []) if (a.phone) skipPhones.add(norm(a.phone));
     const { data: blocked } = await supabaseAdmin.from('blocked_contacts').select('phone_normalized');
-    for (const b of blocked || []) if (b.phone_normalized) skipPhones.add(norm(b.phone_normalized));
+    for (const b of blocked || []) if (b.phone_normalized) { skipPhones.add(norm(b.phone_normalized)); blockedPhones.add(norm(b.phone_normalized)); }
   } catch { /* בלי החרגה אם ה-DB לא זמין */ }
+  // איש קשר חסום שמילא שוב טופס - האוטומציה של מאנדיי פותחת לו כרטיס ב"לידים חדשים" בכל מקרה.
+  // מעבירים אותו ל"הסר - מדברים עסקאות" (לא מוחקים), כדי שלא יופיע לשירן כליד (גיא קווין, 29.11)
+  const toRemoveGroup: string[] = [];
   for (const lead of leads) {
     const fields = Object.fromEntries(lead.field_data.map((f) => [f.name, f.values?.[0] || '']));
     const item = byPhone.get(norm(fields.phone_number));
     // רשימת הלידים האחרונים (רק בהרצת בדיקה) - כדי לראות מי הגיע ואם יש לו כרטיס במאנדיי
     if (dryRun && Date.now() - new Date(lead.created_time).getTime() < 3 * 86400_000) {
       recent.push({ name: fields.full_name || '', created: lead.created_time, ad: lead.ad_name, monday: item ? item.group : null });
+    }
+    if (item && blockedPhones.has(norm(fields.phone_number)) && item.group?.trim() === 'לידים חדשים') {
+      toRemoveGroup.push(item.id);
+      continue;
     }
     if (!item) {
       notInMonday++;
@@ -180,6 +188,16 @@ export async function syncMetaLeadsToMonday(dryRun = false) {
       changes[campaignCol] = `${GENERIC_CAMPAIGN_VALUE} · ${lead.ad_name}`;
     }
     if (Object.keys(changes).length) updates.push({ itemId: item.id, changes });
+  }
+
+  if (!dryRun && toRemoveGroup.length) {
+    const g2 = await monday(`query ($b: ID!) { boards(ids: [$b]) { groups { id title } } }`, { b: BOARD_ID });
+    const removeGroupId = g2.boards[0].groups.find((x: { title: string }) => x.title.trim() === 'הסר - מדברים עסקאות')?.id;
+    if (removeGroupId) {
+      for (const id of [...new Set(toRemoveGroup)]) {
+        await monday(`mutation ($i: ID!, $g: String!) { move_item_to_group(item_id: $i, group_id: $g) { id } }`, { i: id, g: removeGroupId }).catch(() => {});
+      }
+    }
   }
 
   let created = 0;
