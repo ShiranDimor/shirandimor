@@ -88,6 +88,17 @@ export async function POST(request: Request) {
       payment.email || '', payment.phone || '', payment.fullName || payment.email || payment.phone || '',
       undefined, payment.amount === FIRST_MONTH_PRICE, payment.amount
     );
+    // מי שהדליק/ה התראות כאורח/ת לפני שהצטרף/ה (user_id ריק, אבל אותו נייד/מייל) - מקשרים את
+    // ההתראות האלה לחשבון המנוי/ה החדש/ה, אחרת לא מגיעות אליו/ה התראות המנויים ורצף הקליטה נעצר
+    // (אייל אביב, 30.11 - הדליק התראות ב-24.11 ושילם ב-30.11)
+    if (userId) {
+      const p9 = (payment.phone || '').replace(/\D/g, '').slice(-9);
+      const { data: guestSubs } = await supabaseAdmin.from('push_subscriptions').select('id, phone, email').is('user_id', null);
+      const ids = (guestSubs || [])
+        .filter((s) => (p9.length === 9 && (s.phone || '').replace(/\D/g, '').slice(-9) === p9) || (payment.email && s.email && s.email.toLowerCase() === payment.email.toLowerCase()))
+        .map((s) => s.id);
+      if (ids.length) await supabaseAdmin.from('push_subscriptions').update({ user_id: userId }).in('id', ids).then(() => {}, (e) => console.error('Grow webhook: קישור התראות אורח נכשל', e));
+    }
     // רק הצטרפות אמיתית חדשה *בהטבת חודש ראשון ב-1 ש"ח* מתחילה את רצף הקליטה - ר' בקשה מפורשת
     // של שירן: מי ששילם/ה 400 ש"ח זה מנוי/ה ותיק/ה (חידוש/תשלום רגיל), לא מצטרף/ת חדש/ה,
     // ולא צריך/ה את הודעות ה"ברוכים הבאים" - ר' lib/sequenceEngine.ts. גם מי שכבר ניצל/ה את
