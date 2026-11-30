@@ -1,5 +1,6 @@
 import { supabaseAdmin } from '@/lib/instantLogin';
 import { sendPushToUsers } from '@/lib/webPush';
+import { sendAnnouncementNotification } from '@/lib/announcementNotify';
 
 // שבת (כל היום) ויום שישי אחרי 15:00 - אף פעם לא יוצרים טיוטה ולא שולחים התראת פוש (גם לא
 // אליה), בלי קשר לשעון קיץ/חורף של השרת - תמיד לפי שעון ישראל
@@ -29,12 +30,12 @@ export async function draftAutomatedAnnouncement(
   ruleKey: string,
   title: string,
   content: string
-): Promise<{ drafted: boolean; reason?: string }> {
+): Promise<{ drafted: boolean; reason?: string; autoPublished?: boolean }> {
   if (isShabbatWindow()) {
     return { drafted: false, reason: 'shabbat' };
   }
 
-  const { data: rule } = await supabaseAdmin.from('automation_rules').select('enabled').eq('key', ruleKey).maybeSingle();
+  const { data: rule } = await supabaseAdmin.from('automation_rules').select('enabled, auto_publish').eq('key', ruleKey).maybeSingle();
   if (rule && rule.enabled === false) {
     return { drafted: false, reason: 'disabled' };
   }
@@ -53,8 +54,17 @@ export async function draftAutomatedAnnouncement(
     return { drafted: false, reason: 'already_today' };
   }
 
-  const { error } = await supabaseAdmin.from('announcements').insert({ title, content, published: false, source_automation_key: ruleKey });
-  if (error) {
+  // auto_publish (כבוי כברירת מחדל, ר' /admin/automations) - שירן ביקשה "ניסיון" לדלג על
+  // שלב האישור הידני עבור אוטומציה ספציפית: יוצרים את ההודעה כבר מפורסמת, ושולחים את
+  // ההתראה בפועל לכולם מיד, בלי לחכות שהיא תיכנס ללוח המודעות ותאשר
+  const autoPublish = rule?.auto_publish === true;
+
+  const { data: inserted, error } = await supabaseAdmin
+    .from('announcements')
+    .insert({ title, content, published: autoPublish, source_automation_key: ruleKey })
+    .select('id')
+    .single();
+  if (error || !inserted) {
     console.error(`אוטומציה ${ruleKey}: שגיאה בשמירת הטיוטה`, error);
     return { drafted: false, reason: 'save_error' };
   }
@@ -62,6 +72,17 @@ export async function draftAutomatedAnnouncement(
   await supabaseAdmin.from('automation_rules').update({ last_run_at: new Date().toISOString() }).eq('key', ruleKey);
 
   const { data: admins } = await supabaseAdmin.from('profiles').select('id').eq('role', 'admin');
+
+  if (autoPublish) {
+    await sendAnnouncementNotification(inserted.id);
+    // עדיין מודיעים לה - כדי שתדע שזה יצא בלי שהיא נגעה בזה, לא שתצטרך לפעול
+    await sendPushToUsers(
+      (admins || []).map((a) => a.id),
+      { title: '✅ אוטומציה פורסמה אוטומטית', body: title, url: '/admin/announcements' }
+    );
+    return { drafted: true, autoPublished: true };
+  }
+
   await sendPushToUsers(
     (admins || []).map((a) => a.id),
     { title: '📰 טיוטה חדשה מוכנה לאישור', body: title, url: '/admin/announcements' }

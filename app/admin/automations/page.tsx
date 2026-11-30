@@ -10,6 +10,7 @@ type AutomationRule = {
   name: string;
   schedule_label: string;
   enabled: boolean;
+  auto_publish: boolean;
   last_run_at: string | null;
   is_sequence_step?: boolean;
   sequence_key?: string | null;
@@ -85,6 +86,19 @@ export default function AdminAutomationsPage() {
   async function toggleRule(key: string, enabled: boolean) {
     setTogglingKey(key);
     const res = await fetch(`/api/admin/automations/${key}`, { method: 'PATCH', headers: await authHeader(), body: JSON.stringify({ enabled }) });
+    setTogglingKey('');
+    if (res.ok) {
+      const data = await res.json();
+      setRules((prev) => prev.map((r) => (r.key === key ? data.rule : r)));
+    }
+  }
+
+  // ניסיון - דילוג מלא על אישור ידני: האוטומציה מתפרסמת ונשלחת לכולם מיד ברגע שהיא רצה
+  // בזמן שלה, בלי לעבור דרך לוח המודעות בכלל. כבוי כברירת מחדל לכל אוטומציה
+  async function toggleAutoPublish(key: string, autoPublish: boolean) {
+    if (autoPublish && !window.confirm('מעכשיו ההודעות של האוטומציה הזו יתפרסמו וישלחו לכולם אוטומטית בזמן שלהן - בלי שתצטרכי לאשר. להמשיך?')) return;
+    setTogglingKey(`${key}:auto`);
+    const res = await fetch(`/api/admin/automations/${key}`, { method: 'PATCH', headers: await authHeader(), body: JSON.stringify({ auto_publish: autoPublish }) });
     setTogglingKey('');
     if (res.ok) {
       const data = await res.json();
@@ -257,7 +271,18 @@ export default function AdminAutomationsPage() {
             </div>
           </div>
           <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexShrink: 0 }}>
-            <span onClick={(e) => { e.preventDefault(); e.stopPropagation(); }}>
+            <span onClick={(e) => { e.preventDefault(); e.stopPropagation(); }} style={{ display: 'flex', gap: '6px' }}>
+              {showBroadcastActions && (
+                <button
+                  className="btn-outline"
+                  style={{ padding: '6px 14px', fontSize: '12.5px', color: rule.auto_publish ? 'var(--lavender)' : 'var(--text-tertiary)' }}
+                  onClick={() => toggleAutoPublish(rule.key, !rule.auto_publish)}
+                  disabled={togglingKey === `${rule.key}:auto`}
+                  title="כשמופעל - ההודעה מתפרסמת ונשלחת לכולם אוטומטית בזמן שלה, בלי לחכות לאישור בלוח המודעות"
+                >
+                  {togglingKey === `${rule.key}:auto` ? '…' : rule.auto_publish ? '🧪 פרסום אוטומטי' : '👁️ ממתין לאישור'}
+                </button>
+              )}
               <button
                 className="btn-outline"
                 style={{ padding: '6px 14px', fontSize: '12.5px', color: rule.enabled ? 'var(--profit)' : 'var(--text-tertiary)' }}

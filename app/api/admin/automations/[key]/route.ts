@@ -52,6 +52,7 @@ export async function PATCH(request: Request, { params }: { params: { key: strin
   const update: Record<string, unknown> = {};
 
   if (typeof body.enabled === 'boolean') update.enabled = body.enabled;
+  if (typeof body.auto_publish === 'boolean') update.auto_publish = body.auto_publish;
 
   const def = AUTOMATION_TEMPLATES[params.key];
   for (const field of ['title_template', 'content_template'] as const) {
