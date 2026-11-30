@@ -33,51 +33,81 @@ function generateSixDigitCode(): string {
 // בשרת (ר' app/api/verify-login-code) מול אותו token_hash - לא תלויים באף התנהגות לא-
 // מתועדת של Supabase. הקישור נשאר גם כגיבוי מלא, בדיוק כמו שהיה
 export async function sendLoginEmail(email: string): Promise<{ otpIncluded: boolean }> {
-  const { data, error } = await supabaseAdmin.auth.admin.generateLink({
-    type: 'magiclink',
-    email,
-    options: { redirectTo: 'https://www.shirandimor.com/auth/callback' },
-  });
+  const normalizedEmail = email.trim().toLowerCase();
 
-  const actionLink = data?.properties?.action_link;
-  if (error || !actionLink) {
-    throw new Error(error?.message || 'לא ניתן היה ליצור קישור כניסה');
-  }
+  // קריטי: generateLink יוצר token_hash חדש, ו-Supabase מבטל/ת בכך את כל ה-token_hash-ים
+  // הקודמים לאותו משתמש/ת - אם מישהו/י מבקש/ת קוד כניסה פעמיים בסמוך (למשל לחיצה כפולה,
+  // או ניסיון חוזר כי המייל הראשון לא הגיע מספיק מהר), הקוד הראשון שכבר נשלח בפועל נהיה
+  // לא תקף תוך שניות - והכניסה איתו נכשלת עם "otp_expired" אחרי דקות בודדות בלבד, למרות
+  // שהוא עדיין "תקף" לפי expires_at שלנו. זה קרה בפועל למנוי חדש (30.11). הפתרון: אם כבר
+  // יש קוד תקף וטרי (פחות מ-3 דקות) לאותו מייל - שולחים שוב בדיוק אותו קוד/קישור במקום
+  // ליצור חדש, כדי לא לבטל אותו בטעות
+  const { data: recent } = await supabaseAdmin
+    .from('login_codes')
+    .select('code, action_link')
+    .eq('email', normalizedEmail)
+    .eq('used', false)
+    .gte('created_at', new Date(Date.now() - 3 * 60 * 1000).toISOString())
+    .order('created_at', { ascending: false })
+    .limit(1)
+    .maybeSingle();
 
-  // פרמטר ה-token מתוך ה-action_link הוא בדיוק ה-token_hash שצריך בשביל
-  // supabase.auth.verifyOtp({ token_hash, type: 'email' }) - מתועד כך בדוגמת ה-email
-  // templates הרשמית של Supabase (הקישור הוא .../verify?token={{.TokenHash}}&type=...)
-  let tokenHash: string | null = null;
-  try {
-    tokenHash = new URL(actionLink).searchParams.get('token');
-  } catch (e) {
-    tokenHash = null;
-  }
+  let actionLink: string;
+  let code: string | null;
+  let otpIncluded: boolean;
 
-  let otpIncluded = false;
-  let code: string | null = null;
+  if (recent?.action_link) {
+    actionLink = recent.action_link;
+    code = recent.code;
+    otpIncluded = !!recent.code;
+  } else {
+    const { data, error } = await supabaseAdmin.auth.admin.generateLink({
+      type: 'magiclink',
+      email: normalizedEmail,
+      options: { redirectTo: 'https://www.shirandimor.com/auth/callback' },
+    });
 
-  if (tokenHash) {
-    code = generateSixDigitCode();
-    const row = {
-      email: email.trim().toLowerCase(),
-      code,
-      token_hash: tokenHash,
-      expires_at: new Date(Date.now() + 60 * 60 * 1000).toISOString(),
-    };
-
-    // ה-insert הזה נכשל מדי פעם (לא קשור לדפדפן/מכשיר של המשתמש) עם "new row violates
-    // row-level security policy" - כנראה כשל חולף בחיבור ל-PostgREST תחת עומס (ראינו גם
-    // "Thread killed by timeout manager" באותם רגעים בדיוק בלוגים). כשזה קורה המשתמש מקבל
-    // רק קישור במקום קוד, למרות שהכל עבד עד כאן - לכן מנסים שוב פעם אחת לפני שמוותרים
-    let insertError = (await supabaseAdmin.from('login_codes').insert(row)).error;
-    if (insertError) {
-      console.error('שגיאה בשמירת קוד כניסה, מנסים שוב', insertError);
-      await new Promise((resolve) => setTimeout(resolve, 300));
-      insertError = (await supabaseAdmin.from('login_codes').insert(row)).error;
-      if (insertError) console.error('שגיאה בשמירת קוד כניסה גם בניסיון השני', insertError);
+    actionLink = data?.properties?.action_link || '';
+    if (error || !actionLink) {
+      throw new Error(error?.message || 'לא ניתן היה ליצור קישור כניסה');
     }
-    otpIncluded = !insertError;
+
+    // פרמטר ה-token מתוך ה-action_link הוא בדיוק ה-token_hash שצריך בשביל
+    // supabase.auth.verifyOtp({ token_hash, type: 'email' }) - מתועד כך בדוגמת ה-email
+    // templates הרשמית של Supabase (הקישור הוא .../verify?token={{.TokenHash}}&type=...)
+    let tokenHash: string | null = null;
+    try {
+      tokenHash = new URL(actionLink).searchParams.get('token');
+    } catch (e) {
+      tokenHash = null;
+    }
+
+    otpIncluded = false;
+    code = null;
+
+    if (tokenHash) {
+      code = generateSixDigitCode();
+      const row = {
+        email: normalizedEmail,
+        code,
+        token_hash: tokenHash,
+        action_link: actionLink,
+        expires_at: new Date(Date.now() + 60 * 60 * 1000).toISOString(),
+      };
+
+      // ה-insert הזה נכשל מדי פעם (לא קשור לדפדפן/מכשיר של המשתמש) עם "new row violates
+      // row-level security policy" - כנראה כשל חולף בחיבור ל-PostgREST תחת עומס (ראינו גם
+      // "Thread killed by timeout manager" באותם רגעים בדיוק בלוגים). כשזה קורה המשתמש מקבל
+      // רק קישור במקום קוד, למרות שהכל עבד עד כאן - לכן מנסים שוב פעם אחת לפני שמוותרים
+      let insertError = (await supabaseAdmin.from('login_codes').insert(row)).error;
+      if (insertError) {
+        console.error('שגיאה בשמירת קוד כניסה, מנסים שוב', insertError);
+        await new Promise((resolve) => setTimeout(resolve, 300));
+        insertError = (await supabaseAdmin.from('login_codes').insert(row)).error;
+        if (insertError) console.error('שגיאה בשמירת קוד כניסה גם בניסיון השני', insertError);
+      }
+      otpIncluded = !insertError;
+    }
   }
 
   const apiKey = process.env.RESEND_API_KEY;
