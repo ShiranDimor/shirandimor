@@ -32,11 +32,14 @@ export async function POST(request: Request) {
   // מחיר כניסה ואז "הוספת כמות" מיד אחריה) הן כמעט תמיד אותו עדכון אחד מבחינת מי שרואה את
   // זה בפועל - בלי זה המנויים מקבלים 2 התראות נפרדות ומבלבלות על אותה מניה כמעט באותו רגע
   const twoMinutesAgo = new Date(Date.now() - 2 * 60 * 1000).toISOString();
+  // dvqa קפדני: רק מול הודעת "עדכון" קודמת על אותו סימבול - לא מול "עסקה חדשה"/"עסקה
+  // נסגרה" (גם ל-kind='trade' ומכילות "- SYMBOL"), כדי לא לדכא בטעות עדכון אמיתי שמגיע
+  // בסמוך לפתיחה/סגירה אמיתית של עסקה על אותה מניה
   const { data: recentNotify } = await supabaseAdmin
     .from('notification_log')
     .select('id')
     .eq('kind', 'trade')
-    .ilike('title', `%- ${symbol}%`)
+    .ilike('title', `🔁 עדכון בעסקה פתוחה - ${symbol}`)
     .gte('created_at', twoMinutesAgo)
     .limit(1)
     .maybeSingle();
