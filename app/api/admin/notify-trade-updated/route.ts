@@ -28,6 +28,22 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: 'חסרים פרטים' }, { status: 400 });
   }
 
+  // מגן כפילות - שתי פעולות עריכה נפרדות על אותה עסקה בתוך זמן קצר (למשל עריכה ידנית של
+  // מחיר כניסה ואז "הוספת כמות" מיד אחריה) הן כמעט תמיד אותו עדכון אחד מבחינת מי שרואה את
+  // זה בפועל - בלי זה המנויים מקבלים 2 התראות נפרדות ומבלבלות על אותה מניה כמעט באותו רגע
+  const twoMinutesAgo = new Date(Date.now() - 2 * 60 * 1000).toISOString();
+  const { data: recentNotify } = await supabaseAdmin
+    .from('notification_log')
+    .select('id')
+    .eq('kind', 'trade')
+    .ilike('title', `%- ${symbol}%`)
+    .gte('created_at', twoMinutesAgo)
+    .limit(1)
+    .maybeSingle();
+  if (recentNotify) {
+    return NextResponse.json({ ok: true, skipped: 'debounced' });
+  }
+
   await sendPushToActiveSubscribers({
     title: `🔁 עדכון בעסקה פתוחה - ${symbol}`,
     body: `${changes.join(' · ')} · ⚠️ לא ייעוץ/המלצה`,

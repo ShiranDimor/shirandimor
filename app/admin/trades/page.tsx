@@ -267,14 +267,20 @@ export default function AdminTradesPage() {
       loadTrades();
 
       // הוספת כמות שולחת התראה בדיוק כמו פתיחת עסקה חדשה - שירן ביקשה מפורשות שכל הוספה
-      // לעסקה פתוחה תעודכן למנויים, לא רק סטופ/יעד/מחיר כניסה ידני (ר' saveEdit)
+      // לעסקה פתוחה תעודכן למנויים, לא רק סטופ/יעד/מחיר כניסה ידני (ר' saveEdit).
+      // בלי מספרי כמות גולמיים (לא +61/סה"כ 122 מניות) - שירן ביקשה שזה יישאר תיאורי
+      // (חצי/כמות מלאה) בלי לחשוף את גודל הפוזיציה בפועל
+      let qtyLabel = 'כמות נוספת';
+      if (shares === Math.round(trade.shares_calculated / 2)) qtyLabel = 'חצי כמות נוספת';
+      else if (shares === trade.shares_calculated) qtyLabel = 'כמות מלאה נוספת (הכפלה)';
+
       const { data: { session } } = await supabase.auth.getSession();
       const res = await fetch('/api/admin/notify-trade-updated', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${session?.access_token}` },
         body: JSON.stringify({
           symbol: trade.symbol,
-          changes: [`הוספת כמות: +${shares} ב-$${price} (סה"כ ${newShares} מניות, כניסה ממוצעת $${newEntryPrice.toFixed(2)})`],
+          changes: [`${qtyLabel} ב-$${price} (כניסה ממוצעת $${newEntryPrice.toFixed(2)})`],
         }),
       });
       if (!res.ok) window.alert('העסקה עודכנה, אבל שליחת ההתראה על ההוספה נכשלה - כדאי לשלוח ידנית');
