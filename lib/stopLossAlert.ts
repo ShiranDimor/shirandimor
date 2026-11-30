@@ -2,94 +2,88 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import { realizeShares, type TradeToRealize } from '@/lib/tradeClose';
 import { notifyTradesClosed, type ClosedTradeInfo } from '@/lib/tradeClosedAlert';
 
-// בודק אם עסקאות פתוחות בתיק האמיתי (trades, לא יומן מנויים) הגיעו למחיר הסטופ לוס שלהן
-// אחרי עדכון מחיר - ואם כן, שולח מייל התראה מיידי. מסמן stop_loss_alert_sent כדי שלא תישלח
-// התראה כפולה על אותה עסקה בכל ריענון מחיר נוסף - רק אם מחיר הסטופ עצמו משתנה (עריכה) זה מתאפס.
-// בנוסף, עסקה שהגיעה לסטופ נסגרת אוטומטית בתיק - במחיר הסטופ ובתאריך שבו זה זוהה - בדיוק כמו
-// לחיצה על "⚡ סגירה" בעמוד הניהול (כולל איחוד מכירות חלקיות). אם המחיר בפועל היה שונה (פער פתיחה),
-// אפשר לתקן את מחיר היציאה דרך עריכת העסקה הסגורה
+// בודק אם עסקאות פתוחות בתיק האמיתי (trades, לא יומן מנויים) הגיעו למחיר הסטופ לוס או ליעד
+// הרווח שלהן אחרי עדכון מחיר - ואם כן, סוגר את העסקה אוטומטית בתיק, בדיוק כמו לחיצה על "⚡
+// סגירה" בעמוד הניהול (כולל איחוד מכירות חלקיות). סגירה בסטופ נרשמת במחיר הסטופ עצמו, וסגירה
+// ביעד נרשמת במחיר היעד עצמו - לא לפי current_price הרגעי, כדי שלא "תתפוס" מחיר שכבר השתנה
+// שוב עד שהבדיקה רצה (אותה גישה משני הכיוונים, ר' גם ההערה למטה על פער פתיחה). אם המחיר
+// בפועל היה שונה (למשל פער פתיחה) - אפשר לתקן את מחיר היציאה דרך עריכת העסקה הסגורה.
+// אין כאן שום מייל - רק ההתראה הרגילה לכולם על סגירת עסקה (ר' lib/tradeClosedAlert.ts),
+// בדיוק כמו סגירה ידנית - שירן ביקשה מפורשות להסיר את מייל ה"סטופ לוס הופעל" שהיה כאן (30.11)
 
-// גם אם המחיר כבר מתחת לסטופ (פער פתיחה) - העסקה נסגרת במחיר הסטופ עצמו.
-// המנויים מקבלים על זה את מייל "עסקה נסגרה" הכללי (lib/tradeClosedAlert.ts)
-
-type TradeForAlert = {
+type TradeForTrigger = {
   id: string;
   symbol: string;
   direction: string;
   stop_loss: number;
+  target_price: number | null;
   current_price: number;
   stop_loss_alert_sent: boolean;
+  target_hit_sent: boolean;
 };
 
-function isBreached(t: TradeForAlert) {
+function stopBreached(t: TradeForTrigger) {
   return t.direction === 'short' ? t.current_price >= t.stop_loss : t.current_price <= t.stop_loss;
 }
 
-export async function checkStopLossBreaches(supabaseAdmin: SupabaseClient, trades: TradeForAlert[]) {
-  const breached = trades.filter((t) => !t.stop_loss_alert_sent && isBreached(t));
-  if (breached.length === 0) return;
-
-  await supabaseAdmin.from('trades').update({ stop_loss_alert_sent: true }).in('id', breached.map((t) => t.id));
-  const closed = await closeAtStop(supabaseAdmin, breached.map((t) => t.id));
-  await notifyTradesClosed(closed);
-
-  const apiKey = process.env.RESEND_API_KEY;
-  if (!apiKey) {
-    console.error('RESEND_API_KEY לא מוגדר - לא ניתן לשלוח התראת סטופ לוס');
-    return;
-  }
-
-  const lines = breached.map((t) => {
-    const dirLabel = t.direction === 'long' ? 'לונג' : 'שורט';
-    return `${t.symbol} (${dirLabel}) - סטופ: $${t.stop_loss} · מחיר נוכחי: $${t.current_price} · העסקה נסגרה במחיר הסטופ`;
-  });
-
-  try {
-    const res = await fetch('https://api.resend.com/emails', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${apiKey}` },
-      body: JSON.stringify({
-        from: 'התראות האתר <noreply@shirandimor.com>',
-        to: 'shiran@shirandimor.com',
-        subject: breached.length === 1 ? `⚠️ סטופ לוס הופעל - ${breached[0].symbol}` : `⚠️ סטופ לוס הופעל ב-${breached.length} עסקאות`,
-        text: `${breached.length === 1 ? 'העסקה הבאה הגיעה' : 'העסקאות הבאות הגיעו'} למחיר הסטופ לוס שלה${breached.length === 1 ? '' : 'ן'} ונסגר${breached.length === 1 ? 'ה' : 'ו'} אוטומטית בתיק במחיר הסטופ ובתאריך של היום:\n\n${lines.join('\n')}\n\nאם מחיר היציאה בפועל שונה (למשל פער פתיחה), אפשר לתקן בעריכת העסקה הסגורה.\n\nלתיק: https://www.shirandimor.com/admin/trades`,
-      }),
-    });
-    if (!res.ok) console.error('שגיאה בשליחת מייל התראת סטופ לוס', await res.text());
-  } catch (e) {
-    console.error('שגיאה בשליחת מייל התראת סטופ לוס', e);
-  }
-
+function targetHit(t: TradeForTrigger) {
+  if (t.target_price == null) return false;
+  return t.direction === 'short' ? t.current_price <= t.target_price : t.current_price >= t.target_price;
 }
 
-// סוגר כל עסקה שהגיעה לסטופ במחיר הסטופ, בתאריך של עכשיו, ומחזיר את פרטי העסקאות שנסגרו
-async function closeAtStop(supabaseAdmin: SupabaseClient, ids: string[]): Promise<ClosedTradeInfo[]> {
+export async function checkStopLossBreaches(supabaseAdmin: SupabaseClient, trades: TradeForTrigger[]) {
+  const stopBreaches = trades.filter((t) => !t.stop_loss_alert_sent && stopBreached(t));
+  // אם עסקה חוצה את שתי הנקודות בבת אחת (קפיצת מחיר חדה) - הסטופ גובר, כי הוא הגנה על הפסד
+  const targetHits = trades.filter((t) => !t.target_hit_sent && !stopBreaches.includes(t) && targetHit(t));
+
+  if (stopBreaches.length === 0 && targetHits.length === 0) return;
+
+  if (stopBreaches.length > 0) {
+    await supabaseAdmin.from('trades').update({ stop_loss_alert_sent: true }).in('id', stopBreaches.map((t) => t.id));
+  }
+  if (targetHits.length > 0) {
+    await supabaseAdmin.from('trades').update({ target_hit_sent: true }).in('id', targetHits.map((t) => t.id));
+  }
+
+  const closed = [
+    ...(await closeAt(supabaseAdmin, stopBreaches.map((t) => t.id), 'stop_loss')),
+    ...(await closeAt(supabaseAdmin, targetHits.map((t) => t.id), 'target_price')),
+  ];
+  await notifyTradesClosed(closed);
+}
+
+// סוגר כל עסקה שהגיעה לנקודת ההפעלה, במחיר הנקודה עצמה (priceField), בתאריך של עכשיו
+async function closeAt(supabaseAdmin: SupabaseClient, ids: string[], priceField: 'stop_loss' | 'target_price'): Promise<ClosedTradeInfo[]> {
   const closed: ClosedTradeInfo[] = [];
+  if (ids.length === 0) return closed;
+
   const { data: rows, error } = await supabaseAdmin
     .from('trades')
-    .select('id, direction, symbol, entry_price, stop_loss, shares_calculated, opened_at, parent_trade_id, status')
+    .select(`id, direction, symbol, entry_price, stop_loss, target_price, shares_calculated, opened_at, parent_trade_id, status`)
     .in('id', ids);
   if (error) {
-    console.error('שגיאה בטעינת עסקאות לסגירה אוטומטית בסטופ', error);
+    console.error('שגיאה בטעינת עסקאות לסגירה אוטומטית', error);
     return closed;
   }
 
   const closedAtIso = new Date().toISOString();
   for (const row of rows || []) {
     if (row.status !== 'open') continue;
+    const exitPrice = priceField === 'stop_loss' ? row.stop_loss : row.target_price;
+    if (exitPrice == null) continue;
     try {
-      await realizeShares(supabaseAdmin, row as TradeToRealize, row.shares_calculated, row.stop_loss, closedAtIso);
+      await realizeShares(supabaseAdmin, row as TradeToRealize, row.shares_calculated, exitPrice, closedAtIso);
       // מחיר היציאה הסופי (משוקלל אם היו מכירות חלקיות קודם)
       const { data: after } = await supabaseAdmin.from('trades').select('exit_price').eq('id', row.id).single();
       closed.push({
         symbol: row.symbol,
         direction: row.direction,
         entry_price: row.entry_price,
-        exit_price: after?.exit_price ?? row.stop_loss,
-        byStop: true,
+        exit_price: after?.exit_price ?? exitPrice,
+        byStop: priceField === 'stop_loss',
       });
     } catch (e) {
-      console.error(`שגיאה בסגירה אוטומטית של ${row.symbol} בסטופ`, e);
+      console.error(`שגיאה בסגירה אוטומטית של ${row.symbol}`, e);
     }
   }
   return closed;

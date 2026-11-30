@@ -10,7 +10,7 @@ export async function GET(request: Request) {
 
   const { data: openTrades, error } = await supabaseAdmin
     .from('trades')
-    .select('id, symbol, direction, stop_loss, stop_loss_alert_sent')
+    .select('id, symbol, direction, stop_loss, target_price, stop_loss_alert_sent, target_hit_sent')
     .eq('status', 'open');
 
   if (error) {
@@ -18,7 +18,7 @@ export async function GET(request: Request) {
   }
 
   const results: { symbol: string; price: number | null }[] = [];
-  const updatedTrades: { id: string; symbol: string; direction: string; stop_loss: number; stop_loss_alert_sent: boolean; current_price: number }[] = [];
+  const updatedTrades: { id: string; symbol: string; direction: string; stop_loss: number; target_price: number | null; stop_loss_alert_sent: boolean; target_hit_sent: boolean; current_price: number }[] = [];
 
   for (const trade of openTrades || []) {
     try {

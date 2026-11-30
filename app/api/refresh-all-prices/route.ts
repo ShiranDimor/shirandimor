@@ -19,7 +19,7 @@ export async function POST(request: Request) {
   }
 
   const [{ data: openTrades, error: tradesError }, { data: openEntries, error: entriesError }] = await Promise.all([
-    supabaseAdmin.from('trades').select('id, symbol, direction, stop_loss, stop_loss_alert_sent').eq('status', 'open'),
+    supabaseAdmin.from('trades').select('id, symbol, direction, stop_loss, target_price, stop_loss_alert_sent, target_hit_sent').eq('status', 'open'),
     supabaseAdmin.from('journal_entries').select('id, symbol').eq('status', 'open'),
   ]);
 
