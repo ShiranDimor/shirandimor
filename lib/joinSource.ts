@@ -47,7 +47,14 @@ export async function lookupJoinSource(phone: string | null | undefined, email: 
   try {
     if (p) {
       const { data } = await supabaseAdmin.from('signup_sources').select('source').eq('phone_normalized', p).gte('created_at', since).order('created_at', { ascending: false }).limit(1);
-      if (data?.[0]) return joinSourceLabel(data[0].source);
+      if (data?.[0]) {
+        if (String(data[0].source).startsWith('ref_')) {
+          const { referrerLabel } = await import('@/lib/referrals');
+          const lbl = await referrerLabel(String(data[0].source)).catch(() => null);
+          if (lbl) return lbl;
+        }
+        return joinSourceLabel(data[0].source);
+      }
     }
     if (email) {
       const { data } = await supabaseAdmin.from('signup_sources').select('source').eq('email', email.trim().toLowerCase()).gte('created_at', since).order('created_at', { ascending: false }).limit(1);

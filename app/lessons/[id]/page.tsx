@@ -1,5 +1,6 @@
 'use client';
 
+import { getJoinSource } from '@/lib/attribution';
 import { useEffect, useState } from 'react';
 import { useParams } from 'next/navigation';
 import Link from 'next/link';
@@ -79,7 +80,7 @@ export default function LessonDetailPage() {
         method: 'POST',
         credentials: 'include',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ name: name.trim() || undefined, phone: phone.trim(), source: 'ספריית שיעורים' }),
+        body: JSON.stringify({ name: name.trim() || undefined, phone: phone.trim(), source: 'ספריית שיעורים', refSrc: getJoinSource() }),
       });
       const data = await res.json().catch(() => ({}));
       matched = data.matched;

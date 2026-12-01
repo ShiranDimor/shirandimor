@@ -74,6 +74,7 @@ const AGENTS: { key: string; name: string; ic: string; schedule: string; maxHour
   { key: 'campaigns', name: 'קמפיינר (מודעות מטא)', ic: '🎯', schedule: 'כל ערב 21:37', maxHours: 28 },
   { key: 'marketing_report', name: 'בקרת סושיאל לילית', ic: '🌙', schedule: 'כל לילה 23:40', maxHours: 28 },
   { key: 'live_reels', name: 'רילס מהלייבים', ic: '🎬', schedule: 'אחרי כל לייב', maxHours: null },
+  { key: 'referral_reminders', name: 'תזכורות חבר מביא חבר', ic: '🎁', schedule: 'א׳-ה׳ 18:30', maxHours: 80 },
 ];
 
 function goalStatus(current: number | null, target: number, direction: 'up' | 'down'): Goal['status'] {
@@ -107,7 +108,7 @@ export async function computeBoard() {
     supabaseAdmin.from('marketing_daily_reports').select('report_date, metrics, created_at').order('report_date', { ascending: false }).limit(14),
     supabaseAdmin.from('notification_log').select('id, sent_count, audience, created_at').gte('created_at', since7),
     supabaseAdmin.from('support_bot_conversations').select('id, lead_intent, user_type, user_id, created_at').gte('created_at', since7),
-    supabaseAdmin.from('referrals').select('id, is_completed, joined_at').not('referral_code', 'is', null),
+    supabaseAdmin.from('referrals').select('id, is_completed, joined_at, created_at, recommended_name, recommended_phone, referrer_name').not('referral_code', 'is', null),
     supabaseAdmin.from('decisions').select('*').order('decided_on', { ascending: false }).order('id', { ascending: false }).limit(60),
     supabaseAdmin.from('lives').select('title, scheduled_at').eq('published', true).gte('scheduled_at', isoDaysAgo(0.5)).lte('scheduled_at', new Date(Date.now() + 2 * DAY).toISOString()).order('scheduled_at'),
     supabaseAdmin.from('agent_runs').select('agent_key, ran_at, status, summary, needs_shiran').gte('ran_at', isoDaysAgo(10)).order('ran_at', { ascending: false }).limit(200),
@@ -253,6 +254,13 @@ export async function computeBoard() {
     today.push({ key: 'no-push', priority: 50, title: 'מצטרף חדש בלי התראות', people: noPushNew.map((p) => ({ name: p.full_name || '-', phone: p.phone })), link: '/admin/push-subscriptions' });
   }
 
+  // חבר מביא חבר: חברים שהשאירו פרטים ב-14 הימים האחרונים ועוד לא הצטרפו - לידים חמים
+  const refLeads = ((referralsRes.data || []) as { joined_at: string | null; created_at: string; recommended_name: string | null; recommended_phone: string | null; referrer_name: string | null }[])
+    .filter((r) => !r.joined_at && r.created_at >= isoDaysAgo(14));
+  if (refLeads.length) {
+    today.push({ key: 'referral-leads', priority: 35, title: 'ליד מחבר מביא חבר', people: refLeads.map((r) => ({ name: r.recommended_name || '-', phone: r.recommended_phone ? `0${r.recommended_phone}` : null, note: `בהמלצת ${r.referrer_name || 'מנוי/ה'}` })), link: '/admin/subscribers' });
+  }
+
   const drafts = draftsRes.count || 0;
   if (drafts > 0) {
     today.push({ key: 'drafts', priority: 60, title: `${drafts} פוסטים ורילס מחכים לאישור`, people: [], link: '/admin/marketing' });
@@ -367,7 +375,7 @@ export async function computeBoard() {
     mentoringPending,
     dorChats7: dorRows.length,
     dorLeads7: dorRows.filter((r) => r.user_type === 'lead_new').length,
-    referralsJoined: (referralsRes.data || []).length,
+    referralsJoined: ((referralsRes.data || []) as { joined_at: string | null }[]).filter((r) => r.joined_at).length,
     referralsDue: savedItems.filter((i) => i.kind === 'referral_reward').length,
   };
 

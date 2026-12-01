@@ -6,6 +6,8 @@ import { supabaseAdmin } from '@/lib/instantLogin';
 import { sendPushToUsers } from '@/lib/webPush';
 import { recordSignupSource } from '@/lib/joinSource';
 import { recordPaymentAttempt } from '@/lib/paymentAbandon';
+import { recordReferralLead } from '@/lib/referrals';
+import { getStoredSourceServerSafe } from '@/lib/leadSourceUtil';
 
 // אם כל ניסיון היצירה במאנדיי נכשל (לא רק סימון כפילות/עדכון, אלא כל הבלוק) - הליד לא נשמר
 // בשום מקום אחר (אין טבלה מקומית ל"לידים טהורים", רק במאנדיי). בלי ההתראה הזו הוא היה נעלם
@@ -104,7 +106,7 @@ async function findExistingItemByPhone(token: string, boardId: string, phoneColu
 }
 
 export async function POST(request: Request) {
-  const { name, phone, email, source, joinSrc } = await request.json();
+  const { name, phone, email, source, joinSrc, refSrc } = await request.json();
 
   if (!phone) {
     return NextResponse.json({ error: 'חסרים פרטים' }, { status: 400 });
@@ -117,6 +119,25 @@ export async function POST(request: Request) {
     await recordPaymentAttempt(phone, name, joinSrc).catch(() => {});
   }
 
+  // חבר מביא חבר: מי שהגיע מלינק אישי של מנוי/ה - נרשם כחבר/ה של הממליץ/ה, הליד במאנדיי מתויג
+  // בשם ובנייד של הממליץ/ה, ושירן מקבלת התראה. (קורה גם אם הליד כבר בקבוצת העדכונים.)
+  let referralSourceLabel: string | null = null;
+  const refCode = getStoredSourceServerSafe(refSrc, joinSrc);
+  if (refCode) {
+    const referrer = await recordReferralLead(refCode, { name, phone, email }).catch(() => null);
+    if (referrer) {
+      referralSourceLabel = `חבר מביא חבר - הומלץ ע"י ${referrer.name}${referrer.phone ? ` (${referrer.phone})` : ''}`;
+      try {
+        const { data: admins } = await supabaseAdmin.from('profiles').select('id').eq('role', 'admin');
+        await sendPushToUsers((admins || []).map((a) => a.id), {
+          title: '🎁 ליד חדש מחבר מביא חבר',
+          body: `${name || phone} השאיר/ה פרטים בהמלצת ${referrer.name}`,
+          url: '/admin',
+        });
+      } catch { /* ההתראה לא חוסמת */ }
+    }
+  }
+
   // איש קשר חסום - מגיב כמו הרשמה רגילה (בלי לחשוף שהוא חסום) אבל לא יוצר שום ליד/רשומה בפועל
   if (await isPhoneBlocked(phone)) {
     const response = NextResponse.json({ ok: true, monday: false });
@@ -126,7 +147,7 @@ export async function POST(request: Request) {
 
   // מזהה מאיזה טופס/עמוד ספציפי הגיע הליד (למשל דף בית מול ספריית שיעורים) - כדי שיהיה אפשר
   // להבדיל בין המקורות במאנדיי במקום שכולם ייראו זהים
-  const sourceLabel = typeof source === 'string' && source.trim() ? source.trim() : DEFAULT_SOURCE_LABEL;
+  const sourceLabel = referralSourceLabel || (typeof source === 'string' && source.trim() ? source.trim() : DEFAULT_SOURCE_LABEL);
 
   // מי שכבר מנוי פעיל (באתר, או בקבוצת הסוחרים ב-Monday) או כבר בקבוצת העדכונים ב-Monday -
   // לא צריך ליד חדש, רק לפתוח לו גישה. בלי הבדיקה הזו כל כניסה כזו יוצרת ליד מיותר ב-Monday

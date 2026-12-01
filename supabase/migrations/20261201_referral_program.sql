@@ -6,3 +6,8 @@ alter table public.referrals add column if not exists joined_at timestamptz;
 alter table public.referrals add column if not exists completed_at timestamptz;
 alter table public.referrals add column if not exists reward_given_at timestamptz;
 create unique index if not exists referrals_friend_phone_key on public.referrals (recommended_phone) where recommended_phone is not null and referral_code is not null;
+
+-- תזכורות חבר מביא חבר (פוש בלבד, פעם ב-21 יום לכל היותר, עד 6 בסך הכול) - app/api/cron/referral-reminders
+alter table public.profiles add column if not exists referral_reminded_at timestamptz;
+alter table public.profiles add column if not exists referral_reminders_count int not null default 0;
+-- pg_cron: 'referral-reminders' א'-ה' 16:30 UTC (18:30 בחורף), אותו אימות כמו שאר משימות ה-cron

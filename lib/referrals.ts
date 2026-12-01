@@ -30,6 +30,28 @@ export async function ensureReferralCode(userId: string): Promise<string | null>
   return null;
 }
 
+// ליד שהגיע מלינק של חבר (השאיר שם+נייד בדף ה-₪1 / טופס באתר): נרשם מיד כ"חבר מביא חבר" בשלב ליד,
+// כדי ששירן תדע מי המליץ ותוכל לפנות. מחזיר את פרטי הממליץ/ה לתיוג הליד במאנדיי ולהתראה.
+export async function recordReferralLead(src: string | null | undefined, friend: { name?: string | null; phone?: string | null; email?: string | null }) {
+  const m = (src || '').trim().match(/^ref_([a-z0-9]{4,12})$/);
+  if (!m) return null;
+  const { data: referrer } = await supabaseAdmin.from('profiles').select('id, full_name, email, phone').eq('referral_code', m[1]).maybeSingle();
+  if (!referrer) return null;
+  const p9 = digits9(friend.phone);
+  if (p9 && digits9(referrer.phone) === p9) return null;
+  if (p9) {
+    const { data: existing } = await supabaseAdmin.from('referrals').select('id').eq('recommended_phone', p9).not('referral_code', 'is', null).limit(1);
+    if (!existing?.length) {
+      await supabaseAdmin.from('referrals').insert({
+        referrer_user_id: referrer.id, referrer_name: referrer.full_name, referrer_email: referrer.email,
+        recommended_name: friend.name || null, recommended_phone: p9, recommended_email: friend.email || null,
+        referral_code: m[1], notes: 'השאיר/ה פרטים דרך הלינק האישי', contacted: false, is_completed: false,
+      });
+    }
+  }
+  return { name: referrer.full_name || 'מנוי/ה', phone: referrer.phone || null };
+}
+
 // נקרא מה-webhook של Grow על כל תשלום. ₪1 = הצטרפות (רושמים חבר אם הגיע מלינק של חבר).
 // תשלום מלא = בודקים אם זה חבר שהגיע דרך המלצה והגיע הזמן לחודש חינם לממליץ/ה.
 export async function handleReferralPayment(payment: { phone?: string | null; email?: string | null; fullName?: string | null; amount?: number | null }) {
@@ -47,8 +69,12 @@ export async function handleReferralPayment(payment: { phone?: string | null; em
     if (!referrer) return;
     if (p9 && digits9(referrer.phone) === p9) return; // לא ממליצים על עצמך
     if (p9) {
-      const { data: existing } = await supabaseAdmin.from('referrals').select('id').eq('recommended_phone', p9).not('referral_code', 'is', null).limit(1);
-      if (existing?.length) return; // כבר נרשם/ה כחבר/ה של מישהו
+      const { data: existing } = await supabaseAdmin.from('referrals').select('id, joined_at').eq('recommended_phone', p9).not('referral_code', 'is', null).limit(1);
+      if (existing?.length) {
+        // כבר נרשם/ה כליד של חבר - עכשיו הצטרף/ה בפועל
+        if (!existing[0].joined_at) await supabaseAdmin.from('referrals').update({ joined_at: new Date().toISOString(), notes: 'הצטרף/ה ב-₪1 דרך הלינק האישי', recommended_name: payment.fullName || undefined }).eq('id', existing[0].id);
+        return;
+      }
     }
     await supabaseAdmin.from('referrals').insert({
       referrer_user_id: referrer.id,
@@ -108,7 +134,14 @@ export async function referralSummaryForUser(userId: string) {
   const { data: rows } = await supabaseAdmin.from('referrals').select('recommended_name, joined_at, is_completed, reward_given_at').eq('referrer_user_id', userId).not('referral_code', 'is', null).order('joined_at', { ascending: false });
   const friends = (rows || []).map((r) => ({
     name: (r.recommended_name || 'חבר/ה').split(' ')[0],
-    status: r.reward_given_at ? 'reward_given' : r.is_completed ? 'reward_due' : 'trial',
+    status: r.reward_given_at ? 'reward_given' : r.is_completed ? 'reward_due' : r.joined_at ? 'trial' : 'lead',
   }));
-  return { code, link: code ? referralLink(code) : null, friends, monthsEarned: friends.filter((f) => f.status !== 'trial').length };
+  return { code, link: code ? referralLink(code) : null, friends, monthsEarned: friends.filter((f) => f.status === 'reward_due' || f.status === 'reward_given').length };
+}
+
+export async function referrerLabel(src: string): Promise<string | null> {
+  const m = src.match(/^ref_([a-z0-9]{4,12})$/);
+  if (!m) return null;
+  const { data } = await supabaseAdmin.from('profiles').select('full_name, phone').eq('referral_code', m[1]).maybeSingle();
+  return data ? `חבר מביא חבר - הומלץ ע"י ${data.full_name || 'מנוי/ה'}${data.phone ? ` (${data.phone})` : ''}` : null;
 }

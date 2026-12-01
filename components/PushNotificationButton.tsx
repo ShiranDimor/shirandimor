@@ -1,5 +1,6 @@
 'use client';
 
+import { getJoinSource } from '@/lib/attribution';
 import { useEffect, useState } from 'react';
 import { supabase } from '@/lib/supabase';
 import ClearableInput from '@/components/ClearableInput';
@@ -168,7 +169,7 @@ export default function PushNotificationButton({ variant = 'default', autoOpenLe
       method: 'POST',
       credentials: 'include',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ name: name.trim(), phone, email: email.trim() || undefined, source: 'הרשמה להתראות' }),
+      body: JSON.stringify({ name: name.trim(), phone, email: email.trim() || undefined, source: 'הרשמה להתראות', refSrc: getJoinSource() }),
     }).catch(() => {});
     try {
       const ok = await subscribeDevice({ name: name.trim(), phone, email: email.trim() });

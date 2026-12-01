@@ -5,9 +5,9 @@ import { supabase } from '@/lib/supabase';
 
 // "חבר מביא חבר" בעמוד החשבון: לינק אישי, שיתוף/העתקה, ואילו חברים כבר הצטרפו דרכו.
 // על כל חבר/ה שממשיך/ה אחרי החודש הראשון - חודש חינם (רק לממליץ/ה). ר' lib/referrals.ts
-type Data = { eligible: boolean; link?: string | null; friends?: { name: string; status: 'trial' | 'reward_due' | 'reward_given' }[]; monthsEarned?: number };
+type Data = { eligible: boolean; link?: string | null; friends?: { name: string; status: 'lead' | 'trial' | 'reward_due' | 'reward_given' }[]; monthsEarned?: number };
 
-const STATUS_LABEL = { trial: 'בחודש הראשון', reward_due: 'הרווחת חודש חינם 🎁', reward_given: 'חודש חינם ניתן ✓' };
+const STATUS_LABEL = { lead: 'השאיר/ה פרטים', trial: 'בחודש הראשון', reward_due: 'הרווחת חודש חינם 🎁', reward_given: 'חודש חינם ניתן ✓' };
 
 export default function ReferralCard() {
   const [data, setData] = useState<Data | null>(null);
@@ -37,7 +37,7 @@ export default function ReferralCard() {
   }
 
   return (
-    <div className="ref-card">
+    <div className="ref-card" id="referral">
       <div className="ref-top">
         <div>
           <div className="ref-kicker">🎁 חבר מביא חבר</div>
