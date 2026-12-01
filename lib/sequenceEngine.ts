@@ -110,7 +110,11 @@ function contactKey(contact: Contact): string {
 async function sendStep(stepKey: string, contact: Contact) {
   const tpl = await getEffectiveTemplate(stepKey);
   if (!tpl) throw new Error(`צעד רצף לא מוכר: ${stepKey}`);
-  return sendPushToContact(contact, { title: tpl.title, body: tpl.content, url: '/' });
+  // לחיצה על ההתראה מובילה לאותו עמוד שההודעה עצמה מפנה אליו (הלינק הראשון לאתר בתוכן), ולא סתם
+  // לעמוד הבית - אחרת "מה יש במנוי" עם לינק ל-/subscribe פותחת את דף הבית (שירן, 1.12)
+  const link = tpl.content.match(/https?:\/\/(?:www\.)?shirandimor\.com(\/[^\s)]*)?/);
+  const url = link ? (link[1] || '/') : '/';
+  return sendPushToContact(contact, { title: tpl.title, body: tpl.content, url });
 }
 
 async function getStepsForSequence(sequenceKey: SequenceKey): Promise<StepRule[]> {
