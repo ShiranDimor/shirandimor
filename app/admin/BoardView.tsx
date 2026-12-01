@@ -61,6 +61,18 @@ const TODAY_STYLE: Record<string, { c: string; ic: string }> = {
   mentoring: { c: 'var(--c-mentor)', ic: '🧭' },
 };
 
+// לפי מה נמדד כל יעד - מוצג קטן בכרטיס
+const GOAL_BASIS: Record<string, string> = {
+  mrr: 'נכון לעכשיו',
+  paying: 'נכון לעכשיו',
+  reach: 'נכון לעכשיו',
+  trials_month: 'מתחילת החודש, מול הקצב',
+  leads_week: '7 ימים אחרונים',
+  churn: '30 ימים אחרונים',
+  cost_per_sub: '7 ימים אחרונים של הקמפיין',
+  conversion: 'מי שעבר את החודש הראשון (מנובמבר)',
+};
+
 const STATUS: Record<Goal['status'], { c: string; ic: string; label: string }> = {
   green: { c: 'var(--profit)', ic: '✓', label: 'במסלול' },
   yellow: { c: 'var(--lavender)', ic: '!', label: 'קרוב' },
@@ -553,6 +565,7 @@ function GoalCard({ g, onSaved }: { g: Goal; onSaved?: () => void }) {
         )}
       </div>
       <div className="board-meter goal-meter"><i style={{ width: `${width}%` }} /></div>
+      <div className="goal-pace">⏱ {GOAL_BASIS[g.key] || ''}</div>
       {g.expected != null && <div className="goal-pace">בקצב: עד היום צריך {fmt(g.expected, g.unit)} מתוך {fmt(g.target, g.unit)}</div>}
       {g.confirmed === false && <div className="goal-pace">הצעה של Claude</div>}
     </div>
