@@ -282,7 +282,7 @@ https://www.shirandimor.com/lives
     cronDays: 'daily', // "0 11 * * *" ב-vercel.json
   },
 
-  // רץ ב-16:00 שעון ישראל - בודק אם יש לייב שמתחיל בשעה הקרובה (מגבלת cron יומי ב-Vercel)
+  // רץ כל 5 דקות (pg_cron) - יוצא כ-30 דקות לפני כל לייב
   'live-starting-soon-reminder': {
     title: 'עוד מעט מתחיל הלייב - {live_title}',
     content: `{greeting}
@@ -299,12 +299,14 @@ https://www.shirandimor.com/lives
       const live = await getLiveOnDate(new Date());
       if (!live) return { reason: 'no_live_today' };
       const minutesUntil = (new Date(live.scheduled_at).getTime() - Date.now()) / (60 * 1000);
-      if (minutesUntil < 0 || minutesUntil > 75) return { reason: 'not_starting_soon' };
+      // רץ כל 5 דקות דרך pg_cron (ר' app/api/cron/live-starting-soon) - יוצא כ-30 דק' לפני הלייב.
+      // הקרון היומי של Vercel רץ "מתישהו בתוך השעה" (1.12 רץ ב-16:17 ללייב של 16:30) - לכן הוחלף
+      if (minutesUntil < 0 || minutesUntil > 32) return { reason: 'not_starting_soon' };
       return { vars: liveVars(live) };
     },
     scheduledHour: 16,
     closingPlan: 'daily',
-    cronDays: 'daily', // "0 14 * * *" ב-vercel.json
+    cronDays: 'daily', // pg_cron כל 5 דקות (live-starting-soon-5min), לא vercel.json
   },
 
   'weekly-trading-plan-reminder': {

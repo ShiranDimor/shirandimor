@@ -61,10 +61,6 @@
       "schedule": "0 11 * * *"
     },
     {
-      "path": "/api/cron/live-starting-soon",
-      "schedule": "0 14 * * *"
-    },
-    {
       "path": "/api/cron/live-tomorrow-reminder",
       "schedule": "30 18 * * *"
     },

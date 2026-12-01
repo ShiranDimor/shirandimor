@@ -1,11 +1,11 @@
 import { NextResponse } from 'next/server';
 import { runLiveStartingSoonReminder } from '@/lib/automations';
 
-// רץ כל יום ב-16:00 - עוגן קבוע (לא "חצי שעה לפני" מדויק לכל שעה, מגבלת cron יומי בחבילה
-// החינמית של Vercel) - ר' lib/automations.ts
+// רץ כל 5 דקות דרך pg_cron ב-Supabase (live-starting-soon-5min) - יוצא כ-30 דקות לפני כל לייב.
+// בעבר: cron יומי של Vercel ב-16:00, שבפועל רץ מתישהו בתוך השעה (1.12: 16:17 ללייב של 16:30)
 export async function GET(request: Request) {
   const authHeader = request.headers.get('authorization');
-  if (authHeader !== `Bearer ${process.env.CRON_SECRET}`) {
+  if (authHeader !== `Bearer ${process.env.CRON_SECRET}` && authHeader !== `Bearer ${process.env.PG_CRON_SECRET}`) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   }
 
