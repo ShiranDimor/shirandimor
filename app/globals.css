@@ -2075,3 +2075,14 @@ html.a11y-underline-links a { text-decoration: underline !important; }
 .exit-row i { height: 6px; border-radius: 6px; background: rgba(255,255,255,0.07); overflow: hidden; display: block; }
 .exit-row i b { display: block; height: 100%; background: var(--loss); border-radius: 6px; }
 .exit-row em { font-style: normal; font-family: var(--font-mono); text-align: left; color: var(--text-primary); }
+
+/* ריבועים שנפתחים ונסגרים בלחיצה על הכותרת */
+.collapsible-head { cursor: pointer; user-select: none; position: relative; }
+.board-card-head.collapsible-head h2::after, .board-dept-title.collapsible-head::after { content: '▾'; font-size: 12px; color: var(--text-tertiary); margin-right: 6px; transition: transform .2s; display: inline-block; }
+.collapsed .board-card-head.collapsible-head h2::after, .board-dept.collapsed .board-dept-title.collapsible-head::after { transform: rotate(90deg); }
+.board-panel.collapsed > :not(.board-card-head) { display: none !important; }
+.board-panel.collapsed .board-card-head { margin-bottom: 0; }
+.board-panel.collapsed::before { display: none; }
+.board-dept.collapsed > :not(.board-dept-title) { display: none !important; }
+.board-dept.collapsed .board-dept-title { margin-bottom: 0; }
+.fold-all { cursor: pointer; font-family: var(--font-body); color: var(--text-secondary); }

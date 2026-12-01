@@ -141,6 +141,50 @@ export default function BoardView({
   const [taskReload, setTaskReload] = useState(0);
   const [madeTask, setMadeTask] = useState<Set<string>>(new Set());
 
+  // כל ריבוע בבורד נפתח/נסגר בלחיצה על הכותרת שלו (נזכר בדפדפן), כדי לא לגלול יותר מדי.
+  // עובד על כל .board-panel ועל כרטיסי המחלקות בתחתית, בלי לשנות כל רכיב בנפרד
+  useEffect(() => {
+    if (!board) return;
+    const KEY = 'sd_board_collapsed';
+    let collapsed: string[] = [];
+    try { collapsed = JSON.parse(localStorage.getItem(KEY) || '[]'); } catch { /* */ }
+    const root = document.querySelector('.admin-home') || document;
+    const boxes = Array.from(root.querySelectorAll<HTMLElement>('.board-panel, .board-dept'));
+    const keyOf = (el: HTMLElement) => (el.querySelector('.board-card-head h2, .board-dept-title')?.textContent || '').trim();
+    for (const el of boxes) {
+      const head = el.querySelector<HTMLElement>('.board-card-head, .board-dept-title');
+      if (!head) continue;
+      head.classList.add('collapsible-head');
+      el.classList.toggle('collapsed', collapsed.includes(keyOf(el)));
+    }
+    function onClick(e: Event) {
+      const t = e.target as HTMLElement;
+      if (t.closest('a, button, input, select, textarea, form, .board-chip')) return;
+      const head = t.closest<HTMLElement>('.collapsible-head');
+      if (!head) return;
+      const box = head.closest<HTMLElement>('.board-panel, .board-dept');
+      if (!box) return;
+      const k = keyOf(box);
+      const isCollapsed = box.classList.toggle('collapsed');
+      collapsed = isCollapsed ? Array.from(new Set([...collapsed, k])) : collapsed.filter((x) => x !== k);
+      try { localStorage.setItem(KEY, JSON.stringify(collapsed)); } catch { /* */ }
+    }
+    root.addEventListener('click', onClick);
+    return () => root.removeEventListener('click', onClick);
+  }, [board]);
+
+  function setAll(close: boolean) {
+    const root = document.querySelector('.admin-home') || document;
+    const boxes = Array.from(root.querySelectorAll<HTMLElement>('.board-panel, .board-dept'));
+    const keys: string[] = [];
+    for (const el of boxes) {
+      el.classList.toggle('collapsed', close);
+      const k = (el.querySelector('.board-card-head h2, .board-dept-title')?.textContent || '').trim();
+      if (k) keys.push(k);
+    }
+    try { localStorage.setItem('sd_board_collapsed', JSON.stringify(close ? keys : [])); } catch { /* */ }
+  }
+
   // "מה מחכה היום" → משימה: יוצר משימה עם השמות והטלפונים, כדי לסמן וי כשמטפלים
   async function toTask(item: BoardData['today'][number], who?: { name: string; phone?: string | null; note?: string | null }) {
     const key = who ? `${item.key}:${who.name}` : item.key;
@@ -218,6 +262,8 @@ export default function BoardView({
             </span>
           )}
           {forecast && <span className="board-chip gold">💳 צפי לחודש הבא {ils(forecast.nextMonthExpected)}</span>}
+          <button className="board-chip fold-all" onClick={() => setAll(true)}>▴ לסגור הכול</button>
+          <button className="board-chip fold-all" onClick={() => setAll(false)}>▾ לפתוח הכול</button>
         </div>
       </section>
 
