@@ -26,7 +26,6 @@ jobs:
         run: |
           curl -sSL --fail -o src.mp4 "https://drive.usercontent.google.com/download?id=${{ steps.job.outputs.drive_id }}&export=download&confirm=t"
           ls -la src.mp4
-          ffprobe -v error -show_entries format=duration -of csv=p=0 src.mp4
       - name: Install ffmpeg
         run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
       - name: Edit
