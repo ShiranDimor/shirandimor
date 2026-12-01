@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { isShabbatWindow } from '@/lib/automationDraft';
 import { runSequenceStepsForToday } from '@/lib/sequenceEngine';
 
 // רץ כל 15 דקות (pg_cron, לא ה-cron המובנה של Vercel - ר' הערה דומה ב-check-grow-emails) -
@@ -10,6 +11,10 @@ export async function GET(request: Request) {
   if (authHeader !== `Bearer ${process.env.PG_CRON_SECRET}`) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   }
+
+  // שום דבר לא יוצא בשבת (שישי מ-15:00 עד שבת 19:00) - שירן, 1.12. מה שהגיע זמנו בתוך החלון
+  // ממתין ויוצא בהרצה הראשונה אחרי שהחלון נגמר
+  if (isShabbatWindow()) return NextResponse.json({ ok: true, skipped: 'shabbat' });
 
   try {
     const result = await runSequenceStepsForToday();

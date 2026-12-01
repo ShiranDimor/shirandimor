@@ -9,7 +9,8 @@ export function isShabbatWindow(): boolean {
   // שגם getDay() וגם getHours() יחזירו את היום/השעה הנכונים בישראל, לא בשרת (UTC)
   const israelNow = new Date(new Date().toLocaleString('en-US', { timeZone: 'Asia/Jerusalem' }));
   const dayOfWeek = israelNow.getDay(); // 0=ראשון ... 5=שישי, 6=שבת
-  if (dayOfWeek === 6) return true; // שבת
+  // שבת עד 19:00 (מוצאי שבת, גם בקיץ) - שירן, 1.12: "שישי לכל המאוחר עד 15:00", ומוצ"ש כבר מותר
+  if (dayOfWeek === 6 && israelNow.getHours() < 19) return true;
   if (dayOfWeek === 5 && israelNow.getHours() >= 15) return true; // שישי אחרי 15:00
   return false;
 }
