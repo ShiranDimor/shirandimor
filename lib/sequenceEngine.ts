@@ -150,6 +150,14 @@ async function stopReasonFor(sequenceKey: SequenceKey, row: ProgressRow): Promis
     if (isFullAccess) return 'converted';
   }
 
+  if (sequenceKey === 'winback-ex-member') {
+    // חזר/ה להיות מנוי/ה - מפסיקים מיד
+    if (row.user_id) {
+      const { data: profile } = await supabaseAdmin.from('profiles').select('subscription_status').eq('id', row.user_id).maybeSingle();
+      if (profile?.subscription_status === 'active') return 'returned';
+    } else if (await hasFullAccessContact(row.phone, row.email).catch(() => false)) return 'returned';
+  }
+
   return null;
 }
 

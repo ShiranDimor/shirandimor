@@ -2,7 +2,7 @@
 // כל צעד הוא גם ערך ברירת מחדל כאן בקוד, וגם רשום כ-automation_rules רגיל (ר' המיגרציה
 // add_onboarding_sequences ו-lib/automations.ts) - כדי שאפשר יהיה לערוך את הנוסח בעמוד הניהול
 // בדיוק כמו כל אוטומציה אחרת, בלי מנגנון נפרד
-export type SequenceKey = 'welcome-subscriber' | 'nurture-push-no-sub';
+export type SequenceKey = 'welcome-subscriber' | 'nurture-push-no-sub' | 'winback-ex-member';
 
 export type SequenceStepDef = {
   key: string;
@@ -137,6 +137,44 @@ https://www.shirandimor.com/trading-plan
 📝 מעקב אישי אחרי תוכנית המסחר שלך
 
 אם זה מעניין אותך, אפשר לקרוא עוד כאן:
+https://www.shirandimor.com/subscribe`,
+      },
+    ],
+  },
+
+  // החזרת מנויים שעזבו (1.12.2026): מתחיל כשהסנכרון מול מאנדיי מוריד גישה (lib/mondaySubscriberSync.ts).
+  // פוש בלבד (למכשירים שעוד מחוברים), 3 הודעות בלבד, נעצר מיד אם חזר/ה להיות מנוי/ה. בלי וואטסאפ.
+  'winback-ex-member': {
+    name: 'החזרה - מנוי/ה שעזב/ה',
+    steps: [
+      {
+        key: 'winback-ex-member-1',
+        dayOffset: 3,
+        title: 'שאלה אחת קטנה',
+        content: `היי, ראיתי שהמנוי הסתיים, ותודה שהיית איתנו 🤍
+
+אם יש לך דקה - מה היה חסר? זו שאלה אחת, ומה שתכתוב/י באמת עוזר לי לשפר:
+https://www.shirandimor.com/leaving`,
+      },
+      {
+        key: 'winback-ex-member-2',
+        dayOffset: 21,
+        title: 'מה קרה אצלנו מאז',
+        content: `היי, רק עדכון קצר - בתיק המסחר נפתחו ונסגרו עסקאות, עלו שיעורים חדשים לספרייה והלייבים ממשיכים כל שבוע.
+
+הספרייה הפתוחה עדיין שלך:
+https://www.shirandimor.com/lessons
+
+ואם בא לך לחזור - הדלת פתוחה:
+https://www.shirandimor.com/subscribe`,
+      },
+      {
+        key: 'winback-ex-member-3',
+        dayOffset: 60,
+        title: 'הדלת פתוחה',
+        content: `היי, זו ההודעה האחרונה ממני בנושא, מבטיחה 🙂
+
+אם השוק שוב מעניין אותך ובא לך מישהי שעושה את זה איתך, צעד צעד ובלי הייפ - אפשר לחזור מתי שתרצה/י:
 https://www.shirandimor.com/subscribe`,
       },
     ],

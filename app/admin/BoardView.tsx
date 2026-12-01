@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { supabase } from '@/lib/supabase';
+import { EXIT_REASON_LABEL } from '@/lib/exitReasons';
 
 // לוח הבקרה של שירן (דף הבית של האדמין) - דשבורד ניהולי.
 // סדר: פס עליון עם ציון בריאות → יעדים (רמזור) → הכנסות ותחזית → משפך ומגמות 8 שבועות
@@ -33,7 +34,7 @@ export type BoardData = {
     nextMonthLow: number; nextMonthExpected: number; nextMonthHigh: number;
   };
   service: { activeTotal: number; reachable: number; reachPct: number | null; notifications7: number; deliveryPct: number | null; red: number; noPushNew: number; mentoringPending: number; dorChats7: number; dorLeads7: number; referralsJoined?: number; referralsDue?: number };
-  churnInfo: { left: number; pct: number; names: string[]; failedCharges: number; cancelRequests: number; trialsAtRisk7: number; moneyAtRisk7: number };
+  churnInfo: { exitReasons?: { reason: string; count: number }[]; savedBy200?: number; exitAnswers?: number; left: number; pct: number; names: string[]; failedCharges: number; cancelRequests: number; trialsAtRisk7: number; moneyAtRisk7: number };
   marketing: { reportDate: string | null; spend7: number; adSubs7: number; costPerSub: number | null; followers: number | null; followers7: number | null; paymentCompletion7: number | null; daily: { date: string; spend: number; subs: number; adSubs: number; reach: number }[] };
   today: { key: string; title: string; people: { name: string; phone?: string | null; note?: string | null }[]; link?: string; boardItemIds?: number[] }[];
   livesSoon?: { title: string; at: string; day: string; time: string }[];
@@ -56,6 +57,8 @@ const TODAY_STYLE: Record<string, { c: string; ic: string }> = {
   'saved-failed_charge': { c: 'var(--loss)', ic: '💳' },
   'saved-cancel_request': { c: 'var(--loss)', ic: '🚪' },
   'saved-referral_reward': { c: 'var(--c-subs)', ic: '🎁' },
+  'saved-retention_offer': { c: 'var(--lavender)', ic: '💰' },
+  'saved-talk_first': { c: 'var(--loss)', ic: '🗣️' },
   'referral-leads': { c: 'var(--c-sales)', ic: '🤝' },
   red: { c: 'var(--loss)', ic: '🔴' },
   abandoned: { c: 'var(--c-sales)', ic: '🛒' },
@@ -489,6 +492,21 @@ export default function BoardView({
               <Stat label="חיוב ראשון אחרי ₪1 ב-7 ימים" value={`${churnInfo.trialsAtRisk7} · ${ils(churnInfo.moneyAtRisk7)}`} warn={churnInfo.trialsAtRisk7 > 0} />
             </div>
             {churnInfo.names.length > 0 && <p className="board-kpi-note" style={{ marginTop: 8 }}>עזבו ב-30 יום: {churnInfo.names.join(', ')}</p>}
+            <div className="exit-reasons">
+              <div className="fc-sub" style={{ margin: '10px 0 6px' }}>למה עוזבים (90 יום, מדף "הפסקת המנוי"){churnInfo.savedBy200 ? ` · ${churnInfo.savedBy200} נשארו בזכות ₪200` : ''}</div>
+              {(churnInfo.exitReasons || []).length === 0 ? (
+                <p className="board-kpi-note">עוד אין תשובות. מעכשיו כל מי שמבקש לבטל באתר עונה למה, ומי שעזב מקבל את השאלה ביום ה-3.</p>
+              ) : (churnInfo.exitReasons || []).map((r) => {
+                const max = Math.max(...(churnInfo.exitReasons || []).map((x) => x.count));
+                return (
+                  <div key={r.reason} className="exit-row">
+                    <span>{EXIT_REASON_LABEL[r.reason] || r.reason}</span>
+                    <i><b style={{ width: `${(r.count / max) * 100}%` }} /></i>
+                    <em>{r.count}</em>
+                  </div>
+                );
+              })}
+            </div>
           </section>
 
           <section className="board-panel dept-panel" style={{ ['--c' as string]: 'var(--c-mkt)' }}>

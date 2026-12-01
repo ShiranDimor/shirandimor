@@ -83,13 +83,14 @@ const AGENTS: { key: string; name: string; ic: string; schedule: string; maxHour
   { key: 'monday_sync', name: 'סנכרון מנויים מ-Monday', ic: '🔄', schedule: 'כל בוקר 06:00', maxHours: 28, dept: 'מנויים', kind: 'agent' },
   { key: 'auto_grow_watch', name: 'רשת ביטחון לתשלומי Grow (מהמייל)', ic: '🛟', schedule: 'כל רבע שעה, באתר', maxHours: null, dept: 'מנויים', kind: 'auto' },
   { key: 'auto_welcome', name: 'רצף קליטה למצטרפים חדשים', ic: '👋', schedule: 'אוטומטי, באתר', maxHours: null, dept: 'מנויים', kind: 'auto' },
-  { key: 'referral_reminders', name: 'תזכורות חבר מביא חבר', ic: '🎁', schedule: 'א׳-ה׳ 18:30', maxHours: 80, dept: 'מנויים', kind: 'agent' },
+  { key: 'referral_reminders', name: 'תזכורת חבר מביא חבר לכל המנויים', ic: '🎁', schedule: 'כל חמישי 20:15', maxHours: 8 * 24, dept: 'מנויים', kind: 'agent' },
+  { key: 'auto_exit', name: 'דף "הפסקת המנוי": למה + הצעת ₪200 / שיחה', ic: '🚪', schedule: 'כשמנוי/ה מבקש/ת לעזוב', maxHours: null, dept: 'מנויים', kind: 'auto' },
+  { key: 'auto_winback', name: 'רצף החזרה למי שעזב/ה (3 התראות)', ic: '🔁', schedule: 'ימים 3 · 21 · 60 אחרי העזיבה', maxHours: null, dept: 'מנויים', kind: 'auto' },
 ];
 
 // מה חסר בכל מחלקה (ההמלצה שלי - מתעדכן כשנבנה)
 const DEPT_GAPS: Record<string, string[]> = {
-  'מכירות': ['מעקב אוטומטי אחרי לידים שלא הצטרפו (סולם החזרה) - תוכנן, עוד לא נבנה'],
-  'מנויים': ['שאלון "למה עוזבים" + הצעת חודש ב-₪200 למי שעוזב בגלל המחיר - תוכנן, עוד לא נבנה'],
+  'מכירות': ['לידים שהשאירו רק נייד - אין להם ערוץ אוטומטי (רק ווטסאפ ממך). לידים עם התראות מקבלים רצף טיפוח אוטומטי'],
   'תוכן': ['אין סוכן - העסקאות, השיעורים והלייבים למנויים עוברים דרכך. זה הערך שלך, ונכון שיישאר אצלך'],
   'ליווי': ['אין סוכן - כרגע תלמידה אחת, לא צריך'],
 };
@@ -109,7 +110,7 @@ export async function computeBoard() {
   const monthStart = israelMonthStartIso();
 
   const [profilesRes, planRes, livesRes, attemptsRes, pushRes, draftsRes, mTradesRes, mTasksRes, itemsRes, reviewRes, snapshotsRes,
-    goalsRes, mktRes, notifRes, dorRes, referralsRes, decisionsRes, livesSoonRes, runsRes] = await Promise.all([
+    goalsRes, mktRes, notifRes, dorRes, referralsRes, decisionsRes, exitRes, livesSoonRes, runsRes] = await Promise.all([
     supabaseAdmin.from('profiles').select('id, full_name, phone, role, subscription_status, subscription_started_at, subscription_cancelled_at, monthly_price, trial_price_used, excluded_from_subscriber_list'),
     supabaseAdmin.from('trading_plan_responses').select('phone, created_at').gte('created_at', since56),
     supabaseAdmin.from('live_registrations').select('phone, is_subscriber, created_at').gte('created_at', since56),
@@ -127,6 +128,7 @@ export async function computeBoard() {
     supabaseAdmin.from('support_bot_conversations').select('id, lead_intent, user_type, user_id, created_at').gte('created_at', since7),
     supabaseAdmin.from('referrals').select('id, is_completed, joined_at, created_at, recommended_name, recommended_phone, referrer_name').not('referral_code', 'is', null),
     supabaseAdmin.from('decisions').select('*').order('decided_on', { ascending: false }).order('id', { ascending: false }).limit(60),
+    supabaseAdmin.from('exit_feedback').select('reason, choice, was_active, created_at').gte('created_at', isoDaysAgo(90)),
     supabaseAdmin.from('lives').select('title, scheduled_at').eq('published', true).gte('scheduled_at', isoDaysAgo(0.5)).lte('scheduled_at', new Date(Date.now() + 2 * DAY).toISOString()).order('scheduled_at'),
     supabaseAdmin.from('agent_runs').select('agent_key, ran_at, status, summary, needs_shiran').gte('ran_at', isoDaysAgo(10)).order('ran_at', { ascending: false }).limit(200),
   ]);
@@ -217,8 +219,8 @@ export async function computeBoard() {
 
   // פריטים שסוכנים הוסיפו (חיוב שנכשל, בקשת ביטול...) - הכי דחופים כי זה כסף
   const savedItems = (itemsRes.data || []) as { id: number; kind: string; title: string; detail: string | null; person_name: string | null; person_phone: string | null; link: string | null; priority: number }[];
-  const kindTitle: Record<string, string> = { failed_charge: 'חיוב שנכשל', cancel_request: 'מנוי שביקש לבטל', referral_reward: 'לתת חודש חינם ב-Grow (חבר מביא חבר)' };
-  const kindPriority: Record<string, number> = { failed_charge: 10, cancel_request: 20, referral_reward: 25 };
+  const kindTitle: Record<string, string> = { failed_charge: 'חיוב שנכשל', retention_offer: 'לעדכן ב-Grow חודש ב-₪200 (נשאר/ה במקום לבטל)', talk_first: 'שוקל/ת לעזוב - ביקש/ה לדבר איתך', cancel_request: 'מנוי שביקש לבטל', referral_reward: 'לתת חודש חינם ב-Grow (חבר מביא חבר)' };
+  const kindPriority: Record<string, number> = { failed_charge: 10, retention_offer: 15, talk_first: 18, cancel_request: 20, referral_reward: 25 };
   const groupedSaved = new Map<string, typeof savedItems>();
   for (const it of savedItems) groupedSaved.set(it.kind, [...(groupedSaved.get(it.kind) || []), it]);
   for (const [kind, list] of groupedSaved) {
@@ -399,7 +401,13 @@ export async function computeBoard() {
   // ---------- ביטולים ----------
   const failedCharges = savedItems.filter((i) => i.kind === 'failed_charge').length;
   const cancelRequests = savedItems.filter((i) => i.kind === 'cancel_request').length;
+  const exitRows = (exitRes.data || []) as { reason: string; choice: string; was_active: boolean }[];
+  const reasonCounts = new Map<string, number>();
+  for (const r of exitRows) reasonCounts.set(r.reason, (reasonCounts.get(r.reason) || 0) + 1);
   const churnInfo = {
+    exitReasons: [...reasonCounts.entries()].map(([reason, count]) => ({ reason, count })).sort((a, b) => b.count - a.count),
+    savedBy200: exitRows.filter((r) => r.choice === 'offer_200').length,
+    exitAnswers: exitRows.length,
     left: left30.length,
     pct: churnPct,
     names: left30.map((p) => p.full_name || '-'),

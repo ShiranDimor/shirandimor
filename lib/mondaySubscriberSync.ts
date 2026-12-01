@@ -121,6 +121,9 @@ export async function syncSubscribersBidirectional(): Promise<BidirectionalSyncR
       .from('profiles')
       .update({ role: 'lead', subscription_status: 'cancelled', subscription_cancelled_at: new Date().toISOString() })
       .in('id', toRemove.map((s) => s.id));
+    // רצף החזרה (פוש בלבד, 3 הודעות) למי שעזב/ה - ר' lib/sequences.ts 'winback-ex-member'
+    const { startSequence } = await import('@/lib/sequenceEngine');
+    for (const s of toRemove) await startSequence('winback-ex-member', { userId: s.id }).catch(() => {});
   }
 
   // כיוון הפוך: מי שכן בקבוצת הסוחרים במאנדיי אבל אין לו/ה עדיין חשבון מנוי/ה פעיל/ה באתר -

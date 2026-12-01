@@ -20,6 +20,7 @@ type AutomationRule = {
 const SEQUENCE_NAMES: Record<string, string> = {
   'welcome-subscriber': 'רצף קליטה - מנוי/ה חדש/ה',
   'nurture-push-no-sub': 'רצף טיפוח - הפעיל/ה התראות בלי מנוי',
+  'winback-ex-member': 'רצף החזרה - מנוי/ה שעזב/ה',
 };
 
 type AutomationDetail = {
