@@ -1,5 +1,6 @@
 import { diagnoseCalendarConnection, exchangeGoogleAuthCode } from '@/lib/googleCalendar';
 import { redirectUri, verifyState } from '@/lib/googleReconnect';
+import { supabaseAdmin } from '@/lib/instantLogin';
 
 export const dynamic = 'force-dynamic';
 
@@ -29,17 +30,14 @@ export async function GET(request: Request) {
     return page(`<h1 class="bad">לא הצלחנו לקבל הרשאה</h1><p>שגיאה: <code>${esc(result.error || '')}</code></p>`);
   }
   const test = await diagnoseCalendarConnection(result.refreshToken);
-  const token = esc(result.refreshToken);
+  // נשמר אוטומטית בטבלה (שירות בלבד, בלי גישה מהדפדפן) - אין צורך להעתיק ל-Vercel ולפרוס מחדש
+  const { error: saveError } = await supabaseAdmin.from('google_oauth').upsert({ id: 1, refresh_token: result.refreshToken, updated_at: new Date().toISOString() });
+  if (saveError) {
+    return page(`<h1 class="bad">החיבור הצליח אבל השמירה נכשלה</h1><p>אפשר לנסות שוב מעמוד <code>/admin/google-calendar</code>.</p>`);
+  }
   return page(`
-<h1 class="ok">✓ היומן חובר${test.ok ? ' ונבדק - עובד' : ''}</h1>
+<h1 class="ok">✓ Google חובר${test.ok ? ' ונבדק - עובד' : ''}</h1>
 ${test.ok ? '' : `<p class="bad">שימי לב: בבדיקה החיבור עדיין נכשל (${esc(test.step)}: ${esc(test.detail)}).</p>`}
-<p>נשאר צעד אחד ב-Vercel:</p>
-<ol>
-<li>מעתיקים את הטוקן שבתיבה (כפתור ההעתקה למטה).</li>
-<li>ב-Vercel: הפרויקט ← Settings ← Environment Variables ← <code>GOOGLE_CALENDAR_REFRESH_TOKEN</code> ← Edit ← מדביקים במקום הערך הישן ← Save.</li>
-<li>Deployments ← בפריסה האחרונה ⋯ ← Redeploy.</li>
-</ol>
-<textarea id="t" readonly>${token}</textarea>
-<button onclick="navigator.clipboard.writeText(document.getElementById('t').value).then(()=>this.textContent='הועתק ✓')">העתקת הטוקן</button>
-<p style="font-size:13px;color:#8A8389;margin-top:18px">זה מפתח גישה ליומן שלך - לא לשלוח אותו לאף אחד ולא לשמור אותו במקום אחר.</p>`);
+<p>החיבור נשמר באתר ופעיל מעכשיו: יומן, מיילים של Grow והעלאת הקלטות ליוטיוב. אין צורך לעשות שום דבר נוסף.</p>
+<p><a href="/admin/google-calendar" style="color:#FFB648">חזרה לעמוד החיבור ←</a></p>`);
 }

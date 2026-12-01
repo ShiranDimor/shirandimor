@@ -22,10 +22,21 @@ export function env(name: string) {
 
 // מיוצא כדי ש-lib/growEmailWatch.ts יוכל להשתמש באותו חיבור Google בדיוק (אותו client/refresh
 // token, עכשיו עם שני scopes - יומן ו-gmail.readonly) בלי לשכפל את לוגיקת חידוש הטוקן
+// הטוקן הקבוע נשמר בטבלה google_oauth (נכתב אוטומטית במסך החיבור מחדש - בלי להעתיק ל-Vercel);
+// אם עוד אין שם כלום - נופלים לטוקן הישן שב-env
+export async function getRefreshToken(): Promise<string> {
+  try {
+    const { supabaseAdmin } = await import('@/lib/instantLogin');
+    const { data } = await supabaseAdmin.from('google_oauth').select('refresh_token').eq('id', 1).maybeSingle();
+    if (data?.refresh_token) return data.refresh_token;
+  } catch {}
+  return env('GOOGLE_CALENDAR_REFRESH_TOKEN');
+}
+
 export async function getAccessToken(): Promise<string | null> {
   const clientId = env('GOOGLE_CALENDAR_CLIENT_ID');
   const clientSecret = env('GOOGLE_CALENDAR_CLIENT_SECRET');
-  const refreshToken = env('GOOGLE_CALENDAR_REFRESH_TOKEN');
+  const refreshToken = await getRefreshToken();
   if (!clientId || !clientSecret || !refreshToken) return null;
 
   try {
@@ -334,7 +345,17 @@ export async function moveFitCallEvent(id: string, start: Date, minutes: number)
 
 // gmail.readonly נוסף כאן (לא client/refresh token נפרד) כי זה אותו חיבור Google בדיוק - ר'
 // lib/growEmailWatch.ts: בודק מיילים של Grow על תשלום, כדי לא להיות תלויים אך ורק ב-webhook שלהם
-export const GOOGLE_CALENDAR_SCOPE = 'https://www.googleapis.com/auth/calendar.events https://www.googleapis.com/auth/gmail.readonly';
+// youtube.upload נוסף ב-1.12 - העלאה אוטומטית של הקלטות הלייבים לספריית השיעורים (ר' .github/workflows/lesson-upload.yml)
+export const GOOGLE_CALENDAR_SCOPE = 'https://www.googleapis.com/auth/calendar.events https://www.googleapis.com/auth/gmail.readonly https://www.googleapis.com/auth/youtube.upload';
+
+// האם הטוקן השמור כולל הרשאת העלאה ליוטיוב (בודק מול גוגל, בלי לחשוף את הטוקן)
+export async function hasYoutubeUploadScope(): Promise<boolean> {
+  const token = await getAccessToken();
+  if (!token) return false;
+  const res = await fetch(`https://oauth2.googleapis.com/tokeninfo?access_token=${encodeURIComponent(token)}`, { cache: 'no-store' }).catch(() => null);
+  const data = res ? await res.json().catch(() => ({})) : {};
+  return String(data.scope || '').includes('youtube.upload');
+}
 
 // בודק את החיבור צעד-צעד ומחזיר איפה בדיוק הוא נכשל - קודי שגיאה של גוגל בלבד, בלי ערכים סודיים.
 // token = חידוש ההרשאה נכשל (למשל invalid_grant = ההרשאה פגה או בוטלה, צריך לחבר מחדש);
@@ -342,7 +363,7 @@ export const GOOGLE_CALENDAR_SCOPE = 'https://www.googleapis.com/auth/calendar.e
 export async function diagnoseCalendarConnection(refreshTokenOverride?: string): Promise<{ ok: true } | { ok: false; step: 'config' | 'token' | 'list'; detail: string }> {
   const clientId = env('GOOGLE_CALENDAR_CLIENT_ID');
   const clientSecret = env('GOOGLE_CALENDAR_CLIENT_SECRET');
-  const refreshToken = refreshTokenOverride || env('GOOGLE_CALENDAR_REFRESH_TOKEN');
+  const refreshToken = refreshTokenOverride || (await getRefreshToken());
   if (!clientId || !clientSecret || !refreshToken) return { ok: false, step: 'config', detail: 'missing_env' };
   try {
     const res = await fetch(TOKEN_URL, {

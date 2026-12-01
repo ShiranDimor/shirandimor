@@ -16,7 +16,7 @@ const STEP_TEXT: Record<string, string> = {
 export default function GoogleCalendarAdminPage() {
   const [checking, setChecking] = useState(true);
   const [isAdmin, setIsAdmin] = useState(false);
-  const [data, setData] = useState<{ status: Status; url: string | null; redirectUri: string; fingerprint?: { clientIdStart: string; secretStartsRight: boolean; secretLength: number; secretEnd: string } } | null>(null);
+  const [data, setData] = useState<{ status: Status; youtube?: boolean; url: string | null; redirectUri: string; fingerprint?: { clientIdStart: string; secretStartsRight: boolean; secretLength: number; secretEnd: string } } | null>(null);
   const [error, setError] = useState('');
 
   useEffect(() => {
@@ -48,7 +48,12 @@ export default function GoogleCalendarAdminPage() {
       {data && (
         <div className="price-card" style={{ textAlign: 'right' }}>
           {data.status.ok ? (
-            <p style={{ color: 'var(--profit)', fontWeight: 700, fontSize: 16 }}>✓ היומן מחובר ועובד</p>
+            <>
+              <p style={{ color: 'var(--profit)', fontWeight: 700, fontSize: 16 }}>✓ היומן מחובר ועובד</p>
+              {data.youtube
+                ? <p style={{ color: 'var(--profit)', fontSize: 14 }}>✓ העלאת הקלטות ליוטיוב מחוברת</p>
+                : <p style={{ color: 'var(--amber)', fontSize: 14 }}>⚠ עוד אין הרשאה להעלות הקלטות ליוטיוב - לחיצה אחת על "חיבור מחדש" למטה ואישור במסך של גוגל</p>}
+            </>
           ) : (
             <>
               <p style={{ color: 'var(--loss)', fontWeight: 700, fontSize: 16, marginBottom: 6 }}>✕ היומן לא מחובר</p>
@@ -69,7 +74,7 @@ export default function GoogleCalendarAdminPage() {
           {data.url && (
             <>
               <a href={data.url} className="btn-primary" style={{ display: 'block', textAlign: 'center', textDecoration: 'none', marginTop: 18 }}>
-                {data.status.ok ? 'חיבור מחדש (לא חובה)' : 'חיבור היומן מחדש ←'}
+                {data.status.ok ? (data.youtube ? 'חיבור מחדש (לא חובה)' : 'חיבור מחדש + הרשאה ליוטיוב ←') : 'חיבור היומן מחדש ←'}
               </a>
               <p style={{ fontSize: 12.5, color: 'var(--text-tertiary)', marginTop: 14, lineHeight: 1.6 }}>
                 אם גוגל מציגה שגיאת <code>redirect_uri_mismatch</code>: ב-Google Cloud Console ← APIs &amp; Services ← Credentials ← ה-OAuth Client של האתר ← Authorized redirect URIs ← להוסיף את הכתובת:

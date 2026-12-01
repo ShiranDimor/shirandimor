@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { supabaseAdmin } from '@/lib/instantLogin';
-import { GOOGLE_CALENDAR_SCOPE, diagnoseCalendarConnection, env } from '@/lib/googleCalendar';
+import { GOOGLE_CALENDAR_SCOPE, diagnoseCalendarConnection, env, hasYoutubeUploadScope } from '@/lib/googleCalendar';
 import { makeState, redirectUri } from '@/lib/googleReconnect';
 
 export const dynamic = 'force-dynamic';
@@ -18,6 +18,7 @@ export async function GET(request: Request) {
   if (!(await requireAdmin(request))) return NextResponse.json({ error: 'אין הרשאת ניהול' }, { status: 403 });
   const clientId = env('GOOGLE_CALENDAR_CLIENT_ID');
   const status = await diagnoseCalendarConnection();
+  const youtube = status.ok ? await hasYoutubeUploadScope() : false;
   // "טביעת אצבע" של הערכים שהאתר רואה - בלי לחשוף אותם - כדי להשוות מול קובץ ה-JSON מגוגל
   const clean = env;
   const sec = clean('GOOGLE_CALENDAR_CLIENT_SECRET');
@@ -28,7 +29,7 @@ export async function GET(request: Request) {
     secretLength: sec.length,
     secretEnd: sec.slice(-4),
   };
-  if (!clientId) return NextResponse.json({ status, fingerprint, url: null, redirectUri: redirectUri(request.url) });
+  if (!clientId) return NextResponse.json({ status, youtube, fingerprint, url: null, redirectUri: redirectUri(request.url) });
   const params = new URLSearchParams({
     client_id: clientId,
     redirect_uri: redirectUri(request.url),
@@ -40,5 +41,5 @@ export async function GET(request: Request) {
     login_hint: process.env.GOOGLE_CALENDAR_ACCOUNT_EMAIL || 'shiran@shirandimor.com',
     state: makeState(),
   });
-  return NextResponse.json({ status, fingerprint, url: `https://accounts.google.com/o/oauth2/v2/auth?${params}`, redirectUri: redirectUri(request.url) });
+  return NextResponse.json({ status, youtube, fingerprint, url: `https://accounts.google.com/o/oauth2/v2/auth?${params}`, redirectUri: redirectUri(request.url) });
 }
