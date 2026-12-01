@@ -70,6 +70,7 @@ export async function GET(request: Request) {
     totalSteps: visibleSteps(r).length,
     viewed: !!r.admin_viewed_at,
     handledAt: r.admin_handled_at,
+    personalEmailSentAt: r.personal_email_sent_at || null,
   }));
 
   return NextResponse.json({

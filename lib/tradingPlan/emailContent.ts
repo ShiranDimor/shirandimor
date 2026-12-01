@@ -362,3 +362,57 @@ export function buildProgressUnsubscribeAdminEmailHtml(r: { id: string; name?: s
     </div>
   </div>`);
 }
+
+// מייל אישי ששירן שולחת ידנית מעמוד "לידים - תוכנית מסחר" (כפתור "מייל אישי") - חלופה לוואטסאפ,
+// למשל כשהנייד שהשאירו לא נכון. שני מצבים: מי שהשלים את השאלון (עם הפרופיל והכלל שלו), ומי שעצר באמצע
+// (עם לינק להמשך מאותה נקודה). התשובה למייל מגיעה ישירות לשירן (reply_to). בלי וואטסאפ במייל.
+export function buildPersonalOutreachEmail(r: PlanRow & { id: string; status?: string | null }): { subject: string; html: string } {
+  const firstName = (r.name || '').trim().split(' ')[0] || '';
+  const completed = r.status === 'completed';
+  const content = completed ? getProfileContent(classifyProfile(r as unknown as Record<string, unknown>)) : null;
+  const rule = content ? (r.personal_rule?.trim() ? r.personal_rule : content.defaultRule) : null;
+  const p = (t: string) => `<p style="font-size:14px;color:#F2EFF1;line-height:1.7;margin:0 0 12px;">${t}</p>`;
+  const box = (label: string, value: string, bg: string, border: string) => `
+        <div style="background:${bg};border:1px solid ${border};border-radius:10px;padding:14px 16px;margin:0 0 14px;">
+          <div style="font-size:11px;color:#9A939B;margin-bottom:4px;">${label}</div>
+          <div style="font-size:14.5px;color:#F2EFF1;font-weight:600;line-height:1.5;">${value}</div>
+        </div>`;
+
+  const subject = completed ? 'ראיתי את התוכנית שבנית' : 'התוכנית שלך כמעט מוכנה';
+
+  const html = wrapEmail(`
+  <div dir="rtl" style="font-family: Arial, Helvetica, sans-serif; background:#121013; padding:24px 12px;">
+    <div style="max-width:600px;margin:0 auto;background:#211F23;border-radius:14px;overflow:hidden;border:1px solid #332E35;">
+      <div style="background:#17151A;padding:24px;text-align:center;">
+        <img src="${SITE_URL}/shiran-photo.jpg" width="56" height="56" alt="שירן דימור" style="width:56px;height:56px;border-radius:50%;object-fit:cover;border:2px solid #FF2D78;margin-bottom:12px;" />
+        <div style="color:#fff;font-size:18px;font-weight:700;">${subject}</div>
+      </div>
+
+      <div style="padding:24px;">
+        ${p(`היי${firstName ? ` ${firstName}` : ''},`)}
+        ${completed
+          ? p('כאן שירן. ראיתי שבנית אצלי באתר תוכנית מסחר אישית, ורציתי לכתוב לך באופן אישי.')
+          : p('כאן שירן. ראיתי שהתחלת לבנות אצלי באתר תוכנית מסחר אישית ולא הספקת לסיים, ורציתי לכתוב לך באופן אישי.')}
+        ${content ? box('הפרופיל שיצא לך', content.title, '#2A1B22', '#4A2630') : ''}
+        ${rule ? box('הכלל שלך לחודש הקרוב', rule, '#2A2419', '#4A3F26') : ''}
+        ${completed
+          ? p('תוכנית זה התחלה טובה. מה שבדרך כלל עושה את ההבדל זה לראות איך זה נראה בפועל, בזמן אמת, ולהיות בסביבה שעובדת לפי כללים.')
+          : p('נשארו רק כמה דקות, ואפשר להמשיך בדיוק מהנקודה שבה עצרת:') + `
+        <a href="${SITE_URL}/trading-plan?resume=${r.id}" style="display:block;text-align:center;background:transparent;color:#FF2D78;text-decoration:none;font-weight:700;padding:12px;border-radius:10px;border:2px solid #FF2D78;margin:0 0 18px;">להמשך בניית התוכנית ←</a>`}
+        ${p('בקהילה שלי, "מדברים עסקאות", אני מראה את העסקאות שלי בזמן אמת: איפה אני נכנסת, איפה הסטופ, ולמה. יש לייבים שבועיים, ספריית שיעורים, ואפשר לשאול אותי.')}
+
+        <a href="${SITE_URL}/subscribe?src=plan_personal_email" style="display:block;text-align:center;background:linear-gradient(90deg,#FF2D78,#FFB648);color:#1A181C;text-decoration:none;font-weight:700;padding:13px;border-radius:10px;margin-top:6px;">
+          להצטרפות - חודש ראשון ב-₪1 ←
+        </a>
+        <p style="font-size:12px;color:#9A939B;line-height:1.6;text-align:center;margin:8px 0 18px;">ההטבה בתוקף עד 31.12. אחרי החודש הראשון ₪400 לחודש, וביטול בהודעה אחת. זו לא המלצה להשקעה.</p>
+
+        ${completed ? `<a href="${SITE_URL}/my-plan/${r.id}" style="display:block;text-align:center;color:#E8A33D;text-decoration:none;font-size:13px;font-weight:700;margin-bottom:18px;">לתוכנית ולמעקב האישי שלך ←</a>` : ''}
+
+        ${p('יש שאלה? פשוט להשיב למייל הזה, הוא מגיע ישירות אליי.')}
+        <p style="font-size:14px;color:#F2EFF1;line-height:1.7;margin:0;">שירן</p>
+      </div>
+    </div>
+  </div>`);
+
+  return { subject, html };
+}

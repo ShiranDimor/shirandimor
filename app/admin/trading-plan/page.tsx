@@ -19,6 +19,7 @@ type AbandonedRow = {
   totalSteps: number;
   viewed: boolean;
   handledAt: string | null;
+  personalEmailSentAt?: string | null;
 };
 
 type DetailAnswer = { id: string; title: string; value: string };
@@ -65,6 +66,12 @@ export default function AdminTradingPlanAbandonedPage() {
   const [showHandled, setShowHandled] = useState(false);
   const [resyncingId, setResyncingId] = useState<string | null>(null);
   const [resyncMessage, setResyncMessage] = useState<Record<string, string>>({});
+
+  // מייל אישי מוכן מראש - תצוגה מקדימה לפני שליחה (חלופה לוואטסאפ כשהנייד לא נכון)
+  const [emailPreview, setEmailPreview] = useState<{ id: string; to: string; subject: string; html: string; sentAt: string | null } | null>(null);
+  const [emailLoadingId, setEmailLoadingId] = useState<string | null>(null);
+  const [emailSending, setEmailSending] = useState(false);
+  const [emailError, setEmailError] = useState('');
 
   const [subscriberRows, setSubscriberRows] = useState<SubscriberRow[]>([]);
   const [loadingSubscriberRows, setLoadingSubscriberRows] = useState(false);
@@ -154,6 +161,42 @@ export default function AdminTradingPlanAbandonedPage() {
     if (res.ok) {
       setRows((prev) => prev.map((r) => (r.id === id ? { ...r, handledAt: handled ? new Date().toISOString() : null } : r)));
     }
+  }
+
+  async function openEmailPreview(id: string) {
+    setEmailLoadingId(id);
+    setEmailError('');
+    const { data: { session } } = await supabase.auth.getSession();
+    const res = await fetch(`/api/admin/trading-plan-abandoned/${id}/email`, {
+      headers: { Authorization: `Bearer ${session?.access_token}` },
+    });
+    setEmailLoadingId(null);
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      alert(data.error || 'לא הצלחתי לטעון את המייל');
+      return;
+    }
+    setEmailPreview({ id, ...data });
+  }
+
+  async function sendEmail() {
+    if (!emailPreview) return;
+    setEmailSending(true);
+    setEmailError('');
+    const { data: { session } } = await supabase.auth.getSession();
+    const res = await fetch(`/api/admin/trading-plan-abandoned/${emailPreview.id}/email`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${session?.access_token}` },
+    });
+    const data = await res.json().catch(() => ({}));
+    setEmailSending(false);
+    if (!res.ok) {
+      setEmailError(data.error || 'השליחה נכשלה');
+      return;
+    }
+    const sentId = emailPreview.id;
+    setRows((prev) => prev.map((r) => (r.id === sentId ? { ...r, personalEmailSentAt: data.sentAt } : r)));
+    setEmailPreview(null);
   }
 
   async function handleDelete(id: string, label: string) {
@@ -294,6 +337,16 @@ export default function AdminTradingPlanAbandonedPage() {
             <a href={waLink} target="_blank" rel="noopener noreferrer" className="approve-btn" style={{ textDecoration: 'none', display: 'inline-block', flex: '0 0 auto' }}>
               וואטסאפ ←
             </a>
+          )}
+          {r.email && (
+            <button
+              type="button"
+              onClick={() => openEmailPreview(r.id)}
+              disabled={emailLoadingId === r.id}
+              style={{ padding: '8px 12px', fontSize: '12.5px', fontWeight: 700, color: '#FF2D78', background: 'rgba(255,45,120,0.08)', border: '1px solid rgba(255,45,120,0.35)', borderRadius: '8px', cursor: 'pointer', flex: '0 0 auto', fontFamily: 'inherit' }}
+            >
+              {emailLoadingId === r.id ? '…' : r.personalEmailSentAt ? `✉ מייל אישי (נשלח ${timeAgo(r.personalEmailSentAt)})` : '✉ מייל אישי ←'}
+            </button>
           )}
           {r.phone && (
             <button
@@ -461,6 +514,35 @@ export default function AdminTradingPlanAbandonedPage() {
           </div>
         )}
       </div>
+
+      {emailPreview && (
+        <div
+          onClick={() => !emailSending && setEmailPreview(null)}
+          style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.7)', zIndex: 1000, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '16px' }}
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            style={{ background: '#1C1A1E', border: '1px solid #332E35', borderRadius: '14px', width: '100%', maxWidth: '640px', maxHeight: '92vh', display: 'flex', flexDirection: 'column', overflow: 'hidden' }}
+          >
+            <div style={{ padding: '14px 16px', borderBottom: '1px solid #332E35', fontSize: '13px', lineHeight: 1.7 }}>
+              <div><span style={{ color: 'var(--text-tertiary)' }}>אל: </span><span dir="ltr">{emailPreview.to}</span></div>
+              <div><span style={{ color: 'var(--text-tertiary)' }}>נושא: </span><strong>{emailPreview.subject}</strong></div>
+              <div style={{ color: 'var(--text-tertiary)', fontSize: '11.5px' }}>נשלח בשמך, ותשובה למייל מגיעה ל-shiran@shirandimor.com</div>
+              {emailPreview.sentAt && <div style={{ color: '#E8A33D', fontSize: '12px' }}>שימי לב: כבר נשלח לו/ה מייל כזה {timeAgo(emailPreview.sentAt)}</div>}
+            </div>
+            <iframe title="תצוגה מקדימה" srcDoc={emailPreview.html} style={{ border: 0, width: '100%', flex: 1, minHeight: '55vh', background: '#121013' }} />
+            <div style={{ padding: '12px 16px', borderTop: '1px solid #332E35', display: 'flex', gap: '8px', alignItems: 'center' }}>
+              <button type="button" className="approve-btn" onClick={sendEmail} disabled={emailSending} style={{ flex: '0 0 auto' }}>
+                {emailSending ? 'שולחת…' : 'שליחה ←'}
+              </button>
+              <button type="button" className="btn-outline" onClick={() => setEmailPreview(null)} disabled={emailSending} style={{ padding: '8px 14px', fontSize: '12.5px' }}>
+                ביטול
+              </button>
+              {emailError && <span style={{ color: 'var(--loss)', fontSize: '12.5px' }}>{emailError}</span>}
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
