@@ -50,8 +50,8 @@ type Profile = {
 
 // כרגע בחודש ה-₪1 (מי ששילם ₪1 ועבר ל-₪400 כבר משלם רגיל)
 function isTrial(p: Profile) {
-  // ₪1 ותיק מ-45 יום זה נתון לא מעודכן במאנדיי (למשל מנוי שחזר), לא חודש ניסיון אמיתי
-  return Number(p.monthly_price) === 1 && !!p.subscription_started_at && Date.now() - new Date(p.subscription_started_at).getTime() < 45 * 24 * 3600_000;
+  // מי שמשלם ₪1 = בחודש הראשון. תאריך ההתחלה מגיע מ"תאריך הרשמה" במאנדיי (גם למי שחזר/ה)
+  return Number(p.monthly_price) === 1;
 }
 // הצטרף דרך מבצע ה-₪1 (גם אם כבר עבר לתשלום מלא)
 function everTrial(p: Profile) {

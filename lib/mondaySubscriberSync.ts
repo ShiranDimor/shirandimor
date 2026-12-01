@@ -130,7 +130,7 @@ export async function syncSubscribersBidirectional(): Promise<BidirectionalSyncR
   // מקבל/ת אחד עכשיו (כולל הפעלה מחדש למי שהיה/הייתה מנוי/ה ובוטל/ה)
   const { data: activeSubscriberProfiles } = await supabaseAdmin
     .from('profiles')
-    .select('id, phone, email, monthly_price')
+    .select('id, phone, email, monthly_price, subscription_started_at')
     .eq('role', 'subscriber')
     .eq('subscription_status', 'active');
   const existingActivePhones = new Set((activeSubscriberProfiles || []).map((p) => normalizePhone(p.phone || '')).filter(Boolean));
@@ -159,9 +159,15 @@ export async function syncSubscribersBidirectional(): Promise<BidirectionalSyncR
     if (existing) {
       // כבר מנוי/ה פעיל/ה - רק מרעננים את "עלות חודשית" אם היא השתנתה במאנדיי, כדי שחישוב
       // ההכנסה באתר (ר' lib/revenueSnapshot.ts) יהיה מדויק בלי לקרוא למאנדיי בזמן אמת
-      if (monthlyPrice !== existing.monthly_price) {
-        await supabaseAdmin.from('profiles').update({ monthly_price: monthlyPrice }).eq('id', existing.id);
+      const patch: Record<string, unknown> = {};
+      if (monthlyPrice !== existing.monthly_price) patch.monthly_price = monthlyPrice;
+      // "תאריך הרשמה" במאנדיי מאוחר מזה שבאתר = מנוי/ה שחזר/ה (למשל שניר: נרשם ב-2025, חזר ב-5.11.2026
+      // בחודש ₪1). בלי זה האתר חושב שהחודש הראשון שלו התחיל לפני שנה, והחיוב הראשון והתחזית שגויים
+      if (s.joinDate && /^\d{4}-\d{2}-\d{2}/.test(s.joinDate)) {
+        const mondayStart = new Date(`${s.joinDate.slice(0, 10)}T12:00:00+02:00`).toISOString();
+        if (!existing.subscription_started_at || mondayStart.slice(0, 10) > String(existing.subscription_started_at).slice(0, 10)) patch.subscription_started_at = mondayStart;
       }
+      if (Object.keys(patch).length) await supabaseAdmin.from('profiles').update(patch).eq('id', existing.id);
       continue;
     }
 
