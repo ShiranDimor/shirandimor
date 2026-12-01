@@ -151,10 +151,7 @@ https://www.shirandimor.com/subscribe`,
         key: 'winback-ex-member-1',
         dayOffset: 3,
         title: 'שאלה אחת קטנה',
-        content: `היי, ראיתי שהמנוי הסתיים, ותודה שהיית איתנו 🤍
-
-אם יש לך דקה - מה היה חסר? זו שאלה אחת, ומה שתכתוב/י באמת עוזר לי לשפר:
-https://www.shirandimor.com/leaving`,
+        content: `היי, תודה שהיית איתנו 🤍`, // כבוי (שירן, 1.12: כל מה שקשור לביטול רק דרכה)
       },
       {
         key: 'winback-ex-member-2',

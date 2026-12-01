@@ -206,7 +206,6 @@ export default function AccountPage() {
           </p>
         )}
       </div>
-      <Link href="/leaving" className="leave-link">רוצה להפסיק את המנוי?</Link>
     </div>
   );
 }

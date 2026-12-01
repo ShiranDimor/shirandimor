@@ -14,3 +14,8 @@ create table if not exists public.exit_feedback (
 );
 alter table public.exit_feedback enable row level security;
 -- תזכורת חבר מביא חבר: pg_cron 'referral-reminders' = '15 17,18 * * 4' (הקוד שולח רק ב-20 שעון ישראל)
+
+-- עדכון 1.12 (שירן): "כל מה שקשור לביטול רק דרכי - שום דבר באתר לאף אחד".
+-- הוסרו דף /leaving וה-API שלו; הצעד הראשון ברצף ההחזרה (שקישר לדף) כובה; הטבלה נמחקה.
+update public.automation_rules set enabled = false where key = 'winback-ex-member-1';
+drop table if exists public.exit_feedback;
