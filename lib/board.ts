@@ -50,7 +50,8 @@ type Profile = {
 
 // כרגע בחודש ה-₪1 (מי ששילם ₪1 ועבר ל-₪400 כבר משלם רגיל)
 function isTrial(p: Profile) {
-  return Number(p.monthly_price) === 1;
+  // ₪1 ותיק מ-45 יום זה נתון לא מעודכן במאנדיי (למשל מנוי שחזר), לא חודש ניסיון אמיתי
+  return Number(p.monthly_price) === 1 && !!p.subscription_started_at && Date.now() - new Date(p.subscription_started_at).getTime() < 45 * 24 * 3600_000;
 }
 // הצטרף דרך מבצע ה-₪1 (גם אם כבר עבר לתשלום מלא)
 function everTrial(p: Profile) {
@@ -269,6 +270,21 @@ export async function computeBoard() {
     today.push({ key: 'abandoned', priority: 40, title: 'התחיל תשלום ולא שילם', people: abandoned.map((a) => ({ name: a.name || '-', phone: a.phone_normalized ? `0${a.phone_normalized}` : null, note: a.source })) });
   }
 
+  // שימור: מנויים בחודש 2-3 (55-95 יום מההצטרפות) - שם רוב העזיבות קורות (נובמבר: 5 מתוך 10 עזבו
+  // אחרי 2-3 חודשים). מי שלא קיבל/ה ממנה הודעה ב-30 הימים האחרונים ("שלחתי ווטסאפ" במאנדיי) - לרשימה
+  let sentMap = new Map<string, string>();
+  try { sentMap = await getWhatsappSentDates(); } catch { /* מאנדיי לא זמין */ }
+  const tenureCheck = active.filter((p) => {
+    if (isTrial(p) || !p.subscription_started_at) return false;
+    const days = (now - new Date(p.subscription_started_at).getTime()) / DAY;
+    if (days < 55 || days > 95) return false;
+    const sent = sentMap.get(digits9(p.phone));
+    return !sent || sent < ilDate(now - 30 * DAY);
+  });
+  if (tenureCheck.length) {
+    today.push({ key: 'tenure-checkin', priority: 45, title: 'מנויים בחודש 2-3 - זמן להודעה אישית', people: tenureCheck.map((p) => ({ name: p.full_name || '-', phone: p.phone, note: `${Math.round((now - new Date(p.subscription_started_at!).getTime()) / DAY)} ימים במנוי` })), link: '/admin/subscribers' });
+  }
+
   if (noPushNew.length) {
     today.push({ key: 'no-push', priority: 50, title: 'מצטרף חדש בלי התראות', people: noPushNew.map((p) => ({ name: p.full_name || '-', phone: p.phone })), link: '/admin/push-subscriptions' });
   }
@@ -341,7 +357,7 @@ export async function computeBoard() {
   // "שלחתי ווטסאפ" ממאנדיי (רק קריאה): מי מהחיובים הראשונים כבר קיבל ממנה הודעה ב-10 הימים האחרונים
   try {
     if (next7.some((c) => c.trial)) {
-      const sent = await getWhatsappSentDates();
+      const sent = sentMap;
       const tenDaysAgo = ilDate(now - 10 * DAY);
       for (const c of next7) {
         const d = c.phone9 ? sent.get(c.phone9) : undefined;

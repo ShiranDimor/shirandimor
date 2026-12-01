@@ -60,6 +60,7 @@ const TODAY_STYLE: Record<string, { c: string; ic: string }> = {
   'saved-retention_offer': { c: 'var(--lavender)', ic: '💰' },
   'saved-talk_first': { c: 'var(--loss)', ic: '🗣️' },
   'referral-leads': { c: 'var(--c-sales)', ic: '🤝' },
+  'tenure-checkin': { c: 'var(--c-subs)', ic: '💬' },
   red: { c: 'var(--loss)', ic: '🔴' },
   abandoned: { c: 'var(--c-sales)', ic: '🛒' },
   'no-push': { c: 'var(--c-subs)', ic: '🔕' },
@@ -144,7 +145,7 @@ export default function BoardView({
   // "מה מחכה היום" → משימה: יוצר משימה עם השמות והטלפונים, כדי לסמן וי כשמטפלים
   async function toTask(item: BoardData['today'][number], who?: { name: string; phone?: string | null; note?: string | null }) {
     const key = who ? `${item.key}:${who.name}` : item.key;
-    const deptByKey: Record<string, string> = { 'referral-leads': 'מכירות', red: 'מנויים', 'no-push': 'מנויים', abandoned: 'מכירות', drafts: 'שיווק', mentoring: 'ליווי', 'saved-failed_charge': 'מנויים', 'saved-cancel_request': 'מנויים' };
+    const deptByKey: Record<string, string> = { 'tenure-checkin': 'מנויים', 'referral-leads': 'מכירות', red: 'מנויים', 'no-push': 'מנויים', abandoned: 'מכירות', drafts: 'שיווק', mentoring: 'ליווי', 'saved-failed_charge': 'מנויים', 'saved-cancel_request': 'מנויים' };
     const title = who ? `${item.title}: ${who.name}` : item.title;
     const note = who ? [who.phone, who.note].filter(Boolean).join(' · ') : item.people.map((p) => [p.name, p.phone].filter(Boolean).join(' ')).join(' · ');
     try {
