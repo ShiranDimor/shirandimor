@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { isShabbatWindow } from '@/lib/automationDraft';
+import { isNotificationHoldWindow } from '@/lib/automationDraft';
 import { supabaseAdmin } from '@/lib/instantLogin';
 import { sendAnnouncementNotification } from '@/lib/announcementNotify';
 
@@ -15,9 +15,9 @@ export async function GET(request: Request) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   }
 
-  // שום דבר לא יוצא בשבת (שישי מ-15:00 עד שבת 19:00) - שירן, 1.12. מה שהגיע זמנו בתוך החלון
-  // ממתין ויוצא בהרצה הראשונה אחרי שהחלון נגמר
-  if (isShabbatWindow()) return NextResponse.json({ ok: true, skipped: 'shabbat' });
+  // שום דבר לא יוצא בשבת (משישי 15:00 עד סוף שבת, כולל מוצ"ש) - שירן, 1.12. מה שהגיע זמנו
+  // בתוך החלון ממתין ויוצא ביום ראשון מ-08:00
+  if (isNotificationHoldWindow()) return NextResponse.json({ ok: true, skipped: 'shabbat' });
 
   const { data: due, error } = await supabaseAdmin
     .from('announcements')

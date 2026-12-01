@@ -9,10 +9,18 @@ export function isShabbatWindow(): boolean {
   // שגם getDay() וגם getHours() יחזירו את היום/השעה הנכונים בישראל, לא בשרת (UTC)
   const israelNow = new Date(new Date().toLocaleString('en-US', { timeZone: 'Asia/Jerusalem' }));
   const dayOfWeek = israelNow.getDay(); // 0=ראשון ... 5=שישי, 6=שבת
-  // שבת עד 19:00 (מוצאי שבת, גם בקיץ) - שירן, 1.12: "שישי לכל המאוחר עד 15:00", ומוצ"ש כבר מותר
-  if (dayOfWeek === 6 && israelNow.getHours() < 19) return true;
+  // כל שבת, כולל מוצ"ש - שירן, 1.12: "גם במוצ"ש לא, בשבת בכלל לא, ובשישי עד 15:00"
+  if (dayOfWeek === 6) return true;
   if (dayOfWeek === 5 && israelNow.getHours() >= 15) return true; // שישי אחרי 15:00
   return false;
+}
+
+// להתראות שממתינות ויוצאות אחר כך (רצפים, הודעות מתוזמנות): מעבר לשבת, גם ראשון לפני 08:00 -
+// אחרת כל מה שנעצר בשבת היה יוצא ב-00:00 בלילה שבין שבת לראשון
+export function isNotificationHoldWindow(): boolean {
+  if (isShabbatWindow()) return true;
+  const israelNow = new Date(new Date().toLocaleString('en-US', { timeZone: 'Asia/Jerusalem' }));
+  return israelNow.getDay() === 0 && israelNow.getHours() < 8;
 }
 
 // נקודת כניסה משותפת לכל האוטומציות (סיכום שוק, תזכורות שבועיות, תזכורות לייב וכו') - כל אחת
