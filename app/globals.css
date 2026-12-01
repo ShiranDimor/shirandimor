@@ -494,8 +494,9 @@
   .admin-tile.attention .at-count { color: var(--loss); font-weight: 600; }
 
   /* ===== לוח הבקרה (דף הבית של האדמין) - בורד ויזואלי בצבעים ===== */
-  .board { --c-mkt: #7FA8D4; --c-sales: #FFB648; --c-subs: #3DDC84; --c-content: #FF2D78; --c-mentor: #B28CFF; --c-settings: #8A8389;
-    display: flex; flex-direction: column; gap: 14px; }
+  .admin-home, .board { --c-mkt: #7FA8D4; --c-sales: #FFB648; --c-subs: #3DDC84; --c-content: #FF2D78; --c-mentor: #B28CFF; --c-settings: #8A8389;
+  }
+  .board { display: flex; flex-direction: column; gap: 14px; }
   .board-panel { background: var(--bg-surface); border: 1px solid var(--border-hairline); border-radius: 16px; padding: 16px; position: relative; overflow: hidden; }
   .board-card-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 12px; flex-wrap: wrap; }
   .board-card-head h2 { font-family: var(--font-display); font-size: 16px; font-weight: 700; display: flex; align-items: center; gap: 8px; }
