@@ -1,5 +1,6 @@
 import { supabaseAdmin } from '@/lib/instantLogin';
 import { getOrComputeMonthlySnapshot } from '@/lib/revenueSnapshot';
+import { sweepReferralRewards } from '@/lib/referrals';
 
 // לוח הבקרה של שירן - דף הבית של האדמין (1.12.2026, "מערכת ההפעלה של העסק").
 // חמישה מספרים + "מה מחכה לך היום" + הסקירה היומית. הכול מחושב חי מהנתונים בכל טעינה,
@@ -81,6 +82,7 @@ function goalStatus(current: number | null, target: number, direction: 'up' | 'd
 }
 
 export async function computeBoard() {
+  await sweepReferralRewards().catch(() => {});
   const now = Date.now();
   const since7 = isoDaysAgo(7);
   const since14 = isoDaysAgo(14);
@@ -104,7 +106,7 @@ export async function computeBoard() {
     supabaseAdmin.from('marketing_daily_reports').select('report_date, metrics, created_at').order('report_date', { ascending: false }).limit(14),
     supabaseAdmin.from('notification_log').select('id, sent_count, audience, created_at').gte('created_at', since7),
     supabaseAdmin.from('support_bot_conversations').select('id, lead_intent, user_type, user_id, created_at').gte('created_at', since7),
-    supabaseAdmin.from('referrals').select('id', { count: 'exact', head: true }).eq('contacted', false),
+    supabaseAdmin.from('referrals').select('id, is_completed, joined_at').not('referral_code', 'is', null),
     supabaseAdmin.from('decisions').select('*').order('decided_on', { ascending: false }).order('id', { ascending: false }).limit(60),
     supabaseAdmin.from('lives').select('title, scheduled_at').eq('published', true).gte('scheduled_at', isoDaysAgo(0.5)).lte('scheduled_at', new Date(Date.now() + 2 * DAY).toISOString()).order('scheduled_at'),
     supabaseAdmin.from('agent_runs').select('agent_key, ran_at, status, summary, needs_shiran').gte('ran_at', isoDaysAgo(10)).order('ran_at', { ascending: false }).limit(200),
@@ -196,8 +198,8 @@ export async function computeBoard() {
 
   // פריטים שסוכנים הוסיפו (חיוב שנכשל, בקשת ביטול...) - הכי דחופים כי זה כסף
   const savedItems = (itemsRes.data || []) as { id: number; kind: string; title: string; detail: string | null; person_name: string | null; person_phone: string | null; link: string | null; priority: number }[];
-  const kindTitle: Record<string, string> = { failed_charge: 'חיוב שנכשל', cancel_request: 'מנוי שביקש לבטל' };
-  const kindPriority: Record<string, number> = { failed_charge: 10, cancel_request: 20 };
+  const kindTitle: Record<string, string> = { failed_charge: 'חיוב שנכשל', cancel_request: 'מנוי שביקש לבטל', referral_reward: 'לתת חודש חינם ב-Grow (חבר מביא חבר)' };
+  const kindPriority: Record<string, number> = { failed_charge: 10, cancel_request: 20, referral_reward: 25 };
   const groupedSaved = new Map<string, typeof savedItems>();
   for (const it of savedItems) groupedSaved.set(it.kind, [...(groupedSaved.get(it.kind) || []), it]);
   for (const [kind, list] of groupedSaved) {
@@ -348,7 +350,8 @@ export async function computeBoard() {
     mentoringPending,
     dorChats7: dorRows.length,
     dorLeads7: dorRows.filter((r) => r.user_type === 'lead_new').length,
-    referralsOpen: referralsRes.count || 0,
+    referralsJoined: (referralsRes.data || []).length,
+    referralsDue: savedItems.filter((i) => i.kind === 'referral_reward').length,
   };
 
   // ---------- ביטולים ----------

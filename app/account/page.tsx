@@ -4,6 +4,7 @@ import { useEffect, useState, type CSSProperties } from 'react';
 import Link from 'next/link';
 import { supabase } from '@/lib/supabase';
 import PushNotificationButton from '@/components/PushNotificationButton';
+import ReferralCard from '@/components/ReferralCard';
 
 type Profile = {
   full_name: string | null;
@@ -154,6 +155,8 @@ export default function AccountPage() {
       )}
 
       <PushNotificationButton />
+
+      <ReferralCard />
 
       <div className="lesson-folder-grid" style={{ marginBottom: '28px' }}>
         {QUICK_LINKS.map((link) => (

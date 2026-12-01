@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { parseGrowPayload, syncGrowPaymentToMonday, FIRST_MONTH_PRICE } from '@/lib/grow';
+import { handleReferralPayment } from '@/lib/referrals';
 import { ensureActiveSubscriberAccount } from '@/lib/subscriberStatus';
 import { sendLoginEmail, supabaseAdmin } from '@/lib/instantLogin';
 import { sendPushToUsers } from '@/lib/webPush';
@@ -74,6 +75,8 @@ export async function POST(request: Request) {
   console.log('Grow webhook: התקבל תשלום', { ...payment, raw: body });
 
   const mondayResult = await syncGrowPaymentToMonday(payment);
+  // חבר מביא חבר - רישום חבר שהצטרף דרך לינק אישי, או חודש חינם לממליץ/ה בחיוב המלא הראשון
+  await handleReferralPayment(payment).catch((e) => console.error('Grow webhook: חבר מביא חבר נכשל', e));
   if (!mondayResult.ok) {
     console.error('Grow webhook: סנכרון מאנדיי נכשל', mondayResult.reason);
     await alertAdmins('⚠️ תשלום התקבל, סנכרון מאנדיי נכשל', `${payment.fullName || payment.phone || payment.email || 'מנוי/ה'} - ${mondayResult.reason}`);

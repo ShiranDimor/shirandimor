@@ -31,7 +31,7 @@ export type BoardData = {
     payersMrr: number; trialsActive: number; trialsChargingThisMonth: number; convRateUsed: number; convIsAssumption: boolean;
     nextMonthLow: number; nextMonthExpected: number; nextMonthHigh: number;
   };
-  service: { activeTotal: number; reachable: number; reachPct: number | null; notifications7: number; deliveryPct: number | null; red: number; noPushNew: number; mentoringPending: number; dorChats7: number; dorLeads7: number; referralsOpen: number };
+  service: { activeTotal: number; reachable: number; reachPct: number | null; notifications7: number; deliveryPct: number | null; red: number; noPushNew: number; mentoringPending: number; dorChats7: number; dorLeads7: number; referralsJoined?: number; referralsDue?: number };
   churnInfo: { left: number; pct: number; names: string[]; failedCharges: number; cancelRequests: number; trialsAtRisk7: number; moneyAtRisk7: number };
   marketing: { reportDate: string | null; spend7: number; adSubs7: number; costPerSub: number | null; followers: number | null; followers7: number | null; paymentCompletion7: number | null; daily: { date: string; spend: number; subs: number; adSubs: number; reach: number }[] };
   today: { key: string; title: string; people: { name: string; phone?: string | null; note?: string | null }[]; link?: string; boardItemIds?: number[] }[];
@@ -54,6 +54,7 @@ export const DEPTS: Record<string, { c: string; ic: string }> = {
 const TODAY_STYLE: Record<string, { c: string; ic: string }> = {
   'saved-failed_charge': { c: 'var(--loss)', ic: '💳' },
   'saved-cancel_request': { c: 'var(--loss)', ic: '🚪' },
+  'saved-referral_reward': { c: 'var(--c-subs)', ic: '🎁' },
   red: { c: 'var(--loss)', ic: '🔴' },
   abandoned: { c: 'var(--c-sales)', ic: '🛒' },
   'no-push': { c: 'var(--c-subs)', ic: '🔕' },
@@ -468,7 +469,8 @@ export default function BoardView({
               <Stat label="מצטרפים חדשים בלי התראות" value={service.noPushNew} bad={service.noPushNew > 0} />
               <Stat label="תלמידי ליווי מחכים לך" value={service.mentoringPending} bad={service.mentoringPending > 0} />
               <Stat label="שיחות עם דור השבוע" value={`${service.dorChats7}${service.dorLeads7 ? ` · ${service.dorLeads7} לא מנויים` : ''}`} />
-              <Stat label="המלצות חבר שלא טופלו" value={service.referralsOpen} bad={service.referralsOpen > 0} />
+              <Stat label="חבר מביא חבר: הצטרפו דרך לינק" value={service.referralsJoined ?? 0} />
+              <Stat label="חודש חינם שמחכה שתתני ב-Grow" value={service.referralsDue ?? 0} warn={(service.referralsDue ?? 0) > 0} />
             </div>
           </section>
 

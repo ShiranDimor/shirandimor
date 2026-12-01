@@ -15,6 +15,7 @@ function digits9(raw: string | null | undefined) {
 export function joinSourceLabel(src: string | null | undefined): string {
   const s = (src || '').trim();
   if (!s || s === 'direct') return DIRECT_LABEL;
+  if (s.startsWith('ref_')) return 'חבר מביא חבר (לינק אישי של מנוי/ה)';
   if (s === 'dm' || s === 'dm_btn') return 'כתב/ה "בא לי" בהודעה ← לינק אוטומטי';
   if (s === 'comment_dm') return 'תגובת "בא לי" בפוסט ← לינק בפרטי';
   if (s === 'ig_dm' || s === 'fb_dm') return `"בא לי" בהודעה (${s.startsWith('ig') ? 'אינסטגרם' : 'פייסבוק'})`;

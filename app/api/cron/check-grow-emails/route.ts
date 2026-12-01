@@ -3,6 +3,7 @@ import { listRecentGrowPayments } from '@/lib/growEmailWatch';
 import { ensureActiveSubscriberAccount } from '@/lib/subscriberStatus';
 import { sendLoginEmail, supabaseAdmin } from '@/lib/instantLogin';
 import { syncGrowPaymentToMonday, FIRST_MONTH_PRICE } from '@/lib/grow';
+import { handleReferralPayment } from '@/lib/referrals';
 import { sendWelcomeEmail } from '@/lib/welcomeEmail';
 import { startSequence } from '@/lib/sequenceEngine';
 import { sendPushToUsers } from '@/lib/webPush';
@@ -63,6 +64,8 @@ export async function GET(request: Request) {
         phone: payment.phone, email: payment.email, fullName: payment.name,
         amount: payment.amount, transactionId: payment.transactionId, webhookKey: null,
       }).catch((e) => console.error('check-grow-emails: נכשל סנכרון מאנדיי', e));
+      await handleReferralPayment({ phone: payment.phone, email: payment.email, fullName: payment.name, amount: payment.amount })
+        .catch((e) => console.error('check-grow-emails: חבר מביא חבר נכשל', e));
 
       recovered++;
       await alertAdmins(
