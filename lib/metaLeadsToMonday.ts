@@ -7,8 +7,8 @@ import { supabaseAdmin } from '@/lib/instantLogin';
 
 const GRAPH = 'https://graph.facebook.com/v21.0';
 const BOARD_ID = process.env.MONDAY_BOARD_ID;
-// טופס הקמפיין "מדברים עסקאות ₪1 - כוונה גבוהה 12.2026". אפשר להוסיף טפסים נוספים ב-META_LEAD_FORM_IDS (מופרד בפסיקים)
-const FORM_IDS = (process.env.META_LEAD_FORM_IDS || '1138706495712728').split(',').map((s) => s.trim()).filter(Boolean);
+// טפסי "מדברים עסקאות ₪1 - כוונה גבוהה 12.2026" ו"קמפיין לידים שירן | בידרנט 29.10.26-copy" (הקמפיין המקורי, חזר לרוץ 1.12). אפשר להוסיף טפסים נוספים ב-META_LEAD_FORM_IDS (מופרד בפסיקים)
+const FORM_IDS = (process.env.META_LEAD_FORM_IDS || '1138706495712728,1613425606378251').split(',').map((s) => s.trim()).filter(Boolean);
 const GENERIC_CAMPAIGN_VALUE = 'סרטונים 12.2026';
 const CREATE_FROM = new Date('2026-11-24T00:00:00Z');
 
