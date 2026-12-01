@@ -66,16 +66,33 @@ function ilDate(ms: number) {
 export type Goal = { key: string; label: string; target: number; unit: string; direction: 'up' | 'down'; current: number | null; status: 'green' | 'yellow' | 'red' | 'none'; expected: number | null; confirmed: boolean };
 
 // הצוות: המשימות המתוזמנות שעובדות בשבילה. maxHours = כמה שעות בלי דיווח עד שזה נחשב "לא רץ"
-const AGENTS: { key: string; name: string; ic: string; schedule: string; maxHours: number | null }[] = [
-  { key: 'monday_sync', name: 'סנכרון מנויים מ-Monday', ic: '🔄', schedule: 'כל בוקר 06:00', maxHours: 28 },
-  { key: 'daily_review', name: 'סקירה יומית + קופה (Grow)', ic: '☕', schedule: 'כל בוקר 07:41, א׳-ו׳', maxHours: 50 },
-  { key: 'content', name: 'תוכן יומי לסושיאל', ic: '✍️', schedule: '06:47, ב׳-ו׳', maxHours: 74 },
-  { key: 'comments', name: 'בדיקת תגובות והודעות', ic: '💬', schedule: '09:43 · 14:43 · 21:43', maxHours: 30 },
-  { key: 'campaigns', name: 'קמפיינר (מודעות מטא)', ic: '🎯', schedule: 'כל ערב 21:37', maxHours: 28 },
-  { key: 'marketing_report', name: 'בקרת סושיאל לילית', ic: '🌙', schedule: 'כל לילה 23:40', maxHours: 28 },
-  { key: 'live_reels', name: 'רילס מהלייבים', ic: '🎬', schedule: 'אחרי כל לייב', maxHours: null },
-  { key: 'referral_reminders', name: 'תזכורות חבר מביא חבר', ic: '🎁', schedule: 'א׳-ה׳ 18:30', maxHours: 80 },
+const AGENTS: { key: string; name: string; ic: string; schedule: string; maxHours: number | null; dept: string; kind: 'agent' | 'auto' }[] = [
+  // ניהול
+  { key: 'daily_review', name: 'סקירה יומית + קופה (Grow)', ic: '☕', schedule: 'כל בוקר 07:41, א׳-ו׳', maxHours: 50, dept: 'כללי', kind: 'agent' },
+  // שיווק
+  { key: 'content', name: 'תוכן יומי לסושיאל', ic: '✍️', schedule: '06:47, ב׳-ו׳', maxHours: 74, dept: 'שיווק', kind: 'agent' },
+  { key: 'live_reels', name: 'רילס מהלייבים', ic: '🎬', schedule: 'אחרי כל לייב', maxHours: null, dept: 'שיווק', kind: 'agent' },
+  { key: 'campaigns', name: 'קמפיינר (מודעות מטא)', ic: '🎯', schedule: 'כל ערב 21:37', maxHours: 28, dept: 'שיווק', kind: 'agent' },
+  { key: 'marketing_report', name: 'בקרת סושיאל לילית', ic: '🌙', schedule: 'כל לילה 23:40', maxHours: 28, dept: 'שיווק', kind: 'agent' },
+  // מכירות
+  { key: 'comments', name: 'בדיקת תגובות והודעות', ic: '💬', schedule: '09:43 · 14:43 · 21:43', maxHours: 30, dept: 'מכירות', kind: 'agent' },
+  { key: 'auto_meta_leads', name: 'לידים ממטא ← מאנדיי', ic: '📥', schedule: 'כל שעה, באתר', maxHours: null, dept: 'מכירות', kind: 'auto' },
+  { key: 'auto_payment_abandon', name: 'התחיל תשלום ולא שילם ← התראה אלייך', ic: '🛒', schedule: 'כל רבע שעה, באתר', maxHours: null, dept: 'מכירות', kind: 'auto' },
+  { key: 'auto_deadline', name: 'תזכורות "₪1 עד 31.12" ללידים', ic: '⏳', schedule: 'כל שעה, באתר', maxHours: null, dept: 'מכירות', kind: 'auto' },
+  // מנויים
+  { key: 'monday_sync', name: 'סנכרון מנויים מ-Monday', ic: '🔄', schedule: 'כל בוקר 06:00', maxHours: 28, dept: 'מנויים', kind: 'agent' },
+  { key: 'auto_grow_watch', name: 'רשת ביטחון לתשלומי Grow (מהמייל)', ic: '🛟', schedule: 'כל רבע שעה, באתר', maxHours: null, dept: 'מנויים', kind: 'auto' },
+  { key: 'auto_welcome', name: 'רצף קליטה למצטרפים חדשים', ic: '👋', schedule: 'אוטומטי, באתר', maxHours: null, dept: 'מנויים', kind: 'auto' },
+  { key: 'referral_reminders', name: 'תזכורות חבר מביא חבר', ic: '🎁', schedule: 'א׳-ה׳ 18:30', maxHours: 80, dept: 'מנויים', kind: 'agent' },
 ];
+
+// מה חסר בכל מחלקה (ההמלצה שלי - מתעדכן כשנבנה)
+const DEPT_GAPS: Record<string, string[]> = {
+  'מכירות': ['מעקב אוטומטי אחרי לידים שלא הצטרפו (סולם החזרה) - תוכנן, עוד לא נבנה'],
+  'מנויים': ['שאלון "למה עוזבים" + הצעת חודש ב-₪200 למי שעוזב בגלל המחיר - תוכנן, עוד לא נבנה'],
+  'תוכן': ['אין סוכן - העסקאות, השיעורים והלייבים למנויים עוברים דרכך. זה הערך שלך, ונכון שיישאר אצלך'],
+  'ליווי': ['אין סוכן - כרגע תלמידה אחת, לא צריך'],
+};
 
 function goalStatus(current: number | null, target: number, direction: 'up' | 'down'): Goal['status'] {
   if (current == null || !target) return 'none';
@@ -456,8 +473,10 @@ export async function computeBoard() {
     const ageH = lastAt ? (now - new Date(lastAt).getTime()) / 3600_000 : null;
     const late = a.maxHours != null && ageH != null && ageH > a.maxHours;
     const state = !lastAt ? 'none' : late ? 'late' : last?.status === 'error' ? 'error' : last?.status === 'warn' ? 'warn' : 'ok';
-    return { key: a.key, name: a.name, ic: a.ic, schedule: a.schedule, lastAt, state, summary: last?.summary || null, needsShiran: !!last?.needs_shiran, runs7: runs.filter((r) => r.agent_key === a.key && r.ran_at >= isoDaysAgo(7)).length };
+    const st = a.kind === 'auto' ? 'auto' : state;
+    return { key: a.key, name: a.name, ic: a.ic, schedule: a.schedule, dept: a.dept, kind: a.kind, lastAt, state: st, summary: last?.summary || null, needsShiran: !!last?.needs_shiran, runs7: runs.filter((r) => r.agent_key === a.key && r.ran_at >= isoDaysAgo(7)).length };
   });
+  const teamGaps = DEPT_GAPS;
 
   const decisions = (decisionsRes.data || []) as { id: number; decided_on: string; title: string; detail: string | null; area: string | null; status: string; source: string | null }[];
 
@@ -471,6 +490,7 @@ export async function computeBoard() {
   return {
     goals,
     team,
+    teamGaps,
     livesSoon,
     decisions,
     weeks,

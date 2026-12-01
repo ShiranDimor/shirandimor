@@ -10,7 +10,7 @@ import { supabase } from '@/lib/supabase';
 // הנתונים: /api/admin/board (lib/board.ts), המשימות: /api/admin/tasks (טבלת ceo_tasks).
 
 type Goal = { key: string; label: string; target: number; unit: string; direction: 'up' | 'down'; current: number | null; status: 'green' | 'yellow' | 'red' | 'none'; expected?: number | null; confirmed?: boolean };
-type TeamMember = { key: string; name: string; ic: string; schedule: string; lastAt: string | null; state: 'ok' | 'warn' | 'error' | 'late' | 'none'; summary: string | null; needsShiran: boolean; runs7: number };
+type TeamMember = { key: string; name: string; ic: string; schedule: string; dept?: string; kind?: 'agent' | 'auto'; lastAt: string | null; state: 'ok' | 'warn' | 'error' | 'late' | 'none' | 'auto'; summary: string | null; needsShiran: boolean; runs7: number };
 type Decision = { id: number; decided_on: string; title: string; detail: string | null; area: string | null; status: string; source: string | null };
 
 export type BoardData = {
@@ -23,6 +23,7 @@ export type BoardData = {
   };
   goals: Goal[];
   team?: TeamMember[];
+  teamGaps?: Record<string, string[]>;
   decisions?: Decision[];
   weeks: { label: string; leads: number; trials: number; left: number }[];
   mrrSeries: { m: string; amount: number; count: number }[];
@@ -153,7 +154,7 @@ export default function BoardView({
   if (error) return <p style={{ color: 'var(--loss)', textAlign: 'center', padding: '20px 0' }}>{error}</p>;
   if (!board) return <p style={{ color: 'var(--text-tertiary)', textAlign: 'center', padding: '20px 0' }}>טוענים את לוח הבקרה...</p>;
 
-  const { kpis, today, review, goals = [], weeks = [], mrrSeries = [], forecast, service, churnInfo, marketing, team = [], decisions = [], livesSoon = [] } = board;
+  const { kpis, today, review, goals = [], weeks = [], mrrSeries = [], forecast, service, churnInfo, marketing, team = [], teamGaps = {}, decisions = [], livesSoon = [] } = board;
   const goalsUnconfirmed = goals.some((g) => g.confirmed === false);
 
   async function completeFromFocus(id: number) {
@@ -383,7 +384,7 @@ export default function BoardView({
       {/* ===== הצוות (סוכנים) + יומן החלטות ===== */}
       {(team.length > 0 || decisions.length > 0) && (
         <div className="board-cols">
-          <TeamPanel team={team} />
+          <TeamPanel team={team} gaps={teamGaps} />
           <DecisionsPanel decisions={decisions} onChanged={onReload} />
         </div>
       )}
@@ -681,6 +682,7 @@ const TEAM_STATE: Record<TeamMember['state'], { c: string; label: string }> = {
   error: { c: 'var(--loss)', label: 'נכשל' },
   late: { c: 'var(--loss)', label: 'לא רץ בזמן' },
   none: { c: 'var(--text-tertiary)', label: 'עוד לא דיווח' },
+  auto: { c: 'var(--sky)', label: 'רץ באתר' },
 };
 
 function ago(iso: string) {
@@ -691,29 +693,46 @@ function ago(iso: string) {
   return d === 1 ? 'אתמול' : `לפני ${d} ימים`;
 }
 
-function TeamPanel({ team }: { team: TeamMember[] }) {
+function TeamPanel({ team, gaps }: { team: TeamMember[]; gaps: Record<string, string[]> }) {
   const problems = team.filter((t) => t.state === 'late' || t.state === 'error').length;
+  const order = ['שיווק', 'מכירות', 'מנויים', 'תוכן', 'ליווי', 'כללי'];
+  const deptName: Record<string, string> = { 'שיווק': 'שיווק', 'מכירות': 'מכירות', 'מנויים': 'מנויים ושימור', 'תוכן': 'תוכן למנויים', 'ליווי': 'ליווי אישי', 'כללי': 'ניהול' };
   return (
     <section className="board-panel dept-panel" style={{ ['--c' as string]: 'var(--c-mentor)' }}>
       <div className="board-card-head">
-        <h2><span className="ic">🤖</span>הצוות שלך</h2>
+        <h2><span className="ic">🤖</span>הצוות שלך - לפי מחלקות</h2>
         <span className={`board-chip ${problems ? 'red' : 'green'}`}>{problems ? `${problems} דורשים בדיקה` : 'כולם עובדים'}</span>
       </div>
-      <ul className="team-list">
-        {team.map((m) => {
-          const st = TEAM_STATE[m.state];
+      <div className="team-depts">
+        {order.map((d) => {
+          const members = team.filter((m) => (m.dept || 'כללי') === d);
+          const g = gaps[d] || [];
+          const dd = DEPTS[d] || DEPTS['כללי'];
           return (
-            <li key={m.key} style={{ ['--c' as string]: st.c }}>
-              <span className="ic">{m.ic}</span>
-              <div className="body">
-                <div className="top"><b>{m.name}</b><span className="st"><i />{st.label}</span></div>
-                <div className="meta">{m.schedule}{m.lastAt ? ` · רץ ${ago(m.lastAt)}` : ''}{m.runs7 ? ` · ${m.runs7} ריצות בשבוע` : ''}</div>
-                {m.summary && <div className="sum">{m.needsShiran ? '👋 ' : ''}{m.summary}</div>}
-              </div>
-            </li>
+            <div key={d} className="team-dept" style={{ ['--dc' as string]: dd.c }}>
+              <div className="team-dept-h"><span>{dd.ic} {deptName[d]}</span><em>{members.length ? `${members.length} ${members.length === 1 ? 'עובד' : 'עובדים'}` : 'אין צוות'}</em></div>
+              {members.length > 0 && (
+                <ul className="team-list">
+                  {members.map((m) => {
+                    const st = TEAM_STATE[m.state];
+                    return (
+                      <li key={m.key} style={{ ['--c' as string]: st.c }}>
+                        <span className="ic">{m.ic}</span>
+                        <div className="body">
+                          <div className="top"><b>{m.name}</b><span className="st"><i />{st.label}</span></div>
+                          <div className="meta">{m.kind === 'auto' ? 'אוטומציה באתר · ' : ''}{m.schedule}{m.lastAt && m.kind !== 'auto' ? ` · רץ ${ago(m.lastAt)}` : ''}{m.runs7 ? ` · ${m.runs7} ריצות בשבוע` : ''}</div>
+                          {m.summary && <div className="sum">{m.needsShiran ? '👋 ' : ''}{m.summary}</div>}
+                        </div>
+                      </li>
+                    );
+                  })}
+                </ul>
+              )}
+              {g.map((x, i) => <div key={i} className="team-gap">{x.startsWith('אין סוכן') ? '○ ' : '⚠️ חסר: '}{x}</div>)}
+            </div>
           );
         })}
-      </ul>
+      </div>
     </section>
   );
 }
