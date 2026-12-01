@@ -400,10 +400,11 @@ export async function computeBoard() {
   const goals: Goal[] = ((goalsRes.data || []) as { key: string; label: string; target: number; unit: string; direction: 'up' | 'down'; paced: boolean; confirmed_at: string | null }[]).map((g) => {
     const current = currentByKey[g.key] ?? null;
     const target = Number(g.target);
-    const expected = g.paced ? Math.round(target * monthFrac * 10) / 10 : null;
+    const expectedRaw = g.paced ? target * monthFrac : null;
+    const expected = expectedRaw != null ? Math.round(expectedRaw * 10) / 10 : null;
     // בימים הראשונים של החודש: 0 מול צפי קטן מ-1 זה עדיין בקצב
     const status = g.paced
-      ? (current == null ? 'none' : current >= Math.floor(expected!) ? 'green' : current >= expected! * 0.75 ? 'yellow' : 'red')
+      ? (current == null ? 'none' : current >= Math.floor(expectedRaw!) ? 'green' : current >= expectedRaw! * 0.75 ? 'yellow' : 'red')
       : goalStatus(current, target, g.direction);
     return { key: g.key, label: g.label, target, unit: g.unit, direction: g.direction, current, status, expected, confirmed: !!g.confirmed_at };
   });
