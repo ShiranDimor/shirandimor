@@ -1,12 +1,5 @@
-import SalesLeadsNotifier from '@/components/salesLeads/SalesLeadsNotifier';
-
-// Layout משותף לכל אזור האדמין - מוסיף Badge/Notification גלובליים ל-Follow-ups של מערכת
-// המכירות בלי לגעת בדפי האדמין הקיימים עצמם (כל דף ממשיך לצייר את ה-header/מבנה שלו כרגיל)
+// Layout משותף לכל אזור האדמין. מערכת "שיחות מכירה" (sales-leads) הוסרה ב-1.12.2026 -
+// הלידים מנוהלים ממאנדיי ומלוח הבקרה (app/admin/page.tsx). הטבלאות sales_leads נשארו במסד.
 export default function AdminLayout({ children }: { children: React.ReactNode }) {
-  return (
-    <>
-      {children}
-      <SalesLeadsNotifier />
-    </>
-  );
+  return <>{children}</>;
 }

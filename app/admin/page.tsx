@@ -3,6 +3,7 @@
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { supabase } from '@/lib/supabase';
+import BoardView, { type BoardData } from './BoardView';
 
 export default function AdminDashboard() {
   const [checking, setChecking] = useState(true);
@@ -17,8 +18,10 @@ export default function AdminDashboard() {
   const [liveRegistrationsTotal, setLiveRegistrationsTotal] = useState(0);
   const [lessonsCount, setLessonsCount] = useState(0);
   const [revenueTotal, setRevenueTotal] = useState(0);
-  const [salesLeadsInProgress, setSalesLeadsInProgress] = useState(0);
-  const [salesLeadsAttention, setSalesLeadsAttention] = useState(0);
+  // לוח הבקרה (lib/board.ts) - מספרים, מה מחכה היום, סקירה יומית
+  const [board, setBoard] = useState<BoardData | null>(null);
+  const [boardError, setBoardError] = useState('');
+  const [openToday, setOpenToday] = useState<string | null>(null);
   // ליווי אישי - כמה עסקאות/משימות של תלמידים מחכות לניתוח
   const [mentoringPending, setMentoringPending] = useState(0);
 
@@ -162,14 +165,15 @@ export default function AdminDashboard() {
   async function loadCounts() {
     const { data: { session } } = await supabase.auth.getSession();
 
-    const [approved, openTrades, abandonedRes, livesRes, lessonsRes, revenueRes, salesLeadsRes] = await Promise.all([
+    loadBoard(session?.access_token);
+
+    const [approved, openTrades, abandonedRes, livesRes, lessonsRes, revenueRes] = await Promise.all([
       supabase.from('profiles').select('id', { count: 'exact', head: true }).eq('role', 'subscriber').eq('subscription_status', 'active'),
       supabase.from('trades').select('id', { count: 'exact', head: true }).eq('status', 'open'),
       fetch('/api/admin/trading-plan-abandoned/count', { headers: { Authorization: `Bearer ${session?.access_token}` } }).then((r) => (r.ok ? r.json() : null)).catch(() => null),
       fetch('/api/admin/lives', { headers: { Authorization: `Bearer ${session?.access_token}` } }).then((r) => (r.ok ? r.json() : null)).catch(() => null),
       fetch('/api/admin/lessons', { headers: { Authorization: `Bearer ${session?.access_token}` } }).then((r) => (r.ok ? r.json() : null)).catch(() => null),
       fetch('/api/admin/revenue-projection', { headers: { Authorization: `Bearer ${session?.access_token}` } }).then((r) => (r.ok ? r.json() : null)).catch(() => null),
-      fetch('/api/admin/sales-leads/stats', { headers: { Authorization: `Bearer ${session?.access_token}` } }).then((r) => (r.ok ? r.json() : null)).catch(() => null),
     ]);
 
     setApprovedCount(approved.count || 0);
@@ -184,14 +188,34 @@ export default function AdminDashboard() {
     setLiveRegistrationsTotal(upcomingLives.reduce((sum, l) => sum + (l.registrationsCount || 0), 0));
     setLessonsCount((lessonsRes?.lessons || []).length);
     setRevenueTotal(revenueRes?.totalAmount || 0);
-    setSalesLeadsInProgress(salesLeadsRes?.inProgress || 0);
-    setSalesLeadsAttention((salesLeadsRes?.followupsOverdue || 0) + (salesLeadsRes?.followupsToday || 0));
 
     const [mTrades, mTasks] = await Promise.all([
       supabase.from('mentoring_trades').select('id', { count: 'exact', head: true }).is('reviewed_at', null),
       supabase.from('mentoring_tasks').select('id', { count: 'exact', head: true }).eq('status', 'done'),
     ]);
     setMentoringPending((mTrades.count || 0) + (mTasks.count || 0));
+  }
+
+  async function loadBoard(token?: string) {
+    try {
+      const res = await fetch('/api/admin/board', { headers: { Authorization: `Bearer ${token}` }, cache: 'no-store' });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data?.error || 'שגיאה');
+      setBoard(data);
+      setBoardError('');
+    } catch (e) {
+      setBoardError('לא הצלחנו לטעון את לוח הבקרה');
+    }
+  }
+
+  async function resolveItems(ids: number[]) {
+    const { data: { session } } = await supabase.auth.getSession();
+    await fetch('/api/admin/board', {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${session?.access_token}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ resolve: ids }),
+    });
+    loadBoard(session?.access_token);
   }
 
   async function handleLogout() {
@@ -241,154 +265,102 @@ export default function AdminDashboard() {
         </div>
       </header>
 
-      <div className="section-label"><h2>אזור הניהול</h2></div>
+      <BoardView board={board} error={boardError} openToday={openToday} setOpenToday={setOpenToday} onResolve={resolveItems} />
 
-      <div className="section-label" style={{ marginTop: 0 }}><h2>לידים ומנויים</h2></div>
-      <div className="admin-tiles">
-        <Link href="/admin/sales-leads" className={`admin-tile ${salesLeadsAttention > 0 ? 'attention' : ''}`}>
-          <div className="at-icon">📞</div>
-          <div className="at-title">שיחות מכירה - קבוצת עדכונים</div>
-          <div className="at-count">{salesLeadsAttention > 0 ? `${salesLeadsAttention} דורשים טיפול · ` : ''}{salesLeadsInProgress} בטיפול</div>
-        </Link>
-
-        <Link href="/admin/subscribers" className="admin-tile">
-          <div className="at-icon">✅</div>
-          <div className="at-title">מנויים מאושרים</div>
-          <div className="at-count">{approvedCount} פעילים · ₪{revenueTotal.toLocaleString('he-IL')}</div>
-        </Link>
-
-        <Link href="/admin/mentoring" className={`admin-tile ${mentoringPending > 0 ? 'attention' : ''}`}>
-          <div className="at-icon">🎓</div>
-          <div className="at-title">ליווי אישי</div>
-          <div className="at-count">{mentoringPending > 0 ? `${mentoringPending} מחכים לניתוח` : 'יומנים, הקלטות ומשימות'}</div>
-        </Link>
-
-        <Link href="/admin/trading-plan" className={`admin-tile ${abandonedUnread > 0 ? 'attention' : ''}`}>
-          <div className="at-icon">📝</div>
-          <div className="at-title">לידים - תוכנית מסחר</div>
-          <div className="at-count">{abandonedUnread > 0 ? `${abandonedUnread} חדשים · ` : ''}{abandonedTotal} סה״כ</div>
-        </Link>
-
-        <Link href="/admin/push-subscriptions" className="admin-tile">
-          <div className="at-icon">🔔</div>
-          <div className="at-title">הפעילו התראות פוש</div>
-          <div className="at-count">מנויים ולידים שהפעילו</div>
-        </Link>
-
-        <Link href="/admin/sequences" className="admin-tile">
-          <div className="at-icon">📬</div>
-          <div className="at-title">רצפי קליטה/טיפוח</div>
-          <div className="at-count">מי קיבל מה ומתי</div>
-        </Link>
-
-        <Link href="/admin/notifications" className="admin-tile">
-          <div className="at-icon">📜</div>
-          <div className="at-title">היסטוריית התראות</div>
-          <div className="at-count">מי באמת קיבל, לא רק נשלח</div>
-        </Link>
+      {/* התפריט: 6 מחלקות במקום 17 אריחים. שום עמוד פעיל לא נמחק - רק מסודר לפי מחלקות */}
+      <div className="section-label" style={{ marginTop: '28px' }}><h2>מחלקות</h2></div>
+      <div className="board-depts">
+        <Dept title="שיווק" links={[
+          { href: '/admin/marketing', label: 'סטודיו שיווק ודוח יומי' },
+        ]} />
+        <Dept title="מכירות" links={[
+          { href: '/admin/trading-plan', label: 'לידים - תוכנית מסחר', badge: abandonedUnread > 0 ? `${abandonedUnread} חדשים` : `${abandonedTotal}` },
+          { href: '/admin/support-bot', label: 'בוט תמיכה (דור)' },
+        ]} />
+        <Dept title="מנויים" links={[
+          { href: '/admin/subscribers', label: 'מנויים והכנסות', badge: `${approvedCount} · ₪${revenueTotal.toLocaleString('he-IL')}` },
+          { href: '/admin/push-subscriptions', label: 'התראות פוש' },
+          { href: '/admin/notifications', label: 'היסטוריית התראות' },
+          { href: '/admin/automations', label: 'אוטומציות' },
+          { href: '/admin/sequences', label: 'רצפי קליטה וטיפוח' },
+        ]} />
+        <Dept title="תוכן למנויים" links={[
+          { href: '/admin/trades', label: 'תיק מסחר', badge: `${openTradesCount} פתוחות` },
+          { href: '/admin/announcements', label: 'לוח מודעות' },
+          { href: '/admin/lessons', label: 'ספריית שיעורים', badge: `${lessonsCount}` },
+          { href: '/admin/lives', label: 'מפגשים', badge: `${livesCount} קרובים · ${liveRegistrationsTotal} נרשמים` },
+        ]} />
+        <Dept title="ליווי אישי" links={[
+          { href: '/admin/mentoring', label: 'תלמידים', badge: mentoringPending > 0 ? `${mentoringPending} מחכים` : undefined },
+          { href: '/admin/agreements', label: 'הסכמים וחתימות' },
+        ]} />
+        <Dept title="הגדרות" links={[
+          { href: '/admin/blocked-contacts', label: 'אנשי קשר חסומים' },
+          { href: '/admin/google-calendar', label: 'חיבור יומן גוגל' },
+        ]} />
       </div>
 
-      <div className="section-label"><h2>שאר האתר</h2></div>
-      <div className="admin-tiles">
-        <Link href="/admin/trades" className="admin-tile">
-          <div className="at-icon">📊</div>
-          <div className="at-title">תיק מסחר</div>
-          <div className="at-count">{openTradesCount} עסקאות פתוחות</div>
-        </Link>
-
-        <Link href="/admin/lessons" className="admin-tile">
-          <div className="at-icon">🎥</div>
-          <div className="at-title">ספריית שיעורים</div>
-          <div className="at-count">{lessonsCount} שיעורים</div>
-        </Link>
-
-        <Link href="/admin/lives" className="admin-tile">
-          <div className="at-icon">📡</div>
-          <div className="at-title">מפגשים</div>
-          <div className="at-count">{liveRegistrationsTotal} נרשמים · {livesCount} מפגשים קרובים</div>
-        </Link>
-
-        <Link href="/admin/announcements" className="admin-tile">
-          <div className="at-icon">📌</div>
-          <div className="at-title">לוח מודעות</div>
-          <div className="at-count">פרסום עדכון לכולם</div>
-        </Link>
-
-        <Link href="/admin/agreements" className="admin-tile">
-          <div className="at-icon">✍️</div>
-          <div className="at-title">הסכמים וחתימות</div>
-          <div className="at-count">קישור לחתימה דיגיטלית</div>
-        </Link>
-
-        <Link href="/admin/automations" className="admin-tile">
-          <div className="at-icon">⚙️</div>
-          <div className="at-title">אוטומציות</div>
-          <div className="at-count">תזכורות וטיוטות אוטומטיות</div>
-        </Link>
-
-        <Link href="/admin/support-bot" className="admin-tile">
-          <div className="at-icon">🤖</div>
-          <div className="at-title">בוט תמיכה - בדיקה</div>
-          <div className="at-count">כלי פנימי</div>
-        </Link>
-
-        <Link href="/admin/blocked-contacts" className="admin-tile">
-          <div className="at-icon">🚫</div>
-          <div className="at-title">אנשי קשר חסומים</div>
-          <div className="at-count">כלי פנימי</div>
-        </Link>
-
-        <Link href="/admin/marketing" className="admin-tile">
-          <div className="at-icon">📣</div>
-          <div className="at-title">סטודיו תוכן שיווקי</div>
-          <div className="at-count">כלי פנימי</div>
-        </Link>
-      </div>
-
-      <div className="toggle-row" style={{ marginTop: '8px' }}>
-        <div className={`toggle-opt ${summaryAudience === 'traders' ? 'long-active' : ''}`} onClick={() => setSummaryAudience('traders')} style={{ cursor: 'pointer' }}>
-          לקבוצת הסוחרים (סימבולים גלויים)
+      <details className="board-tools">
+        <summary>כלים נוספים</summary>
+        <div className="toggle-row" style={{ marginTop: '8px' }}>
+          <div className={`toggle-opt ${summaryAudience === 'traders' ? 'long-active' : ''}`} onClick={() => setSummaryAudience('traders')} style={{ cursor: 'pointer' }}>
+            לקבוצת הסוחרים (סימבולים גלויים)
+          </div>
+          <div className={`toggle-opt ${summaryAudience === 'updates' ? 'short-active' : ''}`} onClick={() => setSummaryAudience('updates')} style={{ cursor: 'pointer' }}>
+            לקבוצת העדכונים (סימבולים מטושטשים)
+          </div>
         </div>
-        <div className={`toggle-opt ${summaryAudience === 'updates' ? 'short-active' : ''}`} onClick={() => setSummaryAudience('updates')} style={{ cursor: 'pointer' }}>
-          לקבוצת העדכונים (סימבולים מטושטשים)
+        <div style={{ display: 'flex', gap: '8px', marginTop: '8px' }}>
+          <input
+            type="month"
+            className="tp-text-input"
+            style={{ minHeight: 'auto', width: '140px', flexShrink: 0 }}
+            value={summaryMonth}
+            onChange={(e) => setSummaryMonth(e.target.value)}
+            max={`${new Date().getFullYear()}-${String(new Date().getMonth() + 1).padStart(2, '0')}`}
+          />
+          <button className="btn-outline" style={{ flex: 1 }} onClick={handleSendMonthlySummary} disabled={sendingSummary}>
+            {sendingSummary ? 'שולחים...' : '📧 שליחת סיכום החודש למייל'}
+          </button>
         </div>
-      </div>
-      <div style={{ display: 'flex', gap: '8px', marginTop: '8px' }}>
-        <input
-          type="month"
-          className="tp-text-input"
-          style={{ minHeight: 'auto', width: '140px', flexShrink: 0 }}
-          value={summaryMonth}
-          onChange={(e) => setSummaryMonth(e.target.value)}
-          max={`${new Date().getFullYear()}-${String(new Date().getMonth() + 1).padStart(2, '0')}`}
-        />
-        <button className="btn-outline" style={{ flex: 1 }} onClick={handleSendMonthlySummary} disabled={sendingSummary}>
-          {sendingSummary ? 'שולחים...' : '📧 שליחת סיכום החודש למייל'}
+        {summaryMessage && (
+          <p style={{ fontSize: '12px', color: summaryMessage.startsWith('שגיאה') ? 'var(--loss)' : 'var(--profit)', marginTop: '10px', textAlign: 'center' }}>
+            {summaryMessage}
+          </p>
+        )}
+
+        <button className="btn-outline" style={{ width: '100%', marginTop: '18px' }} onClick={handleSendStopLossTest} disabled={sendingStopLossTest}>
+          {sendingStopLossTest ? 'שולחים דוגמה...' : '📧 שליחת דוגמה - מייל "עסקה נסגרה" למנויים (רווח + הפסד)'}
         </button>
-      </div>
-      {summaryMessage && (
-        <p style={{ fontSize: '12px', color: summaryMessage.startsWith('שגיאה') ? 'var(--loss)' : 'var(--profit)', marginTop: '10px', textAlign: 'center' }}>
-          {summaryMessage}
-        </p>
-      )}
+        {stopLossTestMessage && (
+          <p style={{ fontSize: '12px', color: stopLossTestMessage.startsWith('שגיאה') ? 'var(--loss)' : 'var(--profit)', marginTop: '10px', textAlign: 'center' }}>
+            {stopLossTestMessage}
+          </p>
+        )}
 
-      <button className="btn-outline" style={{ width: '100%', marginTop: '18px' }} onClick={handleSendStopLossTest} disabled={sendingStopLossTest}>
-        {sendingStopLossTest ? 'שולחים דוגמה...' : '📧 שליחת דוגמה - מייל "עסקה נסגרה" למנויים (רווח + הפסד)'}
-      </button>
-      {stopLossTestMessage && (
-        <p style={{ fontSize: '12px', color: stopLossTestMessage.startsWith('שגיאה') ? 'var(--loss)' : 'var(--profit)', marginTop: '10px', textAlign: 'center' }}>
-          {stopLossTestMessage}
-        </p>
-      )}
+        <button className="btn-outline" style={{ width: '100%', marginTop: '18px' }} onClick={handleSendPushReminder} disabled={sendingPushReminder}>
+          {sendingPushReminder ? 'שולחים תזכורת...' : '🔔 תזכורת למנויים שלא הפעילו התראות פוש'}
+        </button>
+        {pushReminderMessage && (
+          <p style={{ fontSize: '12px', color: pushReminderMessage.startsWith('שגיאה') ? 'var(--loss)' : 'var(--profit)', marginTop: '10px', textAlign: 'center' }}>
+            {pushReminderMessage}
+          </p>
+        )}
+      </details>
+    </div>
+  );
+}
 
-      <button className="btn-outline" style={{ width: '100%', marginTop: '18px' }} onClick={handleSendPushReminder} disabled={sendingPushReminder}>
-        {sendingPushReminder ? 'שולחים תזכורת...' : '🔔 תזכורת למנויים שלא הפעילו התראות פוש'}
-      </button>
-      {pushReminderMessage && (
-        <p style={{ fontSize: '12px', color: pushReminderMessage.startsWith('שגיאה') ? 'var(--loss)' : 'var(--profit)', marginTop: '10px', textAlign: 'center' }}>
-          {pushReminderMessage}
-        </p>
-      )}
+function Dept({ title, links }: { title: string; links: { href: string; label: string; badge?: string }[] }) {
+  return (
+    <div className="board-dept">
+      <div className="board-dept-title">{title}</div>
+      {links.map((l) => (
+        <Link key={l.href} href={l.href} className="board-dept-link">
+          <span>{l.label}</span>
+          {l.badge && <span className="board-dept-badge">{l.badge}</span>}
+        </Link>
+      ))}
     </div>
   );
 }
