@@ -14,7 +14,7 @@ export async function POST(request: Request) {
   if (!auth.ok) return NextResponse.json({ error: 'unauthorized', reason: auth.reason }, { status: 401 });
 
   const body = await request.json().catch(() => ({}));
-  const { title, category, tier, videoId, description, durationMinutes, sourceFileId } = body as Record<string, unknown>;
+  const { title, category, tier, videoId, description, durationMinutes, sourceFileId, thumbnailBase64 } = body as Record<string, unknown>;
   if (typeof title !== 'string' || !title.trim() || typeof videoId !== 'string' || !/^[\w-]{6,20}$/.test(videoId)) {
     return NextResponse.json({ error: 'bad_input' }, { status: 400 });
   }
@@ -41,6 +41,16 @@ export async function POST(request: Request) {
   if (error || !data) {
     console.error('lesson-publish: שמירת השיעור נכשלה', error, sourceFileId);
     return NextResponse.json({ error: 'save_failed' }, { status: 500 });
+  }
+
+  // תמונה ממוזערת מתוך ההקלטה (יוטיוב מציג אפור בדקות הראשונות עד שהעיבוד מסתיים - שירן, 1.12)
+  if (typeof thumbnailBase64 === 'string' && thumbnailBase64.length > 1000 && thumbnailBase64.length < 2_000_000) {
+    const path = `lesson-thumbs/${data.id}.jpg`;
+    const { error: upErr } = await supabaseAdmin.storage.from('marketing-media').upload(path, Buffer.from(thumbnailBase64, 'base64'), { contentType: 'image/jpeg', upsert: true });
+    if (!upErr) {
+      const { data: pub } = supabaseAdmin.storage.from('marketing-media').getPublicUrl(path);
+      await supabaseAdmin.from('lessons').update({ thumbnail_url: pub.publicUrl }).eq('id', data.id);
+    }
   }
 
   const announce = await runNewLessonAnnouncementForLesson(data.id).catch((e) => ({ drafted: false, reason: String(e) }));

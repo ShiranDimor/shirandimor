@@ -76,8 +76,11 @@ jobs:
             echo "captions attempt $i failed, waiting"; cat capres.json 2>/dev/null || true; sleep 60
           done
           if [ "$NEW" = "1" ]; then
+            D=$(ffprobe -v error -show_entries format=duration -of csv=p=0 out.mp4)
+            ffmpeg -v error -y -ss "$(python3 -c "print(int(float('$D')*0.3))")" -i out.mp4 -frames:v 1 -vf "scale=1280:720,eq=brightness=0.04:contrast=1.06" -q:v 3 thumb.jpg
+            base64 -w0 thumb.jpg > thumb.b64
             OIDC=$(curl -sS -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=shirandimor.com" | jq -r .value)
-            BODY=$(jq -c --arg vid "$VID" --argjson dur "$(cat duration_minutes)" --arg src "${{ steps.job.outputs.drive_id }}" \
-              '{title, category, tier, description, videoId:$vid, durationMinutes:$dur, sourceFileId:$src}' lesson-job.json)
-            curl -sS --fail -X POST -H "Authorization: Bearer $OIDC" -H "Content-Type: application/json" --data "$BODY" "$SITE/api/internal/lesson-publish"
+            jq -c --arg vid "$VID" --argjson dur "$(cat duration_minutes)" --arg src "${{ steps.job.outputs.drive_id }}" --rawfile thumb thumb.b64 \
+              '{title, category, tier, description, videoId:$vid, durationMinutes:$dur, sourceFileId:$src, thumbnailBase64:$thumb}' lesson-job.json > body.json
+            curl -sS --fail -X POST -H "Authorization: Bearer $OIDC" -H "Content-Type: application/json" --data @body.json "$SITE/api/internal/lesson-publish"
           fi
