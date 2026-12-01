@@ -3,7 +3,7 @@
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { supabase } from '@/lib/supabase';
-import BoardView, { type BoardData } from './BoardView';
+import BoardView, { type BoardData, DEPTS } from './BoardView';
 
 export default function AdminDashboard() {
   const [checking, setChecking] = useState(true);
@@ -255,7 +255,7 @@ export default function AdminDashboard() {
   }
 
   return (
-    <div className="wrap">
+    <div className="wrap admin-home">
       <header>
         <a href="/" className="brand">מסחר <span>אחראי</span> במניות</a>
         <div style={{ display: 'flex', alignItems: 'center', gap: '14px' }}>
@@ -268,33 +268,33 @@ export default function AdminDashboard() {
       <BoardView board={board} error={boardError} openToday={openToday} setOpenToday={setOpenToday} onResolve={resolveItems} />
 
       {/* התפריט: 6 מחלקות במקום 17 אריחים. שום עמוד פעיל לא נמחק - רק מסודר לפי מחלקות */}
-      <div className="section-label" style={{ marginTop: '28px' }}><h2>מחלקות</h2></div>
+      <div className="section-label" style={{ marginTop: '28px' }}><h2>מחלקות - לפי מסע הלקוח</h2></div>
       <div className="board-depts">
-        <Dept title="שיווק" links={[
+        <Dept title="שיווק" dk="שיווק" links={[
           { href: '/admin/marketing', label: 'סטודיו שיווק ודוח יומי' },
         ]} />
-        <Dept title="מכירות" links={[
+        <Dept title="מכירות" dk="מכירות" links={[
           { href: '/admin/trading-plan', label: 'לידים - תוכנית מסחר', badge: abandonedUnread > 0 ? `${abandonedUnread} חדשים` : `${abandonedTotal}` },
           { href: '/admin/support-bot', label: 'בוט תמיכה (דור)' },
         ]} />
-        <Dept title="מנויים" links={[
+        <Dept title="מנויים" dk="מנויים" links={[
           { href: '/admin/subscribers', label: 'מנויים והכנסות', badge: `${approvedCount} · ₪${revenueTotal.toLocaleString('he-IL')}` },
           { href: '/admin/push-subscriptions', label: 'התראות פוש' },
           { href: '/admin/notifications', label: 'היסטוריית התראות' },
           { href: '/admin/automations', label: 'אוטומציות' },
           { href: '/admin/sequences', label: 'רצפי קליטה וטיפוח' },
         ]} />
-        <Dept title="תוכן למנויים" links={[
+        <Dept title="תוכן למנויים" dk="תוכן" links={[
           { href: '/admin/trades', label: 'תיק מסחר', badge: `${openTradesCount} פתוחות` },
           { href: '/admin/announcements', label: 'לוח מודעות' },
           { href: '/admin/lessons', label: 'ספריית שיעורים', badge: `${lessonsCount}` },
           { href: '/admin/lives', label: 'מפגשים', badge: `${livesCount} קרובים · ${liveRegistrationsTotal} נרשמים` },
         ]} />
-        <Dept title="ליווי אישי" links={[
+        <Dept title="ליווי אישי" dk="ליווי" links={[
           { href: '/admin/mentoring', label: 'תלמידים', badge: mentoringPending > 0 ? `${mentoringPending} מחכים` : undefined },
           { href: '/admin/agreements', label: 'הסכמים וחתימות' },
         ]} />
-        <Dept title="הגדרות" links={[
+        <Dept title="הגדרות" dk="כללי" links={[
           { href: '/admin/blocked-contacts', label: 'אנשי קשר חסומים' },
           { href: '/admin/google-calendar', label: 'חיבור יומן גוגל' },
         ]} />
@@ -351,10 +351,11 @@ export default function AdminDashboard() {
   );
 }
 
-function Dept({ title, links }: { title: string; links: { href: string; label: string; badge?: string }[] }) {
+function Dept({ title, dk, links }: { title: string; dk: string; links: { href: string; label: string; badge?: string }[] }) {
+  const d = DEPTS[dk] || DEPTS['כללי'];
   return (
-    <div className="board-dept">
-      <div className="board-dept-title">{title}</div>
+    <div className="board-dept" style={{ ['--c' as string]: d.c }}>
+      <div className="board-dept-title"><span className="ic">{d.ic}</span>{title}</div>
       {links.map((l) => (
         <Link key={l.href} href={l.href} className="board-dept-link">
           <span>{l.label}</span>
