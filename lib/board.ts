@@ -46,28 +46,54 @@ type Profile = {
   excluded_from_subscriber_list: boolean | null;
 };
 
+// כרגע בחודש ה-₪1 (מי ששילם ₪1 ועבר ל-₪400 כבר משלם רגיל)
 function isTrial(p: Profile) {
+  return Number(p.monthly_price) === 1;
+}
+// הצטרף דרך מבצע ה-₪1 (גם אם כבר עבר לתשלום מלא)
+function everTrial(p: Profile) {
   return Number(p.monthly_price) === 1 || !!p.trial_price_used;
+}
+const FULL_PRICE = 400;
+
+// תאריך בישראל YYYY-MM-DD
+function ilDate(ms: number) {
+  return new Date(ms).toLocaleDateString('en-CA', { timeZone: 'Asia/Jerusalem' });
+}
+
+export type Goal = { key: string; label: string; target: number; unit: string; direction: 'up' | 'down'; current: number | null; status: 'green' | 'yellow' | 'red' | 'none' };
+
+function goalStatus(current: number | null, target: number, direction: 'up' | 'down'): Goal['status'] {
+  if (current == null || !target) return 'none';
+  if (direction === 'up') return current >= target ? 'green' : current >= target * 0.75 ? 'yellow' : 'red';
+  return current <= target ? 'green' : current <= target * 1.5 ? 'yellow' : 'red';
 }
 
 export async function computeBoard() {
   const now = Date.now();
   const since7 = isoDaysAgo(7);
   const since14 = isoDaysAgo(14);
+  const since56 = isoDaysAgo(56);
   const monthStart = israelMonthStartIso();
 
-  const [profilesRes, planRes, livesRes, attemptsRes, pushRes, draftsRes, mTradesRes, mTasksRes, itemsRes, reviewRes, snapshotsRes] = await Promise.all([
+  const [profilesRes, planRes, livesRes, attemptsRes, pushRes, draftsRes, mTradesRes, mTasksRes, itemsRes, reviewRes, snapshotsRes,
+    goalsRes, mktRes, notifRes, dorRes, referralsRes] = await Promise.all([
     supabaseAdmin.from('profiles').select('id, full_name, phone, role, subscription_status, subscription_started_at, subscription_cancelled_at, monthly_price, trial_price_used, excluded_from_subscriber_list'),
-    supabaseAdmin.from('trading_plan_responses').select('phone, created_at').gte('created_at', since14),
-    supabaseAdmin.from('live_registrations').select('phone, is_subscriber, created_at').gte('created_at', since14),
-    supabaseAdmin.from('payment_attempts').select('phone_normalized, name, source, created_at, outcome').gte('created_at', since14),
+    supabaseAdmin.from('trading_plan_responses').select('phone, created_at').gte('created_at', since56),
+    supabaseAdmin.from('live_registrations').select('phone, is_subscriber, created_at').gte('created_at', since56),
+    supabaseAdmin.from('payment_attempts').select('phone_normalized, name, source, created_at, outcome').gte('created_at', since56),
     supabaseAdmin.from('push_subscriptions').select('id, user_id, phone, created_at, invalid_at'),
     supabaseAdmin.from('marketing_posts').select('id', { count: 'exact', head: true }).eq('status', 'draft'),
     supabaseAdmin.from('mentoring_trades').select('id', { count: 'exact', head: true }).is('reviewed_at', null),
     supabaseAdmin.from('mentoring_tasks').select('id', { count: 'exact', head: true }).eq('status', 'done'),
     supabaseAdmin.from('board_items').select('*').is('resolved_at', null).order('priority').order('created_at'),
     supabaseAdmin.from('daily_reviews').select('*').order('review_date', { ascending: false }).limit(1),
-    supabaseAdmin.from('monthly_revenue_snapshots').select('month, data').order('month', { ascending: false }).limit(2),
+    supabaseAdmin.from('monthly_revenue_snapshots').select('month, data').order('month', { ascending: false }).limit(12),
+    supabaseAdmin.from('business_goals').select('*').order('sort'),
+    supabaseAdmin.from('marketing_daily_reports').select('report_date, metrics').order('report_date', { ascending: false }).limit(14),
+    supabaseAdmin.from('notification_log').select('id, sent_count, audience, created_at').gte('created_at', since7),
+    supabaseAdmin.from('support_bot_conversations').select('id, lead_intent, user_id, created_at').gte('created_at', since7),
+    supabaseAdmin.from('referrals').select('id', { count: 'exact', head: true }).eq('contacted', false),
   ]);
 
   const profiles = (profilesRes.data || []) as Profile[];
@@ -87,7 +113,7 @@ export async function computeBoard() {
     {
       label: 'התראות באתר',
       rows: pushRows
-        .filter((r) => r.created_at >= since14 && (!r.user_id || userIdToProfile.get(r.user_id)?.subscription_status !== 'active'))
+        .filter((r) => r.created_at >= since56 && (!r.user_id || userIdToProfile.get(r.user_id)?.subscription_status !== 'active'))
         .map((r) => ({ phone: r.phone, created_at: r.created_at })),
     },
   ];
@@ -115,7 +141,7 @@ export async function computeBoard() {
   const leadsPrev = leadCount(since14, since7);
 
   // ---------- 2. הרשמות ₪1 ----------
-  const trials = members.filter((p) => isTrial(p) && p.subscription_started_at);
+  const trials = members.filter((p) => everTrial(p) && p.subscription_started_at);
   const trialsNow = trials.filter((p) => p.subscription_started_at! >= since7).length;
   const trialsPrev = trials.filter((p) => p.subscription_started_at! >= since14 && p.subscription_started_at! < since7).length;
 
@@ -219,7 +245,154 @@ export async function computeBoard() {
 
   today.sort((a, b) => a.priority - b.priority);
 
+  // ================= גרסה 2: יעדים, מגמות, תחזית, שירות, ביטולים, שיווק =================
+
+  // ---------- מגמה של 8 שבועות ----------
+  const weeks: { label: string; leads: number; trials: number; left: number }[] = [];
+  for (let i = 7; i >= 0; i--) {
+    const from = isoDaysAgo((i + 1) * 7);
+    const to = i === 0 ? null : isoDaysAgo(i * 7);
+    const startMs = now - (i + 1) * 7 * DAY;
+    weeks.push({
+      label: formatDM(startMs + DAY),
+      leads: leadCount(from, to).total,
+      trials: trials.filter((p) => p.subscription_started_at! >= from && (!to || p.subscription_started_at! < to)).length,
+      left: members.filter((p) => p.subscription_cancelled_at && p.subscription_cancelled_at >= from && (!to || p.subscription_cancelled_at < to)).length,
+    });
+  }
+
+  // ---------- הכנסה חודשית לאורך זמן ----------
+  const mrrSeries = snaps
+    .map((x) => ({ m: x.month.slice(0, 7), amount: x.data?.totalAmount ?? 0, count: Number((x.data as { count?: number })?.count ?? 0) }))
+    .sort((a, b) => a.m.localeCompare(b.m));
+  if (revenueNow != null) {
+    const cur = mrrSeries.find((x) => x.m === thisMonthKey);
+    if (cur) cur.amount = revenueNow;
+  }
+
+  // ---------- תחזית: מי מחויב ב-7 הימים הקרובים ובכמה ----------
+  // מנוי רגיל מחויב באותו יום בחודש שבו הצטרף. ₪1 - 30 יום אחרי ההצטרפות, ב-₪400 (הערכה).
+  const todayStr = ilDate(now);
+  const charges: { name: string; date: string; amount: number; trial: boolean }[] = [];
+  for (const p of active) {
+    if (!p.subscription_started_at) continue;
+    const startMs = new Date(p.subscription_started_at).getTime();
+    if (isTrial(p)) {
+      const d = ilDate(startMs + 30 * DAY);
+      charges.push({ name: p.full_name || '-', date: d, amount: FULL_PRICE, trial: true });
+    } else {
+      const day = Number(ilDate(startMs).slice(8, 10));
+      const [y, m] = todayStr.split('-').map(Number);
+      for (const [yy, mm] of [[y, m], [m === 12 ? y + 1 : y, m === 12 ? 1 : m + 1]]) {
+        const last = new Date(Date.UTC(yy, mm, 0)).getUTCDate();
+        const d = `${yy}-${String(mm).padStart(2, '0')}-${String(Math.min(day, last)).padStart(2, '0')}`;
+        if (d >= todayStr) { charges.push({ name: p.full_name || '-', date: d, amount: Number(p.monthly_price) || FULL_PRICE, trial: false }); break; }
+      }
+    }
+  }
+  const in7 = ilDate(now + 7 * DAY);
+  const next7 = charges.filter((c) => c.date >= todayStr && c.date <= in7).sort((a, b) => a.date.localeCompare(b.date));
+  const monthEndStr = (() => { const [y, m] = todayStr.split('-').map(Number); return `${y}-${String(m).padStart(2, '0')}-${String(new Date(Date.UTC(y, m, 0)).getUTCDate()).padStart(2, '0')}`; })();
+  const payersMrr = active.filter((p) => !isTrial(p)).reduce((sum, p) => sum + (Number(p.monthly_price) || FULL_PRICE), 0);
+  const trialsCharging = charges.filter((c) => c.trial && c.date >= todayStr && c.date <= monthEndStr).length;
+  const trialsActive = active.filter(isTrial).length;
+  const convRate = eligible.length >= 3 ? continued / eligible.length : 0.6;
+  const forecast = {
+    next7Total: next7.reduce((sum, c) => sum + c.amount, 0),
+    next7,
+    payersMrr,
+    trialsActive,
+    trialsChargingThisMonth: trialsCharging,
+    convRateUsed: Math.round(convRate * 100),
+    convIsAssumption: eligible.length < 3,
+    nextMonthLow: payersMrr,
+    nextMonthExpected: Math.round(payersMrr + trialsActive * FULL_PRICE * convRate),
+    nextMonthHigh: payersMrr + trialsActive * FULL_PRICE,
+  };
+
+  // ---------- שירות ----------
+  const reachable = active.filter((p) => (validPushByUser.get(p.id) || []).length > 0).length;
+  const reachPct = active.length ? Math.round((reachable / active.length) * 100) : null;
+  const notifRows = (notifRes.data || []) as { id: string; sent_count: number | null }[];
+  const sent7 = notifRows.reduce((sum, r) => sum + (r.sent_count || 0), 0);
+  let received7 = 0;
+  if (notifRows.length) {
+    const { count } = await supabaseAdmin.from('notification_receipts').select('id', { count: 'exact', head: true }).in('notification_log_id', notifRows.map((r) => r.id));
+    received7 = count || 0;
+  }
+  const dorRows = (dorRes.data || []) as { lead_intent: string | null; user_id: string | null }[];
+  const service = {
+    activeTotal: active.length,
+    reachable,
+    reachPct,
+    notifications7: notifRows.length,
+    deliveryPct: sent7 > 0 ? Math.min(100, Math.round((received7 / sent7) * 100)) : null,
+    red: red.length,
+    noPushNew: noPushNew.length,
+    mentoringPending,
+    dorChats7: dorRows.length,
+    dorLeads7: dorRows.filter((r) => r.lead_intent && r.lead_intent !== 'none').length,
+    referralsOpen: referralsRes.count || 0,
+  };
+
+  // ---------- ביטולים ----------
+  const failedCharges = savedItems.filter((i) => i.kind === 'failed_charge').length;
+  const cancelRequests = savedItems.filter((i) => i.kind === 'cancel_request').length;
+  const churnInfo = {
+    left: leftThisMonth.length,
+    pct: churnPct,
+    names: leftThisMonth.map((p) => p.full_name || '-'),
+    failedCharges,
+    cancelRequests,
+    trialsAtRisk7: next7.filter((c) => c.trial).length,
+    moneyAtRisk7: next7.filter((c) => c.trial).reduce((sum, c) => sum + c.amount, 0),
+  };
+
+  // ---------- שיווק (מהדוח היומי של סוכן השיווק) ----------
+  type Mkt = { report_date: string; metrics: Record<string, number | null> | null };
+  const mkt = ((mktRes.data || []) as Mkt[]).slice().sort((a, b) => a.report_date.localeCompare(b.report_date));
+  const last7 = mkt.slice(-7);
+  const num = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) ? v : 0);
+  const spend7 = Math.round(last7.reduce((sum, r) => sum + num(r.metrics?.ads_spend), 0));
+  const adSubs7 = last7.reduce((sum, r) => sum + num(r.metrics?.ads_subscribers), 0);
+  const lastM = mkt[mkt.length - 1]?.metrics || null;
+  const marketing = {
+    reportDate: mkt[mkt.length - 1]?.report_date || null,
+    spend7,
+    adSubs7,
+    costPerSub: adSubs7 > 0 ? Math.round(spend7 / adSubs7) : null,
+    followers: lastM ? num(lastM.followers) : null,
+    followers7: lastM ? num(lastM.followers_change_7d) : null,
+    paymentCompletion7: lastM && lastM.payment_completion_7d_pct != null ? num(lastM.payment_completion_7d_pct) : null,
+    daily: mkt.map((r) => ({ date: r.report_date, spend: Math.round(num(r.metrics?.ads_spend)), subs: num(r.metrics?.new_subscribers), adSubs: num(r.metrics?.ads_subscribers), reach: num(r.metrics?.reach) })),
+  };
+
+  // ---------- יעדים ----------
+  const trialsThisMonth = trials.filter((p) => p.subscription_started_at! >= monthStart).length;
+  const currentByKey: Record<string, number | null> = {
+    mrr: revenueNow,
+    paying: payingNow,
+    trials_month: trialsThisMonth,
+    conversion: eligible.length ? Math.round((continued / eligible.length) * 100) : null,
+    churn: churnPct,
+    cost_per_sub: marketing.costPerSub,
+    reach: reachPct,
+    leads_week: leadsNow.total,
+  };
+  const goals: Goal[] = ((goalsRes.data || []) as { key: string; label: string; target: number; unit: string; direction: 'up' | 'down' }[]).map((g) => {
+    const current = currentByKey[g.key] ?? null;
+    const target = Number(g.target);
+    return { key: g.key, label: g.label, target, unit: g.unit, direction: g.direction, current, status: goalStatus(current, target, g.direction) };
+  });
+
   return {
+    goals,
+    weeks,
+    mrrSeries,
+    forecast,
+    service,
+    churnInfo,
+    marketing,
     kpis: {
       leads: { now: leadsNow.total, prev: leadsPrev.total, bySource: leadsNow.bySource },
       trials: { now: trialsNow, prev: trialsPrev },
@@ -234,6 +407,16 @@ export async function computeBoard() {
     today,
     review: (reviewRes.data || [])[0] || null,
   };
+}
+
+function formatDM(ms: number) {
+  const d = ilDate(ms);
+  return `${Number(d.slice(8, 10))}.${Number(d.slice(5, 7))}`;
+}
+
+export async function updateGoalTarget(key: string, target: number) {
+  if (!key || !Number.isFinite(target) || target < 0) return;
+  await supabaseAdmin.from('business_goals').update({ target, updated_at: new Date().toISOString() }).eq('key', key);
 }
 
 export async function resolveBoardItems(ids: number[]) {

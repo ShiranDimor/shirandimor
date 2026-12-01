@@ -265,7 +265,7 @@ export default function AdminDashboard() {
         </div>
       </header>
 
-      <BoardView board={board} error={boardError} openToday={openToday} setOpenToday={setOpenToday} onResolve={resolveItems} />
+      <BoardView board={board} error={boardError} openToday={openToday} setOpenToday={setOpenToday} onResolve={resolveItems} onReload={async () => { const { data: { session } } = await supabase.auth.getSession(); loadBoard(session?.access_token); }} />
 
       {/* התפריט: 6 מחלקות במקום 17 אריחים. שום עמוד פעיל לא נמחק - רק מסודר לפי מחלקות */}
       <div className="section-label" style={{ marginTop: '28px' }}><h2>מחלקות - לפי מסע הלקוח</h2></div>

@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { supabaseAdmin } from '@/lib/instantLogin';
-import { computeBoard, resolveBoardItems } from '@/lib/board';
+import { computeBoard, resolveBoardItems, updateGoalTarget } from '@/lib/board';
 
 export const dynamic = 'force-dynamic';
 
@@ -23,10 +23,14 @@ export async function GET(request: Request) {
   }
 }
 
-// POST {resolve: number[]} - סימון פריטים שמורים כ"טופל"
+// POST {resolve: number[]} - סימון פריטים שמורים כ"טופל" | {goal: {key, target}} - עדכון יעד
 export async function POST(request: Request) {
   if (!(await requireAdmin(request))) return NextResponse.json({ error: 'אין הרשאת ניהול' }, { status: 403 });
   const body = await request.json().catch(() => ({}));
+  if (body?.goal?.key) {
+    await updateGoalTarget(String(body.goal.key), Number(body.goal.target));
+    return NextResponse.json({ ok: true });
+  }
   const ids = Array.isArray(body?.resolve) ? body.resolve.map(Number).filter(Number.isFinite) : [];
   await resolveBoardItems(ids);
   return NextResponse.json({ ok: true });
