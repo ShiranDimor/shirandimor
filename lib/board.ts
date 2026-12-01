@@ -70,7 +70,6 @@ const AGENTS: { key: string; name: string; ic: string; schedule: string; maxHour
   { key: 'comments', name: 'בדיקת תגובות והודעות', ic: '💬', schedule: '09:43 · 14:43 · 21:43', maxHours: 30 },
   { key: 'campaigns', name: 'קמפיינר (מודעות מטא)', ic: '🎯', schedule: 'כל ערב 21:37', maxHours: 28 },
   { key: 'marketing_report', name: 'בקרת סושיאל לילית', ic: '🌙', schedule: 'כל לילה 23:40', maxHours: 28 },
-  { key: 'weekly_calendar', name: 'יומן מאקרו ודוחות', ic: '🗓️', schedule: 'ראשון 08:41', maxHours: 8 * 24 },
   { key: 'live_reels', name: 'רילס מהלייבים', ic: '🎬', schedule: 'אחרי כל לייב', maxHours: null },
 ];
 
@@ -413,7 +412,10 @@ export async function computeBoard() {
   type Run = { agent_key: string; ran_at: string; status: string; summary: string | null; needs_shiran: boolean };
   const runs = (runsRes.data || []) as Run[];
   const reviewRow = (reviewRes.data || [])[0] as { updated_at?: string; created_at?: string } | undefined;
+  // סוכנים שעוד לא כותבים ל-agent_runs: מזהים ריצה לפי מה שהם יוצרים
+  const { data: lastDaily } = await supabaseAdmin.from('marketing_posts').select('created_at').like('topic', 'יומי%').order('created_at', { ascending: false }).limit(1);
   const fallbackRun: Record<string, string | undefined> = {
+    content: (lastDaily || [])[0]?.created_at as string | undefined,
     daily_review: reviewRow?.updated_at || reviewRow?.created_at,
     marketing_report: mkt[mkt.length - 1]?.created_at,
   };
