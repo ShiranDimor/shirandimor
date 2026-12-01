@@ -33,5 +33,5 @@ def wrap(t):
     return t
 with open(out, 'w', encoding='utf-8') as f:
     for i, (a, b, t) in enumerate(cues, 1):
-        f.write(f'{i}\n{ts(a)} --> {ts(max(b, a + 0.8))}\n{wrap(t)}\n\n')
+        f.write(f'{i}\n{ts(a)} --> {ts(max(min(b, a + len(t) * 0.09 + 1.4), a + 0.8))}\n{wrap(t)}\n\n')
 print('cues', len(cues))
