@@ -423,6 +423,20 @@ export async function computeBoard() {
     cancelRequests,
     trialsAtRisk7: next7.filter((c) => c.trial).length,
     moneyAtRisk7: next7.filter((c) => c.trial).reduce((sum, c) => sum + c.amount, 0),
+    // מתי עוזבים: ותק בחודשים של מי שעזב ב-30 יום (חודש 1 · 2-3 · 4-6 · 7-12 · שנה+)
+    tenure: (() => {
+      const b = [0, 0, 0, 0, 0];
+      for (const p of left30) {
+        if (!p.subscription_started_at) continue;
+        const m = (new Date(p.subscription_cancelled_at!).getTime() - new Date(p.subscription_started_at).getTime()) / (30.4 * DAY);
+        b[m < 1.5 ? 0 : m < 3.5 ? 1 : m < 6.5 ? 2 : m < 12.5 ? 3 : 4]++;
+      }
+      return b;
+    })(),
+    // נכנסו ב-30 יום: הצטרפו ב-₪1, ומשלמים חדשים (מלא ישר, או ₪1 שעבר לתשלום מלא)
+    joined30: members.filter((p) => p.subscription_started_at && p.subscription_started_at >= isoDaysAgo(30)).length,
+    newPaying30: active.filter((p) => !isTrial(p) && p.subscription_started_at && (
+      everTrial(p) ? p.subscription_started_at >= isoDaysAgo(60) : p.subscription_started_at >= isoDaysAgo(30))).length,
   };
 
   // ---------- שיווק (מהדוח היומי של סוכן השיווק) ----------

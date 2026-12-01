@@ -3,7 +3,7 @@
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { supabase } from '@/lib/supabase';
-import BoardView, { type BoardData, DEPTS } from './BoardView';
+import BoardView, { type BoardData } from './BoardView';
 
 export default function AdminDashboard() {
   const [checking, setChecking] = useState(true);
@@ -21,7 +21,6 @@ export default function AdminDashboard() {
   // לוח הבקרה (lib/board.ts) - מספרים, מה מחכה היום, סקירה יומית
   const [board, setBoard] = useState<BoardData | null>(null);
   const [boardError, setBoardError] = useState('');
-  const [openToday, setOpenToday] = useState<string | null>(null);
   // ליווי אישי - כמה עסקאות/משימות של תלמידים מחכות לניתוח
   const [mentoringPending, setMentoringPending] = useState(0);
 
@@ -265,40 +264,34 @@ export default function AdminDashboard() {
         </div>
       </header>
 
-      <BoardView board={board} error={boardError} openToday={openToday} setOpenToday={setOpenToday} onResolve={resolveItems} onReload={async () => { const { data: { session } } = await supabase.auth.getSession(); loadBoard(session?.access_token); }} />
-
-      {/* התפריט: 6 מחלקות במקום 17 אריחים. שום עמוד פעיל לא נמחק - רק מסודר לפי מחלקות */}
-      <div className="section-label" style={{ marginTop: '28px' }}><h2>מחלקות - לפי מסע הלקוח</h2></div>
-      <div className="board-depts">
-        <Dept title="שיווק" dk="שיווק" links={[
-          { href: '/admin/marketing', label: 'סטודיו שיווק ודוח יומי' },
-        ]} />
-        <Dept title="מכירות" dk="מכירות" links={[
+      <BoardView board={board} error={boardError} onResolve={resolveItems} onReload={async () => { const { data: { session } } = await supabase.auth.getSession(); loadBoard(session?.access_token); }} deptLinks={{
+        'שיווק': [{ href: '/admin/marketing', label: 'סטודיו שיווק ודוח יומי' }],
+        'מכירות': [
           { href: '/admin/trading-plan', label: 'לידים - תוכנית מסחר', badge: abandonedUnread > 0 ? `${abandonedUnread} חדשים` : `${abandonedTotal}` },
           { href: '/admin/support-bot', label: 'בוט תמיכה (דור)' },
-        ]} />
-        <Dept title="מנויים" dk="מנויים" links={[
+        ],
+        'מנויים': [
           { href: '/admin/subscribers', label: 'מנויים והכנסות', badge: `${approvedCount} · ₪${revenueTotal.toLocaleString('he-IL')}` },
           { href: '/admin/push-subscriptions', label: 'התראות פוש' },
           { href: '/admin/notifications', label: 'היסטוריית התראות' },
           { href: '/admin/automations', label: 'אוטומציות' },
           { href: '/admin/sequences', label: 'רצפי קליטה וטיפוח' },
-        ]} />
-        <Dept title="תוכן למנויים" dk="תוכן" links={[
+        ],
+        'תוכן': [
           { href: '/admin/trades', label: 'תיק מסחר', badge: `${openTradesCount} פתוחות` },
           { href: '/admin/announcements', label: 'לוח מודעות' },
           { href: '/admin/lessons', label: 'ספריית שיעורים', badge: `${lessonsCount}` },
           { href: '/admin/lives', label: 'מפגשים', badge: `${livesCount} קרובים · ${liveRegistrationsTotal} נרשמים` },
-        ]} />
-        <Dept title="ליווי אישי" dk="ליווי" links={[
+        ],
+        'ליווי': [
           { href: '/admin/mentoring', label: 'תלמידים', badge: mentoringPending > 0 ? `${mentoringPending} מחכים` : undefined },
           { href: '/admin/agreements', label: 'הסכמים וחתימות' },
-        ]} />
-        <Dept title="הגדרות" dk="כללי" links={[
+        ],
+        'כללי': [
           { href: '/admin/blocked-contacts', label: 'אנשי קשר חסומים' },
           { href: '/admin/google-calendar', label: 'חיבור יומן גוגל' },
-        ]} />
-      </div>
+        ],
+      }} />
 
       <details className="board-tools">
         <summary>כלים נוספים</summary>
@@ -347,21 +340,6 @@ export default function AdminDashboard() {
           </p>
         )}
       </details>
-    </div>
-  );
-}
-
-function Dept({ title, dk, links }: { title: string; dk: string; links: { href: string; label: string; badge?: string }[] }) {
-  const d = DEPTS[dk] || DEPTS['כללי'];
-  return (
-    <div className="board-dept" style={{ ['--c' as string]: d.c }}>
-      <div className="board-dept-title"><span className="ic">{d.ic}</span>{title}</div>
-      {links.map((l) => (
-        <Link key={l.href} href={l.href} className="board-dept-link">
-          <span>{l.label}</span>
-          {l.badge && <span className="board-dept-badge">{l.badge}</span>}
-        </Link>
-      ))}
     </div>
   );
 }

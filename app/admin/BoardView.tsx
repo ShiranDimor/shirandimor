@@ -2,11 +2,12 @@
 
 import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
+import { createPortal } from 'react-dom';
 import { supabase } from '@/lib/supabase';
 
-// לוח הבקרה של שירן (דף הבית של האדמין) - דשבורד ניהולי.
-// סדר: פס עליון עם ציון בריאות → יעדים (רמזור) → הכנסות ותחזית → משפך ומגמות 8 שבועות
-// → שירות | ביטולים | שיווק → המשימות שלי | מה מחכה היום → הסקירה היומית.
+// לוח הבקרה של שירן (דף הבית של האדמין) - קוקפיט במסך אחד, בלי גלילה.
+// סדר: משפט מצב → 4 מספרים → מסע הלקוח (עם הדליפה) + היום שלך → 3 גרפים → 6 מחלקות.
+// כל מחלקה נפתחת במגירה צדדית עם הפירוט, האנשים והלינקים לעמודים.
 // הנתונים: /api/admin/board (lib/board.ts), המשימות: /api/admin/tasks (טבלת ceo_tasks).
 
 type Goal = { key: string; label: string; target: number; unit: string; direction: 'up' | 'down'; current: number | null; status: 'green' | 'yellow' | 'red' | 'none'; expected?: number | null; confirmed?: boolean };
@@ -33,7 +34,7 @@ export type BoardData = {
     nextMonthLow: number; nextMonthExpected: number; nextMonthHigh: number;
   };
   service: { activeTotal: number; reachable: number; reachPct: number | null; notifications7: number; deliveryPct: number | null; red: number; noPushNew: number; mentoringPending: number; dorChats7: number; dorLeads7: number; referralsJoined?: number; referralsDue?: number };
-  churnInfo: { left: number; pct: number; names: string[]; failedCharges: number; cancelRequests: number; trialsAtRisk7: number; moneyAtRisk7: number };
+  churnInfo: { tenure?: number[]; joined30?: number; newPaying30?: number; left: number; pct: number; names: string[]; failedCharges: number; cancelRequests: number; trialsAtRisk7: number; moneyAtRisk7: number };
   marketing: { reportDate: string | null; spend7: number; adSubs7: number; costPerSub: number | null; followers: number | null; followers7: number | null; paymentCompletion7: number | null; daily: { date: string; spend: number; subs: number; adSubs: number; reach: number }[] };
   today: { key: string; title: string; people: { name: string; phone?: string | null; note?: string | null }[]; link?: string; boardItemIds?: number[] }[];
   livesSoon?: { title: string; at: string; day: string; time: string }[];
@@ -127,63 +128,32 @@ async function authed(path: string, method: 'GET' | 'POST', body?: unknown) {
   return data;
 }
 
+export type DeptLink = { href: string; label: string; badge?: string };
+
 export default function BoardView({
-  board, error, openToday, setOpenToday, onResolve, onReload,
+  board, error, onResolve, onReload, deptLinks,
 }: {
+  deptLinks?: Record<string, DeptLink[]>;
   board: BoardData | null;
   error: string;
-  openToday: string | null;
-  setOpenToday: (k: string | null) => void;
   onResolve: (ids: number[]) => void;
   onReload?: () => void;
 }) {
-  const [taskStats, setTaskStats] = useState<{ open: number; overdue: number; focus: { id: number; title: string; note: string | null; due_date: string | null; dept: string | null }[] } | null>(null);
+  const [taskStats, setTaskStats] = useState<TaskStats | null>(null);
   const [taskReload, setTaskReload] = useState(0);
   const [madeTask, setMadeTask] = useState<Set<string>>(new Set());
+  const [drawer, setDrawer] = useState<string | null>(null);
+  const [flash, setFlash] = useState<{ text: string; undo?: () => void } | null>(null);
 
-  // כל ריבוע בבורד נפתח/נסגר בלחיצה על הכותרת שלו (נזכר בדפדפן), כדי לא לגלול יותר מדי.
-  // עובד על כל .board-panel ועל כרטיסי המחלקות בתחתית, בלי לשנות כל רכיב בנפרד
+  // מגירה פתוחה: Esc סוגר
   useEffect(() => {
-    if (!board) return;
-    const KEY = 'sd_board_collapsed';
-    let collapsed: string[] = [];
-    try { collapsed = JSON.parse(localStorage.getItem(KEY) || '[]'); } catch { /* */ }
-    const root = document.querySelector('.admin-home') || document;
-    const boxes = Array.from(root.querySelectorAll<HTMLElement>('.board-panel, .board-dept'));
-    const keyOf = (el: HTMLElement) => (el.querySelector('.board-card-head h2, .board-dept-title')?.textContent || '').trim();
-    for (const el of boxes) {
-      const head = el.querySelector<HTMLElement>('.board-card-head, .board-dept-title');
-      if (!head) continue;
-      head.classList.add('collapsible-head');
-      el.classList.toggle('collapsed', collapsed.includes(keyOf(el)));
-    }
-    function onClick(e: Event) {
-      const t = e.target as HTMLElement;
-      if (t.closest('a, button, input, select, textarea, form, .board-chip')) return;
-      const head = t.closest<HTMLElement>('.collapsible-head');
-      if (!head) return;
-      const box = head.closest<HTMLElement>('.board-panel, .board-dept');
-      if (!box) return;
-      const k = keyOf(box);
-      const isCollapsed = box.classList.toggle('collapsed');
-      collapsed = isCollapsed ? Array.from(new Set([...collapsed, k])) : collapsed.filter((x) => x !== k);
-      try { localStorage.setItem(KEY, JSON.stringify(collapsed)); } catch { /* */ }
-    }
-    root.addEventListener('click', onClick);
-    return () => root.removeEventListener('click', onClick);
-  }, [board]);
-
-  function setAll(close: boolean) {
-    const root = document.querySelector('.admin-home') || document;
-    const boxes = Array.from(root.querySelectorAll<HTMLElement>('.board-panel, .board-dept'));
-    const keys: string[] = [];
-    for (const el of boxes) {
-      el.classList.toggle('collapsed', close);
-      const k = (el.querySelector('.board-card-head h2, .board-dept-title')?.textContent || '').trim();
-      if (k) keys.push(k);
-    }
-    try { localStorage.setItem('sd_board_collapsed', JSON.stringify(close ? keys : [])); } catch { /* */ }
-  }
+    if (!drawer) return;
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') setDrawer(null); };
+    window.addEventListener('keydown', onKey);
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => { window.removeEventListener('keydown', onKey); document.body.style.overflow = prev; };
+  }, [drawer]);
 
   // "מה מחכה היום" → משימה: יוצר משימה עם השמות והטלפונים, כדי לסמן וי כשמטפלים
   async function toTask(item: BoardData['today'][number], who?: { name: string; phone?: string | null; note?: string | null }) {
@@ -198,372 +168,477 @@ export default function BoardView({
     } catch { /* מוצג במשימות */ }
   }
 
+  async function taskAction(t: TaskLite, action: 'done' | 'snooze' | 'delete') {
+    const body = action === 'done' ? { done: t.id } : action === 'delete' ? { delete: t.id } : { update: { id: t.id, due_date: addDays(todayIL(), 1) } };
+    await authed('/api/admin/tasks', 'POST', body).catch(() => {});
+    const undoBody = action === 'done' ? { undo: t.id } : action === 'delete' ? { restore: t.id } : { update: { id: t.id, due_date: t.due_date } };
+    setFlash({ text: action === 'done' ? `✓ בוצע: ${t.title}` : action === 'delete' ? `🗑 נמחקה: ${t.title}` : `⏭ נדחתה למחר: ${t.title}`, undo: async () => { await authed('/api/admin/tasks', 'POST', undoBody).catch(() => {}); setTaskReload((n) => n + 1); setFlash(null); } });
+    setTaskReload((n) => n + 1);
+  }
+
   if (error) return <p style={{ color: 'var(--loss)', textAlign: 'center', padding: '20px 0' }}>{error}</p>;
   if (!board) return <p style={{ color: 'var(--text-tertiary)', textAlign: 'center', padding: '20px 0' }}>טוענים את לוח הבקרה...</p>;
 
   const { kpis, today, review, goals = [], weeks = [], mrrSeries = [], forecast, service, churnInfo, marketing, team = [], teamGaps = {}, decisions = [], livesSoon = [] } = board;
   const goalsUnconfirmed = goals.some((g) => g.confirmed === false);
-
-  async function completeFromFocus(id: number) {
-    await authed('/api/admin/tasks', 'POST', { done: id }).catch(() => {});
-    setTaskReload((n) => n + 1);
-  }
-
-  // 3 הדברים של היום: קודם כסף שבסכנה (חיוב שנכשל / ביטול), אחר כך משימות דחופות ובאיחור, אחר כך להיום
+  const goal = (k: string) => goals.find((g) => g.key === k);
   const todayStr = todayIL();
-  const focusItems: { key: string; title: string; note?: string | null; c: string; taskId?: number; alert?: BoardData['today'][number] }[] = [];
-  for (const a of today.filter((t) => t.key.startsWith('saved-'))) {
-    if (!madeTask.has(a.key)) focusItems.push({ key: `a-${a.key}`, title: `${a.title} (${a.people.length})`, note: a.people.map((p) => p.name).join(', '), c: 'var(--loss)', alert: a });
-  }
-  for (const t of taskStats?.focus || []) {
-    const late = t.due_date && t.due_date < todayStr;
-    focusItems.push({ key: `t-${t.id}`, title: t.title, note: late ? `באיחור מ-${formatDate(t.due_date!)}` : t.note, c: late ? 'var(--loss)' : DEPTS[t.dept || 'כללי']?.c || 'var(--lavender)', taskId: t.id });
-  }
-  focusItems.splice(3);
   const now = new Date();
   const isFriday = now.toLocaleDateString('en-US', { timeZone: 'Asia/Jerusalem', weekday: 'short' }) === 'Fri';
   const hour = Number(now.toLocaleString('en-US', { timeZone: 'Asia/Jerusalem', hour: 'numeric', hour12: false }));
   const greet = hour < 12 ? 'בוקר טוב' : hour < 18 ? 'צהריים טובים' : 'ערב טוב';
   const dateLabel = now.toLocaleDateString('he-IL', { timeZone: 'Asia/Jerusalem', weekday: 'long', day: 'numeric', month: 'long' });
-  const urgent = today.filter((t) => t.key.startsWith('saved-') || t.key === 'red').length;
+  const mrrGoal = goal('mrr')?.target ?? null;
 
-  const scored = goals.filter((g) => g.status !== 'none');
-  const greenCount = scored.filter((g) => g.status === 'green').length;
-  const health = scored.length ? Math.round(((greenCount + 0.5 * scored.filter((g) => g.status === 'yellow').length) / scored.length) * 100) : null;
-  const redGoals = scored.filter((g) => g.status === 'red');
+  // ---------- משפט המצב ----------
+  const left = churnInfo?.left ?? 0;
+  const newPaying = churnInfo?.newPaying30 ?? 0;
+  const net = newPaying - left;
+  const trialsActive = kpis.paying.trialsActive;
+  const keepN = forecast ? Math.round((trialsActive * forecast.convRateUsed) / 100) : 0;
+  const verdictBad = net < 0;
+  const verdictTitle = net < 0 ? `העסק מתכווץ: ${newPaying} משלמים חדשים, ${left} עזבו ב-30 יום.`
+    : net === 0 ? `העסק יציב: ${newPaying} משלמים חדשים, ${left} עזבו ב-30 יום.`
+    : `העסק צומח: ${newPaying} משלמים חדשים, רק ${left} עזבו ב-30 יום.`;
+  const verdictSub = forecast && trialsActive > 0
+    ? `${trialsActive} מנויי ₪1 עוברים לתשלום בקרוב. אם ${keepN} יישארו, ההכנסה תגיע ל-${ils(forecast.nextMonthExpected)}.`
+    : forecast ? `צפי לחודש הבא: ${ils(forecast.nextMonthExpected)}.` : '';
 
-  const conv = pct(kpis.trialConversion.continued, kpis.trialConversion.eligible);
+  // ---------- היום שלך: רשימה אחת, מסודרת לפי כסף ----------
+  type Row = { key: string; title: string; sub?: string | null; money?: number; c: string; task?: TaskLite; alert?: BoardData['today'][number]; openDrawer?: string };
+  const moneyOf = (s: string | null | undefined) => { const m = (s || '').match(/₪\s?([\d,]+)/); return m ? Number(m[1].replace(/,/g, '')) : 0; };
+  const rows: Row[] = [];
+  for (const a of today.filter((t) => t.key.startsWith('saved-'))) {
+    rows.push({ key: `a-${a.key}`, title: `${a.title}${a.people.length > 1 ? ` (${a.people.length})` : a.people[0] ? `: ${a.people[0].name}` : ''}`, sub: a.people[0]?.note || null, c: 'var(--loss)', alert: a, money: 400 * Math.max(1, a.people.length) });
+  }
+  const tasks = (taskStats?.all || []).slice().sort((x, y) => {
+    const r = (t: TaskLite) => (t.urgent ? 0 : 10) + (!t.due_date ? 5 : t.due_date < todayStr ? 0 : t.due_date === todayStr ? 1 : t.due_date <= addDays(todayStr, 1) ? 2 : 4);
+    return r(x) - r(y) || moneyOf(`${y.title} ${y.note}`) - moneyOf(`${x.title} ${x.note}`);
+  });
+  for (const t of tasks) {
+    const late = t.due_date && t.due_date < todayStr;
+    const when = !t.due_date ? '' : late ? `באיחור מ-${formatDate(t.due_date)}` : t.due_date === todayStr ? 'להיום' : `עד ${formatDate(t.due_date)}`;
+    rows.push({ key: `t-${t.id}`, title: t.title, sub: [when, (t.note || '').replace(/^0\d{8,9}\s*·\s*/, '')].filter(Boolean).join(' · '), money: moneyOf(`${t.title} ${t.note}`), c: late || t.urgent ? 'var(--loss)' : DEPTS[t.dept || 'כללי']?.c || 'var(--lavender)', task: t });
+  }
+  const alertDrawer: Record<string, string> = { red: 'מנויים', 'no-push': 'מנויים', 'tenure-checkin': 'מנויים', abandoned: 'מכירות', 'referral-leads': 'מכירות', drafts: 'שיווק', mentoring: 'תוכן' };
+  for (const a of today.filter((t) => !t.key.startsWith('saved-'))) {
+    rows.push({ key: `a-${a.key}`, title: `${a.title}${a.people.length ? ` (${a.people.length})` : ''}`, sub: a.people.slice(0, 3).map((p) => p.name).join(', '), money: a.key === 'tenure-checkin' ? 400 * a.people.length : 0, c: (TODAY_STYLE[a.key] || { c: 'var(--lavender)' }).c, alert: a, openDrawer: alertDrawer[a.key] });
+  }
+  const homeRows = rows.slice(0, 6);
+  const moreRows = rows.length - homeRows.length;
+
+  // ---------- מסע הלקוח ----------
+  const realLeads = kpis.leads.now - (kpis.leads.pushOnly || 0);
   const leadToTrial = pct(kpis.trials.now, kpis.leads.now);
-  const mrrGoal = goals.find((g) => g.key === 'mrr')?.target ?? null;
+  const conv = pct(kpis.trialConversion.continued, kpis.trialConversion.eligible);
+  const tenure = churnInfo?.tenure || [0, 0, 0, 0, 0];
+  const tenureLabels = ['בחודש הראשון', 'בחודש 2-3', 'בחודשים 4-6', 'בחודשים 7-12', 'אחרי שנה'];
+  const worst = tenure.indexOf(Math.max(...tenure));
+  const leakText = left === 0 ? 'אין עזיבות ב-30 יום. 🎉'
+    : `${tenure[worst]} מתוך ${left} שעזבו נפלו ${tenureLabels[worst]} למנוי. ${net < 0 ? 'יותר לידים לא יעזרו עד שהחור נסגר.' : ''}`;
+
+  const statusColor = (s?: Goal['status']) => s === 'green' ? 'var(--profit)' : s === 'yellow' ? 'var(--lavender)' : s === 'red' ? 'var(--loss)' : 'var(--text-tertiary)';
+  const worstOf = (...keys: string[]) => {
+    const order = { red: 3, yellow: 2, green: 1, none: 0 } as const;
+    return keys.map((k) => goal(k)?.status || 'none').sort((a, b) => order[b] - order[a])[0] as Goal['status'];
+  };
+  const teamProblems = team.filter((t) => t.state === 'late' || t.state === 'error').length;
+  const teamOk = team.filter((t) => t.kind !== 'auto' && t.state === 'ok').length;
+  const teamAgents = team.filter((t) => t.kind !== 'auto').length;
+  const activeDecisions = decisions.filter((d) => d.status !== 'dropped').length;
+  const doingDecisions = decisions.filter((d) => d.status === 'doing').length;
+  const L = deptLinks || {};
+
+  const tiles: { key: string; ic: string; title: string; c: string; status: Goal['status'] | 'team'; lines: React.ReactNode[] }[] = [
+    { key: 'שיווק', ic: '📣', title: 'שיווק', c: 'var(--c-mkt)', status: worstOf('cost_per_sub'), lines: [
+      <>קמפיין <b>{ils(marketing?.costPerSub)}</b> למנוי · יעד {ils(goal('cost_per_sub')?.target)}</>,
+      <>{marketing?.followers != null ? <><b>{marketing.followers.toLocaleString('he-IL')}</b> עוקבים{marketing.followers7 ? ` · ${marketing.followers7 > 0 ? '+' : ''}${marketing.followers7} בשבוע` : ''}</> : 'אין עדיין דוח'}</>] },
+    { key: 'מכירות', ic: '💰', title: 'מכירות', c: 'var(--c-sales)', status: worstOf('leads_week', 'trials_month'), lines: [
+      <>לידים <b>{kpis.leads.now}</b> · יעד {goal('leads_week')?.target ?? '-'}</>,
+      <>₪1 החודש <b>{goal('trials_month')?.current ?? 0}</b> · יעד {goal('trials_month')?.target ?? '-'}</>] },
+    { key: 'מנויים', ic: '👥', title: 'מנויים ושימור', c: 'var(--c-subs)', status: worstOf('churn', 'reach'), lines: [
+      <>עזיבה <b style={{ color: statusColor(goal('churn')?.status) }}>{churnInfo?.pct ?? 0}%</b> · יעד {goal('churn')?.target ?? 6}%</>,
+      <>{service?.red ?? 0} באדום · {service?.reachPct ?? '-'}% מקבלים התראות</>] },
+    { key: 'תוכן', ic: '🎬', title: 'תוכן וליווי', c: 'var(--c-content)', status: (service?.mentoringPending || 0) > 0 ? 'yellow' : 'green', lines: [
+      <>{livesSoon.length ? <>לייב <b>{livesSoon[0].day} {livesSoon[0].time}</b></> : 'אין לייב ביומיים הקרובים'}</>,
+      <>{service?.mentoringPending ? <><b>{service.mentoringPending}</b> תלמידים מחכים לך</> : 'ליווי: אין מה שמחכה'}</>] },
+    { key: 'צוות', ic: '🤖', title: 'הצוות', c: 'var(--c-mentor)', status: teamProblems ? 'red' : 'green', lines: [
+      <><b>{teamOk}/{teamAgents}</b> סוכנים רצו בזמן</>,
+      <>{teamProblems ? <b style={{ color: 'var(--loss)' }}>{teamProblems} דורשים בדיקה</b> : 'אין תקלות'}</>] },
+    { key: 'יעדים', ic: '🎯', title: 'יעדים והחלטות', c: 'var(--c-settings)', status: goalsUnconfirmed ? 'yellow' : 'green', lines: [
+      <><b>{goals.filter((g) => g.status === 'green').length}/{goals.filter((g) => g.status !== 'none').length}</b> יעדים במסלול</>,
+      <><b>{activeDecisions}</b> החלטות{doingDecisions ? ` · ${doingDecisions} בביצוע` : ''}</>] },
+  ];
+
+  const deptLinksBlock = (keys: string[]) => {
+    const links = keys.flatMap((k) => L[k] || []);
+    if (!links.length) return null;
+    return (
+      <div className="dr-links">
+        {links.map((l) => <Link key={l.href} href={l.href}>{l.label}{l.badge ? <em>{l.badge}</em> : null}<span>←</span></Link>)}
+      </div>
+    );
+  };
+  const alertList = (keys: string[]) => {
+    const items = today.filter((t) => keys.includes(t.key));
+    if (!items.length) return <p className="board-empty">אין כרגע אנשים שמחכים לך כאן.</p>;
+    return items.map((item) => (
+      <div key={item.key} className="dr-alert" style={{ ['--c' as string]: (TODAY_STYLE[item.key] || { c: 'var(--lavender)' }).c }}>
+        <div className="dr-alert-h"><span>{(TODAY_STYLE[item.key] || { ic: '•' }).ic} {item.title}</span>{item.boardItemIds?.length ? <button className="mini-btn" onClick={() => onResolve(item.boardItemIds!)}>✓ טופל</button> : null}</div>
+        {item.people.map((p, i) => (
+          <div key={i} className="board-person">
+            <span>{p.name}</span>
+            {p.phone && <a href={`tel:${p.phone}`} className="board-phone">{p.phone}</a>}
+            {p.note && <span className="board-person-note">{p.note}</span>}
+            <button className={`mini-btn ${madeTask.has(`${item.key}:${p.name}`) ? 'ok' : ''}`} disabled={madeTask.has(`${item.key}:${p.name}`)} onClick={() => toTask(item, p)}>{madeTask.has(`${item.key}:${p.name}`) ? '✓ במשימות' : '➕ משימה'}</button>
+          </div>
+        ))}
+      </div>
+    ));
+  };
+
+  const drawerTitle: Record<string, string> = { 'שיווק': '📣 שיווק', 'מכירות': '💰 מכירות', 'מנויים': '👥 מנויים ושימור', 'תוכן': '🎬 תוכן וליווי', 'צוות': '🤖 הצוות שלך', 'יעדים': '🎯 יעדים והחלטות', 'משימות': '✅ כל המשימות', 'סקירה': '☕ הסקירה היומית' };
 
   return (
-    <div className="board">
-      {/* ===== פס עליון ===== */}
-      <section className="board-hero board-top">
-        <div className="board-hero-main">
-          <HealthRing value={health} />
-          <div>
-            <h1>{greet} שירן</h1>
-            <div className="date">{dateLabel}</div>
-            <div className="board-hero-line">
-              {goalsUnconfirmed ? 'הציון לפי יעדים שעוד לא אישרת. ' : ''}{health == null ? 'עוד אין מספיק נתונים לציון' :
-                redGoals.length === 0 ? `${greenCount} מתוך ${scored.length} יעדים במסלול. אין יעד בסיכון.` :
-                `${greenCount} מתוך ${scored.length} יעדים במסלול. בסיכון: ${redGoals.map((g) => g.label).join(', ')}.`}
+    <div className="board2">
+      {/* 1. מה המצב - במשפט אחד */}
+      <div className="b2-top">
+        <div className="b2-hello">
+          <div className="d">{dateLabel}</div>
+          <div className="h">{greet} שירן</div>
+        </div>
+        <button className={`b2-verdict ${verdictBad ? 'bad' : net === 0 ? 'mid' : 'good'}`} onClick={() => setDrawer('סקירה')} title="הסקירה היומית המלאה">
+          <span className="dot" />
+          <span className="txt"><b>{verdictTitle}</b><span>{verdictSub}</span></span>
+          <span className="more">הסקירה ←</span>
+        </button>
+      </div>
+
+      {/* 2. ארבעה מספרים */}
+      <div className="b2-kpis">
+        <div className="b2-kpi">
+          <div className="lbl">הכנסה חודשית {mrrSeries.length > 1 && (() => { const f = mrrSeries[0].amount, l = kpis.paying.revenueNow ?? mrrSeries[mrrSeries.length - 1].amount; const ch = f ? Math.round(((l - f) / f) * 100) : 0; return <em className={ch < 0 ? 'bad' : 'ok'}>{ch < 0 ? '▼' : '▲'} {Math.abs(ch)}% מ{MONTHS_FULL[Number(mrrSeries[0].m.slice(5, 7)) - 1]}</em>; })()}</div>
+          <div className="v">{ils(kpis.paying.revenueNow)}</div>
+          <div className="sub">יעד {ils(mrrGoal)}</div>
+          <Spark values={mrrSeries.map((s) => s.amount)} bad={(kpis.paying.revenueNow ?? 0) < (mrrSeries[0]?.amount ?? 0)} />
+        </div>
+        <div className="b2-kpi">
+          <div className="lbl">משלמים ₪400 {goal('paying') && <em className={goal('paying')!.status === 'green' ? 'ok' : 'warn'}>{Math.round((kpis.paying.now / goal('paying')!.target) * 100)}% מהיעד</em>}</div>
+          <div className="v">{kpis.paying.now}</div>
+          <div className="sub">+{trialsActive} בחודש ₪1 · יעד {goal('paying')?.target ?? '-'}</div>
+          <div className="b2-bar"><b style={{ width: `${Math.min(100, (kpis.paying.now / (goal('paying')?.target || 50)) * 100)}%`, background: 'var(--lavender)' }} /></div>
+        </div>
+        <div className="b2-kpi">
+          <div className="lbl">צמיחה נטו · 30 יום <em className={net < 0 ? 'bad' : 'ok'}>{net < 0 ? 'מתכווץ' : net === 0 ? 'יציב' : 'צומח'}</em></div>
+          <div className="v" style={{ color: net < 0 ? 'var(--loss)' : 'var(--profit)' }}><span dir="ltr">{net > 0 ? `+${net}` : net < 0 ? `−${Math.abs(net)}` : '0'}</span></div>
+          <div className="sub">{newPaying} משלמים חדשים · {left} עזבו</div>
+          <div className="b2-inout"><i style={{ height: `${Math.max(4, (newPaying / Math.max(newPaying, left, 1)) * 38)}px`, background: 'var(--profit)' }} /><i style={{ height: `${Math.max(4, (left / Math.max(newPaying, left, 1)) * 38)}px`, background: 'var(--loss)' }} /></div>
+        </div>
+        <div className="b2-kpi">
+          <div className="lbl">צפי לחודש הבא <em className="warn">תלוי ב-₪1</em></div>
+          <div className="v" style={{ color: 'var(--lavender)' }}>{ils(forecast?.nextMonthExpected)}</div>
+          <div className="sub">בין {ils(forecast?.nextMonthLow)} ל-{ils(forecast?.nextMonthHigh)}</div>
+          {forecast && <div className="b2-bar"><b style={{ width: `${((forecast.nextMonthExpected - forecast.nextMonthLow) / Math.max(1, forecast.nextMonthHigh - forecast.nextMonthLow)) * 100}%`, background: 'linear-gradient(270deg, var(--lavender), rgba(255,182,72,0.35))' }} /></div>}
+        </div>
+      </div>
+
+      {/* 3. מסע הלקוח + היום שלך */}
+      <div className="b2-mid">
+        <section className="b2-card b2-journey">
+          <h3>מסע הלקוח · איפה הכסף נכנס ואיפה הוא דולף <small>לידים ו-₪1: 7 ימים · עזיבה: 30 יום</small></h3>
+          <div className="jr">
+            <button className="st" onClick={() => setDrawer('מכירות')} style={{ ['--sc' as string]: statusColor(goal('leads_week')?.status) }}>
+              <span className="t">מתעניינים השבוע</span><b>{kpis.leads.now}</b>
+              <span className="g">{kpis.leads.pushOnly ? `${realLeads} אמיתיים · ${kpis.leads.pushOnly} רק התראות` : trendText(kpis.leads.now, kpis.leads.prev)}</span>
+            </button>
+            <div className="ar"><b style={{ color: 'var(--profit)' }}>{leadToTrial != null ? `${leadToTrial}%` : '-'}</b><i /></div>
+            <button className="st" onClick={() => setDrawer('מכירות')} style={{ ['--sc' as string]: statusColor(goal('trials_month')?.status) }}>
+              <span className="t">הצטרפו ב-₪1</span><b>{kpis.trials.now}</b>
+              <span className="g">{goal('trials_month')?.status === 'green' ? 'בקצב היעד' : `החודש ${goal('trials_month')?.current ?? 0} מתוך ${goal('trials_month')?.target ?? '-'}`}</span>
+            </button>
+            <div className="ar"><b style={{ color: conv != null ? 'var(--profit)' : 'var(--text-tertiary)' }}>{conv != null ? `${conv}%` : '?'}</b><i /></div>
+            <div className="st-wrap">
+              <button className="st main" onClick={() => setDrawer('מנויים')} style={{ ['--sc' as string]: 'var(--lavender)' }}>
+                <span className="t">משלמים ₪400</span><b>{kpis.paying.now}</b>
+                <span className="g">{trialsActive ? `+${trialsActive} יעברו לתשלום בקרוב` : `${ils(kpis.paying.revenueNow)} בחודש`}</span>
+              </button>
+              {left > 0 && (
+                <button className="leak" onClick={() => setDrawer('מנויים')}>
+                  <i style={{ height: `${Math.min(80, 24 + left * 5)}px` }} />
+                  <b dir="ltr">−{left}</b><span>עזבו ב-30 יום</span>
+                </button>
+              )}
             </div>
           </div>
-        </div>
-        <div className="board-chips">
-          {urgent > 0
-            ? <span className="board-chip red">🔥 {urgent} דחופים</span>
-            : <span className="board-chip green">✓ אין שריפות</span>}
-          {taskStats && (
-            <span className={`board-chip ${taskStats.overdue > 0 ? 'red' : taskStats.open > 0 ? 'gold' : 'green'}`}>
-              ✅ {taskStats.open} משימות{taskStats.overdue > 0 ? ` · ${taskStats.overdue} באיחור` : ''}
-            </span>
-          )}
-          {forecast && <span className="board-chip gold">💳 צפי לחודש הבא {ils(forecast.nextMonthExpected)}</span>}
-          <button className="board-chip fold-all" onClick={() => setAll(true)}>▴ לסגור הכול</button>
-          <button className="board-chip fold-all" onClick={() => setAll(false)}>▾ לפתוח הכול</button>
-        </div>
-      </section>
-
-      {/* ===== הפוקוס של היום: עד 3 דברים ===== */}
-      <section className="board-panel board-focus board-top2">
-        <div className="board-card-head">
-          <h2><span className="ic" style={{ background: 'rgba(255,45,120,0.18)' }}>🎯</span>3 הדברים של היום</h2>
-          <span className="board-sub">אם רק אלה ייעשו היום - היום הצליח</span>
-        </div>
-        {focusItems.length === 0 ? (
-          <p className="board-empty">אין משהו דחוף. אפשר לבחור משימה ולסמן לה ⭐ כדי שתעלה לכאן.</p>
-        ) : (
-          <ol className="focus-list">
-            {focusItems.map((f, i) => (
-              <li key={f.key} style={{ ['--c' as string]: f.c }}>
-                <span className="num">{i + 1}</span>
-                <div className="body"><b>{f.title}</b>{f.note && <span>{f.note}</span>}</div>
-                {f.taskId ? (
-                  <button className="focus-done" onClick={() => completeFromFocus(f.taskId!)} title="סימון כבוצע">✓ בוצע</button>
-                ) : f.alert ? (
-                  <button className="mini-btn" onClick={() => toTask(f.alert!)}>➕ למשימות</button>
-                ) : null}
-              </li>
-            ))}
-          </ol>
-        )}
-        {(livesSoon.length > 0 || review?.calendar) && (
-          <div className="cal-strip">
-            <span className="cal-h">📅 ביומן</span>
-            {livesSoon.map((l, i) => <span key={i} className="cal-item"><b>{l.day} {l.time}</b> {l.title}</span>)}
-            {review?.calendar && review.calendar.split('\n').filter(Boolean).map((line, i) => <span key={`c${i}`} className="cal-item">{line}</span>)}
-          </div>
-        )}
-      </section>
-
-      {/* ===== יעדים ===== */}
-      {goals.length > 0 && (
-        <section className="board-panel">
-          <div className="board-card-head">
-            <h2><span className="ic" style={{ background: 'var(--profit-bg)' }}>🎯</span>יעדים</h2>
-            <span className="board-sub">ירוק = במסלול · צהוב = קרוב · אדום = בסיכון · ✏️ לשינוי יעד</span>
-          </div>
-          {goalsUnconfirmed && (
-            <div className="goal-banner">
-              <span>⚠️ את היעדים האלה הציע Claude. ציון הבריאות אמיתי רק כשהיעדים שלך: עברי, שני מה שצריך (✏️) ואשרי.</span>
-              <button className="add-btn" onClick={async () => { await authed('/api/admin/board', 'POST', { confirmGoals: true }).catch(() => {}); onReload?.(); }}>היעדים נכונים - אישור</button>
-            </div>
-          )}
-          <div className="goal-grid">
-            {goals.map((g) => <GoalCard key={g.key} g={g} onSaved={onReload} />)}
+          <div className={`jr-call ${left > 0 && net < 0 ? 'bad' : 'ok'}`}>
+            <b>{left > 0 && net < 0 ? '⚠ הנקודה החלשה: הדלי דולף.' : left > 0 ? 'שימי עין על העזיבה.' : 'אין דליפה.'}</b> {leakText}
           </div>
         </section>
-      )}
 
-      {/* ===== הכנסות ותחזית ===== */}
-      {forecast && (
-        <div className="board-cols">
-          <section className="board-panel">
-            <div className="board-card-head">
-              <h2><span className="ic" style={{ background: 'var(--profit-bg)' }}>📈</span>הכנסה חודשית חוזרת</h2>
-              <span className="board-sub">לפי חודש · קו מקווקו = היעד</span>
+        <section className="b2-card b2-today">
+          <h3>היום שלך <small>{rows.length ? 'מסודר לפי כסף ודחיפות' : ''}</small></h3>
+          {homeRows.length === 0 && <p className="board-empty">אין כלום שמחכה לך. הכול רץ 🎉</p>}
+          {homeRows.map((r) => (
+            <div key={r.key} className="tr" style={{ ['--c' as string]: r.c }}>
+              {r.task ? (
+                <button className="chk" title="בוצע" onClick={() => taskAction(r.task!, 'done')}>✓</button>
+              ) : r.alert?.boardItemIds?.length ? (
+                <button className="chk" title="טופל" onClick={() => onResolve(r.alert!.boardItemIds!)}>✓</button>
+              ) : (
+                <span className="chk ic">{(TODAY_STYLE[r.alert?.key || ''] || { ic: '•' }).ic}</span>
+              )}
+              <div className="body" onClick={() => r.openDrawer ? setDrawer(r.openDrawer) : r.task ? setDrawer('משימות') : undefined}>
+                <b>{r.title}</b>{r.sub && <span>{r.sub}</span>}
+              </div>
+              {r.money ? <span className="money">{ils(r.money)}</span> : null}
+              <div className="acts">
+                {r.task ? (<>
+                  <button title="לדחות למחר" onClick={() => taskAction(r.task!, 'snooze')}>⏰</button>
+                  <button title="עריכה" onClick={() => setDrawer('משימות')}>✎</button>
+                  <button title="מחיקה" className="del" onClick={() => taskAction(r.task!, 'delete')}>🗑</button>
+                </>) : r.openDrawer ? (
+                  <button title="פתיחה" onClick={() => setDrawer(r.openDrawer!)}>←</button>
+                ) : r.alert ? (
+                  <button title="להוסיף למשימות" onClick={() => toTask(r.alert!)}>➕</button>
+                ) : null}
+              </div>
             </div>
-            <div className="mrr-head">
-              <div><div className="big">{ils(kpis.paying.revenueNow)}</div><div className="board-sub">החודש</div></div>
-              <div><div className="mid">{kpis.paying.now}</div><div className="board-sub">משלמים מלא</div></div>
-              <div><div className="mid">{kpis.paying.trialsActive}</div><div className="board-sub">בחודש ₪1</div></div>
-            </div>
-            <MrrChart series={mrrSeries} goal={mrrGoal} />
-          </section>
-
-          <section className="board-panel">
-            <div className="board-card-head">
-              <h2><span className="ic" style={{ background: 'var(--lavender-bg)' }}>🔮</span>הכסף של החודש הבא</h2>
-              <span className="board-sub">כמה צפוי להיכנס, ומה תלוי בך</span>
-            </div>
-            <div className="fc-big">
-              <b>{ils(forecast.nextMonthExpected)}</b>
-              <span>צפוי להיכנס בחודש הבא</span>
-            </div>
-            <div className="fc-calc">
-              <div><span>{kpis.paying.now} משלמים קבועים</span><b>{ils(forecast.payersMrr)}</b></div>
-              <div><span>{forecast.trialsActive} בחודש ₪1 × ₪400 × {forecast.convRateUsed}% שימשיכו</span><b>+{ils(forecast.nextMonthExpected - forecast.payersMrr)}</b></div>
-              <div className="range"><span>אם אף אחד מה-₪1 לא ימשיך / אם כולם ימשיכו</span><b>{ils(forecast.nextMonthLow)} – {ils(forecast.nextMonthHigh)}</b></div>
-            </div>
-            <p className="board-kpi-note" style={{ margin: '8px 0' }}>
-              {forecast.convIsAssumption ? `ה-${forecast.convRateUsed}% הוא היעד שלך. אחרי החיובים הראשונים זה יתעדכן לפי מה שקרה באמת.` : 'האחוז מחושב ממה שקרה בפועל עד עכשיו.'}
-              {' '}מה שמזיז את המספר: כמה מה-₪1 נשארים אחרי החיוב הראשון.
-            </p>
-            {(() => {
-              const firsts = forecast.next7.filter((c) => c.trial);
-              return (
-                <>
-                  <div className="fc-sub">חיוב ראשון של ₪400 ב-7 הימים הקרובים ({firsts.length} · {ils(firsts.reduce((a, c) => a + c.amount, 0))}) - הודעה קצרה לפני מעלה את הסיכוי שימשיכו. מסמנים במאנדיי בעמודה "שלחתי ווטסאפ" והבורד מתעדכן לבד</div>
-                  <ul className="fc-list">
-                    {firsts.map((c, i) => (
-                      <li key={i}>
-                        <span className="d">{formatDate(c.date)}</span>
-                        <span className="n">{c.name}</span>
-                        {c.sentAt ? <span className="task-tag" style={{ ['--c' as string]: 'var(--profit)' }}>✓ שלחת {formatDate(c.sentAt)}</span> : <span className="task-tag late">עוד לא נשלח</span>}
-                        <span className="a">{ils(c.amount)}</span>
-                      </li>
-                    ))}
-                    {firsts.length === 0 && <li className="board-empty">אין חיובים ראשונים השבוע</li>}
-                  </ul>
-                </>
-              );
-            })()}
-          </section>
-        </div>
-      )}
-
-      {/* ===== משימות + מה מחכה היום (בטלפון עולה מיד אחרי הפס העליון) ===== */}
-      <div className="board-cols board-do">
-        <TasksPanel onStats={setTaskStats} reloadKey={taskReload} />
-
-        <section className="board-panel board-today">
-          <div className="board-card-head">
-            <h2><span className="ic" style={{ background: 'var(--loss-bg)' }}>🔔</span>מה מחכה לך היום</h2>
-            <span className="board-sub">מתעדכן לבד מהנתונים · לפי כסף</span>
+          ))}
+          {flash && <div className="task-toast"><span>{flash.text}</span>{flash.undo && <button onClick={flash.undo}>ביטול</button>}</div>}
+          <QuickAdd onAdded={() => setTaskReload((n) => n + 1)} />
+          <div className="foot">
+            <span>✓ {taskStats?.doneToday ?? 0} בוצעו היום</span>
+            <button className="linkbtn" onClick={() => setDrawer('משימות')}>{moreRows > 0 ? `עוד ${moreRows} ←` : 'כל המשימות ←'}</button>
           </div>
-          {today.length === 0 ? (
-            <p className="board-empty">אין כלום שמחכה לך. הכול רץ 🎉</p>
-          ) : (
-            <ul className="board-today-list">
-              {today.map((item) => {
-                const open = openToday === item.key;
-                const st = TODAY_STYLE[item.key] || { c: 'var(--lavender)', ic: '•' };
-                return (
-                  <li key={item.key}>
-                    <div className="board-today-row" style={{ ['--c' as string]: st.c, cursor: item.people.length ? 'pointer' : 'default' }}
-                      onClick={() => item.people.length && setOpenToday(open ? null : item.key)}>
-                      <span className="ic">{st.ic}</span>
-                      <span className="board-today-title">{item.title}</span>
-                      {item.people.length > 0 && <span className="board-today-count">{item.people.length}</span>}
-                      {item.link && (
-                        <Link href={item.link} className="board-today-link" onClick={(e) => e.stopPropagation()}>לעמוד ←</Link>
-                      )}
-                      <button className={`mini-btn ${madeTask.has(item.key) ? 'ok' : ''}`} disabled={madeTask.has(item.key)}
-                        onClick={(e) => { e.stopPropagation(); toTask(item); }} title="להוסיף למשימות שלי">
-                        {madeTask.has(item.key) ? '✓ במשימות' : '➕ משימה'}
-                      </button>
-                    </div>
-                    {open && (
-                      <div className="board-today-people">
-                        {item.people.map((p, i) => (
-                          <div key={i} className="board-person">
-                            <span>{p.name}</span>
-                            {p.phone && <a href={`tel:${p.phone}`} className="board-phone">{p.phone}</a>}
-                            {p.note && <span className="board-person-note">{p.note}</span>}
-                            <button className={`mini-btn ${madeTask.has(`${item.key}:${p.name}`) ? 'ok' : ''}`} disabled={madeTask.has(`${item.key}:${p.name}`)}
-                              onClick={() => toTask(item, p)}>{madeTask.has(`${item.key}:${p.name}`) ? '✓' : '➕ משימה'}</button>
-                          </div>
-                        ))}
-                        {item.boardItemIds && item.boardItemIds.length > 0 && (
-                          <button className="btn-outline" style={{ marginTop: '8px', width: '100%' }} onClick={() => onResolve(item.boardItemIds!)}>סימון כטופל</button>
-                        )}
-                      </div>
-                    )}
-                  </li>
-                );
-              })}
-            </ul>
-          )}
         </section>
       </div>
 
-      {/* ===== הצוות (סוכנים) + יומן החלטות ===== */}
-      {(team.length > 0 || decisions.length > 0) && (
-        <div className="board-cols">
-          <TeamPanel team={team} gaps={teamGaps} />
-          <DecisionsPanel decisions={decisions} onChanged={onReload} />
-        </div>
-      )}
+      {/* 4. שלושה גרפים */}
+      <div className="b2-charts">
+        <section className="b2-card">
+          <h3>הכנסה חודשית מול היעד <small>{mrrSeries.length ? `${MONTHS[Number(mrrSeries[0].m.slice(5, 7)) - 1]} – ${MONTHS[Number(mrrSeries[mrrSeries.length - 1].m.slice(5, 7)) - 1]}` : ''}</small></h3>
+          <MrrChart series={mrrSeries} goal={mrrGoal} />
+        </section>
+        <section className="b2-card">
+          <h3>נכנסו מול יצאו <small>30 ימים</small></h3>
+          <HBars rows={[
+            { label: 'הצטרפו (כולל ₪1)', v: churnInfo?.joined30 ?? 0, c: 'var(--profit)' },
+            { label: 'משלמים חדשים', v: newPaying, c: 'rgba(61,220,132,0.55)' },
+            { label: 'עזבו', v: left, c: 'var(--loss)' },
+          ]} />
+          {trialsActive > 0 && <p className="board-kpi-note" style={{ marginTop: 6 }}>{trialsActive} מנויי ₪1 מגיעים לחיוב הראשון ב-30 הימים הקרובים</p>}
+        </section>
+        <section className="b2-card">
+          <h3>מאיפה מגיעים <small>לידים · 7 ימים</small></h3>
+          <Donut items={kpis.leads.bySource.map((s, i) => ({ label: s.label, v: s.count, c: ['var(--c-mkt)', 'var(--c-sales)', 'var(--c-content)', 'var(--c-mentor)', 'var(--sky)'][i % 5] }))} />
+        </section>
+      </div>
 
-      {/* ===== הסקירה היומית ===== */}
-      <section className="board-panel board-review">
-        <div className="board-card-head">
-          <h2><span className="ic" style={{ background: 'var(--lavender-bg)' }}>☕</span>הסקירה היומית</h2>
-          <span className="board-sub">{review ? `נכתבה ${formatDate(review.review_date)}` : 'כל בוקר, 10 דקות'}</span>
-        </div>
-        {review ? (
-          <>
-            <p className="board-headline">{review.headline}</p>
-            <div className="board-review-grid">
-              {review.numbers && <ReviewBlock c="var(--c-subs)" title="📊 אתמול במספרים" text={review.numbers} />}
-              {review.agents_did && <ReviewBlock c="var(--c-mentor)" title="🤖 מה הסוכנים עשו לבד" text={review.agents_did} />}
-              {review.social_ads && <ReviewBlock c="var(--c-mkt)" title="📣 סושיאל וקמפיין" text={review.social_ads} />}
-              {(isFriday || review.weekly) && review.weekly && <ReviewBlock c="var(--c-sales)" title="📈 המגמה של השבוע" text={review.weekly} />}
-            </div>
-            {review.decision && (
-              <div className="board-decision">
-                <span>🎯 החלטה אחת להיום</span>
-                <p>{review.decision}</p>
+      {/* 5. המחלקות - לחיצה פותחת מגירה */}
+      <div className="b2-depts">
+        {tiles.map((t) => (
+          <button key={t.key} className="b2-dept" style={{ ['--c' as string]: t.c, ['--s' as string]: statusColor(t.status as Goal['status']) }} onClick={() => setDrawer(t.key)}>
+            <span className="h">{t.ic} {t.title}<em /></span>
+            {t.lines.map((l, i) => <span key={i} className="k">{l}</span>)}
+            <span className="open">פתיחה ←</span>
+          </button>
+        ))}
+      </div>
+
+      {/* ---------- מגירה ---------- */}
+      {drawer && typeof document !== 'undefined' && createPortal(
+        <div className="board2-portal">
+          <div className="b2-shade" onClick={() => setDrawer(null)} />
+          <aside className="b2-drawer" role="dialog" aria-label={drawerTitle[drawer]}>
+            <div className="dr-h"><h2>{drawerTitle[drawer]}</h2><button onClick={() => setDrawer(null)} aria-label="סגירה">✕</button></div>
+
+            {drawer === 'סקירה' && (review ? (<>
+              <p className="dr-lead">{review.headline}</p>
+              {review.calendar && <ReviewBlock c="var(--sky)" title="📅 היום ביומן" text={review.calendar} />}
+              {review.decision && <div className="board-decision"><span>🎯 החלטה אחת להיום</span><p>{review.decision}</p></div>}
+              <div className="dr-stack">
+                {review.numbers && <ReviewBlock c="var(--c-subs)" title="📊 אתמול במספרים" text={review.numbers} />}
+                {review.agents_did && <ReviewBlock c="var(--c-mentor)" title="🤖 מה הצוות עשה לבד" text={review.agents_did} />}
+                {review.social_ads && <ReviewBlock c="var(--c-mkt)" title="📣 סושיאל וקמפיין" text={review.social_ads} />}
+                {(isFriday || review.weekly) && review.weekly && <ReviewBlock c="var(--c-sales)" title="📈 המגמה של השבוע" text={review.weekly} />}
               </div>
-            )}
-          </>
-        ) : (
-          <p className="board-empty">הסקירה הראשונה תופיע כאן מחר בבוקר.</p>
-        )}
-      </section>
-      <div className="board-divider"><span>פירוט לפי מחלקה</span></div>
+              <p className="board-kpi-note">נכתבה {formatDate(review.review_date)} · כל בוקר ב-07:41</p>
+            </>) : <p className="board-empty">הסקירה הראשונה תופיע כאן מחר בבוקר.</p>)}
 
-      {/* ===== משפך ומגמות ===== */}
-      <section className="board-panel">
-        <div className="board-card-head">
-          <h2><span className="ic" style={{ background: 'rgba(255,45,120,0.18)' }}>🧲</span>משפך ומגמות</h2>
-          <span className="board-sub">השבוע · ו-8 השבועות האחרונים</span>
-        </div>
-        <div className="board-funnel">
-          <div className="board-stage" style={{ ['--c' as string]: 'var(--c-mkt)' }}><div className="n">{kpis.leads.now}</div><div className="l">לידים השבוע</div>{trend(kpis.leads.now, kpis.leads.prev)}</div>
-          <div className="board-arrow">←<span className="p">{leadToTrial != null ? `${leadToTrial}%` : '-'}</span>נרשמו</div>
-          <div className="board-stage" style={{ ['--c' as string]: 'var(--c-sales)' }}><div className="n">{kpis.trials.now}</div><div className="l">הצטרפו ב-₪1</div>{trend(kpis.trials.now, kpis.trials.prev)}</div>
-          <div className="board-arrow">←<span className="p">{conv != null ? `${conv}%` : '-'}</span>המשיכו</div>
-          <div className="board-stage" style={{ ['--c' as string]: 'var(--c-subs)' }}><div className="n">{kpis.paying.now}</div><div className="l">משלמים</div><span className="board-trend">{ils(kpis.paying.revenueNow)} בחודש</span></div>
-        </div>
-        {kpis.leads.bySource.length > 0 && (
-          <div className="src-bar">
-            {kpis.leads.bySource.map((s, i) => (
-              <span key={s.label} style={{ flex: s.count, background: ['var(--c-mkt)', 'var(--c-sales)', 'var(--c-content)', 'var(--c-mentor)'][i % 4] }} title={`${s.label}: ${s.count}`} />
-            ))}
-          </div>
-        )}
-        {kpis.leads.bySource.length > 0 && (
-          <div className="src-legend">
-            {kpis.leads.bySource.map((s, i) => (
-              <span key={s.label}><i style={{ background: ['var(--c-mkt)', 'var(--c-sales)', 'var(--c-content)', 'var(--c-mentor)'][i % 4] }} />{s.label} {s.count}</span>
-            ))}
-          </div>
-        )}
-        {(kpis.leads.pushOnly || 0) > 0 && (
-          <p className="board-kpi-note" style={{ marginTop: 6 }}>שימי לב: {kpis.leads.pushOnly} מתוך {kpis.leads.now} הלידים רק הפעילו התראות באתר, בלי להשאיר פרטים או ללחוץ לתשלום.</p>
-        )}
-        {weeks.length > 0 && (
-          <div className="mini-grid">
-            <MiniBars title="לידים בשבוע" c="var(--c-mkt)" data={weeks.map((w) => ({ label: w.label, v: w.leads }))} />
-            <MiniBars title="הצטרפויות ₪1 בשבוע" c="var(--c-sales)" data={weeks.map((w) => ({ label: w.label, v: w.trials }))} />
-            <MiniBars title="עזבו בשבוע" c="var(--loss)" data={weeks.map((w) => ({ label: w.label, v: w.left }))} />
-          </div>
-        )}
-      </section>
+            {drawer === 'משימות' && <TasksPanel onStats={setTaskStats} reloadKey={taskReload} />}
 
-      {/* ===== שירות | ביטולים | שיווק ===== */}
-      {service && churnInfo && marketing && (
-        <div className="board-cols3">
-          <section className="board-panel dept-panel" style={{ ['--c' as string]: 'var(--c-subs)' }}>
-            <div className="board-card-head">
-              <h2><span className="ic">🤝</span>שירות למנויים</h2>
-              <Link href="/admin/push-subscriptions" className="board-today-link">לעמוד ←</Link>
-            </div>
-            <Gauge label="מנויים שההתראות מגיעות אליהם" value={service.reachPct} goal={goals.find((g) => g.key === 'reach')?.target ?? 90} sub={`${service.reachable} מתוך ${service.activeTotal}`} />
-            <div className="stat-list">
-              <Stat label="התראות שנשלחו השבוע" value={service.notifications7} />
-              <Stat label="הגיעו בפועל למכשיר" value={service.deliveryPct != null ? `${service.deliveryPct}%` : '-'} />
-              <Stat label="מנויים באדום" value={service.red} bad={service.red > 0} />
-              <Stat label="מצטרפים חדשים בלי התראות" value={service.noPushNew} bad={service.noPushNew > 0} />
-              <Stat label="תלמידי ליווי מחכים לך" value={service.mentoringPending} bad={service.mentoringPending > 0} />
-              <Stat label="שיחות עם דור השבוע" value={`${service.dorChats7}${service.dorLeads7 ? ` · ${service.dorLeads7} לא מנויים` : ''}`} />
-              <Stat label="חבר מביא חבר: הצטרפו דרך לינק" value={service.referralsJoined ?? 0} />
-              <Stat label="חודש חינם שמחכה שתתני ב-Grow" value={service.referralsDue ?? 0} warn={(service.referralsDue ?? 0) > 0} />
-            </div>
-          </section>
+            {drawer === 'שיווק' && marketing && (<>
+              <div className="dr-grid2">
+                <div className="mini2"><span>הוצאה על מודעות · 7 ימים</span><b>{ils(marketing.spend7)}</b><em>{marketing.adSubs7} מנויים מהמודעות</em></div>
+                <div className="mini2"><span>עלות למנוי</span><b style={{ color: statusColor(goal('cost_per_sub')?.status) }}>{ils(marketing.costPerSub)}</b><em>יעד {ils(goal('cost_per_sub')?.target)}</em></div>
+              </div>
+              {marketing.daily.length > 0 && <MiniBars title="הוצאה יומית על מודעות" c="var(--c-mkt)" unit="₪" data={marketing.daily.map((d) => ({ label: formatDate(d.date), v: d.spend }))} />}
+              <div className="stat-list">
+                <Stat label="עוקבים" value={marketing.followers != null ? `${marketing.followers.toLocaleString('he-IL')}${marketing.followers7 ? ` (${marketing.followers7 > 0 ? '+' : ''}${marketing.followers7} בשבוע)` : ''}` : '-'} />
+                <Stat label="השלימו תשלום אחרי לחיצה (7 ימים)" value={marketing.paymentCompletion7 != null ? `${marketing.paymentCompletion7}%` : '-'} />
+              </div>
+              {review?.social_ads && <ReviewBlock c="var(--c-mkt)" title="מהסקירה של הבוקר" text={review.social_ads} />}
+              {alertList(['drafts'])}
+              {deptLinksBlock(['שיווק'])}
+            </>)}
 
-          <section className="board-panel dept-panel" style={{ ['--c' as string]: 'var(--loss)' }}>
-            <div className="board-card-head">
-              <h2><span className="ic">🚪</span>ביטולים ושימור</h2>
-              <Link href="/admin/subscribers" className="board-today-link">לעמוד ←</Link>
-            </div>
-            <Gauge label="עזיבה ב-30 הימים האחרונים" value={churnInfo.pct} goal={goals.find((g) => g.key === 'churn')?.target ?? 6} down max={20} sub={`${churnInfo.left} עזבו`} />
-            <div className="stat-list">
-              <Stat label="חיובים שנכשלו (Grow)" value={churnInfo.failedCharges} bad={churnInfo.failedCharges > 0} />
-              <Stat label="בקשות ביטול פתוחות" value={churnInfo.cancelRequests} bad={churnInfo.cancelRequests > 0} />
-              <Stat label="חיוב ראשון אחרי ₪1 ב-7 ימים" value={`${churnInfo.trialsAtRisk7} · ${ils(churnInfo.moneyAtRisk7)}`} warn={churnInfo.trialsAtRisk7 > 0} />
-            </div>
-            {churnInfo.names.length > 0 && <p className="board-kpi-note" style={{ marginTop: 8 }}>עזבו ב-30 יום: {churnInfo.names.join(', ')}</p>}
-          </section>
+            {drawer === 'מכירות' && (<>
+              <div className="dr-grid2">
+                <div className="mini2"><span>לידים השבוע</span><b>{kpis.leads.now}</b><em>{trendText(kpis.leads.now, kpis.leads.prev)}{kpis.leads.pushOnly ? ` · ${kpis.leads.pushOnly} רק התראות` : ''}</em></div>
+                <div className="mini2"><span>הצטרפו ב-₪1 השבוע</span><b>{kpis.trials.now}</b><em>{trendText(kpis.trials.now, kpis.trials.prev)}</em></div>
+              </div>
+              {weeks.length > 0 && <div className="dr-grid2">
+                <MiniBars title="לידים בשבוע" c="var(--c-mkt)" data={weeks.map((w) => ({ label: w.label, v: w.leads }))} />
+                <MiniBars title="₪1 בשבוע" c="var(--c-sales)" data={weeks.map((w) => ({ label: w.label, v: w.trials }))} />
+              </div>}
+              <div className="dr-sec">אנשים שצריכים אותך</div>
+              {alertList(['referral-leads', 'abandoned'])}
+              {deptLinksBlock(['מכירות'])}
+            </>)}
 
-          <section className="board-panel dept-panel" style={{ ['--c' as string]: 'var(--c-mkt)' }}>
-            <div className="board-card-head">
-              <h2><span className="ic">📣</span>שיווק וקמפיין</h2>
-              <Link href="/admin/marketing" className="board-today-link">לעמוד ←</Link>
-            </div>
-            <div className="fc-row">
-              <div className="fc-box"><span>הוצאה ב-7 ימים</span><b>{ils(marketing.spend7)}</b><em>{marketing.adSubs7} מנויים מהמודעות · מאז 29.11</em></div>
-              <div className="fc-box"><span>עלות למנוי</span><b className={marketing.costPerSub != null && marketing.costPerSub > (goals.find((g) => g.key === 'cost_per_sub')?.target ?? 60) ? 'bad' : ''}>{ils(marketing.costPerSub)}</b><em>יעד {ils(goals.find((g) => g.key === 'cost_per_sub')?.target ?? 60)}</em></div>
-            </div>
-            {marketing.daily.length > 0 && (
-              <MiniBars title="הוצאה יומית על מודעות" c="var(--c-mkt)" unit="₪" data={marketing.daily.map((d) => ({ label: formatDate(d.date), v: d.spend }))} />
-            )}
-            <div className="stat-list">
-              <Stat label="עוקבים" value={marketing.followers != null ? `${marketing.followers.toLocaleString('he-IL')}${marketing.followers7 ? ` (${marketing.followers7 > 0 ? '+' : ''}${marketing.followers7} בשבוע)` : ''}` : '-'} />
-              <Stat label="השלימו תשלום אחרי לחיצה (7 ימים)" value={marketing.paymentCompletion7 != null ? `${marketing.paymentCompletion7}%` : '-'} />
-            </div>
-            {marketing.reportDate && <p className="board-kpi-note" style={{ marginTop: 6 }}>מהדוח של סוכן השיווק · {formatDate(marketing.reportDate)}</p>}
-          </section>
-        </div>
-      )}
+            {drawer === 'מנויים' && churnInfo && (<>
+              <p className="dr-lead">{left > 0 ? <>ב-30 יום עזבו <b>{left}</b> ({churnInfo.pct}%). {leakText}</> : 'אין עזיבות ב-30 הימים האחרונים.'}</p>
+              <div className="dr-grid2">
+                <div className="mini2"><span>עזיבה · 30 יום</span><b style={{ color: statusColor(goal('churn')?.status) }}>{churnInfo.pct}%</b><em>יעד עד {goal('churn')?.target ?? 6}%</em></div>
+                <div className="mini2"><span>חיוב ראשון אחרי ₪1 · 7 ימים</span><b style={{ color: 'var(--lavender)' }}>{churnInfo.trialsAtRisk7} · {ils(churnInfo.moneyAtRisk7)}</b><em>{forecast ? `${forecast.next7.filter((c) => c.trial && c.sentAt).length} קיבלו ממך הודעה` : ''}</em></div>
+              </div>
+              {left > 0 && <><div className="dr-sec">מתי עוזבים (ותק במנוי)</div><TenureBars values={tenure} /></>}
+              {forecast && forecast.next7.some((c) => c.trial) && (<>
+                <div className="dr-sec">חיוב ראשון של ₪400 השבוע</div>
+                <ul className="fc-list">
+                  {forecast.next7.filter((c) => c.trial).map((c, i) => (
+                    <li key={i}><span className="d">{formatDate(c.date)}</span><span className="n">{c.name}</span>
+                      {c.sentAt ? <span className="task-tag" style={{ ['--c' as string]: 'var(--profit)' }}>✓ שלחת {formatDate(c.sentAt)}</span> : <span className="task-tag late">עוד לא נשלח</span>}
+                      <span className="a">{ils(c.amount)}</span></li>
+                  ))}
+                </ul>
+                <p className="board-kpi-note">מסמנים במאנדיי בעמודה "שלחתי ווטסאפ" והבורד מתעדכן לבד.</p>
+              </>)}
+              <div className="dr-sec">אנשים שצריכים אותך</div>
+              {alertList(['saved-failed_charge', 'saved-cancel_request', 'saved-retention_offer', 'saved-talk_first', 'saved-referral_reward', 'tenure-checkin', 'red', 'no-push'])}
+              {service && <div className="stat-list" style={{ marginTop: 10 }}>
+                <Stat label="מנויים שההתראות מגיעות אליהם" value={`${service.reachPct ?? '-'}% (${service.reachable}/${service.activeTotal})`} warn={(service.reachPct ?? 100) < (goal('reach')?.target ?? 90)} />
+                <Stat label="התראות שנשלחו השבוע · הגיעו בפועל" value={`${service.notifications7} · ${service.deliveryPct ?? '-'}%`} />
+                <Stat label="חבר מביא חבר: הצטרפו דרך לינק" value={service.referralsJoined ?? 0} />
+                <Stat label="שיחות עם דור השבוע" value={service.dorChats7} />
+              </div>}
+              {churnInfo.names.length > 0 && <p className="board-kpi-note" style={{ marginTop: 8 }}>עזבו ב-30 יום: {churnInfo.names.join(', ')}</p>}
+              {forecast && <div className="fc-calc" style={{ marginTop: 12 }}>
+                <div><span>{kpis.paying.now} משלמים קבועים</span><b>{ils(forecast.payersMrr)}</b></div>
+                <div><span>{forecast.trialsActive} בחודש ₪1 × ₪400 × {forecast.convRateUsed}%</span><b>+{ils(forecast.nextMonthExpected - forecast.payersMrr)}</b></div>
+                <div className="range"><span>צפי לחודש הבא</span><b>{ils(forecast.nextMonthExpected)}</b></div>
+              </div>}
+              {deptLinksBlock(['מנויים'])}
+            </>)}
 
+            {drawer === 'תוכן' && (<>
+              {livesSoon.length > 0 && <><div className="dr-sec">לייבים קרובים</div>{livesSoon.map((l, i) => <div key={i} className="board-person"><b>{l.day} {l.time}</b><span>{l.title}</span></div>)}</>}
+              {alertList(['mentoring'])}
+              <div className="dr-sec">תוכן למנויים</div>
+              {deptLinksBlock(['תוכן'])}
+              <div className="dr-sec">ליווי אישי</div>
+              {deptLinksBlock(['ליווי'])}
+            </>)}
+
+            {drawer === 'צוות' && <TeamPanel team={team} gaps={teamGaps} />}
+
+            {drawer === 'יעדים' && (<>
+              {goalsUnconfirmed && (
+                <div className="goal-banner">
+                  <span>⚠️ את היעדים האלה הציע Claude. עברי, שני מה שצריך (✏️) ואשרי.</span>
+                  <button className="add-btn" onClick={async () => { await authed('/api/admin/board', 'POST', { confirmGoals: true }).catch(() => {}); onReload?.(); }}>אישור</button>
+                </div>
+              )}
+              <div className="goal-grid dr-goals">{goals.map((g) => <GoalCard key={g.key} g={g} onSaved={onReload} />)}</div>
+              <div style={{ marginTop: 14 }}><DecisionsPanel decisions={decisions} onChanged={onReload} /></div>
+              <div className="dr-sec">הגדרות</div>
+              {deptLinksBlock(['כללי'])}
+            </>)}
+          </aside>
+        </div>, document.body)}
+
+      {/* המשימות נטענות תמיד (גם כשהמגירה סגורה) כדי שהרשימה בבית תהיה מעודכנת */}
+      {drawer !== 'משימות' && <div hidden><TasksPanel onStats={setTaskStats} reloadKey={taskReload} /></div>}
     </div>
   );
 }
+
+// ===== רכיבים חדשים לבית =====
+const MONTHS_FULL = ['ינואר', 'פברואר', 'מרץ', 'אפריל', 'מאי', 'יוני', 'יולי', 'אוגוסט', 'ספטמבר', 'אוקטובר', 'נובמבר', 'דצמבר'];
+
+function trendText(now: number, prev: number) {
+  if (now === prev) return 'כמו בשבוע שעבר';
+  return `${now > prev ? '▲' : '▼'} מול ${prev} בשבוע שעבר`;
+}
+
+function Spark({ values, bad }: { values: number[]; bad: boolean }) {
+  if (values.length < 2) return null;
+  const W = 120, H = 40, max = Math.max(...values), min = Math.min(...values);
+  const pts = values.map((v, i) => `${(i / (values.length - 1)) * W},${H - 4 - ((v - min) / Math.max(1, max - min)) * (H - 8)}`);
+  const c = bad ? 'var(--loss)' : 'var(--profit)';
+  const last = pts[pts.length - 1].split(',');
+  return (
+    <svg className="spark" width={W} height={H} viewBox={`0 0 ${W} ${H}`} direction="ltr" aria-hidden>
+      <polyline points={pts.join(' ')} fill="none" stroke={c} strokeWidth="2.5" strokeLinejoin="round" />
+      <circle cx={last[0]} cy={last[1]} r="3.5" fill={c} />
+    </svg>
+  );
+}
+
+function HBars({ rows }: { rows: { label: string; v: number; c: string }[] }) {
+  const max = Math.max(1, ...rows.map((r) => r.v));
+  return (
+    <div className="hbars">
+      {rows.map((r) => (
+        <div key={r.label} className="hb"><span>{r.label}</span><i><b style={{ width: `${Math.max(2, (r.v / max) * 100)}%`, background: r.c }} /></i><em>{r.v}</em></div>
+      ))}
+    </div>
+  );
+}
+
+function Donut({ items }: { items: { label: string; v: number; c: string }[] }) {
+  const total = items.reduce((s, i) => s + i.v, 0);
+  if (!total) return <p className="board-empty">אין לידים השבוע.</p>;
+  let acc = 0;
+  return (
+    <div className="donut">
+      <svg width="118" height="118" viewBox="0 0 42 42" aria-hidden>
+        {items.map((it) => {
+          const len = (it.v / total) * 100;
+          const el = <circle key={it.label} cx="21" cy="21" r="15.9" fill="none" stroke={it.c} strokeWidth="6" strokeDasharray={`${Math.max(0, len - 1)} ${100 - Math.max(0, len - 1)}`} strokeDashoffset={25 - acc} />;
+          acc += len;
+          return el;
+        })}
+        <text x="21" y="23.5" textAnchor="middle" className="donut-n">{total}</text>
+      </svg>
+      <div className="donut-l">{items.map((it) => <div key={it.label}><i style={{ background: it.c }} />{it.label} <b>{it.v}</b></div>)}</div>
+    </div>
+  );
+}
+
+function TenureBars({ values }: { values: number[] }) {
+  const labels = ['חודש 1', 'חודש 2-3', '4-6', '7-12', 'שנה+'];
+  const max = Math.max(1, ...values);
+  return (
+    <div className="tenure">
+      {values.map((v, i) => (
+        <div key={i} className="tb"><em>{v}</em><i style={{ height: `${Math.max(4, (v / max) * 64)}px`, opacity: v === max ? 1 : 0.55 }} /><span>{labels[i]}</span></div>
+      ))}
+    </div>
+  );
+}
+
+function QuickAdd({ onAdded }: { onAdded: () => void }) {
+  const [t, setT] = useState('');
+  async function add(e: React.FormEvent) {
+    e.preventDefault();
+    if (!t.trim()) return;
+    await authed('/api/admin/tasks', 'POST', { add: { title: t.trim(), dept: 'כללי', due_date: todayIL() } }).catch(() => {});
+    setT(''); onAdded();
+  }
+  return <form className="qa" onSubmit={add}><input value={t} onChange={(e) => setT(e.target.value)} placeholder="+ משימה חדשה להיום (Enter)" /></form>;
+}
+
 
 // ===== רכיבים =====
 
@@ -900,7 +975,8 @@ function addDays(ymd: string, n: number) {
   return d.toISOString().slice(0, 10);
 }
 
-type TaskStats = { open: number; overdue: number; focus: { id: number; title: string; note: string | null; due_date: string | null; dept: string | null }[] };
+type TaskLite = { id: number; title: string; note: string | null; due_date: string | null; dept: string | null; urgent?: boolean };
+type TaskStats = { open: number; overdue: number; doneToday?: number; focus: TaskLite[]; all: TaskLite[] };
 function TasksPanel({ onStats, reloadKey }: { onStats: (s: TaskStats) => void; reloadKey: number }) {
   const [tasks, setTasks] = useState<FullTask[] | null>(null);
   const [done, setDone] = useState<FullTask[]>([]);
@@ -920,13 +996,14 @@ function TasksPanel({ onStats, reloadKey }: { onStats: (s: TaskStats) => void; r
   const [due, setDue] = useState('');
   const [urgent, setUrgent] = useState(false);
   const toastTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const doneTodayRef = useRef(0);
   const today = todayIL();
 
   function report(list: FullTask[]) {
     // פוקוס: דחוף + באיחור + להיום, לפי הסדר הזה
     const rank = (t: FullTask) => (t.urgent ? 0 : 3) + (t.due_date && t.due_date < today ? 0 : t.due_date === today ? 1 : 2);
     const focus = list.filter((t) => t.urgent || (t.due_date && t.due_date <= today)).sort((a, b) => rank(a) - rank(b) || (a.due_date || '').localeCompare(b.due_date || ''));
-    onStats({ open: list.length, overdue: list.filter((t) => t.due_date && t.due_date < today).length, focus });
+    onStats({ open: list.length, overdue: list.filter((t) => t.due_date && t.due_date < today).length, focus, all: list, doneToday: doneTodayRef.current });
   }
 
   function flash(text: string, undo?: () => void) {
@@ -941,6 +1018,7 @@ function TasksPanel({ onStats, reloadKey }: { onStats: (s: TaskStats) => void; r
       setTasks(data.tasks);
       setDone(data.done || []);
       setDoneToday(data.doneToday);
+      doneTodayRef.current = data.doneToday ?? 0;
       setDoneWeek(data.doneWeek ?? 0);
       report(data.tasks);
       setErr('');
