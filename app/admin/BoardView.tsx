@@ -27,7 +27,7 @@ export type BoardData = {
   weeks: { label: string; leads: number; trials: number; left: number }[];
   mrrSeries: { m: string; amount: number; count: number }[];
   forecast: {
-    next7Total: number; next7: { name: string; date: string; amount: number; trial: boolean }[];
+    next7Total: number; next7: { name: string; date: string; amount: number; trial: boolean; sentAt?: string | null }[];
     payersMrr: number; trialsActive: number; trialsChargingThisMonth: number; convRateUsed: number; convIsAssumption: boolean;
     nextMonthLow: number; nextMonthExpected: number; nextMonthHigh: number;
   };
@@ -305,12 +305,13 @@ export default function BoardView({
               const firsts = forecast.next7.filter((c) => c.trial);
               return (
                 <>
-                  <div className="fc-sub">חיוב ראשון של ₪400 ב-7 הימים הקרובים ({firsts.length} · {ils(firsts.reduce((a, c) => a + c.amount, 0))}) - שיחה קצרה לפני מעלה את הסיכוי שימשיכו</div>
+                  <div className="fc-sub">חיוב ראשון של ₪400 ב-7 הימים הקרובים ({firsts.length} · {ils(firsts.reduce((a, c) => a + c.amount, 0))}) - הודעה קצרה לפני מעלה את הסיכוי שימשיכו. מסמנים במאנדיי בעמודה "שלחתי ווטסאפ" והבורד מתעדכן לבד</div>
                   <ul className="fc-list">
                     {firsts.map((c, i) => (
                       <li key={i}>
                         <span className="d">{formatDate(c.date)}</span>
                         <span className="n">{c.name}</span>
+                        {c.sentAt ? <span className="task-tag" style={{ ['--c' as string]: 'var(--profit)' }}>✓ שלחת {formatDate(c.sentAt)}</span> : <span className="task-tag late">עוד לא נשלח</span>}
                         <span className="a">{ils(c.amount)}</span>
                       </li>
                     ))}

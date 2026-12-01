@@ -1,6 +1,7 @@
 import { supabaseAdmin } from '@/lib/instantLogin';
 import { getOrComputeMonthlySnapshot } from '@/lib/revenueSnapshot';
 import { sweepReferralRewards } from '@/lib/referrals';
+import { getWhatsappSentDates } from '@/lib/mondayContactLog';
 
 // לוח הבקרה של שירן - דף הבית של האדמין (1.12.2026, "מערכת ההפעלה של העסק").
 // חמישה מספרים + "מה מחכה לך היום" + הסקירה היומית. הכול מחושב חי מהנתונים בכל טעינה,
@@ -291,13 +292,13 @@ export async function computeBoard() {
   // ---------- תחזית: מי מחויב ב-7 הימים הקרובים ובכמה ----------
   // מנוי רגיל מחויב באותו יום בחודש שבו הצטרף. ₪1 - 30 יום אחרי ההצטרפות, ב-₪400 (הערכה).
   const todayStr = ilDate(now);
-  const charges: { name: string; date: string; amount: number; trial: boolean }[] = [];
+  const charges: { name: string; date: string; amount: number; trial: boolean; phone9?: string; sentAt?: string | null }[] = [];
   for (const p of active) {
     if (!p.subscription_started_at) continue;
     const startMs = new Date(p.subscription_started_at).getTime();
     if (isTrial(p)) {
       const d = ilDate(startMs + 30 * DAY);
-      charges.push({ name: p.full_name || '-', date: d, amount: FULL_PRICE, trial: true });
+      charges.push({ name: p.full_name || '-', date: d, amount: FULL_PRICE, trial: true, phone9: digits9(p.phone) });
     } else {
       const day = Number(ilDate(startMs).slice(8, 10));
       const [y, m] = todayStr.split('-').map(Number);
@@ -310,6 +311,22 @@ export async function computeBoard() {
   }
   const in7 = ilDate(now + 7 * DAY);
   const next7 = charges.filter((c) => c.date >= todayStr && c.date <= in7).sort((a, b) => a.date.localeCompare(b.date));
+  // "שלחתי ווטסאפ" ממאנדיי (רק קריאה): מי מהחיובים הראשונים כבר קיבל ממנה הודעה ב-10 הימים האחרונים
+  try {
+    if (next7.some((c) => c.trial)) {
+      const sent = await getWhatsappSentDates();
+      const tenDaysAgo = ilDate(now - 10 * DAY);
+      for (const c of next7) {
+        const d = c.phone9 ? sent.get(c.phone9) : undefined;
+        c.sentAt = d && d >= tenDaysAgo ? d : null;
+        // המשימה "לדבר עם X לפני החיוב הראשון" נסגרת לבד כשסימנת במאנדיי
+        if (c.trial && c.sentAt) {
+          await supabaseAdmin.from('ceo_tasks').update({ done_at: new Date().toISOString() })
+            .is('done_at', null).is('deleted_at', null).like('title', `%${c.name}%לפני החיוב הראשון%`);
+        }
+      }
+    }
+  } catch { /* מאנדיי לא זמין - פשוט בלי הסימון */ }
   const monthEndStr = (() => { const [y, m] = todayStr.split('-').map(Number); return `${y}-${String(m).padStart(2, '0')}-${String(new Date(Date.UTC(y, m, 0)).getUTCDate()).padStart(2, '0')}`; })();
   const payersMrr = active.filter((p) => !isTrial(p)).reduce((sum, p) => sum + (Number(p.monthly_price) || FULL_PRICE), 0);
   const trialsCharging = charges.filter((c) => c.trial && c.date >= todayStr && c.date <= monthEndStr).length;
