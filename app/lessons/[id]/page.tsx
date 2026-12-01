@@ -143,7 +143,7 @@ export default function LessonDetailPage() {
           {!lesson.locked && lesson.videoId && lesson.videoProvider !== 'gamma' && (
             <div style={{ position: 'relative', aspectRatio: '16 / 9', borderRadius: '12px', overflow: 'hidden', marginBottom: '18px' }}>
               <iframe
-                src={`https://www.youtube.com/embed/${lesson.videoId}`}
+                src={`https://www.youtube.com/embed/${lesson.videoId}?rel=0&cc_load_policy=1&cc_lang_pref=he&hl=he`}
                 title={lesson.title}
                 allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
                 allowFullScreen

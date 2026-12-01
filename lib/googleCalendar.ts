@@ -345,8 +345,8 @@ export async function moveFitCallEvent(id: string, start: Date, minutes: number)
 
 // gmail.readonly נוסף כאן (לא client/refresh token נפרד) כי זה אותו חיבור Google בדיוק - ר'
 // lib/growEmailWatch.ts: בודק מיילים של Grow על תשלום, כדי לא להיות תלויים אך ורק ב-webhook שלהם
-// youtube.upload נוסף ב-1.12 - העלאה אוטומטית של הקלטות הלייבים לספריית השיעורים (ר' .github/workflows/lesson-upload.yml)
-export const GOOGLE_CALENDAR_SCOPE = 'https://www.googleapis.com/auth/calendar.events https://www.googleapis.com/auth/gmail.readonly https://www.googleapis.com/auth/youtube.upload';
+// youtube.upload + youtube.force-ssl (העלאת כתוביות) נוספו ב-1.12 - העלאה אוטומטית של הקלטות הלייבים לספריית השיעורים (ר' .github/workflows/lesson-upload.yml)
+export const GOOGLE_CALENDAR_SCOPE = 'https://www.googleapis.com/auth/calendar.events https://www.googleapis.com/auth/gmail.readonly https://www.googleapis.com/auth/youtube.upload https://www.googleapis.com/auth/youtube.force-ssl';
 
 // האם הטוקן השמור כולל הרשאת העלאה ליוטיוב (בודק מול גוגל, בלי לחשוף את הטוקן)
 export async function hasYoutubeUploadScope(): Promise<boolean> {
@@ -354,7 +354,7 @@ export async function hasYoutubeUploadScope(): Promise<boolean> {
   if (!token) return false;
   const res = await fetch(`https://oauth2.googleapis.com/tokeninfo?access_token=${encodeURIComponent(token)}`, { cache: 'no-store' }).catch(() => null);
   const data = res ? await res.json().catch(() => ({})) : {};
-  return String(data.scope || '').includes('youtube.upload');
+  return String(data.scope || '').includes('youtube.upload') && String(data.scope || '').includes('youtube.force-ssl');
 }
 
 // בודק את החיבור צעד-צעד ומחזיר איפה בדיוק הוא נכשל - קודי שגיאה של גוגל בלבד, בלי ערכים סודיים.

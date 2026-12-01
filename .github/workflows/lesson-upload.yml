@@ -2,7 +2,9 @@
 # למקום הנכון ואחר כך האוטומציה לשליחת עדכון באתר".
 # מופעל ע"י push לענף lesson-job/<מזהה> שמכיל lesson-job.json:
 #   { "drive_id": "<עותק זמני משותף בלינק>", "title": "...", "category": "...", "tier": "subscriber", "description": "..." }
-# שלבים: הורדה מהדרייב → עריכה (scripts/lesson/edit.py) → העלאה ליוטיוב כלא-רשום → יצירת שיעור באתר
+# מצב "כתוביות בלבד" לשיעור שכבר עלה: { "youtube_id": "<id>", "drive_id": "..." } (או captions.srt מוכן בענף)
+# שלבים: הורדה מהדרייב → עריכה (scripts/lesson/edit.py) → כתוביות בעברית (scripts/lesson/captions.py)
+# → העלאה ליוטיוב כלא-רשום + קובץ הכתוביות → יצירת שיעור באתר
 # (api/internal/lesson-publish) שמפעיל את אוטומציית "שיעור חדש". האימות מול האתר ב-OIDC של GitHub, בלי סודות.
 name: lesson-upload
 on:
@@ -23,13 +25,22 @@ jobs:
           test -f lesson-job.json
           echo "drive_id=$(jq -r .drive_id lesson-job.json)" >> "$GITHUB_OUTPUT"
       - name: Download recording
+        if: hashFiles('captions.srt') == ''
         run: |
           curl -sSL --fail -o src.mp4 "https://drive.usercontent.google.com/download?id=${{ steps.job.outputs.drive_id }}&export=download&confirm=t"
           ls -la src.mp4
       - name: Install ffmpeg
         run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
       - name: Edit
+        if: hashFiles('captions.srt') == ''
         run: python3 scripts/lesson/edit.py src.mp4 out.mp4 && ls -la out.mp4
+      - name: Captions (Hebrew)
+        if: hashFiles('captions.srt') == ''
+        run: |
+          pip install -q faster-whisper
+          ffmpeg -v error -y -i out.mp4 -vn -ac 1 -ar 16000 audio.wav
+          python3 scripts/lesson/captions.py audio.wav captions.srt
+          head -20 captions.srt
       - name: Upload to YouTube and publish lesson
         env:
           SITE: https://www.shirandimor.com
@@ -37,18 +48,36 @@ jobs:
           set -euo pipefail
           OIDC=$(curl -sS -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=shirandimor.com" | jq -r .value)
           YT=$(curl -sS --fail -X POST -H "Authorization: Bearer $OIDC" "$SITE/api/internal/youtube-token" | jq -r .access_token)
-          META=$(jq -c '{snippet:{title:.title, description:(.description // ""), categoryId:"27", defaultLanguage:"he", defaultAudioLanguage:"he"}, status:{privacyStatus:"unlisted", selfDeclaredMadeForKids:false}}' lesson-job.json)
-          SIZE=$(stat -c%s out.mp4)
-          LOC=$(curl -sS -D - -o /dev/null -X POST \
-            -H "Authorization: Bearer $YT" -H "Content-Type: application/json; charset=UTF-8" \
-            -H "X-Upload-Content-Type: video/mp4" -H "X-Upload-Content-Length: $SIZE" \
-            --data "$META" "https://www.googleapis.com/upload/youtube/v3/videos?uploadType=resumable&part=snippet,status" \
-            | grep -i '^location:' | sed 's/^[Ll]ocation: *//' | tr -d '\r')
-          test -n "$LOC"
-          VID=$(curl -sS --fail -X PUT -H "Authorization: Bearer $YT" -H "Content-Type: video/mp4" --data-binary @out.mp4 "$LOC" | jq -r .id)
+          VID=$(jq -r '.youtube_id // empty' lesson-job.json)
+          if [ -z "$VID" ]; then
+            META=$(jq -c '{snippet:{title:.title, description:(.description // ""), categoryId:"27", defaultLanguage:"he", defaultAudioLanguage:"he"}, status:{privacyStatus:"unlisted", selfDeclaredMadeForKids:false}}' lesson-job.json)
+            SIZE=$(stat -c%s out.mp4)
+            LOC=$(curl -sS -D - -o /dev/null -X POST \
+              -H "Authorization: Bearer $YT" -H "Content-Type: application/json; charset=UTF-8" \
+              -H "X-Upload-Content-Type: video/mp4" -H "X-Upload-Content-Length: $SIZE" \
+              --data "$META" "https://www.googleapis.com/upload/youtube/v3/videos?uploadType=resumable&part=snippet,status" \
+              | grep -i '^location:' | sed 's/^[Ll]ocation: *//' | tr -d '\r')
+            test -n "$LOC"
+            VID=$(curl -sS --fail -X PUT -H "Authorization: Bearer $YT" -H "Content-Type: video/mp4" --data-binary @out.mp4 "$LOC" | jq -r .id)
+            NEW=1
+          else
+            NEW=0
+          fi
           echo "youtube id: $VID"
           test -n "$VID" && test "$VID" != "null"
-          OIDC=$(curl -sS -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=shirandimor.com" | jq -r .value)
-          BODY=$(jq -c --arg vid "$VID" --argjson dur "$(cat duration_minutes)" --arg src "${{ steps.job.outputs.drive_id }}" \
-            '{title, category, tier, description, videoId:$vid, durationMinutes:$dur, sourceFileId:$src}' lesson-job.json)
-          curl -sS --fail -X POST -H "Authorization: Bearer $OIDC" -H "Content-Type: application/json" --data "$BODY" "$SITE/api/internal/lesson-publish"
+          # כתוביות בעברית (רצועת כתוביות ביוטיוב, מוצגת אוטומטית בנגן באתר)
+          printf '%s' "{\"snippet\":{\"videoId\":\"$VID\",\"language\":\"he\",\"name\":\"עברית\"}}" > cap.json
+          for i in 1 2 3 4 5 6; do
+            if curl -sS --fail -X POST -H "Authorization: Bearer $YT" \
+              -F "snippet=@cap.json;type=application/json" -F "file=@captions.srt;type=application/octet-stream" \
+              "https://www.googleapis.com/upload/youtube/v3/captions?uploadType=multipart&part=snippet" -o capres.json; then
+              echo "captions: $(jq -r .id capres.json)"; break
+            fi
+            echo "captions attempt $i failed, waiting"; cat capres.json 2>/dev/null || true; sleep 60
+          done
+          if [ "$NEW" = "1" ]; then
+            OIDC=$(curl -sS -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=shirandimor.com" | jq -r .value)
+            BODY=$(jq -c --arg vid "$VID" --argjson dur "$(cat duration_minutes)" --arg src "${{ steps.job.outputs.drive_id }}" \
+              '{title, category, tier, description, videoId:$vid, durationMinutes:$dur, sourceFileId:$src}' lesson-job.json)
+            curl -sS --fail -X POST -H "Authorization: Bearer $OIDC" -H "Content-Type: application/json" --data "$BODY" "$SITE/api/internal/lesson-publish"
+          fi
