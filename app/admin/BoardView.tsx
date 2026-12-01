@@ -35,7 +35,8 @@ export type BoardData = {
   churnInfo: { left: number; pct: number; names: string[]; failedCharges: number; cancelRequests: number; trialsAtRisk7: number; moneyAtRisk7: number };
   marketing: { reportDate: string | null; spend7: number; adSubs7: number; costPerSub: number | null; followers: number | null; followers7: number | null; paymentCompletion7: number | null; daily: { date: string; spend: number; subs: number; adSubs: number; reach: number }[] };
   today: { key: string; title: string; people: { name: string; phone?: string | null; note?: string | null }[]; link?: string; boardItemIds?: number[] }[];
-  review: { review_date: string; headline: string; numbers: string | null; agents_did: string | null; social_ads: string | null; decision: string | null; weekly: string | null } | null;
+  livesSoon?: { title: string; at: string; day: string; time: string }[];
+  review: { review_date: string; headline: string; calendar?: string | null; numbers: string | null; agents_did: string | null; social_ads: string | null; decision: string | null; weekly: string | null } | null;
 };
 
 type Task = { id: number; title: string; note: string | null; dept: string | null; due_date: string | null; source: string | null; urgent?: boolean };
@@ -138,7 +139,7 @@ export default function BoardView({
   if (error) return <p style={{ color: 'var(--loss)', textAlign: 'center', padding: '20px 0' }}>{error}</p>;
   if (!board) return <p style={{ color: 'var(--text-tertiary)', textAlign: 'center', padding: '20px 0' }}>טוענים את לוח הבקרה...</p>;
 
-  const { kpis, today, review, goals = [], weeks = [], mrrSeries = [], forecast, service, churnInfo, marketing, team = [], decisions = [] } = board;
+  const { kpis, today, review, goals = [], weeks = [], mrrSeries = [], forecast, service, churnInfo, marketing, team = [], decisions = [], livesSoon = [] } = board;
   const goalsUnconfirmed = goals.some((g) => g.confirmed === false);
 
   async function completeFromFocus(id: number) {
@@ -198,7 +199,7 @@ export default function BoardView({
               ✅ {taskStats.open} משימות{taskStats.overdue > 0 ? ` · ${taskStats.overdue} באיחור` : ''}
             </span>
           )}
-          {forecast && <span className="board-chip gold">💳 {ils(forecast.next7Total)} ב-7 ימים</span>}
+          {forecast && <span className="board-chip gold">💳 צפי לחודש הבא {ils(forecast.nextMonthExpected)}</span>}
         </div>
       </section>
 
@@ -224,6 +225,13 @@ export default function BoardView({
               </li>
             ))}
           </ol>
+        )}
+        {(livesSoon.length > 0 || review?.calendar) && (
+          <div className="cal-strip">
+            <span className="cal-h">📅 ביומן</span>
+            {livesSoon.map((l, i) => <span key={i} className="cal-item"><b>{l.day} {l.time}</b> {l.title}</span>)}
+            {review?.calendar && review.calendar.split('\n').filter(Boolean).map((line, i) => <span key={`c${i}`} className="cal-item">{line}</span>)}
+          </div>
         )}
       </section>
 
@@ -264,28 +272,40 @@ export default function BoardView({
 
           <section className="board-panel">
             <div className="board-card-head">
-              <h2><span className="ic" style={{ background: 'var(--lavender-bg)' }}>🔮</span>תחזית כסף</h2>
-              <span className="board-sub">הערכה לפי מועדי ההצטרפות</span>
+              <h2><span className="ic" style={{ background: 'var(--lavender-bg)' }}>🔮</span>הכסף של החודש הבא</h2>
+              <span className="board-sub">כמה צפוי להיכנס, ומה תלוי בך</span>
             </div>
-            <div className="fc-row">
-              <div className="fc-box"><span>נכנס ב-7 הימים הקרובים</span><b>{ils(forecast.next7Total)}</b><em>{forecast.next7.length} חיובים</em></div>
-              <div className="fc-box"><span>החודש הבא - צפוי</span><b>{ils(forecast.nextMonthExpected)}</b><em>{ils(forecast.nextMonthLow)} עד {ils(forecast.nextMonthHigh)}</em></div>
+            <div className="fc-big">
+              <b>{ils(forecast.nextMonthExpected)}</b>
+              <span>צפוי להיכנס בחודש הבא</span>
             </div>
-            <p className="board-kpi-note" style={{ marginBottom: 8 }}>
-              ההערכה מניחה ש-{forecast.convRateUsed}% מה-{forecast.trialsActive} שבחודש ₪1 ימשיכו
-              {forecast.convIsAssumption ? ' (זה היעד, עוד אין מספיק נתונים אמיתיים)' : ' (לפי מה שקרה בפועל)'}.
+            <div className="fc-calc">
+              <div><span>{kpis.paying.now} משלמים קבועים</span><b>{ils(forecast.payersMrr)}</b></div>
+              <div><span>{forecast.trialsActive} בחודש ₪1 × ₪400 × {forecast.convRateUsed}% שימשיכו</span><b>+{ils(forecast.nextMonthExpected - forecast.payersMrr)}</b></div>
+              <div className="range"><span>אם אף אחד מה-₪1 לא ימשיך / אם כולם ימשיכו</span><b>{ils(forecast.nextMonthLow)} – {ils(forecast.nextMonthHigh)}</b></div>
+            </div>
+            <p className="board-kpi-note" style={{ margin: '8px 0' }}>
+              {forecast.convIsAssumption ? `ה-${forecast.convRateUsed}% הוא היעד שלך. אחרי החיובים הראשונים זה יתעדכן לפי מה שקרה באמת.` : 'האחוז מחושב ממה שקרה בפועל עד עכשיו.'}
+              {' '}מה שמזיז את המספר: כמה מה-₪1 נשארים אחרי החיוב הראשון.
             </p>
-            <ul className="fc-list">
-              {forecast.next7.map((c, i) => (
-                <li key={i}>
-                  <span className="d">{formatDate(c.date)}</span>
-                  <span className="n">{c.name}</span>
-                  {c.trial && <span className="task-tag today">חיוב ראשון אחרי ₪1</span>}
-                  <span className="a">{ils(c.amount)}</span>
-                </li>
-              ))}
-              {forecast.next7.length === 0 && <li className="board-empty">אין חיובים ב-7 הימים הקרובים</li>}
-            </ul>
+            {(() => {
+              const firsts = forecast.next7.filter((c) => c.trial);
+              return (
+                <>
+                  <div className="fc-sub">חיוב ראשון של ₪400 ב-7 הימים הקרובים ({firsts.length} · {ils(firsts.reduce((a, c) => a + c.amount, 0))}) - שיחה קצרה לפני מעלה את הסיכוי שימשיכו</div>
+                  <ul className="fc-list">
+                    {firsts.map((c, i) => (
+                      <li key={i}>
+                        <span className="d">{formatDate(c.date)}</span>
+                        <span className="n">{c.name}</span>
+                        <span className="a">{ils(c.amount)}</span>
+                      </li>
+                    ))}
+                    {firsts.length === 0 && <li className="board-empty">אין חיובים ראשונים השבוע</li>}
+                  </ul>
+                </>
+              );
+            })()}
           </section>
         </div>
       )}

@@ -29,3 +29,8 @@ create table if not exists public.agent_runs (
 );
 create index if not exists agent_runs_key_idx on public.agent_runs (agent_key, ran_at desc);
 alter table public.agent_runs enable row level security;
+
+-- מה ביומן גוגל היום (סוכן הסקירה ממלא כל בוקר)
+alter table public.daily_reviews add column if not exists calendar text;
+-- הוסרה טבלה ישנה שלא בשימוש (טקסט שהודבק פעם לניתוח). שום חיבור לוואטסאפ.
+drop table if exists public.whatsapp_analyses;

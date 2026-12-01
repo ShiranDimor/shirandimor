@@ -65,6 +65,7 @@ export type Goal = { key: string; label: string; target: number; unit: string; d
 
 // הצוות: המשימות המתוזמנות שעובדות בשבילה. maxHours = כמה שעות בלי דיווח עד שזה נחשב "לא רץ"
 const AGENTS: { key: string; name: string; ic: string; schedule: string; maxHours: number | null }[] = [
+  { key: 'monday_sync', name: 'סנכרון מנויים מ-Monday', ic: '🔄', schedule: 'כל בוקר 06:00', maxHours: 28 },
   { key: 'daily_review', name: 'סקירה יומית + קופה (Grow)', ic: '☕', schedule: 'כל בוקר 07:41, א׳-ו׳', maxHours: 50 },
   { key: 'content', name: 'תוכן יומי לסושיאל', ic: '✍️', schedule: '06:47, ב׳-ו׳', maxHours: 74 },
   { key: 'comments', name: 'בדיקת תגובות והודעות', ic: '💬', schedule: '09:43 · 14:43 · 21:43', maxHours: 30 },
@@ -87,7 +88,7 @@ export async function computeBoard() {
   const monthStart = israelMonthStartIso();
 
   const [profilesRes, planRes, livesRes, attemptsRes, pushRes, draftsRes, mTradesRes, mTasksRes, itemsRes, reviewRes, snapshotsRes,
-    goalsRes, mktRes, notifRes, dorRes, referralsRes, decisionsRes, runsRes] = await Promise.all([
+    goalsRes, mktRes, notifRes, dorRes, referralsRes, decisionsRes, livesSoonRes, runsRes] = await Promise.all([
     supabaseAdmin.from('profiles').select('id, full_name, phone, role, subscription_status, subscription_started_at, subscription_cancelled_at, monthly_price, trial_price_used, excluded_from_subscriber_list'),
     supabaseAdmin.from('trading_plan_responses').select('phone, created_at').gte('created_at', since56),
     supabaseAdmin.from('live_registrations').select('phone, is_subscriber, created_at').gte('created_at', since56),
@@ -105,6 +106,7 @@ export async function computeBoard() {
     supabaseAdmin.from('support_bot_conversations').select('id, lead_intent, user_type, user_id, created_at').gte('created_at', since7),
     supabaseAdmin.from('referrals').select('id', { count: 'exact', head: true }).eq('contacted', false),
     supabaseAdmin.from('decisions').select('*').order('decided_on', { ascending: false }).order('id', { ascending: false }).limit(60),
+    supabaseAdmin.from('lives').select('title, scheduled_at').eq('published', true).gte('scheduled_at', isoDaysAgo(0.5)).lte('scheduled_at', new Date(Date.now() + 2 * DAY).toISOString()).order('scheduled_at'),
     supabaseAdmin.from('agent_runs').select('agent_key, ran_at, status, summary, needs_shiran').gte('ran_at', isoDaysAgo(10)).order('ran_at', { ascending: false }).limit(200),
   ]);
 
@@ -431,9 +433,17 @@ export async function computeBoard() {
 
   const decisions = (decisionsRes.data || []) as { id: number; decided_on: string; title: string; detail: string | null; area: string | null; status: string; source: string | null }[];
 
+  const livesSoon = ((livesSoonRes.data || []) as { title: string; scheduled_at: string }[]).map((l) => ({
+    title: l.title,
+    at: l.scheduled_at,
+    day: ilDate(new Date(l.scheduled_at).getTime()) === ilDate(now) ? 'היום' : ilDate(new Date(l.scheduled_at).getTime()) === ilDate(now + DAY) ? 'מחר' : 'מחרתיים',
+    time: new Date(l.scheduled_at).toLocaleTimeString('he-IL', { timeZone: 'Asia/Jerusalem', hour: '2-digit', minute: '2-digit' }),
+  }));
+
   return {
     goals,
     team,
+    livesSoon,
     decisions,
     weeks,
     mrrSeries,
