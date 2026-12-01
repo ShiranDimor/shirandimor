@@ -1,5 +1,4 @@
 import { NextResponse } from 'next/server';
-import { isShabbatWindow } from '@/lib/automationDraft';
 import { supabaseAdmin } from '@/lib/instantLogin';
 import { MAX_PUBLISH_ATTEMPTS, ensureVideoUploaded, publishMarketingPost, renderSlidesIfNeeded } from '@/lib/marketingPublisher';
 
@@ -16,10 +15,6 @@ export async function GET(request: Request) {
   if (authHeader !== `Bearer ${process.env.PG_CRON_SECRET}`) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   }
-
-  // שום דבר לא יוצא בשבת (שישי מ-15:00 עד שבת 19:00) - שירן, 1.12. מה שמתוזמן לתוך החלון ממתין
-  // ויוצא בהרצה הראשונה אחרי שהחלון נגמר
-  if (isShabbatWindow()) return NextResponse.json({ ok: true, skipped: 'shabbat' });
 
   const startedAt = Date.now();
   const { data: due, error } = await supabaseAdmin
