@@ -1,0 +1,139 @@
+'use client';
+
+import { useState, useEffect, type ReactNode } from 'react';
+import Link from 'next/link';
+import { usePathname } from 'next/navigation';
+import { Heebo } from 'next/font/google';
+import { supabase } from '@/lib/supabase';
+import { ceo, CEO_NAV } from '@/lib/ceoTheme';
+
+// גופן עברי ייעודי ל"חדר הבקרה" - לא נוגע בשום דף אחר באתר (הגופן מוחל רק דרך ה-className
+// הזה, לא כברירת מחדל גלובלית ל-body)
+const heebo = Heebo({ subsets: ['hebrew', 'latin'], weight: ['400', '500', '600', '700', '800'] });
+
+const ICONS: Record<string, ReactNode> = {
+  dashboard: <><rect x="3" y="3" width="7" height="9" rx="1.5" /><rect x="14" y="3" width="7" height="5" rx="1.5" /><rect x="14" y="12" width="7" height="9" rx="1.5" /><rect x="3" y="16" width="7" height="5" rx="1.5" /></>,
+  workspace: <><circle cx="12" cy="8" r="4" /><path d="M4 21c0-4.4 3.6-8 8-8s8 3.6 8 8" /></>,
+  areas: <><path d="M3 21V9l9-6 9 6v12" /><path d="M9 21v-6h6v6" /></>,
+  projects: <><path d="M9 11l3 3L22 4" /><path d="M21 12v7a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2h11" /></>,
+  automations: <><rect x="3" y="11" width="18" height="10" rx="2" /><circle cx="12" cy="5" r="2" /><path d="M12 7v4" /><path d="M8 16h.01M16 16h.01" /></>,
+  goals: <><circle cx="12" cy="12" r="9" /><circle cx="12" cy="12" r="5" /><circle cx="12" cy="12" r="1" /></>,
+  assistant: <path d="M12 3l1.9 4.6 4.9.5-3.7 3.4 1 4.9L12 14l-4.1 2.4 1-4.9-3.7-3.4 4.9-.5z" />,
+  settings: <><circle cx="12" cy="12" r="3" /><path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 11-2.83 2.83l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-4 0v-.09a1.65 1.65 0 00-1-1.51 1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 11-2.83-2.83l.06-.06a1.65 1.65 0 00.33-1.82 1.65 1.65 0 00-1.51-1H3a2 2 0 010-4h.09a1.65 1.65 0 001.51-1 1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 112.83-2.83l.06.06a1.65 1.65 0 001.82.33H9a1.65 1.65 0 001-1.51V3a2 2 0 014 0v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 112.83 2.83l-.06.06a1.65 1.65 0 00-.33 1.82V9a1.65 1.65 0 001.51 1H21a2 2 0 010 4h-.09a1.65 1.65 0 00-1.51 1z" /></>,
+};
+
+function Icon({ name }: { name: string }) {
+  return <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">{ICONS[name] || null}</svg>;
+}
+
+export default function CeoShell({
+  title,
+  subtitle,
+  headerActions,
+  children,
+}: {
+  title: string;
+  subtitle?: string;
+  headerActions?: ReactNode;
+  children: ReactNode;
+}) {
+  const pathname = usePathname();
+  const [checking, setChecking] = useState(true);
+  const [isAdmin, setIsAdmin] = useState(false);
+  const [userEmail, setUserEmail] = useState('');
+
+  useEffect(() => {
+    (async () => {
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) { setChecking(false); return; }
+      setUserEmail(user.email || '');
+      const { data: profile } = await supabase.from('profiles').select('role').eq('id', user.id).single();
+      setIsAdmin(profile?.role === 'admin');
+      setChecking(false);
+    })();
+  }, []);
+
+  async function handleLogout() {
+    await supabase.auth.signOut();
+    window.location.href = '/';
+  }
+
+  if (checking) {
+    return <div className={heebo.className} style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', color: ceo.textTertiary, fontSize: '13px' }}>בודקים הרשאות...</div>;
+  }
+
+  if (!userEmail) {
+    return (
+      <div className={heebo.className} dir="rtl" style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', background: ceo.bg }}>
+        <p style={{ fontSize: '13.5px' }}>צריך להתחבר קודם. <Link href="/login" style={{ color: ceo.accent, fontWeight: 600 }}>כניסה</Link></p>
+      </div>
+    );
+  }
+
+  if (!isAdmin) {
+    return (
+      <div className={heebo.className} dir="rtl" style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', background: ceo.bg }}>
+        <p style={{ fontSize: '13.5px' }}>אין הרשאת ניהול לחשבון המחובר ({userEmail})</p>
+      </div>
+    );
+  }
+
+  return (
+    <div className={heebo.className} dir="rtl" style={{ display: 'flex', minHeight: '100vh', width: '100%', color: ceo.textPrimary, fontSize: '14px', background: ceo.bg }}>
+      <nav style={{ width: '264px', flex: '0 0 264px', background: ceo.sidebarBg, color: ceo.sidebarText, minHeight: '100vh', display: 'flex', flexDirection: 'column', padding: '22px 16px', gap: '4px', position: 'sticky', top: 0, alignSelf: 'flex-start', height: '100vh', overflowY: 'auto' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '10px', padding: '6px 10px 22px' }}>
+          <div style={{ width: '34px', height: '34px', borderRadius: '9px', background: `linear-gradient(135deg, #5B4FE0, ${ceo.accent})`, display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 800, color: '#fff', fontSize: '15px', flexShrink: 0 }}>ש</div>
+          <div>
+            <div style={{ fontWeight: 700, fontSize: '14.5px', color: '#fff', lineHeight: 1.3 }}>חדר הבקרה של שירן</div>
+            <div style={{ fontSize: '10.5px', color: ceo.sidebarTextMuted }}>מערכת ניהול העסק</div>
+          </div>
+        </div>
+
+        {CEO_NAV.map((item) => {
+          const active = item.href === '/admin' ? pathname === '/admin' : pathname?.startsWith(item.href);
+          return (
+            <Link
+              key={item.href}
+              href={item.href}
+              style={{
+                display: 'flex', alignItems: 'center', gap: '10px', padding: '10px 12px', borderRadius: '9px',
+                background: active ? ceo.sidebarActiveBg : 'transparent',
+                color: active ? '#fff' : ceo.sidebarText,
+                fontWeight: active ? 600 : 400, fontSize: '13px', textDecoration: 'none',
+              }}
+            >
+              <Icon name={item.icon} />
+              {item.label}
+            </Link>
+          );
+        })}
+
+        <div style={{ flex: 1 }} />
+
+        <div style={{ height: '1px', background: ceo.sidebarDivider, margin: '8px 6px 10px' }} />
+        <Link href="/admin/ceo-settings" style={{ display: 'flex', alignItems: 'center', gap: '10px', padding: '10px 12px', borderRadius: '9px', color: ceo.sidebarTextMuted, fontSize: '12.5px', textDecoration: 'none' }}>
+          <Icon name="settings" />
+          הגדרות המערכת
+        </Link>
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '10px 12px', marginTop: '2px' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '9px' }}>
+            <div style={{ width: '28px', height: '28px', borderRadius: '50%', background: '#2E269B', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '12px', fontWeight: 700, color: '#fff' }}>ש.ד</div>
+            <div style={{ fontSize: '12.5px', color: ceo.sidebarText, fontWeight: 600 }}>שירן דימור</div>
+          </div>
+          <button onClick={handleLogout} style={{ background: 'none', border: 'none', color: ceo.sidebarTextMuted, fontSize: '11px', cursor: 'pointer', fontFamily: 'inherit' }}>יציאה</button>
+        </div>
+      </nav>
+
+      <main style={{ flex: 1, minWidth: 0, padding: '28px 34px 60px' }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '24px', flexWrap: 'wrap', gap: '16px' }}>
+          <div>
+            <h1 style={{ margin: '0 0 6px', fontSize: '22px', fontWeight: 800, color: '#0F1016' }}>{title}</h1>
+            {subtitle && <div style={{ fontSize: '12.5px', color: ceo.textTertiary }}>{subtitle}</div>}
+          </div>
+          {headerActions && <div style={{ display: 'flex', gap: '10px', alignItems: 'center' }}>{headerActions}</div>}
+        </div>
+        {children}
+      </main>
+    </div>
+  );
+}
