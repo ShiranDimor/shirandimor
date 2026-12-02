@@ -404,7 +404,7 @@ export default function AdminDashboard() {
         <div style={{ display: 'flex', gap: '8px', marginBottom: '10px' }}>
           <input
             type="month"
-            style={{ padding: '9px 12px', borderRadius: '8px', border: `1px solid ${ceo.border}`, fontSize: '12.5px', width: '150px', flexShrink: 0, fontFamily: 'inherit' }}
+            style={{ padding: '9px 12px', borderRadius: '8px', border: `1px solid ${ceo.border}`, fontSize: '12.5px', width: '150px', flexShrink: 0, fontFamily: 'inherit', background: ceo.surfaceRaised, color: ceo.textPrimary, colorScheme: 'dark' }}
             value={summaryMonth}
             onChange={(e) => setSummaryMonth(e.target.value)}
             max={`${new Date().getFullYear()}-${String(new Date().getMonth() + 1).padStart(2, '0')}`}

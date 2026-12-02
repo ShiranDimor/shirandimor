@@ -133,7 +133,7 @@ function ProjectsTab({ projects, areas, areaName, reload }: { projects: Project[
                 <div style={{ flex: 1, height: '6px', background: ceo.borderSoft, borderRadius: '4px', overflow: 'hidden' }}>
                   <div style={{ height: '100%', width: `${p.progress_pct}%`, background: b.color }} />
                 </div>
-                <input type="number" min={0} max={100} value={p.progress_pct} onChange={(e) => updateField(p.id, { progress_pct: Math.max(0, Math.min(100, Number(e.target.value))) })} style={{ width: '50px', fontSize: '11.5px', padding: '4px 6px', borderRadius: '6px', border: `1px solid ${ceo.border}` }} />
+                <input type="number" min={0} max={100} value={p.progress_pct} onChange={(e) => updateField(p.id, { progress_pct: Math.max(0, Math.min(100, Number(e.target.value))) })} style={{ width: '50px', fontSize: '11.5px', padding: '4px 6px', borderRadius: '6px', border: `1px solid ${ceo.border}`, background: ceo.surfaceRaised, color: ceo.textPrimary }} />
                 <span style={{ fontSize: '11.5px', color: ceo.textTertiary }}>%</span>
               </div>
             </div>
@@ -217,7 +217,7 @@ function TasksTab({ tasks, areas, projects, areaName, reload }: { tasks: Task[];
                 </div>
               </div>
               <span style={{ fontSize: '10.5px', fontWeight: 700, color: pb.color, background: pb.bg, padding: '3px 9px', borderRadius: '6px', flexShrink: 0 }}>{pb.label}</span>
-              <select value={t.status} onChange={(e) => updateStatus(t.id, e.target.value)} style={{ fontSize: '11.5px', padding: '5px 8px', borderRadius: '6px', border: `1px solid ${ceo.border}`, cursor: 'pointer', flexShrink: 0 }}>
+              <select value={t.status} onChange={(e) => updateStatus(t.id, e.target.value)} style={{ fontSize: '11.5px', padding: '5px 8px', borderRadius: '6px', border: `1px solid ${ceo.border}`, cursor: 'pointer', flexShrink: 0, background: ceo.surfaceRaised, color: ceo.textPrimary, colorScheme: 'dark' }}>
                 {TASK_STATUSES.map((s) => <option key={s} value={s}>{statusBadge(s).label}</option>)}
               </select>
             </div>
@@ -411,4 +411,4 @@ function DecisionsTab({ decisions, reload }: { decisions: Decision[]; reload: ()
   );
 }
 
-const inputStyle: React.CSSProperties = { padding: '9px 12px', borderRadius: '8px', border: `1px solid ${ceo.border}`, fontSize: '13px', fontFamily: 'inherit' };
+const inputStyle: React.CSSProperties = { padding: '9px 12px', borderRadius: '8px', border: `1px solid ${ceo.border}`, fontSize: '13px', fontFamily: 'inherit', background: ceo.surfaceRaised, color: ceo.textPrimary, colorScheme: 'dark' };

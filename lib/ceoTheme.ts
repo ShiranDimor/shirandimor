@@ -1,26 +1,26 @@
-// פלטת העיצוב של "חדר הבקרה של שירן" - אותו רקע כהה, אותם צבעי מותג (ורוד/זהב/רווח/הפסד)
-// ואותו גופן (Rubik) כמו כל שאר האתר (app/globals.css), כדי שזה יישאר מזוהה כאותו אתר.
-// הכרטיסים/הגבולות לא מעתיקים את 3 הגוונים הכהים-כמעט-זהים של האתר הציבורי (שם זה עובד כי
-// יש מעט תוכן על המסך) - באזור ניהול עמוס בטבלאות וטקסט זה "נבלע" לכתם שחור אחיד (כך שירן
-// תיארה את זה בפועל). במקום זה - כיסוי לבן שקוף-חלקית מעל הרקע הכהה, שיוצר "קומות" ברורות
-// ולא פלטה נוספת - עדיין אותו bg-void מתחת לכל שכבה.
+// פלטת העיצוב של "חדר הבקרה של שירן". אחרי שתי סבבי משוב משירן שהעיצוב הכהה הקודם (שחזר
+// ממש על 2-3 הגוונים הכהים-כמעט-שחורים של האתר הציבורי) נראה "שחור ולא נעים לעין" - קיבלנו
+// אישור מפורש ממנה לעצב משהו נעים יותר לעין גם אם הוא "טיפה שונה מהאתר עצמו" (2.12.2026).
+// הפלטה הזו שומרת על זהות המותג (אותם צבעי רווח/הפסד/ורוד/זהב, אותו גופן Rubik) אבל עם
+// גוונים אפורים-כהים מכוונים (לא שקיפות על גבי שחור) לניגודיות אמיתית בין רקע/כרטיס/גבול -
+// מתאים יותר למסך ניהול עמוס בטבלאות וטפסים מאשר הפלטה הדלילה של האתר הציבורי.
 export const ceo = {
-  bg: 'var(--bg-void)',
-  surface: 'rgba(255, 255, 255, 0.045)',
-  surfaceRaised: 'rgba(255, 255, 255, 0.075)',
-  border: 'rgba(255, 255, 255, 0.11)',
-  borderSoft: 'rgba(255, 255, 255, 0.07)',
-  borderStrong: 'rgba(255, 255, 255, 0.18)',
-  sidebarBg: 'var(--bg-void)',
-  sidebarActiveBg: 'rgba(255, 255, 255, 0.075)',
-  sidebarText: 'var(--text-secondary)',
-  sidebarTextMuted: 'var(--text-tertiary)',
-  sidebarDivider: 'rgba(255, 255, 255, 0.11)',
-  textPrimary: 'var(--text-primary)',
-  textSecondary: 'var(--text-secondary)',
-  textTertiary: 'var(--text-tertiary)',
+  bg: '#0E1014',
+  surface: '#181B22',
+  surfaceRaised: '#20232C',
+  border: 'rgba(255, 255, 255, 0.09)',
+  borderSoft: 'rgba(255, 255, 255, 0.06)',
+  borderStrong: 'rgba(255, 255, 255, 0.16)',
+  sidebarBg: '#0B0C10',
+  sidebarActiveBg: 'rgba(255, 255, 255, 0.08)',
+  sidebarText: '#A0A3B1',
+  sidebarTextMuted: '#6C6F7E',
+  sidebarDivider: 'rgba(255, 255, 255, 0.09)',
+  textPrimary: '#F5F6FA',
+  textSecondary: '#A0A3B1',
+  textTertiary: '#6C6F7E',
   accent: 'var(--teal)',
-  accentSoft: 'rgba(255, 45, 120, 0.12)',
+  accentSoft: 'rgba(255, 45, 120, 0.14)',
   info: 'var(--sky)',
   infoBg: 'var(--sky-bg)',
   success: 'var(--profit)',
@@ -29,8 +29,8 @@ export const ceo = {
   warningBg: 'var(--orange-bg)',
   danger: 'var(--loss)',
   dangerBg: 'var(--loss-bg)',
-  neutral: 'var(--text-tertiary)',
-  neutralBg: 'rgba(255, 255, 255, 0.07)',
+  neutral: '#6C6F7E',
+  neutralBg: 'rgba(255, 255, 255, 0.06)',
   font: 'var(--font-body)',
 } as const;
 

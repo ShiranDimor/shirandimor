@@ -180,7 +180,7 @@ export default function CeoAssistantPage() {
             onChange={(e) => setInput(e.target.value)}
             onKeyDown={(e) => { if (e.key === 'Enter') send(); }}
             placeholder="שאלי משהו על העסק..."
-            style={{ flex: 1, padding: '11px 14px', borderRadius: '9px', border: `1px solid ${ceo.border}`, fontSize: '13.5px', fontFamily: 'inherit' }}
+            style={{ flex: 1, padding: '11px 14px', borderRadius: '9px', border: `1px solid ${ceo.border}`, fontSize: '13.5px', fontFamily: 'inherit', background: ceo.surfaceRaised, color: ceo.textPrimary }}
           />
           <button onClick={() => send()} disabled={sending || !input.trim()} style={{ padding: '11px 20px', borderRadius: '9px', border: 'none', background: ceo.accent, color: '#fff', fontWeight: 700, fontSize: '13px', cursor: 'pointer' }}>
             שליחה
