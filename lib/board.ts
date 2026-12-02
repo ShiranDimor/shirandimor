@@ -263,9 +263,19 @@ export async function computeBoard() {
 
   // התחיל תשלום ולא שילם (48 שעות אחרונות)
   const abandoned = ((attemptsRes.data || []) as { phone_normalized: string | null; name: string | null; source: string | null; created_at: string; outcome: string | null }[])
-    .filter((a) => a.outcome === 'notified' && a.created_at >= isoDaysAgo(2));
+    .filter((a) => a.outcome === 'notified' && a.created_at >= isoDaysAgo(2))
+    // מי שבסוף כן נרשם/ה לא מופיע/ה כאן - גם כשהטלפון בטופס הוקלד עם טעות (התאמה לפי טלפון או לפי שם
+    // של מנוי/ה שהצטרף/ה אחרי ניסיון התשלום). דוגמה: אביב ונטורה, 1.12 - הקליד 9 ספרות ושילם עם הטלפון הנכון.
+    .filter((a) => {
+      const ph = (a.phone_normalized || '').replace(/\D/g, '').slice(-9);
+      const nm = (a.name || '').replace(/\s+/g, ' ').trim();
+      return !members.some((p) => {
+        if (ph.length >= 8 && (p.phone || '').replace(/\D/g, '').slice(-9) === ph) return true;
+        return !!nm && (p.full_name || '').replace(/\s+/g, ' ').trim() === nm && !!p.subscription_started_at && p.subscription_started_at >= a.created_at.slice(0, 10);
+      });
+    });
   if (abandoned.length) {
-    today.push({ key: 'abandoned', priority: 40, title: 'התחיל תשלום ולא שילם', people: abandoned.map((a) => ({ name: a.name || '-', phone: a.phone_normalized ? `0${a.phone_normalized}` : null, note: a.source })) });
+    today.push({ key: 'abandoned', priority: 40, title: 'התחיל תשלום ולא שילם', people: abandoned.map((a) => ({ name: a.name || '-', phone: a.phone_normalized ? (a.phone_normalized.startsWith('0') ? a.phone_normalized : `0${a.phone_normalized}`) : null, note: a.source })) });
   }
 
   // שימור: מנויים בחודש 2-3 (55-95 יום מההצטרפות) - שם רוב העזיבות קורות (נובמבר: 5 מתוך 10 עזבו
