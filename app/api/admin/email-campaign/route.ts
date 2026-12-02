@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { supabaseAdmin } from '@/lib/instantLogin';
 import { winbackRecipients, winbackHtml, runWinbackEmail, WINBACK_SUBJECT } from '@/lib/winbackEmail';
+import { seriesStatus, seriesHtml, sendSeriesStep, SERIES, campaignBudgetLeft } from '@/lib/emailSeries';
 
 export const maxDuration = 300;
 
@@ -21,7 +22,9 @@ export async function GET(request: Request) {
   try {
     const { totalInGroups, recipients, perGroup, skipped, removedList } = await winbackRecipients();
     const { count: sentBefore } = await supabaseAdmin.from('winback_email_sends').select('email', { count: 'exact', head: true });
-    return NextResponse.json({ subject: WINBACK_SUBJECT, html: winbackHtml('preview@example.com', 'שירן'), totalInGroups, perGroup, skipped, sentBefore: sentBefore || 0, removedList, recipients: recipients.map((r) => ({ email: r.email, first: r.first, group: r.group, fixedFrom: r.fixedFrom })) });
+    const series = (await seriesStatus()).map((s) => ({ id: s.id, sendOn: s.sendOn, subject: s.subject, approvedAt: s.approvedAt, sentCount: s.sentCount, html: seriesHtml(s, 'preview@example.com', 'שירן') }));
+    const budgetLeft = await campaignBudgetLeft();
+    return NextResponse.json({ series, budgetLeft, subject: WINBACK_SUBJECT, html: winbackHtml('preview@example.com', 'שירן'), totalInGroups, perGroup, skipped, sentBefore: sentBefore || 0, removedList, recipients: recipients.map((r) => ({ email: r.email, first: r.first, group: r.group, fixedFrom: r.fixedFrom })) });
   } catch (e) {
     return NextResponse.json({ error: (e as Error).message }, { status: 500 });
   }
@@ -38,7 +41,20 @@ export async function POST(request: Request) {
       if (recipients.length !== Number(body.expected)) {
         return NextResponse.json({ error: `הרשימה השתנתה מאז שנטענה (${body.expected} → ${recipients.length}). רענני את העמוד ובדקי שוב.` }, { status: 409 });
       }
-      return NextResponse.json(await runWinbackEmail({ dryRun: false }));
+      // האישור של שירן = הרשימה הזו. מה שלא נכנס היום (מכסה) - הסוכן משלים מחר רק מתוכה
+      await supabaseAdmin.from('winback_email_approved').upsert(recipients.map((r) => ({ email: r.email })), { onConflict: 'email', ignoreDuplicates: true });
+      return NextResponse.json(await runWinbackEmail({ dryRun: false, limit: await campaignBudgetLeft() }));
+    }
+    if (body.approveSeries) {
+      if (!SERIES.some((s) => s.id === body.approveSeries)) return NextResponse.json({ error: 'מייל לא קיים' }, { status: 400 });
+      if (body.approved) await supabaseAdmin.from('email_series_approvals').upsert({ step_id: body.approveSeries, approved_at: new Date().toISOString() }, { onConflict: 'step_id' });
+      else await supabaseAdmin.from('email_series_approvals').delete().eq('step_id', body.approveSeries);
+      return NextResponse.json({ ok: true });
+    }
+    if (body.testSeries) {
+      const step = SERIES.find((s) => s.id === body.testSeries);
+      if (!step) return NextResponse.json({ error: 'מייל לא קיים' }, { status: 400 });
+      return NextResponse.json(await sendSeriesStep(step, { onlyEmail: admin.adminEmail || 'shiran@shirandimor.com' }));
     }
     return NextResponse.json({ error: 'בקשה לא מוכרת' }, { status: 400 });
   } catch (e) {

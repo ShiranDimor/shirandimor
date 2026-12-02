@@ -44,7 +44,8 @@ function firstName(raw: string) {
   return f.length >= 2 && f.length <= 14 ? f : '';
 }
 
-export async function winbackRecipients() {
+// ignoreWinbackSent: לסדרת המיילים - רשימת הבסיס (אותן קבוצות ואותם סינונים) בלי קשר למי שקיבל את מייל 'הדלת פתוחה'
+export async function winbackRecipients(opts: { ignoreWinbackSent?: boolean } = {}) {
   const items: { id: string; name: string; group: string; email: string; phone: string; status: string }[] = [];
   for (const gid of [...Object.keys(GROUPS), ...REMOVE_GROUPS]) {
     let cursor: string | null = null;
@@ -103,7 +104,7 @@ export async function winbackRecipients() {
     if (ph && blockedPhones.has(ph)) { skipped.blocked++; continue; }
     if (optedOut.has(e)) { skipped.optedOut++; continue; }
     if (usedEmails.has(e) || (ph && usedPhones.has(ph))) { skipped.usedBothTrials++; continue; }
-    if (alreadySent.has(e)) { skipped.alreadySent++; continue; }
+    if (!opts.ignoreWinbackSent && alreadySent.has(e)) { skipped.alreadySent++; continue; }
     if (out.has(e)) { skipped.duplicate++; continue; }
     out.set(e, { email: e, first: firstName(it.name), itemId: it.id, group: it.group, ...(raw !== e ? { fixedFrom: raw } : {}) });
     perGroup[it.group] = (perGroup[it.group] || 0) + 1;
@@ -170,7 +171,7 @@ function winbackText(email: string, first: string) {
   ].filter(Boolean).join('\n\n');
 }
 
-export async function runWinbackEmail(opts: { dryRun: boolean; limit?: number; onlyEmail?: string; list?: boolean }) {
+export async function runWinbackEmail(opts: { dryRun: boolean; limit?: number; onlyEmail?: string; list?: boolean; approvedOnly?: boolean }) {
   const { totalInGroups, recipients, perGroup, skipped, removedList } = await winbackRecipients();
   if (opts.list) return { dryRun: true, toSend: recipients.length, perGroup, removedList, fixed: recipients.filter((r) => r.fixedFrom).map((r) => `${r.fixedFrom} → ${r.email}`), recipients: recipients.map((r) => ({ email: r.email, first: r.first, group: r.group })) };
   if (opts.dryRun) return { dryRun: true, totalInGroups, toSend: recipients.length, perGroup, skipped, waLinkSet: !!waLink(), sample: recipients.slice(0, 5).map((r) => `${r.first || '-'} · ${r.group}`) };
@@ -180,6 +181,12 @@ export async function runWinbackEmail(opts: { dryRun: boolean; limit?: number; o
   const apiKey = process.env.RESEND_API_KEY;
   if (!apiKey) throw new Error('RESEND_API_KEY חסר');
   let list = recipients;
+  // המשך שליחה ביום אחר (מכסה יומית) - רק למי שהיה ברשימה ששירן אישרה (winback_email_approved)
+  if (opts.approvedOnly) {
+    const { data: appr } = await supabaseAdmin.from('winback_email_approved').select('email');
+    const ok = new Set((appr || []).map((a) => normalizeEmail(a.email)));
+    list = list.filter((r) => ok.has(r.email));
+  }
   if (opts.onlyEmail) list = [{ email: normalizeEmail(opts.onlyEmail), first: 'שירן', itemId: '', group: 'בדיקה' }];
   if (opts.limit) list = list.slice(0, opts.limit);
   const today = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Jerusalem' });
@@ -204,7 +211,7 @@ export async function runWinbackEmail(opts: { dryRun: boolean; limit?: number; o
         };
       })),
     });
-    if (!res.ok) { failed.push(...batch.map((r) => r.email)); lastError = `${res.status} ${(await res.text().catch(() => '')).slice(0, 300)}`; continue; }
+    if (!res.ok) { failed.push(...list.slice(i).map((r) => r.email)); lastError = `${res.status} ${(await res.text().catch(() => '')).slice(0, 300)}`; break; }
     sentCount += batch.length;
     if (opts.onlyEmail) continue;
     await supabaseAdmin.from('winback_email_sends').insert(batch.map((r) => ({ email: r.email, monday_item_id: r.itemId, monday_group: r.group })));

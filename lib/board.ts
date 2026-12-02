@@ -79,6 +79,7 @@ const AGENTS: { key: string; name: string; ic: string; schedule: string; maxHour
   { key: 'comments', name: 'בדיקת תגובות והודעות', ic: '💬', schedule: '09:43 · 14:43 · 21:43', maxHours: 30, dept: 'מכירות', kind: 'agent' },
   { key: 'auto_meta_leads', name: 'לידים ממטא ← מאנדיי', ic: '📥', schedule: 'כל שעה, באתר', maxHours: null, dept: 'מכירות', kind: 'auto' },
   { key: 'auto_payment_abandon', name: 'התחיל תשלום ולא שילם ← התראה אלייך', ic: '🛒', schedule: 'כל רבע שעה, באתר', maxHours: null, dept: 'מכירות', kind: 'auto' },
+  { key: 'email_campaigns', name: 'סוכן מיילים (הדלת פתוחה + סדרה)', ic: '✉️', schedule: 'כל בוקר 10:07', maxHours: 28, dept: 'מכירות', kind: 'agent' },
   { key: 'auto_deadline', name: 'תזכורות "₪1 עד 31.12" ללידים', ic: '⏳', schedule: 'כל שעה, באתר', maxHours: null, dept: 'מכירות', kind: 'auto' },
   // מנויים
   { key: 'monday_sync', name: 'סנכרון מנויים מ-Monday', ic: '🔄', schedule: 'כל בוקר 06:00', maxHours: 28, dept: 'מנויים', kind: 'agent' },

@@ -5,7 +5,8 @@ import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { supabase } from '@/lib/supabase';
 
-type Data = { subject: string; html: string; totalInGroups: number; perGroup: Record<string, number>; skipped: Record<string, number>; sentBefore: number; recipients: { email: string; first: string; group: string; fixedFrom?: string }[]; removedList?: { name: string; email: string; group: string; why: string }[] };
+type SeriesItem = { id: string; sendOn: string; subject: string; approvedAt: string | null; sentCount: number; html: string };
+type Data = { series?: SeriesItem[]; budgetLeft?: number; subject: string; html: string; totalInGroups: number; perGroup: Record<string, number>; skipped: Record<string, number>; sentBefore: number; recipients: { email: string; first: string; group: string; fixedFrom?: string }[]; removedList?: { name: string; email: string; group: string; why: string }[] };
 const SKIP_LABELS: Record<string, string> = { noEmail: 'בלי מייל תקין', removeStatus: 'מופיעים ב"הסר" (קבוצה או סטטוס)', activeSubscriber: 'מנויים פעילים', blocked: 'חסומים', optedOut: 'ביקשו הסרה', usedBothTrials: 'ניצלו ₪1 פעמיים', duplicate: 'כפולים', alreadySent: 'כבר קיבלו' };
 
 async function token() { const { data: { session } } = await supabase.auth.getSession(); return session?.access_token || ''; }
@@ -18,6 +19,7 @@ export default function EmailCampaignPage() {
   const [busy, setBusy] = useState('');
   const [msg, setMsg] = useState('');
   const [armed, setArmed] = useState(false);
+  const [openStep, setOpenStep] = useState<string | null>(null);
 
   async function load() {
     setErr('');
@@ -34,6 +36,8 @@ export default function EmailCampaignPage() {
     const j = await res.json();
     setBusy(''); setArmed(false);
     if (!res.ok) { setMsg(`❌ ${j.error || 'שגיאה'}`); return; }
+    if (body.approveSeries) { load(); return; }
+    if (body.testSeries) { setMsg(j.sent ? '✓ מייל בדיקה נשלח אלייך' : `❌ ${j.lastError || 'לא נשלח'}`); return; }
     setMsg(body.test ? '✓ מייל בדיקה נשלח אלייך' : `✓ נשלח ל-${j.sent} נמענים${j.failed?.length ? ` · ${j.failed.length} נכשלו` : ''}. במאנדיי סומן "שלחתי ווטסאפ" עם התאריך של היום.`);
     if (!body.test) load();
   }
@@ -43,6 +47,34 @@ export default function EmailCampaignPage() {
   return (
     <div className="wrap" style={{ maxWidth: 1100 }}>
       <header><Link href="/" className="brand">מסחר <span>אחראי</span> במניות</Link><Link href="/admin" className="nav-link">לוח בקרה</Link></header>
+      {data?.series && (
+        <div className="ec-card" style={{ marginBottom: 18 }}>
+          <h2 style={{ fontSize: 18, margin: '0 0 4px' }}>📬 סדרת מיילים (פעמיים בשבוע, עד 31.12)</h2>
+          <p style={{ color: 'var(--text-secondary)', fontSize: 13, margin: '0 0 10px' }}>לאותן שלוש קבוצות ובאותם סינונים. כל מייל יוצא בבוקר של התאריך שלו (10:07) - <b>רק אם אישרת אותו</b>. המכסה היומית: נשארו היום {data.budgetLeft ?? '-'} מיילים לקמפיינים (תמיד נשארים 10 לשאר האתר).</p>
+          {data.series.map((s) => (
+            <div key={s.id} className="ser-row">
+              <div className="ser-h" onClick={() => setOpenStep(openStep === s.id ? null : s.id)}>
+                <span className="d">{s.sendOn.slice(8)}.{s.sendOn.slice(5, 7)}</span>
+                <b>{s.subject.replace('פרסומת | ', '')}</b>
+                <em className={s.approvedAt ? 'ok' : ''}>{s.sentCount ? `נשלח ל-${s.sentCount}` : s.approvedAt ? '✓ מאושר' : 'מחכה לאישור'}</em>
+                <span className="t">{openStep === s.id ? '▲' : '▼'}</span>
+              </div>
+              {openStep === s.id && (
+                <div className="ser-body">
+                  <iframe title={s.subject} srcDoc={s.html} style={{ width: '100%', height: 640, border: 0, borderRadius: 10, background: '#121013' }} />
+                  <div className="ec-actions">
+                    <button className="ec-btn ghost" disabled={!!busy} onClick={() => post({ testSeries: s.id }, 'test')}>לשלוח לי בדיקה</button>
+                    {!s.sentCount && (s.approvedAt
+                      ? <button className="ec-btn ghost" disabled={!!busy} onClick={() => post({ approveSeries: s.id, approved: false }, 'appr')}>לבטל אישור</button>
+                      : <button className="ec-btn" disabled={!!busy} onClick={() => post({ approveSeries: s.id, approved: true }, 'appr')}>✓ מאשרת את המייל הזה</button>)}
+                  </div>
+                </div>
+              )}
+            </div>
+          ))}
+          {msg && <p className="ec-msg">{msg}</p>}
+        </div>
+      )}
       <h1 style={{ fontSize: 22, margin: '8px 0 4px' }}>✉️ קמפיין מיילים: "הדלת פתוחה"</h1>
       <p style={{ color: 'var(--text-secondary)', fontSize: 13.5, marginBottom: 16 }}>רק לקבוצות במאנדיי: קבוצת עדכונים, נרשם וביטל, לידים לא רלוונטים. כל נמען מקבל מייל נפרד, אף אחד לא רואה כתובות של אחרים. לא יוצא כלום עד שתלחצי.</p>
       {err && <p style={{ color: 'var(--loss)' }}>{err}</p>}
