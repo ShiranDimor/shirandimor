@@ -110,13 +110,14 @@ export default function SubscribePage() {
 
       const { data: profile } = await supabase
         .from('profiles')
-        .select('role, subscription_status, subscription_paid_until, trial_price_used, full_name, phone, email')
+        .select('role, subscription_status, subscription_paid_until, trial_price_used, winback_trial_used_at, full_name, phone, email')
         .eq('id', user.id)
         .maybeSingle();
 
       if (hasActiveEntitlement(profile)) {
         setStatus('already-active');
-      } else if (profile?.trial_price_used) {
+      } else if (profile?.trial_price_used && profile?.winback_trial_used_at) {
+        // ניצל/ה כבר גם את ה-₪1 הראשון וגם את החזרה ב-₪1 (מותרת פעם אחת בלבד, שירן 2.12.2026)
         setStatus('used-trial');
         // ליד אוטומטי במאנדיי - שירן ביקשה מפורשות לדעת כשמישהו שכבר ניצל/ה את ה-1 ש"ח חוזר/ת
         // לאתר, כדי שתוכל לחזור אליו/ה. /api/lead מוסיף הערה לכרטיס הקיים שלו/ה (לא כפול) -

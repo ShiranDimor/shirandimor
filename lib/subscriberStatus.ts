@@ -146,14 +146,14 @@ export async function ensureActiveSubscriberAccount(email: string, phone: string
   // טלפון קודם, מייל רק כגיבוי: לכל אדם יש נייד אחד ויחיד, אבל אותו אדם יכול להופיע עם כמה
   // מיילים שונים (למשל שילם פעם עם מייל אחר) - התאמה לפי מייל קודם הייתה מפספסת את זה ויוצרת
   // בטעות חשבון מנוי כפול
-  let matched: { id: string; role: string; subscription_status: string | null; email: string | null; trial_price_used: boolean | null } | null = null;
+  let matched: { id: string; role: string; subscription_status: string | null; email: string | null; trial_price_used: boolean | null; winback_trial_used_at?: string | null } | null = null;
   const normalizedNewPhone = normalizePhone(phone);
   if (normalizedNewPhone) {
-    const { data: withPhone } = await supabaseAdmin.from('profiles').select('id, role, subscription_status, phone, email, trial_price_used').not('phone', 'is', null);
+    const { data: withPhone } = await supabaseAdmin.from('profiles').select('id, role, subscription_status, phone, email, trial_price_used, winback_trial_used_at').not('phone', 'is', null);
     matched = (withPhone || []).find((p) => normalizePhone(p.phone) === normalizedNewPhone) || null;
   }
   if (!matched && email) {
-    const { data: existing } = await supabaseAdmin.from('profiles').select('id, role, subscription_status, email, trial_price_used').eq('email', email).maybeSingle();
+    const { data: existing } = await supabaseAdmin.from('profiles').select('id, role, subscription_status, email, trial_price_used, winback_trial_used_at').eq('email', email).maybeSingle();
     matched = existing;
   }
 
@@ -176,7 +176,12 @@ export async function ensureActiveSubscriberAccount(email: string, phone: string
     // הזו על אותו תשלום ממש (ר' webhook שמגיע פעמיים/קרון check-grow-emails שסורק אותו מייל
     // תשלום שוב כל רבע שעה במשך עד 3 ימים, ר' lib/growEmailWatch.ts) הייתה מזהה "ניצול חוזר"
     // מחדש בכל פעם ומתריעה לשירן שוב ושוב על אותו אירוע עצמו - זה באמת קרה בפועל (23.11)
-    const repeatTrialAbuse = newlyActivated && isFirstMonthPrice && matched.trial_price_used === true;
+    // מנוי/ה לשעבר שחוזר/ת ב-₪1 בפעם השנייה = חזרה לגיטימית (מותרת פעם אחת בלבד, שירן 2.12.2026).
+    // רק פעם שלישית ואילך נחשבת ניצול חוזר
+    const repeatTrial = newlyActivated && isFirstMonthPrice && matched.trial_price_used === true;
+    const winbackOk = repeatTrial && !matched.winback_trial_used_at;
+    if (winbackOk) updates.winback_trial_used_at = new Date().toISOString();
+    const repeatTrialAbuse = repeatTrial && !winbackOk;
     if (repeatTrialAbuse) {
       updates.trial_abuse_detected_at = new Date().toISOString();
       await alertRepeatTrialAbuse(matched.id, fullName);
