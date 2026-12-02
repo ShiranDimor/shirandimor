@@ -15,6 +15,7 @@ const ICONS: Record<string, ReactNode> = {
   goals: <><circle cx="12" cy="12" r="9" /><circle cx="12" cy="12" r="5" /><circle cx="12" cy="12" r="1" /></>,
   assistant: <path d="M12 3l1.9 4.6 4.9.5-3.7 3.4 1 4.9L12 14l-4.1 2.4 1-4.9-3.7-3.4 4.9-.5z" />,
   settings: <><circle cx="12" cy="12" r="3" /><path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 11-2.83 2.83l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-4 0v-.09a1.65 1.65 0 00-1-1.51 1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 11-2.83-2.83l.06-.06a1.65 1.65 0 00.33-1.82 1.65 1.65 0 00-1.51-1H3a2 2 0 010-4h.09a1.65 1.65 0 001.51-1 1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 112.83-2.83l.06.06a1.65 1.65 0 001.82.33H9a1.65 1.65 0 001-1.51V3a2 2 0 014 0v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 112.83 2.83l-.06.06a1.65 1.65 0 00-.33 1.82V9a1.65 1.65 0 001.51 1H21a2 2 0 010 4h-.09a1.65 1.65 0 00-1.51 1z" /></>,
+  site: <><path d="M3 11l9-8 9 8" /><path d="M5 10v10h14V10" /><path d="M9 20v-6h6v6" /></>,
 };
 
 function Icon({ name }: { name: string }) {
@@ -76,7 +77,7 @@ export default function CeoShell({
   return (
     <div dir="rtl" style={{ display: 'flex', minHeight: '100vh', width: '100%', color: ceo.textPrimary, fontSize: '14px', background: ceo.bg, fontFamily: ceo.font }}>
       <nav style={{ width: '264px', flex: '0 0 264px', background: ceo.sidebarBg, color: ceo.sidebarText, minHeight: '100vh', display: 'flex', flexDirection: 'column', padding: '22px 16px', gap: '4px', position: 'sticky', top: 0, alignSelf: 'flex-start', height: '100vh', overflowY: 'auto', borderLeft: `1px solid ${ceo.border}` }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: '10px', padding: '6px 10px 22px' }}>
+        <Link href="/" title="חזרה לאתר הציבורי" style={{ display: 'flex', alignItems: 'center', gap: '10px', padding: '6px 10px 22px', textDecoration: 'none' }}>
           <div className="grad-ring" style={{ width: '34px', height: '34px', flexShrink: 0 }}>
             <div style={{ width: '100%', height: '100%', borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 800, color: ceo.textPrimary, fontSize: '15px' }}>ש</div>
           </div>
@@ -84,7 +85,7 @@ export default function CeoShell({
             <div style={{ fontWeight: 700, fontSize: '14.5px', color: ceo.textPrimary, lineHeight: 1.3 }}>חדר הבקרה של שירן</div>
             <div style={{ fontSize: '10.5px', color: ceo.sidebarTextMuted }}>מערכת ניהול העסק</div>
           </div>
-        </div>
+        </Link>
 
         {CEO_NAV.map((item) => {
           const active = item.href === '/admin' ? pathname === '/admin' : pathname?.startsWith(item.href);
@@ -108,6 +109,10 @@ export default function CeoShell({
         <div style={{ flex: 1 }} />
 
         <div style={{ height: '1px', background: ceo.sidebarDivider, margin: '8px 6px 10px' }} />
+        <Link href="/" style={{ display: 'flex', alignItems: 'center', gap: '10px', padding: '10px 12px', borderRadius: '9px', color: ceo.sidebarTextMuted, fontSize: '12.5px', textDecoration: 'none' }}>
+          <Icon name="site" />
+          חזרה לאתר הציבורי
+        </Link>
         <Link href="/admin/ceo-settings" style={{ display: 'flex', alignItems: 'center', gap: '10px', padding: '10px 12px', borderRadius: '9px', color: ceo.sidebarTextMuted, fontSize: '12.5px', textDecoration: 'none' }}>
           <Icon name="settings" />
           הגדרות המערכת
