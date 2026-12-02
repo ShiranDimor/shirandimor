@@ -154,14 +154,10 @@ export async function sendPushToUser(userId: string, payload: PushPayload): Prom
 }
 
 export async function sendPushToUsers(userIds: string[], payload: PushPayload) {
-  // בשעות השקטות (22:00-08:00, שבת) - לא שולחים עכשיו, ממתינים ויוצאים ב-08:00 (flushPendingPushes)
-  if (isQuietNow()) {
-    if (userIds.length) await supabaseAdmin.from('pending_pushes').insert(userIds.map((id) => ({ user_id: id, payload })));
-    return;
-  }
   await Promise.all(userIds.map((id) => sendPushToUser(id, payload)));
 }
 
+// (כרגע לא בשימוש: שירן 2.12 - התראות אליה יוצאות בכל שעה. התור נשאר למקרה שנרצה בעתיד.)
 // שולח את מה שהמתין בשעות השקטות. נקרא מ-send-scheduled-announcements (כל רבע שעה) מחוץ לשעות השקטות.
 // יותר מ-3 התראות ממתינות לאותו אדם - מאוחדות להתראה אחת, כדי לא להציף את הטלפון בבוקר
 export async function flushPendingPushes(): Promise<number> {
@@ -270,11 +266,6 @@ export async function sendPersonalPush(userId: string, payload: PushPayload, kin
 }
 
 export async function sendPushToAdmins(payload: PushPayload, kind: NotificationKind, sourceId?: string): Promise<SendResult> {
-  if (isQuietNow()) {
-    const { data: admins } = await supabaseAdmin.from('profiles').select('id').eq('role', 'admin');
-    if (admins?.length) await supabaseAdmin.from('pending_pushes').insert(admins.map((a) => ({ user_id: a.id, payload })));
-    return { configured: true, attempted: 0, sent: 0, failed: 0, removedStale: 0 };
-  }
   const logId = await logNotification(kind, 'admin', payload, sourceId);
   const { data: admins } = await supabaseAdmin.from('profiles').select('id').eq('role', 'admin');
   const adminIds = (admins || []).map((a) => a.id);
