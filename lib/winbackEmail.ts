@@ -15,6 +15,8 @@ const SITE = 'https://www.shirandimor.com';
 const BOARD = '1815901970';
 const GROUPS: Record<string, string> = { group_mkt2qgws: 'קבוצת עדכונים', group_mknpf333: 'נרשם וביטל', group_mkp6khf3: 'לידים לא רלוונטים' };
 const WA_DATE_COL = 'date_mm0c2z84';
+// קבוצות "הסר" - אף אחד מהן לא מקבל מייל, גם אם אותו אדם מופיע בעוד כרטיס בקבוצה אחרת (לפי מייל או נייד)
+const REMOVE_GROUPS = ['group_mkp6ahax', 'group_mm0w4x7'];
 export const WINBACK_SUBJECT = 'פרסומת | הדלת פתוחה: חודש ראשון ב-₪1 (עד 31.12)';
 
 type Recipient = { email: string; first: string; itemId: string; group: string };
@@ -36,7 +38,7 @@ function firstName(raw: string) {
 
 export async function winbackRecipients() {
   const items: { id: string; name: string; group: string; email: string; phone: string; status: string }[] = [];
-  for (const gid of Object.keys(GROUPS)) {
+  for (const gid of [...Object.keys(GROUPS), ...REMOVE_GROUPS]) {
     let cursor: string | null = null;
     let first = true;
     do {
@@ -44,10 +46,10 @@ export async function winbackRecipients() {
         ? await monday(`query ($b: [ID!], $g: [String]) { boards(ids: $b) { groups(ids: $g) { items_page(limit: 500) { cursor items { id name column_values(ids: ["contact_email","contact_phone","status"]) { id text } } } } } }`, { b: [BOARD], g: [gid] })
         : await monday(`query ($c: String!) { next_items_page(limit: 500, cursor: $c) { cursor items { id name column_values(ids: ["contact_email","contact_phone","status"]) { id text } } } }`, { c: cursor });
       const page = first ? data?.data?.boards?.[0]?.groups?.[0]?.items_page : data?.data?.next_items_page;
-      if (!page) throw new Error(`monday: לא הצלחתי לקרוא את הקבוצה ${GROUPS[gid]}`);
+      if (!page) throw new Error(`monday: לא הצלחתי לקרוא את הקבוצה ${GROUPS[gid] || gid}`);
       for (const it of page.items || []) {
         const v = (k: string) => (it.column_values || []).find((c: { id: string }) => c.id === k)?.text || '';
-        items.push({ id: it.id, name: it.name, group: GROUPS[gid], email: v('contact_email'), phone: v('contact_phone'), status: v('status') });
+        items.push({ id: it.id, name: it.name, group: GROUPS[gid] || 'REMOVE', email: v('contact_email'), phone: v('contact_phone'), status: v('status') });
       }
       cursor = page.cursor || null;
       first = false;
@@ -69,14 +71,17 @@ export async function winbackRecipients() {
   const usedPhones = new Set((winbackUsed || []).map((p) => normalizePhone(p.phone)).filter(Boolean));
   const alreadySent = new Set((sent || []).map((s) => normalizeEmail(s.email)));
 
+  const removeEmails = new Set(items.filter((i) => i.group === 'REMOVE' || /הסר/.test(i.status)).map((i) => normalizeEmail(i.email)).filter(Boolean));
+  const removePhones = new Set(items.filter((i) => i.group === 'REMOVE' || /הסר/.test(i.status)).map((i) => normalizePhone(i.phone)).filter(Boolean));
   const skipped: Record<string, number> = { noEmail: 0, removeStatus: 0, activeSubscriber: 0, blocked: 0, optedOut: 0, usedBothTrials: 0, duplicate: 0, alreadySent: 0 };
   const out = new Map<string, Recipient>();
   const perGroup: Record<string, number> = {};
   for (const it of items) {
+    if (it.group === 'REMOVE') continue;
     const e = normalizeEmail(it.email);
     const ph = normalizePhone(it.phone);
     if (!e || !/^[^\s@]+@[^\s@]+\.[a-z]{2,}$/i.test(e) || /@no-email\./.test(e) || /@(gmai|gmal|gimal|gamil|gmil|gmial|gnail|walal|wala)\.(com|co\.il)$/.test(e)) { skipped.noEmail++; continue; }
-    if (/הסר/.test(it.status)) { skipped.removeStatus++; continue; }
+    if (/הסר/.test(it.status) || removeEmails.has(e) || (ph && removePhones.has(ph))) { skipped.removeStatus++; continue; }
     if (subEmails.has(e) || (ph && subPhones.has(ph))) { skipped.activeSubscriber++; continue; }
     if (ph && blockedPhones.has(ph)) { skipped.blocked++; continue; }
     if (optedOut.has(e)) { skipped.optedOut++; continue; }
@@ -86,7 +91,7 @@ export async function winbackRecipients() {
     out.set(e, { email: e, first: firstName(it.name), itemId: it.id, group: it.group });
     perGroup[it.group] = (perGroup[it.group] || 0) + 1;
   }
-  return { totalInGroups: items.length, recipients: [...out.values()], perGroup, skipped };
+  return { totalInGroups: items.filter((i) => i.group !== 'REMOVE').length, recipients: [...out.values()], perGroup, skipped };
 }
 
 // קבוצת הווטסאפ ששירן נתנה (2.12.2026). לינק בלבד בתוך המייל - שום חיבור לווטסאפ

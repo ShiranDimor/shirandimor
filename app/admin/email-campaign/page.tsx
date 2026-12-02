@@ -6,7 +6,7 @@ import Link from 'next/link';
 import { supabase } from '@/lib/supabase';
 
 type Data = { subject: string; html: string; totalInGroups: number; perGroup: Record<string, number>; skipped: Record<string, number>; sentBefore: number; recipients: { email: string; first: string; group: string }[] };
-const SKIP_LABELS: Record<string, string> = { noEmail: 'בלי מייל תקין', removeStatus: 'סטטוס "הסר"', activeSubscriber: 'מנויים פעילים', blocked: 'חסומים', optedOut: 'ביקשו הסרה', usedBothTrials: 'ניצלו ₪1 פעמיים', duplicate: 'כפולים', alreadySent: 'כבר קיבלו' };
+const SKIP_LABELS: Record<string, string> = { noEmail: 'בלי מייל תקין', removeStatus: 'מופיעים ב"הסר" (קבוצה או סטטוס)', activeSubscriber: 'מנויים פעילים', blocked: 'חסומים', optedOut: 'ביקשו הסרה', usedBothTrials: 'ניצלו ₪1 פעמיים', duplicate: 'כפולים', alreadySent: 'כבר קיבלו' };
 
 async function token() { const { data: { session } } = await supabase.auth.getSession(); return session?.access_token || ''; }
 
