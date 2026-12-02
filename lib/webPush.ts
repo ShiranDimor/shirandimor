@@ -1,4 +1,5 @@
 import webpush from 'web-push';
+import { isQuietNow } from '@/lib/quietHours';
 import { supabaseAdmin } from '@/lib/instantLogin';
 import { entitlementOrFilter } from '@/lib/entitlement';
 
@@ -153,7 +154,31 @@ export async function sendPushToUser(userId: string, payload: PushPayload): Prom
 }
 
 export async function sendPushToUsers(userIds: string[], payload: PushPayload) {
+  // בשעות השקטות (22:00-08:00, שבת) - לא שולחים עכשיו, ממתינים ויוצאים ב-08:00 (flushPendingPushes)
+  if (isQuietNow()) {
+    if (userIds.length) await supabaseAdmin.from('pending_pushes').insert(userIds.map((id) => ({ user_id: id, payload })));
+    return;
+  }
   await Promise.all(userIds.map((id) => sendPushToUser(id, payload)));
+}
+
+// שולח את מה שהמתין בשעות השקטות. נקרא מ-send-scheduled-announcements (כל רבע שעה) מחוץ לשעות השקטות.
+// יותר מ-3 התראות ממתינות לאותו אדם - מאוחדות להתראה אחת, כדי לא להציף את הטלפון בבוקר
+export async function flushPendingPushes(): Promise<number> {
+  if (isQuietNow()) return 0;
+  const { data: rows } = await supabaseAdmin.from('pending_pushes').select('id, user_id, payload').is('sent_at', null).order('created_at').limit(200);
+  if (!rows?.length) return 0;
+  await supabaseAdmin.from('pending_pushes').update({ sent_at: new Date().toISOString() }).in('id', rows.map((r) => r.id));
+  const byUser = new Map<string, PushPayload[]>();
+  for (const r of rows) byUser.set(r.user_id, [...(byUser.get(r.user_id) || []), r.payload as PushPayload]);
+  for (const [userId, list] of Array.from(byUser.entries())) {
+    if (list.length <= 3) {
+      for (const p of list) await sendPushToUser(userId, p).catch(() => {});
+    } else {
+      await sendPushToUser(userId, { title: `🌙 ${list.length} עדכונים מהלילה`, body: list.slice(0, 4).map((p) => p.title).join(' · ').slice(0, 180), url: '/admin' }).catch(() => {});
+    }
+  }
+  return rows.length;
 }
 
 // שולח לאיש קשר אחד ספציפי (לא broadcast) - לשימוש ברצפי קליטה/טיפוח (ר' lib/sequenceEngine.ts).
@@ -245,6 +270,11 @@ export async function sendPersonalPush(userId: string, payload: PushPayload, kin
 }
 
 export async function sendPushToAdmins(payload: PushPayload, kind: NotificationKind, sourceId?: string): Promise<SendResult> {
+  if (isQuietNow()) {
+    const { data: admins } = await supabaseAdmin.from('profiles').select('id').eq('role', 'admin');
+    if (admins?.length) await supabaseAdmin.from('pending_pushes').insert(admins.map((a) => ({ user_id: a.id, payload })));
+    return { configured: true, attempted: 0, sent: 0, failed: 0, removedStale: 0 };
+  }
   const logId = await logNotification(kind, 'admin', payload, sourceId);
   const { data: admins } = await supabaseAdmin.from('profiles').select('id').eq('role', 'admin');
   const adminIds = (admins || []).map((a) => a.id);

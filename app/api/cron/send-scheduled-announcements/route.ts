@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { isNotificationHoldWindow } from '@/lib/automationDraft';
 import { supabaseAdmin } from '@/lib/instantLogin';
 import { sendAnnouncementNotification } from '@/lib/announcementNotify';
+import { flushPendingPushes } from '@/lib/webPush';
 
 // נקרא כל כמה דקות - לא דרך קרון של Vercel (בחשבון Hobby קרון מוגבל לפעם ביום, לא מספיק כדי
 // לכבד תזמון שהוא "בעוד שעה") אלא דרך pg_cron+pg_net ב-Supabase עצמו, שאין לו הגבלת תדירות
@@ -17,7 +18,10 @@ export async function GET(request: Request) {
 
   // שום דבר לא יוצא בשבת (משישי 15:00 עד סוף שבת, כולל מוצ"ש) - שירן, 1.12. מה שהגיע זמנו
   // בתוך החלון ממתין ויוצא ביום ראשון מ-08:00
-  if (isNotificationHoldWindow()) return NextResponse.json({ ok: true, skipped: 'shabbat' });
+  if (isNotificationHoldWindow()) return NextResponse.json({ ok: true, skipped: 'quiet_hours' });
+
+  // התראות לשירן שהמתינו מהלילה
+  const flushed = await flushPendingPushes().catch(() => 0);
 
   const { data: due, error } = await supabaseAdmin
     .from('announcements')
@@ -42,5 +46,5 @@ export async function GET(request: Request) {
     }
   }
 
-  return NextResponse.json({ ok: true, processed: results.length, results });
+  return NextResponse.json({ ok: true, processed: results.length, flushed, results });
 }

@@ -14,7 +14,7 @@ export async function GET(request: Request) {
 
   // שום דבר לא יוצא בשבת (משישי 15:00 עד סוף שבת, כולל מוצ"ש) - שירן, 1.12. מה שהגיע זמנו
   // בתוך החלון ממתין ויוצא ביום ראשון מ-08:00
-  if (isNotificationHoldWindow()) return NextResponse.json({ ok: true, skipped: 'shabbat' });
+  if (isNotificationHoldWindow()) return NextResponse.json({ ok: true, skipped: 'quiet_hours' });
 
   try {
     const result = await runSequenceStepsForToday();

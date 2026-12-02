@@ -1,6 +1,7 @@
 import { supabaseAdmin } from '@/lib/instantLogin';
 import { sendPushToUsers } from '@/lib/webPush';
 import { sendAnnouncementNotification } from '@/lib/announcementNotify';
+import { isQuietNow, nextAllowedAt } from '@/lib/quietHours';
 
 // שבת (כל היום) ויום שישי אחרי 15:00 - אף פעם לא יוצרים טיוטה ולא שולחים התראת פוש (גם לא
 // אליה), בלי קשר לשעון קיץ/חורף של השרת - תמיד לפי שעון ישראל
@@ -18,9 +19,8 @@ export function isShabbatWindow(): boolean {
 // להתראות שממתינות ויוצאות אחר כך (רצפים, הודעות מתוזמנות): מעבר לשבת, גם ראשון לפני 08:00 -
 // אחרת כל מה שנעצר בשבת היה יוצא ב-00:00 בלילה שבין שבת לראשון
 export function isNotificationHoldWindow(): boolean {
-  if (isShabbatWindow()) return true;
-  const israelNow = new Date(new Date().toLocaleString('en-US', { timeZone: 'Asia/Jerusalem' }));
-  return israelNow.getDay() === 0 && israelNow.getHours() < 8;
+  // שירן, 2.12: כל התראה יוצאת רק בין 08:00 ל-22:00 (ובלי שבת) - ר' lib/quietHours.ts
+  return isQuietNow();
 }
 
 // נקודת כניסה משותפת לכל האוטומציות (סיכום שוק, תזכורות שבועיות, תזכורות לייב וכו') - כל אחת
@@ -83,7 +83,12 @@ export async function draftAutomatedAnnouncement(
   const { data: admins } = await supabaseAdmin.from('profiles').select('id').eq('role', 'admin');
 
   if (autoPublish) {
-    await sendAnnouncementNotification(inserted.id);
+    // בשעות השקטות - ההודעה מתפרסמת באתר, אבל ההתראה עצמה ממתינה ויוצאת ב-08:00 (send-scheduled-announcements)
+    if (isQuietNow()) {
+      await supabaseAdmin.from('announcements').update({ scheduled_notify_at: nextAllowedAt().toISOString() }).eq('id', inserted.id);
+    } else {
+      await sendAnnouncementNotification(inserted.id);
+    }
     // עדיין מודיעים לה - כדי שתדע שזה יצא בלי שהיא נגעה בזה, לא שתצטרך לפעול
     await sendPushToUsers(
       (admins || []).map((a) => a.id),

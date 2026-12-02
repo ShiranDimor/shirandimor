@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { isQuietNow } from '@/lib/quietHours';
 import { supabaseAdmin } from '@/lib/instantLogin';
 import { sendPushToUser } from '@/lib/webPush';
 
@@ -17,6 +18,8 @@ export async function GET(request: Request) {
   if (request.headers.get('authorization') !== `Bearer ${process.env.PG_CRON_SECRET}`) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   }
+  // שעות שקטות (22:00-08:00, שבת) - לא שולחים, הריצה הבאה בחלון תתפוס (ר' lib/quietHours.ts)
+  if (isQuietNow()) return NextResponse.json({ ok: true, skipped: 'quiet_hours' });
   const ilHour = Number(new Date().toLocaleString('en-US', { timeZone: 'Asia/Jerusalem', hour: 'numeric', hour12: false }));
   const force = new URL(request.url).searchParams.get('force') === '1';
   if (ilHour !== 20 && !force) return NextResponse.json({ ok: true, skipped: 'not_20_israel' });
