@@ -89,8 +89,9 @@ export async function winbackRecipients() {
   return { totalInGroups: items.length, recipients: [...out.values()], perGroup, skipped };
 }
 
+let waOverride = '';
 function waLink() {
-  return process.env.WHATSAPP_GROUP_INVITE_URL || '';
+  return process.env.WHATSAPP_GROUP_INVITE_URL || waOverride;
 }
 
 export function winbackHtml(email: string, first: string) {
@@ -148,6 +149,8 @@ function winbackText(email: string, first: string) {
 export async function runWinbackEmail(opts: { dryRun: boolean; limit?: number; onlyEmail?: string }) {
   const { totalInGroups, recipients, perGroup, skipped } = await winbackRecipients();
   if (opts.dryRun) return { dryRun: true, totalInGroups, toSend: recipients.length, perGroup, skipped, waLinkSet: !!waLink(), sample: recipients.slice(0, 5).map((r) => `${r.first || '-'} · ${r.group}`) };
+  // מייל בדיקה לשירן בלבד: אם עוד אין לינק אמיתי לקבוצה - כפתור עם לינק זמני, כדי שתראה איך זה נראה
+  if (opts.onlyEmail && !waLink()) waOverride = 'https://chat.whatsapp.com/';
   if (!waLink()) throw new Error('חסר לינק לקבוצת הווטסאפ (WHATSAPP_GROUP_INVITE_URL)');
   const apiKey = process.env.RESEND_API_KEY;
   if (!apiKey) throw new Error('RESEND_API_KEY חסר');
@@ -168,7 +171,7 @@ export async function runWinbackEmail(opts: { dryRun: boolean; limit?: number; o
           from: 'שירן דימור - מסחר אחראי במניות <noreply@shirandimor.com>',
           reply_to: 'shiran@shirandimor.com',
           to: r.email,
-          subject: WINBACK_SUBJECT,
+          subject: opts.onlyEmail ? `[בדיקה] ${WINBACK_SUBJECT}` : WINBACK_SUBJECT,
           html: winbackHtml(r.email, r.first),
           text: winbackText(r.email, r.first),
           headers: { 'List-Unsubscribe': `<${unsub}>`, 'List-Unsubscribe-Post': 'List-Unsubscribe=One-Click' },
