@@ -3,26 +3,49 @@
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { supabase } from '@/lib/supabase';
-import BoardView, { type BoardData } from './BoardView';
+import CeoShell from '@/components/admin/ceo/CeoShell';
+import { ceo, statusBadge, formatHeDateTime } from '@/lib/ceoTheme';
+
+type AttentionItem = {
+  id: string;
+  text: string;
+  source: string;
+  owner: string | null;
+  createdAt: string;
+  badge: string;
+  badgeColor: string;
+  badgeBg: string;
+  href: string;
+};
 
 export default function AdminDashboard() {
-  const [checking, setChecking] = useState(true);
-  const [isAdmin, setIsAdmin] = useState(false);
-  const [userEmail, setUserEmail] = useState('');
+  const [loadedAt, setLoadedAt] = useState<Date | null>(null);
 
+  // מדדי ליבה חדשים - משימות/פרויקטים/החלטות/תחומים/אוטומציות (ר' migrations/20261202_ceo_dashboard_core.sql)
+  const [openTasksCount, setOpenTasksCount] = useState(0);
+  const [overdueTasksCount, setOverdueTasksCount] = useState(0);
+  const [activeProjectsCount, setActiveProjectsCount] = useState(0);
+  const [atRiskProjectsCount, setAtRiskProjectsCount] = useState(0);
+  const [pendingDecisionsCount, setPendingDecisionsCount] = useState(0);
+  const [attentionAreasCount, setAttentionAreasCount] = useState(0);
+  const [totalAreasCount, setTotalAreasCount] = useState(0);
+  const [staleAutomationsCount, setStaleAutomationsCount] = useState(0);
+  const [attentionItems, setAttentionItems] = useState<AttentionItem[]>([]);
+  const [areaRows, setAreaRows] = useState<{ id: string; name: string; owner_name: string; open: number; overdue: number; activeProjects: number; status: string }[]>([]);
+  const [projectRows, setProjectRows] = useState<{ id: string; name: string; status: string; progress_pct: number; due_at: string | null; areaName: string }[]>([]);
+
+  // נתוני "שאר האתר" - בדיוק מה שהיה קיים בלוח הניהול הישן, רק מוצג עכשיו כקיצורי דרך
   const [approvedCount, setApprovedCount] = useState(0);
   const [openTradesCount, setOpenTradesCount] = useState(0);
   const [abandonedTotal, setAbandonedTotal] = useState(0);
   const [abandonedUnread, setAbandonedUnread] = useState(0);
   const [livesCount, setLivesCount] = useState(0);
   const [liveRegistrationsTotal, setLiveRegistrationsTotal] = useState(0);
-  const [lessonsCount, setLessonsCount] = useState(0);
   const [revenueTotal, setRevenueTotal] = useState(0);
-  // לוח הבקרה (lib/board.ts) - מספרים, מה מחכה היום, סקירה יומית
-  const [board, setBoard] = useState<BoardData | null>(null);
-  const [boardError, setBoardError] = useState('');
-  // ליווי אישי - כמה עסקאות/משימות של תלמידים מחכות לניתוח
+  const [salesLeadsInProgress, setSalesLeadsInProgress] = useState(0);
+  const [salesLeadsAttention, setSalesLeadsAttention] = useState(0);
   const [mentoringPending, setMentoringPending] = useState(0);
+  const [enabledAutomationsCount, setEnabledAutomationsCount] = useState(0);
 
   const [sendingSummary, setSendingSummary] = useState(false);
   const [summaryMessage, setSummaryMessage] = useState('');
@@ -31,23 +54,16 @@ export default function AdminDashboard() {
     return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
   });
   const [summaryAudience, setSummaryAudience] = useState<'traders' | 'updates'>('traders');
-
   const [sendingStopLossTest, setSendingStopLossTest] = useState(false);
   const [stopLossTestMessage, setStopLossTestMessage] = useState('');
-
   const [sendingPushReminder, setSendingPushReminder] = useState(false);
   const [pushReminderMessage, setPushReminderMessage] = useState('');
 
   async function handleSendMonthlySummary() {
     setSendingSummary(true);
     setSummaryMessage('');
-
-    // פותחים טאב ריק מיד, באופן סינכרוני בתוך אירוע הלחיצה עצמו - דפדפנים חוסמים
-    // window.open שמגיע אחרי await (fetch) כי הם כבר לא רואים בזה פעולה יזומה ע"י המשתמש
     const waWindow = window.open('', '_blank');
-
     const { data: { session } } = await supabase.auth.getSession();
-
     try {
       const res = await fetch('/api/admin/send-monthly-summary', {
         method: 'POST',
@@ -55,14 +71,11 @@ export default function AdminDashboard() {
         body: JSON.stringify({ month: summaryMonth, audience: summaryAudience }),
       });
       const data = await res.json();
-
       if (!res.ok) {
         setSummaryMessage('שגיאה: ' + (data.error || 'לא הצלחנו לשלוח'));
         waWindow?.close();
       } else {
         setSummaryMessage(`נשלח למייל, התמונה ירדה למכשיר ונפתח וואטסאפ עם טקסט מוכן · ${data.openedThisWeekStillOpen} עסקאות פתוחות · ${data.closedThisWeek} נסגרו החודש`);
-
-        // מורידים את התמונה למכשיר - כדי שאפשר יהיה לצרף אותה לוואטסאפ ידנית (אין חיבור API לוואטסאפ)
         if (data.imageBase64) {
           const link = document.createElement('a');
           link.href = `data:image/png;base64,${data.imageBase64}`;
@@ -72,8 +85,6 @@ export default function AdminDashboard() {
           document.body.removeChild(link);
         }
         if (data.whatsappText && waWindow) {
-          // מנווטים את הטאב שכבר נפתח (בתוך אירוע הלחיצה) ישר לצ'אט האישי של שירן -
-          // לא לחלון בחירת איש קשר - כדי שאפשר יהיה לשלוח לעצמה קודם ולהעביר הלאה לקבוצה
           waWindow.location.href = `https://wa.me/972529115377?text=${encodeURIComponent(data.whatsappText)}`;
         } else if (data.whatsappText) {
           setSummaryMessage((prev) => `${prev} · הדפדפן חסם את פתיחת הטאב - נסי שוב או אשרי חלונות קופצים לאתר`);
@@ -83,44 +94,30 @@ export default function AdminDashboard() {
       waWindow?.close();
       setSummaryMessage('שגיאה בשליחת הסיכום');
     }
-
     setSendingSummary(false);
   }
 
   async function handleSendStopLossTest() {
     setSendingStopLossTest(true);
     setStopLossTestMessage('');
-
     const { data: { session } } = await supabase.auth.getSession();
-
     try {
-      const res = await fetch('/api/admin/test-stop-loss-alert', {
-        method: 'POST',
-        headers: { Authorization: `Bearer ${session?.access_token}` },
-      });
+      const res = await fetch('/api/admin/test-stop-loss-alert', { method: 'POST', headers: { Authorization: `Bearer ${session?.access_token}` } });
       const data = await res.json();
-
       setStopLossTestMessage(res.ok ? 'נשלחו 2 דוגמאות לכתובת הבדיקה' : 'שגיאה: ' + (data.error || 'לא הצלחנו לשלוח'));
     } catch (e) {
       setStopLossTestMessage('שגיאה בשליחת הדוגמה');
     }
-
     setSendingStopLossTest(false);
   }
 
   async function handleSendPushReminder() {
     setSendingPushReminder(true);
     setPushReminderMessage('');
-
     const { data: { session } } = await supabase.auth.getSession();
-
     try {
-      const res = await fetch('/api/admin/send-push-reminder', {
-        method: 'POST',
-        headers: { Authorization: `Bearer ${session?.access_token}` },
-      });
+      const res = await fetch('/api/admin/send-push-reminder', { method: 'POST', headers: { Authorization: `Bearer ${session?.access_token}` } });
       const data = await res.json();
-
       setPushReminderMessage(
         res.ok
           ? `נשלח ל-${data.sent} מנויים שעדיין לא הפעילו התראות (${data.skipped} כבר הפעילו - לא קיבלו שוב)`
@@ -129,50 +126,106 @@ export default function AdminDashboard() {
     } catch (e) {
       setPushReminderMessage('שגיאה בשליחת התזכורת');
     }
-
     setSendingPushReminder(false);
   }
 
   useEffect(() => {
-    checkAdmin();
+    loadAll();
   }, []);
 
-  async function checkAdmin() {
-    const { data: { user } } = await supabase.auth.getUser();
-
-    if (!user) {
-      setChecking(false);
-      return;
-    }
-
-    setUserEmail(user.email || '');
-
-    const { data: profile } = await supabase
-      .from('profiles')
-      .select('role')
-      .eq('id', user.id)
-      .single();
-
-    setIsAdmin(profile?.role === 'admin');
-    setChecking(false);
-
-    if (profile?.role === 'admin') {
-      loadCounts();
-    }
-  }
-
-  async function loadCounts() {
+  async function loadAll() {
     const { data: { session } } = await supabase.auth.getSession();
+    const nowIso = new Date().toISOString();
 
-    loadBoard(session?.access_token);
+    const [tasksRes, projectsRes, decisionsRes, areasRes, automationRes] = await Promise.all([
+      supabase.from('tasks').select('id, title, owner_name, status, due_at, business_area_id, project_id, created_at'),
+      supabase.from('projects').select('id, name, status, progress_pct, due_at, owner_name, business_area_id'),
+      supabase.from('decisions').select('id, title, owner_name:requested_by, status, created_at, business_area_id').eq('status', 'pending'),
+      supabase.from('business_areas').select('id, name, owner_name, status'),
+      supabase.from('automation_rules').select('key, name, enabled, last_run_at').eq('is_sequence_step', false),
+    ]);
 
-    const [approved, openTrades, abandonedRes, livesRes, lessonsRes, revenueRes] = await Promise.all([
+    const tasks = tasksRes.data || [];
+    const projects = projectsRes.data || [];
+    const decisions = decisionsRes.data || [];
+    const areas = areasRes.data || [];
+    const automations = automationRes.data || [];
+
+    const areaNameById = new Map(areas.map((a) => [a.id, a.name]));
+
+    const openTasks = tasks.filter((t) => !['done', 'cancelled'].includes(t.status));
+    const overdueTasks = openTasks.filter((t) => t.due_at && new Date(t.due_at).getTime() < Date.now());
+    setOpenTasksCount(openTasks.length);
+    setOverdueTasksCount(overdueTasks.length);
+
+    const activeProjects = projects.filter((p) => !['completed', 'cancelled'].includes(p.status));
+    const atRiskProjects = projects.filter((p) => ['at_risk', 'blocked'].includes(p.status));
+    setActiveProjectsCount(activeProjects.length);
+    setAtRiskProjectsCount(atRiskProjects.length);
+
+    setPendingDecisionsCount(decisions.length);
+
+    const staleAutomations = automations.filter((a) => a.enabled && (!a.last_run_at || Date.now() - new Date(a.last_run_at).getTime() > 8 * 24 * 60 * 60 * 1000));
+    setStaleAutomationsCount(staleAutomations.length);
+    setEnabledAutomationsCount(automations.filter((a) => a.enabled).length);
+
+    // תחומי עסק "דורשים תשומת לב" - יש להם פרויקט בסיכון/חסום, או משימה באיחור
+    const areasNeedingAttention = new Set<string>();
+    atRiskProjects.forEach((p) => p.business_area_id && areasNeedingAttention.add(p.business_area_id));
+    overdueTasks.forEach((t) => t.business_area_id && areasNeedingAttention.add(t.business_area_id));
+    setAttentionAreasCount(areasNeedingAttention.size);
+    setTotalAreasCount(areas.length);
+
+    setAreaRows(areas.map((a) => ({
+      id: a.id,
+      name: a.name,
+      owner_name: a.owner_name,
+      open: openTasks.filter((t) => t.business_area_id === a.id).length,
+      overdue: overdueTasks.filter((t) => t.business_area_id === a.id).length,
+      activeProjects: activeProjects.filter((p) => p.business_area_id === a.id).length,
+      status: areasNeedingAttention.has(a.id) ? 'at_risk' : (activeProjects.some((p) => p.business_area_id === a.id) || openTasks.some((t) => t.business_area_id === a.id)) ? 'active' : 'no_data',
+    })));
+
+    setProjectRows(
+      activeProjects.slice(0, 5).map((p) => ({
+        id: p.id, name: p.name, status: p.status, progress_pct: p.progress_pct, due_at: p.due_at,
+        areaName: p.business_area_id ? areaNameById.get(p.business_area_id) || '—' : '—',
+      }))
+    );
+
+    // "מה דורש את תשומת הלב שלי" - מאוחד מכל המקורות האמיתיים, 5 הכי דחופים
+    const items: AttentionItem[] = [];
+    overdueTasks.forEach((t) => items.push({
+      id: `task-${t.id}`, text: `משימה "${t.title}" באיחור`, source: 'ביצוע וניהול פרויקטים',
+      owner: t.owner_name, createdAt: t.created_at, badge: 'באיחור', badgeColor: ceo.danger, badgeBg: ceo.dangerBg, href: '/admin/projects',
+    }));
+    decisions.forEach((d: any) => items.push({
+      id: `decision-${d.id}`, text: `החלטה ממתינה: "${d.title}"`, source: 'ביצוע וניהול פרויקטים',
+      owner: d.owner_name, createdAt: d.created_at, badge: 'ממתין לאישור', badgeColor: ceo.warning, badgeBg: ceo.warningBg, href: '/admin/projects',
+    }));
+    atRiskProjects.forEach((p) => items.push({
+      id: `project-${p.id}`, text: `פרויקט "${p.name}" מסומן ${p.status === 'blocked' ? 'חסום' : 'בסיכון'}`, source: 'ביצוע וניהול פרויקטים',
+      owner: p.owner_name, createdAt: nowIso, badge: p.status === 'blocked' ? 'חסום' : 'בסיכון', badgeColor: ceo.warning, badgeBg: ceo.warningBg, href: '/admin/projects',
+    }));
+    staleAutomations.forEach((a) => items.push({
+      id: `auto-${a.key}`, text: `אוטומציה "${a.name}" לא רצה מעל שבוע`, source: 'בינה מלאכותית ואוטומציות',
+      owner: 'שירן דימור', createdAt: a.last_run_at || nowIso, badge: 'דורש בדיקה', badgeColor: ceo.danger, badgeBg: ceo.dangerBg, href: '/admin/automations',
+    }));
+    openTasks.filter((t) => !t.owner_name).forEach((t) => items.push({
+      id: `noowner-${t.id}`, text: `משימה "${t.title}" ללא אחראי/ת`, source: 'מבנה העסק',
+      owner: null, createdAt: t.created_at, badge: 'חסר אחראי', badgeColor: ceo.neutral, badgeBg: ceo.neutralBg, href: '/admin/projects',
+    }));
+    items.sort((a, b) => new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime());
+    setAttentionItems(items.slice(0, 5));
+
+    // --- נתוני "שאר האתר" - בדיוק כמו שהיה בלוח הישן ---
+    const [approved, openTrades, abandonedRes, livesRes, revenueRes, salesLeadsRes] = await Promise.all([
       supabase.from('profiles').select('id', { count: 'exact', head: true }).eq('role', 'subscriber').eq('subscription_status', 'active'),
       supabase.from('trades').select('id', { count: 'exact', head: true }).eq('status', 'open'),
       fetch('/api/admin/trading-plan-abandoned/count', { headers: { Authorization: `Bearer ${session?.access_token}` } }).then((r) => (r.ok ? r.json() : null)).catch(() => null),
       fetch('/api/admin/lives', { headers: { Authorization: `Bearer ${session?.access_token}` } }).then((r) => (r.ok ? r.json() : null)).catch(() => null),
-      fetch('/api/admin/lessons', { headers: { Authorization: `Bearer ${session?.access_token}` } }).then((r) => (r.ok ? r.json() : null)).catch(() => null),
       fetch('/api/admin/revenue-projection', { headers: { Authorization: `Bearer ${session?.access_token}` } }).then((r) => (r.ok ? r.json() : null)).catch(() => null),
+      fetch('/api/admin/sales-leads/stats', { headers: { Authorization: `Bearer ${session?.access_token}` } }).then((r) => (r.ok ? r.json() : null)).catch(() => null),
     ]);
 
     setApprovedCount(approved.count || 0);
@@ -180,166 +233,198 @@ export default function AdminDashboard() {
     setAbandonedTotal(abandonedRes?.total || 0);
     setAbandonedUnread(abandonedRes?.unread || 0);
     const lives: { registrationsCount: number; scheduled_at: string }[] = livesRes?.lives || [];
-    // רק לייבים עתידיים - נרשמים ללייב שכבר עבר עדיין נספרים בתוך הלייב עצמו, אבל לא בסיכום
-    // הזה, כדי שהמספר כאן ישקף רק מה שעוד רלוונטי להיערך אליו
     const upcomingLives = lives.filter((l) => new Date(l.scheduled_at).getTime() >= Date.now());
     setLivesCount(upcomingLives.length);
     setLiveRegistrationsTotal(upcomingLives.reduce((sum, l) => sum + (l.registrationsCount || 0), 0));
-    setLessonsCount((lessonsRes?.lessons || []).length);
     setRevenueTotal(revenueRes?.totalAmount || 0);
+    setSalesLeadsInProgress(salesLeadsRes?.inProgress || 0);
+    setSalesLeadsAttention((salesLeadsRes?.followupsOverdue || 0) + (salesLeadsRes?.followupsToday || 0));
 
     const [mTrades, mTasks] = await Promise.all([
       supabase.from('mentoring_trades').select('id', { count: 'exact', head: true }).is('reviewed_at', null),
       supabase.from('mentoring_tasks').select('id', { count: 'exact', head: true }).eq('status', 'done'),
     ]);
     setMentoringPending((mTrades.count || 0) + (mTasks.count || 0));
+
+    setLoadedAt(new Date());
   }
 
-  async function loadBoard(token?: string) {
-    try {
-      const res = await fetch('/api/admin/board', { headers: { Authorization: `Bearer ${token}` }, cache: 'no-store' });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data?.error || 'שגיאה');
-      setBoard(data);
-      setBoardError('');
-    } catch (e) {
-      setBoardError('לא הצלחנו לטעון את לוח הבקרה');
-    }
-  }
-
-  async function resolveItems(ids: number[]) {
-    const { data: { session } } = await supabase.auth.getSession();
-    await fetch('/api/admin/board', {
-      method: 'POST',
-      headers: { Authorization: `Bearer ${session?.access_token}`, 'Content-Type': 'application/json' },
-      body: JSON.stringify({ resolve: ids }),
-    });
-    loadBoard(session?.access_token);
-  }
-
-  async function handleLogout() {
-    await supabase.auth.signOut();
-    window.location.href = '/';
-  }
-
-  if (checking) {
-    return <div className="wrap"><p style={{ padding: '40px', textAlign: 'center' }}>בודקים הרשאות...</p></div>;
-  }
-
-  if (!userEmail) {
-    return (
-      <div className="wrap">
-        <header>
-          <a href="/" className="brand">מסחר <span>אחראי</span> במניות</a>
-          <a href="/" className="nav-link">בית</a>
-        </header>
-        <p style={{ padding: '40px 0', textAlign: 'center' }}>צריך להתחבר קודם. <a href="/login" style={{ color: 'var(--teal)' }}>כניסה</a></p>
+  const card = (label: string, value: number | string, sub: string, color?: string, href?: string) => {
+    const content = (
+      <div style={{ background: ceo.surface, border: `1px solid ${ceo.border}`, borderRadius: '13px', padding: '16px 18px', cursor: href ? 'pointer' : 'default', height: '100%' }}>
+        <div style={{ fontSize: '12px', color: ceo.textTertiary, fontWeight: 600, marginBottom: '10px' }}>{label}</div>
+        <div style={{ fontSize: '27px', fontWeight: 800, color: color || ceo.textPrimary }}>{value}</div>
+        <div style={{ fontSize: '11.5px', color: color || ceo.textTertiary, fontWeight: 600, marginTop: '4px' }}>{sub}</div>
       </div>
     );
-  }
-
-  if (!isAdmin) {
-    return (
-      <div className="wrap">
-        <header>
-          <a href="/" className="brand">מסחר <span>אחראי</span> במניות</a>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '14px' }}>
-            <a href="/" className="nav-link">בית</a>
-            <button onClick={handleLogout} className="nav-link" style={{ background: 'none', border: 'none', cursor: 'pointer', font: 'inherit', padding: 0 }}>התנתקות</button>
-          </div>
-        </header>
-        <p style={{ padding: '40px 0', textAlign: 'center' }}>אין הרשאת ניהול לחשבון המחובר ({userEmail})</p>
-      </div>
-    );
-  }
+    return href ? <Link href={href} style={{ textDecoration: 'none', color: 'inherit' }}>{content}</Link> : content;
+  };
 
   return (
-    <div className="wrap admin-home">
-      <header>
-        <a href="/" className="brand">מסחר <span>אחראי</span> במניות</a>
-        <div style={{ display: 'flex', alignItems: 'center', gap: '14px' }}>
-          <a href="/" className="nav-link">בית</a>
-          <a href="/account" className="nav-link">הגדרת סיסמה</a>
-          <button onClick={handleLogout} className="nav-link" style={{ background: 'none', border: 'none', cursor: 'pointer', font: 'inherit', padding: 0 }}>התנתקות</button>
-        </div>
-      </header>
+    <CeoShell
+      title="שלום שירן, הנה תמונת המצב של העסק"
+      subtitle={loadedAt ? `${loadedAt.toLocaleDateString('he-IL', { weekday: 'long', day: 'numeric', month: 'numeric', year: 'numeric', timeZone: 'Asia/Jerusalem' })} · ${loadedAt.toLocaleTimeString('he-IL', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Jerusalem' })} · עודכן עכשיו` : 'טוענים...'}
+      headerActions={
+        <Link href="/admin/ceo-assistant" style={{ display: 'flex', alignItems: 'center', gap: '7px', background: ceo.accent, border: 'none', borderRadius: '9px', padding: '9px 16px', fontSize: '12.5px', fontWeight: 700, color: '#fff', textDecoration: 'none' }}>
+          שאלי את העוזרת
+        </Link>
+      }
+    >
+      {/* כרטיסי מדדים */}
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(190px, 1fr))', gap: '14px', marginBottom: '26px' }}>
+        {card('משימות פתוחות', openTasksCount, overdueTasksCount > 0 ? `מתוכן ${overdueTasksCount} באיחור` : 'הכל בזמן', undefined, '/admin/projects')}
+        {card('משימות באיחור', overdueTasksCount, overdueTasksCount > 0 ? 'דורש טיפול' : 'אין איחורים', overdueTasksCount > 0 ? ceo.danger : ceo.success, '/admin/projects')}
+        {card('פרויקטים פעילים', activeProjectsCount, atRiskProjectsCount > 0 ? `${atRiskProjectsCount} בסיכון` : 'הכל מתקדם', undefined, '/admin/projects')}
+        {card('ממתין לאישור שלי', pendingDecisionsCount, 'החלטות', pendingDecisionsCount > 0 ? ceo.warning : undefined, '/admin/projects')}
+        {card('תחומים שדורשים תשומת לב', `${attentionAreasCount} / ${totalAreasCount}`, 'מתוך תחומי העסק', attentionAreasCount > 0 ? ceo.warning : undefined, '/admin/business-areas')}
+        {card('תקלות בסוכנים ואוטומציות', staleAutomationsCount, staleAutomationsCount > 0 ? 'דורש בדיקה' : 'הכל תקין', staleAutomationsCount > 0 ? ceo.danger : ceo.success, '/admin/automations')}
+      </div>
 
-      <BoardView board={board} error={boardError} onResolve={resolveItems} onReload={async () => { const { data: { session } } = await supabase.auth.getSession(); loadBoard(session?.access_token); }} deptLinks={{
-        'שיווק': [{ href: '/admin/marketing', label: 'סטודיו שיווק ודוח יומי' }],
-        'מכירות': [
-          { href: '/admin/trading-plan', label: 'לידים - תוכנית מסחר', badge: abandonedUnread > 0 ? `${abandonedUnread} חדשים` : `${abandonedTotal}` },
-          { href: '/admin/support-bot', label: 'בוט תמיכה (דור)' },
-        ],
-        'מנויים': [
-          { href: '/admin/subscribers', label: 'מנויים והכנסות', badge: `${approvedCount} · ₪${revenueTotal.toLocaleString('he-IL')}` },
-          { href: '/admin/push-subscriptions', label: 'התראות פוש' },
-          { href: '/admin/notifications', label: 'היסטוריית התראות' },
-          { href: '/admin/automations', label: 'אוטומציות' },
-          { href: '/admin/sequences', label: 'רצפי קליטה וטיפוח' },
-        ],
-        'תוכן': [
-          { href: '/admin/trades', label: 'תיק מסחר', badge: `${openTradesCount} פתוחות` },
-          { href: '/admin/announcements', label: 'לוח מודעות' },
-          { href: '/admin/lessons', label: 'ספריית שיעורים', badge: `${lessonsCount}` },
-          { href: '/admin/lives', label: 'מפגשים', badge: `${livesCount} קרובים · ${liveRegistrationsTotal} נרשמים` },
-        ],
-        'ליווי': [
-          { href: '/admin/mentoring', label: 'תלמידים', badge: mentoringPending > 0 ? `${mentoringPending} מחכים` : undefined },
-          { href: '/admin/agreements', label: 'הסכמים וחתימות' },
-        ],
-        'כללי': [
-          { href: '/admin/blocked-contacts', label: 'אנשי קשר חסומים' },
-          { href: '/admin/google-calendar', label: 'חיבור יומן גוגל' },
-        ],
-      }} />
+      {/* מה דורש תשומת לב */}
+      <div style={{ background: ceo.surface, border: `1px solid ${ceo.border}`, borderRadius: '14px', padding: '20px 22px', marginBottom: '22px' }}>
+        <h2 style={{ margin: '0 0 14px', fontSize: '15.5px', fontWeight: 700 }}>מה דורש את תשומת הלב שלי?</h2>
+        {attentionItems.length === 0 && <p style={{ fontSize: '13px', color: ceo.textTertiary }}>אין עדיין נתונים להצגה - הכל נקי כרגע.</p>}
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '1px', background: ceo.borderSoft, borderRadius: '10px', overflow: 'hidden' }}>
+          {attentionItems.map((item) => (
+            <Link key={item.id} href={item.href} style={{ background: ceo.surface, padding: '13px 14px', display: 'flex', alignItems: 'center', gap: '12px', textDecoration: 'none', color: 'inherit' }}>
+              <span style={{ width: '7px', height: '7px', borderRadius: '50%', background: item.badgeColor, flexShrink: 0 }} />
+              <div style={{ flex: 1, minWidth: 0 }}>
+                <div style={{ fontSize: '13px', fontWeight: 600 }}>{item.text}</div>
+                <div style={{ fontSize: '11.5px', color: ceo.textTertiary, marginTop: '2px' }}>
+                  מקור: {item.source} · אחראי/ת: {item.owner || 'לא משויך/ת'} · {formatHeDateTime(item.createdAt)}
+                </div>
+              </div>
+              <span style={{ fontSize: '11px', fontWeight: 700, color: item.badgeColor, background: item.badgeBg, padding: '4px 10px', borderRadius: '6px', flexShrink: 0 }}>{item.badge}</span>
+            </Link>
+          ))}
+        </div>
+      </div>
 
-      <details className="board-tools">
-        <summary>כלים נוספים</summary>
-        <div className="toggle-row" style={{ marginTop: '8px' }}>
-          <div className={`toggle-opt ${summaryAudience === 'traders' ? 'long-active' : ''}`} onClick={() => setSummaryAudience('traders')} style={{ cursor: 'pointer' }}>
-            לקבוצת הסוחרים (סימבולים גלויים)
+      {/* תחומי העסק + פרויקטים */}
+      <div style={{ display: 'grid', gridTemplateColumns: '1.1fr 0.9fr', gap: '18px', marginBottom: '22px', alignItems: 'start' }}>
+        <div style={{ background: ceo.surface, border: `1px solid ${ceo.border}`, borderRadius: '14px', padding: '20px 22px' }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '14px' }}>
+            <h2 style={{ margin: 0, fontSize: '15.5px', fontWeight: 700 }}>מצב תחומי העסק</h2>
+            <Link href="/admin/business-areas" style={{ fontSize: '12px', fontWeight: 600, color: ceo.accent }}>למבנה העסק המלא ←</Link>
           </div>
-          <div className={`toggle-opt ${summaryAudience === 'updates' ? 'short-active' : ''}`} onClick={() => setSummaryAudience('updates')} style={{ cursor: 'pointer' }}>
-            לקבוצת העדכונים (סימבולים מטושטשים)
+          <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '12.5px' }}>
+            <thead>
+              <tr style={{ color: ceo.textTertiary, fontWeight: 600, fontSize: '11px' }}>
+                <td style={{ padding: '0 0 10px' }}>תחום</td>
+                <td style={{ padding: '0 0 10px', textAlign: 'center' }}>פתוחות</td>
+                <td style={{ padding: '0 0 10px', textAlign: 'center' }}>באיחור</td>
+                <td style={{ padding: '0 0 10px' }}>מצב</td>
+              </tr>
+            </thead>
+            <tbody>
+              {areaRows.map((a) => {
+                const b = statusBadge(a.status === 'no_data' ? 'no_data' : a.status);
+                return (
+                  <tr key={a.id} style={{ borderTop: `1px solid ${ceo.borderSoft}` }}>
+                    <td style={{ padding: '11px 0', fontWeight: 600 }}>{a.name}</td>
+                    <td style={{ padding: '11px 0', textAlign: 'center' }}>{a.open}</td>
+                    <td style={{ padding: '11px 0', textAlign: 'center' }}>{a.overdue}</td>
+                    <td style={{ padding: '11px 0' }}>
+                      <span style={{ fontSize: '11px', fontWeight: 700, color: a.status === 'no_data' ? ceo.neutral : b.color, background: a.status === 'no_data' ? ceo.neutralBg : b.bg, padding: '4px 10px', borderRadius: '6px' }}>
+                        {a.status === 'no_data' ? 'אין מספיק נתונים' : a.status === 'at_risk' ? 'דורש תשומת לב' : 'מתקדם כמתוכנן'}
+                      </span>
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+
+        <div style={{ background: ceo.surface, border: `1px solid ${ceo.border}`, borderRadius: '14px', padding: '20px 22px' }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '14px' }}>
+            <h2 style={{ margin: 0, fontSize: '15.5px', fontWeight: 700 }}>מצב הפרויקטים</h2>
+            <Link href="/admin/projects" style={{ fontSize: '12px', fontWeight: 600, color: ceo.accent }}>לכל הפרויקטים ←</Link>
+          </div>
+          {projectRows.length === 0 && <p style={{ fontSize: '12.5px', color: ceo.textTertiary }}>אין עדיין נתונים להצגה - אפשר ליצור פרויקט ראשון.</p>}
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+            {projectRows.map((p) => {
+              const b = statusBadge(p.status);
+              return (
+                <div key={p.id} style={{ border: `1px solid ${ceo.borderSoft}`, borderRadius: '10px', padding: '12px 14px' }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '6px' }}>
+                    <span style={{ fontSize: '13px', fontWeight: 700 }}>{p.name}</span>
+                    <span style={{ fontSize: '10.5px', fontWeight: 700, color: b.color, background: b.bg, padding: '3px 8px', borderRadius: '5px' }}>{b.label}</span>
+                  </div>
+                  <div style={{ fontSize: '11px', color: ceo.textTertiary, marginBottom: '8px' }}>{p.areaName}{p.due_at ? ` · יעד: ${formatHeDateTime(p.due_at)}` : ''}</div>
+                  <div style={{ height: '6px', background: ceo.borderSoft, borderRadius: '4px', overflow: 'hidden' }}><div style={{ height: '100%', width: `${p.progress_pct}%`, background: b.color }} /></div>
+                </div>
+              );
+            })}
           </div>
         </div>
-        <div style={{ display: 'flex', gap: '8px', marginTop: '8px' }}>
+      </div>
+
+      {/* קיצורי דרך לשאר האתר - כל מה שהיה בלוח הישן, בלי לאבד שום פעולה */}
+      <div style={{ background: ceo.surface, border: `1px solid ${ceo.border}`, borderRadius: '14px', padding: '20px 22px' }}>
+        <h2 style={{ margin: '0 0 14px', fontSize: '15.5px', fontWeight: 700 }}>קיצורי דרך לשאר האתר</h2>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '10px' }}>
+          <ShortcutTile href="/admin/sales-leads" title="שיחות מכירה" count={salesLeadsAttention > 0 ? `${salesLeadsAttention} דורשים טיפול · ${salesLeadsInProgress} בטיפול` : `${salesLeadsInProgress} בטיפול`} alert={salesLeadsAttention > 0} />
+          <ShortcutTile href="/admin/subscribers" title="מנויים מאושרים" count={`${approvedCount} פעילים · ₪${revenueTotal.toLocaleString('he-IL')}`} />
+          <ShortcutTile href="/admin/mentoring" title="ליווי אישי" count={mentoringPending > 0 ? `${mentoringPending} מחכים לניתוח` : 'יומנים ומשימות'} alert={mentoringPending > 0} />
+          <ShortcutTile href="/admin/trading-plan" title="לידים - תוכנית מסחר" count={abandonedUnread > 0 ? `${abandonedUnread} חדשים · ${abandonedTotal} סה״כ` : `${abandonedTotal} סה״כ`} alert={abandonedUnread > 0} />
+          <ShortcutTile href="/admin/trades" title="תיק מסחר" count={`${openTradesCount} עסקאות פתוחות`} />
+          <ShortcutTile href="/admin/lives" title="מפגשים" count={`${liveRegistrationsTotal} נרשמים · ${livesCount} קרובים`} />
+          <ShortcutTile href="/admin/announcements" title="לוח מודעות" count="פרסום עדכון לכולם" />
+          <ShortcutTile href="/admin/automations" title="אוטומציות קיימות" count={`${enabledAutomationsCount} פעילות`} />
+          <ShortcutTile href="/admin/marketing" title="סטודיו תוכן שיווקי" count="כלי פנימי" />
+          <ShortcutTile href="/admin/push-subscriptions" title="הפעילו התראות פוש" count="מנויים ולידים" />
+          <ShortcutTile href="/admin/sequences" title="רצפי קליטה/טיפוח" count="מי קיבל מה ומתי" />
+          <ShortcutTile href="/admin/notifications" title="היסטוריית התראות" count="מי באמת קיבל" />
+          <ShortcutTile href="/admin/lessons" title="ספריית שיעורים" count="ניהול שיעורים" />
+          <ShortcutTile href="/admin/agreements" title="הסכמים וחתימות" count="קישור לחתימה דיגיטלית" />
+          <ShortcutTile href="/admin/support-bot" title='בוט תמיכה ("דור") - בדיקה' count="כלי פנימי" />
+          <ShortcutTile href="/admin/blocked-contacts" title="אנשי קשר חסומים" count="כלי פנימי" />
+          <ShortcutTile href="/admin/google-calendar" title="יומן Google" count="כלי פנימי" />
+        </div>
+      </div>
+
+      {/* פעולות שליחה ידניות - בדיוק כמו שהיו בלוח הישן */}
+      <div style={{ background: ceo.surface, border: `1px solid ${ceo.border}`, borderRadius: '14px', padding: '20px 22px', marginTop: '22px' }}>
+        <h2 style={{ margin: '0 0 14px', fontSize: '15.5px', fontWeight: 700 }}>פעולות שליחה ידניות</h2>
+
+        <div style={{ display: 'flex', gap: '8px', marginBottom: '8px', flexWrap: 'wrap' }}>
+          <button onClick={() => setSummaryAudience('traders')} style={{ padding: '8px 14px', borderRadius: '8px', border: `1px solid ${summaryAudience === 'traders' ? ceo.accent : ceo.border}`, background: summaryAudience === 'traders' ? ceo.accentSoft : ceo.surface, fontSize: '12.5px', fontWeight: 600, cursor: 'pointer' }}>לקבוצת הסוחרים (סימבולים גלויים)</button>
+          <button onClick={() => setSummaryAudience('updates')} style={{ padding: '8px 14px', borderRadius: '8px', border: `1px solid ${summaryAudience === 'updates' ? ceo.accent : ceo.border}`, background: summaryAudience === 'updates' ? ceo.accentSoft : ceo.surface, fontSize: '12.5px', fontWeight: 600, cursor: 'pointer' }}>לקבוצת העדכונים (סימבולים מטושטשים)</button>
+        </div>
+        <div style={{ display: 'flex', gap: '8px', marginBottom: '10px' }}>
           <input
             type="month"
-            className="tp-text-input"
-            style={{ minHeight: 'auto', width: '140px', flexShrink: 0 }}
+            style={{ padding: '9px 12px', borderRadius: '8px', border: `1px solid ${ceo.border}`, fontSize: '12.5px', width: '150px', flexShrink: 0, fontFamily: 'inherit' }}
             value={summaryMonth}
             onChange={(e) => setSummaryMonth(e.target.value)}
             max={`${new Date().getFullYear()}-${String(new Date().getMonth() + 1).padStart(2, '0')}`}
           />
-          <button className="btn-outline" style={{ flex: 1 }} onClick={handleSendMonthlySummary} disabled={sendingSummary}>
+          <button onClick={handleSendMonthlySummary} disabled={sendingSummary} style={{ flex: 1, padding: '9px 14px', borderRadius: '8px', border: `1px solid ${ceo.border}`, background: ceo.surface, fontSize: '12.5px', fontWeight: 600, cursor: 'pointer' }}>
             {sendingSummary ? 'שולחים...' : '📧 שליחת סיכום החודש למייל'}
           </button>
         </div>
-        {summaryMessage && (
-          <p style={{ fontSize: '12px', color: summaryMessage.startsWith('שגיאה') ? 'var(--loss)' : 'var(--profit)', marginTop: '10px', textAlign: 'center' }}>
-            {summaryMessage}
-          </p>
-        )}
+        {summaryMessage && <p style={{ fontSize: '12px', color: summaryMessage.startsWith('שגיאה') ? ceo.danger : ceo.success, marginBottom: '14px' }}>{summaryMessage}</p>}
 
-        <button className="btn-outline" style={{ width: '100%', marginTop: '18px' }} onClick={handleSendStopLossTest} disabled={sendingStopLossTest}>
-          {sendingStopLossTest ? 'שולחים דוגמה...' : '📧 שליחת דוגמה - מייל "עסקה נסגרה" למנויים (רווח + הפסד)'}
+        <button onClick={handleSendStopLossTest} disabled={sendingStopLossTest} style={{ width: '100%', padding: '9px 14px', borderRadius: '8px', border: `1px solid ${ceo.border}`, background: ceo.surface, fontSize: '12.5px', fontWeight: 600, cursor: 'pointer', marginBottom: '6px' }}>
+          {sendingStopLossTest ? 'שולחים דוגמה...' : '📧 שליחת דוגמה - "עסקה נסגרה" למנויים (רווח + הפסד)'}
         </button>
-        {stopLossTestMessage && (
-          <p style={{ fontSize: '12px', color: stopLossTestMessage.startsWith('שגיאה') ? 'var(--loss)' : 'var(--profit)', marginTop: '10px', textAlign: 'center' }}>
-            {stopLossTestMessage}
-          </p>
-        )}
+        {stopLossTestMessage && <p style={{ fontSize: '12px', color: stopLossTestMessage.startsWith('שגיאה') ? ceo.danger : ceo.success, marginBottom: '14px' }}>{stopLossTestMessage}</p>}
 
-        <button className="btn-outline" style={{ width: '100%', marginTop: '18px' }} onClick={handleSendPushReminder} disabled={sendingPushReminder}>
+        <button onClick={handleSendPushReminder} disabled={sendingPushReminder} style={{ width: '100%', padding: '9px 14px', borderRadius: '8px', border: `1px solid ${ceo.border}`, background: ceo.surface, fontSize: '12.5px', fontWeight: 600, cursor: 'pointer' }}>
           {sendingPushReminder ? 'שולחים תזכורת...' : '🔔 תזכורת למנויים שלא הפעילו התראות פוש'}
         </button>
-        {pushReminderMessage && (
-          <p style={{ fontSize: '12px', color: pushReminderMessage.startsWith('שגיאה') ? 'var(--loss)' : 'var(--profit)', marginTop: '10px', textAlign: 'center' }}>
-            {pushReminderMessage}
-          </p>
-        )}
-      </details>
-    </div>
+        {pushReminderMessage && <p style={{ fontSize: '12px', color: pushReminderMessage.startsWith('שגיאה') ? ceo.danger : ceo.success, marginTop: '10px' }}>{pushReminderMessage}</p>}
+      </div>
+    </CeoShell>
+  );
+}
+
+function ShortcutTile({ href, title, count, alert }: { href: string; title: string; count: string; alert?: boolean }) {
+  return (
+    <Link href={href} style={{ textDecoration: 'none', color: 'inherit', display: 'block', border: `1px solid ${alert ? ceo.danger : ceo.borderSoft}`, borderRadius: '10px', padding: '13px 14px' }}>
+      <div style={{ fontSize: '13px', fontWeight: 700, marginBottom: '4px' }}>{title}</div>
+      <div style={{ fontSize: '11.5px', color: alert ? ceo.danger : ceo.textTertiary, fontWeight: alert ? 700 : 400 }}>{count}</div>
+    </Link>
   );
 }
