@@ -38,6 +38,7 @@ export default function CeoShell({
   const [checking, setChecking] = useState(true);
   const [isAdmin, setIsAdmin] = useState(false);
   const [userEmail, setUserEmail] = useState('');
+  const [mobileNavOpen, setMobileNavOpen] = useState(false);
 
   useEffect(() => {
     (async () => {
@@ -49,6 +50,9 @@ export default function CeoShell({
       setChecking(false);
     })();
   }, []);
+
+  // סוגרים את תפריט הניווט הנייד אוטומטית בכל מעבר דף - בלי זה הוא נשאר פתוח מעל התוכן החדש
+  useEffect(() => { setMobileNavOpen(false); }, [pathname]);
 
   async function handleLogout() {
     await supabase.auth.signOut();
@@ -76,8 +80,35 @@ export default function CeoShell({
   }
 
   return (
-    <div dir="rtl" style={{ display: 'flex', minHeight: '100vh', width: '100%', color: ceo.textPrimary, fontSize: '14px', background: ceo.bg, fontFamily: ceo.font }}>
-      <nav style={{ width: '264px', flex: '0 0 264px', background: ceo.sidebarBg, color: ceo.sidebarText, minHeight: '100vh', display: 'flex', flexDirection: 'column', padding: '22px 16px', gap: '4px', position: 'sticky', top: 0, alignSelf: 'flex-start', height: '100vh', overflowY: 'auto', borderLeft: `1px solid ${ceo.border}` }}>
+    <div dir="rtl" className="ceoShell" style={{ display: 'flex', minHeight: '100vh', width: '100%', color: ceo.textPrimary, fontSize: '14px', background: ceo.bg, fontFamily: ceo.font }}>
+      <style>{`
+        .ceoShell-mobileToggle { display: none; }
+        .ceoShell-overlay { display: none; }
+        @media (max-width: 860px) {
+          .ceoShell-sidebar {
+            position: fixed !important; inset-inline-start: 0; top: 0; z-index: 200;
+            width: 82% !important; max-width: 300px; flex: none !important;
+            transform: translateX(100%); transition: transform .25s ease;
+            box-shadow: -10px 0 28px rgba(0,0,0,0.45);
+          }
+          .ceoShell-sidebar.open { transform: translateX(0); }
+          .ceoShell-main { padding: 70px 16px 50px !important; }
+          .ceoShell-mobileToggle { display: flex !important; }
+          .ceoShell-overlay.open { display: block; position: fixed; inset: 0; background: rgba(0,0,0,0.55); z-index: 150; }
+        }
+      `}</style>
+
+      <button
+        aria-label="פתיחת תפריט ניווט"
+        className="ceoShell-mobileToggle"
+        onClick={() => setMobileNavOpen((v) => !v)}
+        style={{ position: 'fixed', top: '14px', insetInlineEnd: '16px', zIndex: 210, width: '40px', height: '40px', borderRadius: '10px', border: `1px solid ${ceo.border}`, background: ceo.surfaceRaised, color: ceo.textPrimary, alignItems: 'center', justifyContent: 'center', cursor: 'pointer' }}
+      >
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M4 7h16M4 12h16M4 17h16" /></svg>
+      </button>
+      <div className={`ceoShell-overlay${mobileNavOpen ? ' open' : ''}`} onClick={() => setMobileNavOpen(false)} />
+
+      <nav className={`ceoShell-sidebar${mobileNavOpen ? ' open' : ''}`} style={{ width: '264px', flex: '0 0 264px', background: ceo.sidebarBg, color: ceo.sidebarText, minHeight: '100vh', display: 'flex', flexDirection: 'column', padding: '22px 16px', gap: '4px', position: 'sticky', top: 0, alignSelf: 'flex-start', height: '100vh', overflowY: 'auto', borderLeft: `1px solid ${ceo.border}` }}>
         <Link href="/" title="חזרה לאתר הציבורי" style={{ display: 'flex', alignItems: 'center', gap: '10px', padding: '6px 10px 22px', textDecoration: 'none' }}>
           <div className="grad-ring" style={{ width: '34px', height: '34px', flexShrink: 0 }}>
             <div style={{ width: '100%', height: '100%', borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 800, color: ceo.textPrimary, fontSize: '15px' }}>ש</div>
@@ -131,7 +162,7 @@ export default function CeoShell({
         </div>
       </nav>
 
-      <main style={{ flex: 1, minWidth: 0, padding: '28px 34px 60px' }}>
+      <main className="ceoShell-main" style={{ flex: 1, minWidth: 0, padding: '28px 34px 60px' }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '24px', flexWrap: 'wrap', gap: '16px' }}>
           <div>
             <h1 style={{ margin: '0 0 6px', fontSize: '22px', fontWeight: 800, color: ceo.textPrimary }}>{title}</h1>
