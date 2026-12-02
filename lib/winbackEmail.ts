@@ -185,6 +185,7 @@ export async function runWinbackEmail(opts: { dryRun: boolean; limit?: number; o
   const today = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Jerusalem' });
   let sentCount = 0;
   const failed: string[] = [];
+  let lastError = '';
   for (let i = 0; i < list.length; i += 50) {
     const batch = list.slice(i, i + 50);
     const res = await fetch('https://api.resend.com/emails/batch', {
@@ -203,7 +204,7 @@ export async function runWinbackEmail(opts: { dryRun: boolean; limit?: number; o
         };
       })),
     });
-    if (!res.ok) { failed.push(...batch.map((r) => r.email)); continue; }
+    if (!res.ok) { failed.push(...batch.map((r) => r.email)); lastError = `${res.status} ${(await res.text().catch(() => '')).slice(0, 300)}`; continue; }
     sentCount += batch.length;
     if (opts.onlyEmail) continue;
     await supabaseAdmin.from('winback_email_sends').insert(batch.map((r) => ({ email: r.email, monday_item_id: r.itemId, monday_group: r.group })));
@@ -216,5 +217,5 @@ export async function runWinbackEmail(opts: { dryRun: boolean; limit?: number; o
         { b: BOARD, i: r.itemId, v: JSON.stringify(cv) }).catch(() => {});
     }
   }
-  return { dryRun: false, sent: sentCount, failed, perGroup, skipped };
+  return { dryRun: false, sent: sentCount, failed, lastError, perGroup, skipped };
 }

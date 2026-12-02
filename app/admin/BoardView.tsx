@@ -209,7 +209,7 @@ export default function BoardView({
   const moneyOf = (s: string | null | undefined) => { const m = (s || '').match(/₪\s?([\d,]+)/); return m ? Number(m[1].replace(/,/g, '')) : 0; };
   const rows: Row[] = [];
   for (const a of today.filter((t) => t.key.startsWith('saved-'))) {
-    rows.push({ key: `a-${a.key}`, title: `${a.title}${a.people.length > 1 ? ` (${a.people.length})` : a.people[0] ? `: ${a.people[0].name}` : ''}`, sub: a.people[0]?.note || null, c: 'var(--loss)', alert: a, money: 400 * Math.max(1, a.people.length) });
+    rows.push({ key: `a-${a.key}`, title: `${a.title}${a.people.length > 1 ? ` (${a.people.length})` : a.people[0] ? `: ${a.people[0].name}` : ''}`, sub: a.people[0]?.note || null, c: a.key === 'saved-email_optout' ? 'var(--text-tertiary)' : 'var(--loss)', alert: a, money: a.key === 'saved-email_optout' ? 0 : 400 * Math.max(1, a.people.length) });
   }
   const tasks = (taskStats?.all || []).slice().sort((x, y) => {
     const r = (t: TaskLite) => (t.urgent ? 0 : 10) + (!t.due_date ? 5 : t.due_date < todayStr ? 0 : t.due_date === todayStr ? 1 : t.due_date <= addDays(todayStr, 1) ? 2 : 4);

@@ -218,8 +218,8 @@ export async function computeBoard() {
 
   // פריטים שסוכנים הוסיפו (חיוב שנכשל, בקשת ביטול...) - הכי דחופים כי זה כסף
   const savedItems = (itemsRes.data || []) as { id: number; kind: string; title: string; detail: string | null; person_name: string | null; person_phone: string | null; link: string | null; priority: number }[];
-  const kindTitle: Record<string, string> = { failed_charge: 'חיוב שנכשל', retention_offer: 'לעדכן ב-Grow חודש ב-₪200 (נשאר/ה במקום לבטל)', talk_first: 'שוקל/ת לעזוב - ביקש/ה לדבר איתך', cancel_request: 'מנוי שביקש לבטל', referral_reward: 'לתת חודש חינם ב-Grow (חבר מביא חבר)' };
-  const kindPriority: Record<string, number> = { failed_charge: 10, retention_offer: 15, talk_first: 18, cancel_request: 20, referral_reward: 25 };
+  const kindTitle: Record<string, string> = { failed_charge: 'חיוב שנכשל', retention_offer: 'לעדכן ב-Grow חודש ב-₪200 (נשאר/ה במקום לבטל)', talk_first: 'שוקל/ת לעזוב - ביקש/ה לדבר איתך', cancel_request: 'מנוי שביקש לבטל', referral_reward: 'לתת חודש חינם ב-Grow (חבר מביא חבר)', email_optout: 'ביקשו הסרה מהמיילים (הועברו ל"הסר" במאנדיי)' };
+  const kindPriority: Record<string, number> = { failed_charge: 10, retention_offer: 15, talk_first: 18, cancel_request: 20, referral_reward: 25, email_optout: 60 };
   const groupedSaved = new Map<string, typeof savedItems>();
   for (const it of savedItems) groupedSaved.set(it.kind, [...(groupedSaved.get(it.kind) || []), it]);
   for (const [kind, list] of groupedSaved) {
