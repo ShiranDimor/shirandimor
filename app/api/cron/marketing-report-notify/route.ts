@@ -19,13 +19,16 @@ export async function GET(request: Request) {
   const report = reports?.[0];
   if (!report) return NextResponse.json({ ok: true, sent: false });
 
-  const waiting = report.needs_shiran && String(report.needs_shiran).trim() ? ' · יש משהו שמחכה לך' : '';
-  await sendPushToAdmins(
-    { title: `📊 הבקרה היומית${waiting}`, body: String(report.headline || 'הדוח מוכן').slice(0, 180), url: '/admin/marketing?tab=report' },
-    'announcement',
-    String(report.id)
-  );
+  // שירן, 2.12: התראה לנייד רק כשצריך ממנה החלטה. דוח בלי "מחכה לך" נשמר בלוח בשקט.
+  const needsHer = !!(report.needs_shiran && String(report.needs_shiran).trim());
+  if (needsHer) {
+    await sendPushToAdmins(
+      { title: '📊 הבקרה היומית · יש משהו שמחכה לך', body: String(report.headline || 'הדוח מוכן').slice(0, 180), url: '/admin/marketing?tab=report' },
+      'announcement',
+      String(report.id)
+    );
+  }
   // מסמנים את כל הדוחות הפתוחים, כדי שדוח ישן לא ייצא בהתראה מאוחרת
   await supabaseAdmin.from('marketing_daily_reports').update({ notified_at: new Date().toISOString() }).is('notified_at', null);
-  return NextResponse.json({ ok: true, sent: true, report_date: report.report_date });
+  return NextResponse.json({ ok: true, sent: needsHer, report_date: report.report_date });
 }

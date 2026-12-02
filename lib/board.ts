@@ -71,16 +71,18 @@ const AGENTS: { key: string; name: string; ic: string; schedule: string; maxHour
   // ניהול
   { key: 'daily_review', name: 'סקירה יומית + קופה (Grow)', ic: '☕', schedule: 'כל בוקר 07:41, א׳-ו׳', maxHours: 50, dept: 'כללי', kind: 'agent' },
   // שיווק
-  { key: 'content', name: 'תוכן יומי לסושיאל', ic: '✍️', schedule: '06:47, ב׳-ו׳', maxHours: 74, dept: 'שיווק', kind: 'agent' },
+  { key: 'content', name: 'תוכן יומי לסושיאל (עולה אוטומטית)', ic: '✍️', schedule: '06:47, ב׳-ו׳', maxHours: 74, dept: 'שיווק', kind: 'agent' },
   { key: 'live_reels', name: 'רילס מהלייבים', ic: '🎬', schedule: 'אחרי כל לייב', maxHours: null, dept: 'שיווק', kind: 'agent' },
   { key: 'campaigns', name: 'קמפיינר (מודעות מטא)', ic: '🎯', schedule: 'כל ערב 21:37', maxHours: 28, dept: 'שיווק', kind: 'agent' },
-  { key: 'marketing_report', name: 'בקרת סושיאל לילית', ic: '🌙', schedule: 'כל לילה 23:40', maxHours: 28, dept: 'שיווק', kind: 'agent' },
+  { key: 'marketing_report', name: 'בקרת סושיאל לילית (אורגני)', ic: '🌙', schedule: 'כל לילה 23:40', maxHours: 28, dept: 'שיווק', kind: 'agent' },
   // מכירות
   { key: 'comments', name: 'בדיקת תגובות והודעות', ic: '💬', schedule: '09:43 · 14:43 · 21:43', maxHours: 30, dept: 'מכירות', kind: 'agent' },
   { key: 'auto_meta_leads', name: 'לידים ממטא ← מאנדיי', ic: '📥', schedule: 'כל שעה, באתר', maxHours: null, dept: 'מכירות', kind: 'auto' },
   { key: 'auto_payment_abandon', name: 'התחיל תשלום ולא שילם ← התראה אלייך', ic: '🛒', schedule: 'כל רבע שעה, באתר', maxHours: null, dept: 'מכירות', kind: 'auto' },
   { key: 'email_campaigns', name: 'סוכן מיילים (הדלת פתוחה + סדרה)', ic: '✉️', schedule: 'כל בוקר 10:07', maxHours: 28, dept: 'מכירות', kind: 'agent' },
   { key: 'auto_deadline', name: 'תזכורות "₪1 עד 31.12" ללידים', ic: '⏳', schedule: 'כל שעה, באתר', maxHours: null, dept: 'מכירות', kind: 'auto' },
+  // תוכן והדרכה
+  { key: 'lessons', name: 'לייב ← שיעור בספרייה (עריכה, כתוביות, העלאה)', ic: '🎓', schedule: 'כל לילה 23:17, בימים שהיה לייב', maxHours: null, dept: 'תוכן', kind: 'agent' },
   // מנויים
   { key: 'monday_sync', name: 'סנכרון מנויים מ-Monday', ic: '🔄', schedule: 'כל בוקר 06:00', maxHours: 28, dept: 'מנויים', kind: 'agent' },
   { key: 'auto_grow_watch', name: 'רשת ביטחון לתשלומי Grow (מהמייל)', ic: '🛟', schedule: 'כל רבע שעה, באתר', maxHours: null, dept: 'מנויים', kind: 'auto' },
@@ -92,7 +94,7 @@ const AGENTS: { key: string; name: string; ic: string; schedule: string; maxHour
 // מה חסר בכל מחלקה (ההמלצה שלי - מתעדכן כשנבנה)
 const DEPT_GAPS: Record<string, string[]> = {
   'מכירות': ['לידים שהשאירו רק נייד - אין להם ערוץ אוטומטי (רק ווטסאפ ממך). לידים עם התראות מקבלים רצף טיפוח אוטומטי'],
-  'תוכן': ['אין סוכן - העסקאות, השיעורים והלייבים למנויים עוברים דרכך. זה הערך שלך, ונכון שיישאר אצלך'],
+  'תוכן': ['העסקאות והלייבים עצמם עוברים דרכך - זה הערך שלך. ההקלטות עולות לספרייה לבד'],
   'ליווי': ['אין סוכן - כרגע תלמידה אחת, לא צריך'],
 };
 

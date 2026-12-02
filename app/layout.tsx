@@ -10,6 +10,7 @@ import AccessibilityWidget from '@/components/AccessibilityWidget';
 import CookieConsent from '@/components/CookieConsent';
 import BottomNav from '@/components/BottomNav';
 import TermsGate from '@/components/TermsGate';
+import SeenTracker from '@/components/SeenTracker';
 import './globals.css';
 
 export const metadata: Metadata = {
@@ -37,6 +38,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <CookieConsent />
         <BottomNav />
         <TermsGate />
+        <SeenTracker />
         <Analytics />
         <MetaPixel />
         <MetaPurchaseTracker />

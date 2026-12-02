@@ -3,7 +3,6 @@ import { getMonthlySummaryImage, sendMonthlySummaryEmail } from '@/lib/monthlySu
 
 export const maxDuration = 60;
 
-const TEMP_DEBUG_TOKEN = 'debug-image-2026-08-16-shiran';
 
 export async function GET(request: Request) {
   const authHeader = request.headers.get('authorization');
@@ -11,7 +10,7 @@ export async function GET(request: Request) {
   const queryToken = url.searchParams.get('token');
   const providedToken = authHeader?.replace('Bearer ', '') || queryToken;
 
-  if (providedToken !== process.env.CRON_SECRET && providedToken !== TEMP_DEBUG_TOKEN) {
+  if (providedToken !== process.env.CRON_SECRET) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   }
 
