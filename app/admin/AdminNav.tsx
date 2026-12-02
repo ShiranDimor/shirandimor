@@ -31,6 +31,11 @@ const MORE = [
   { href: '/admin/google-calendar', label: 'חיבור יומן גוגל' },
 ];
 
+// דפי "חדר הבקרה" החדשים (CeoShell) - יש להם כבר סיידבר ניווט משלהם, כולל קישורים לכל
+// השאר. סרגל הניווט הישן הזה מוצג רק בדפי האדמין הישנים שעדיין לא עברו לעיצוב החדש - שתי
+// מערכות ניווט מוצגות יחד זו מעל זו היה מבלבל ונראה כאילו שום דבר לא עודכן.
+const CEO_SHELL_ROUTES = ['/admin', '/admin/my-workspace', '/admin/business-areas', '/admin/projects', '/admin/goals', '/admin/ceo-assistant', '/admin/ceo-settings'];
+
 export default function AdminNav() {
   const path = usePathname() || '';
   const [ok, setOk] = useState(false);
@@ -51,6 +56,7 @@ export default function AdminNav() {
   useEffect(() => { setMore(false); }, [path]);
 
   if (!ok) return null;
+  if (CEO_SHELL_ROUTES.includes(path)) return null;
   const active = (h: string) => (h === '/admin' ? path === '/admin' : path.startsWith(h));
   const moreActive = MORE.some((m) => active(m.href));
 
