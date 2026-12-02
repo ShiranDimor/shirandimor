@@ -74,7 +74,7 @@ const AGENTS: { key: string; name: string; ic: string; schedule: string; maxHour
   { key: 'content', name: 'תוכן יומי לסושיאל (עולה אוטומטית)', ic: '✍️', schedule: '06:47, ב׳-ו׳', maxHours: 74, dept: 'שיווק', kind: 'agent' },
   { key: 'live_reels', name: 'רילס מהלייבים', ic: '🎬', schedule: 'אחרי כל לייב', maxHours: null, dept: 'שיווק', kind: 'agent' },
   { key: 'campaigns', name: 'קמפיינר (מודעות מטא)', ic: '🎯', schedule: 'כל ערב 21:37', maxHours: 28, dept: 'שיווק', kind: 'agent' },
-  { key: 'marketing_report', name: 'בקרת סושיאל לילית (אורגני)', ic: '🌙', schedule: 'כל לילה 23:40', maxHours: 28, dept: 'שיווק', kind: 'agent' },
+  { key: 'marketing_report', name: 'בקרת סושיאל לילית (אורגני)', ic: '🌙', schedule: 'כל ערב 21:47', maxHours: 28, dept: 'שיווק', kind: 'agent' },
   // מכירות
   { key: 'comments', name: 'בדיקת תגובות והודעות', ic: '💬', schedule: '09:43 · 14:43 · 21:43', maxHours: 30, dept: 'מכירות', kind: 'agent' },
   { key: 'auto_meta_leads', name: 'לידים ממטא ← מאנדיי', ic: '📥', schedule: 'כל שעה, באתר', maxHours: null, dept: 'מכירות', kind: 'auto' },
