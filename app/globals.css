@@ -2285,3 +2285,28 @@ html.a11y-underline-links a { text-decoration: underline !important; }
 .pc-rr .g { background: var(--profit); }
 .pc-warn { margin-top: 8px; font-size: 12.5px; color: var(--lavender); background: var(--lavender-bg); border-radius: 9px; padding: 8px 10px; }
 .pc-note { font-size: 11.5px; color: var(--text-tertiary); margin-top: 10px; }
+
+/* ===== קמפיין מיילים (אדמין) ===== */
+.ec-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+@media (max-width: 900px) { .ec-grid { grid-template-columns: 1fr; } }
+.ec-card { background: var(--bg-surface); border: 1px solid var(--border-hairline-strong); border-radius: 14px; padding: 16px; margin-bottom: 14px; }
+.ec-k { font-size: 12px; color: var(--text-tertiary); margin-bottom: 4px; }
+.ec-big { font-family: var(--font-mono); font-size: 40px; font-weight: 700; display: flex; align-items: baseline; gap: 10px; }
+.ec-big span { font-family: var(--font-body); font-size: 14px; font-weight: 400; color: var(--text-secondary); }
+.ec-row { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.ec-chip { background: var(--bg-surface-raised); border: 1px solid transparent; color: var(--text-secondary); border-radius: 99px; padding: 5px 11px; font: inherit; font-size: 12.5px; cursor: pointer; }
+.ec-chip.on { border-color: var(--lavender); color: var(--text-primary); }
+.ec-chip b { color: var(--text-primary); }
+.ec-skip { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 12.5px; color: var(--text-secondary); }
+.ec-actions { display: flex; gap: 8px; margin-top: 16px; flex-wrap: wrap; }
+.ec-btn { flex: 1; min-width: 160px; border: none; border-radius: 10px; padding: 12px; font: inherit; font-weight: 700; cursor: pointer; background: linear-gradient(90deg, #FF2D78, #FFB648); color: #1A181C; }
+.ec-btn.ghost { background: var(--bg-surface-raised); color: var(--text-primary); border: 1px solid var(--border-hairline-strong); }
+.ec-btn.danger { background: var(--loss); color: #fff; }
+.ec-btn:disabled { opacity: .55; cursor: default; }
+.ec-cancel { background: none; border: none; color: var(--text-tertiary); font: inherit; font-size: 12.5px; cursor: pointer; margin-top: 6px; }
+.ec-msg { margin-top: 10px; font-size: 13.5px; }
+.ec-search { width: 100%; background: var(--bg-void); border: 1px solid var(--border-hairline-strong); border-radius: 9px; padding: 9px 12px; color: var(--text-primary); font: inherit; font-size: 13.5px; margin-bottom: 8px; }
+.ec-list { max-height: 520px; overflow-y: auto; display: flex; flex-direction: column; }
+.ec-list div { display: grid; grid-template-columns: 80px 1fr 110px; gap: 8px; padding: 6px 4px; border-bottom: 1px solid rgba(255,255,255,0.05); font-size: 12.5px; align-items: center; }
+.ec-list span[dir="ltr"] { text-align: right; color: var(--text-secondary); overflow: hidden; text-overflow: ellipsis; }
+.ec-list em { font-style: normal; font-size: 11px; color: var(--text-tertiary); }

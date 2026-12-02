@@ -20,6 +20,7 @@ const MAIN = [
   { href: '/admin/trading-plan', ic: '🛒', label: 'לידים' },
 ];
 const MORE = [
+  { href: '/admin/email-campaign', label: '✉️ קמפיין מיילים' },
   { href: '/admin/push-subscriptions', label: 'התראות פוש' },
   { href: '/admin/notifications', label: 'היסטוריית התראות' },
   { href: '/admin/automations', label: 'אוטומציות' },

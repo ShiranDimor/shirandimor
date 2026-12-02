@@ -75,7 +75,7 @@ export async function winbackRecipients() {
   for (const it of items) {
     const e = normalizeEmail(it.email);
     const ph = normalizePhone(it.phone);
-    if (!e || !/^[^\s@]+@[^\s@]+\.[a-z]{2,}$/i.test(e) || /@no-email\./.test(e) || /@gmai\.com$/.test(e)) { skipped.noEmail++; continue; }
+    if (!e || !/^[^\s@]+@[^\s@]+\.[a-z]{2,}$/i.test(e) || /@no-email\./.test(e) || /@(gmai|gmal|gimal|gamil|gmil|gmial|gnail|walal|wala)\.(com|co\.il)$/.test(e)) { skipped.noEmail++; continue; }
     if (/הסר/.test(it.status)) { skipped.removeStatus++; continue; }
     if (subEmails.has(e) || (ph && subPhones.has(ph))) { skipped.activeSubscriber++; continue; }
     if (ph && blockedPhones.has(ph)) { skipped.blocked++; continue; }
@@ -89,9 +89,11 @@ export async function winbackRecipients() {
   return { totalInGroups: items.length, recipients: [...out.values()], perGroup, skipped };
 }
 
+// קבוצת הווטסאפ ששירן נתנה (2.12.2026). לינק בלבד בתוך המייל - שום חיבור לווטסאפ
+const WA_GROUP_URL = 'https://chat.whatsapp.com/KTeIptI2rAY0gyBEGpwVrh';
 let waOverride = '';
 function waLink() {
-  return process.env.WHATSAPP_GROUP_INVITE_URL || waOverride;
+  return process.env.WHATSAPP_GROUP_INVITE_URL || WA_GROUP_URL || waOverride;
 }
 
 export function winbackHtml(email: string, first: string) {
