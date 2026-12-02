@@ -20,9 +20,18 @@ export async function recordPaymentAttempt(phone: string | null | undefined, nam
   });
 }
 
-async function isPaid(phone9: string): Promise<boolean> {
-  const { data } = await supabaseAdmin.from('profiles').select('phone, trial_price_used, subscription_status');
-  return (data || []).some((p) => digits9(p.phone) === phone9 && (p.trial_price_used || p.subscription_status === 'active'));
+// שילם/ה? לפי טלפון, או לפי שם זהה של מנוי/ה שהצטרף/ה אחרי הלחיצה על התשלום
+// (מי שהקליד/ה טלפון עם טעות בדף ה-₪1 ושילם/ה עם הנכון - אביב ונטורה, 1.12.2026)
+async function isPaid(phone9: string, name?: string | null, since?: string): Promise<boolean> {
+  const { data } = await supabaseAdmin.from('profiles').select('phone, full_name, trial_price_used, subscription_status, subscription_started_at');
+  const nn = (v: string | null | undefined) => (v || '').replace(/\s+/g, ' ').trim();
+  const target = nn(name);
+  return (data || []).some((p) => {
+    const paid = p.trial_price_used || p.subscription_status === 'active';
+    if (!paid) return false;
+    if (digits9(p.phone) === phone9) return true;
+    return target.length >= 4 && nn(p.full_name) === target && !!since && !!p.subscription_started_at && p.subscription_started_at >= since;
+  });
 }
 
 async function notifiedRecently(phone9: string): Promise<boolean> {
@@ -148,7 +157,7 @@ export async function runPaymentAbandonCheck() {
     }
     let outcome = 'unknown';
     if (phone9 && (await isPhoneBlocked(phone9))) outcome = 'blocked';
-    else if (phone9 && (await isPaid(phone9))) outcome = 'paid';
+    else if (phone9 && (await isPaid(phone9, name, a.created_at))) outcome = 'paid';
     else if (phone9 && (notifiedPhones.has(phone9) || (await notifiedRecently(phone9)))) outcome = 'duplicate';
     else {
       const who = name || (a.source === 'fb_form' ? 'ליד מטופס הפייסבוק' : 'מישהו/י');

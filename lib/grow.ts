@@ -101,7 +101,8 @@ async function findItemIdByContact(
   phoneColumnId: string | undefined,
   emailColumnId: string | undefined,
   phone: string | null,
-  email: string | null
+  email: string | null,
+  fullName?: string | null
 ): Promise<string | null> {
   const columnIds = [phoneColumnId, emailColumnId].filter(Boolean) as string[];
   if (columnIds.length === 0) return null;
@@ -111,6 +112,12 @@ async function findItemIdByContact(
   const phoneIndex = columnIds.indexOf(phoneColumnId || '');
   const emailIndex = columnIds.indexOf(emailColumnId || '');
 
+  // גיבוי: ליד שנפתח ב-3 הימים האחרונים בדיוק באותו שם. קורה כשמישהו/י הקליד/ה טלפון עם טעות
+  // בדף ה-₪1 ושילם/ה ב-Grow עם הטלפון הנכון - אחרת נפתח כרטיס כפול (אביב ונטורה, 1.12.2026)
+  const normName = (v: string | null | undefined) => (v || '').replace(/\s+/g, ' ').trim();
+  const targetName = normName(fullName);
+  const nameSince = new Date(Date.now() - 3 * 86400000).toISOString();
+  let nameHit: string | null = null;
   let cursor: string | null = null;
 
   do {
@@ -120,7 +127,7 @@ async function findItemIdByContact(
         boards (ids: [$boardId]) {
           items_page (limit: 100, cursor: $cursor) {
             cursor
-            items { id column_values (ids: $columnIds) { text } }
+            items { id name created_at column_values (ids: $columnIds) { text } }
           }
         }
       }`,
@@ -128,7 +135,11 @@ async function findItemIdByContact(
     );
 
     const page = itemsData?.data?.boards?.[0]?.items_page;
-    const items: { id: string; column_values: { text: string | null }[] }[] = page?.items || [];
+    const items: { id: string; name: string; created_at: string | null; column_values: { text: string | null }[] }[] = page?.items || [];
+    if (!nameHit && targetName.length >= 4) {
+      const byName = items.find((it) => normName(it.name) === targetName && (it.created_at || '') >= nameSince);
+      if (byName) nameHit = byName.id;
+    }
 
     const found = items.find((item) => {
       const phoneText = phoneIndex >= 0 ? item.column_values?.[phoneIndex]?.text : null;
@@ -143,7 +154,7 @@ async function findItemIdByContact(
     cursor = page?.cursor || null;
   } while (cursor);
 
-  return null;
+  return nameHit;
 }
 
 function todayDateValue(): string {
@@ -182,7 +193,7 @@ export async function syncGrowPaymentToMonday(
       payment.transactionId ? `מזהה עסקה: ${payment.transactionId}` : null,
     ].filter(Boolean);
 
-    const existingItemId = await findItemIdByContact(token, boardId, phoneColumnId, emailColumnId, payment.phone, payment.email).catch(() => null);
+    const existingItemId = await findItemIdByContact(token, boardId, phoneColumnId, emailColumnId, payment.phone, payment.email, payment.fullName).catch(() => null);
 
     if (existingItemId) {
       let columnsFailed = false;
