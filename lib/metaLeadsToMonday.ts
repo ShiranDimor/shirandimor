@@ -143,7 +143,11 @@ export async function syncMetaLeadsToMonday(dryRun = false) {
   // מעבירים אותו ל"הסר - מדברים עסקאות" (לא מוחקים), כדי שלא יופיע לשירן כליד (גיא קווין, 29.11)
   const toRemoveGroup: string[] = [];
   for (const lead of leads) {
-    const fields = Object.fromEntries(lead.field_data.map((f) => [f.name, f.values?.[0] || '']));
+    const fields: Record<string, string> = Object.fromEntries(lead.field_data.map((f) => [f.name, f.values?.[0] || '']));
+    // טפסים ישנים (למשל "קמפיין לידים שירן | בידרנט 29.10.26-copy") משתמשים במפתחות בעברית לשם ולנייד -
+    // בלי זה הליד לא נמצא במאנדיי ולא נפתח לו כרטיס (קרה 1-2.12)
+    if (!fields.full_name) fields.full_name = fields['שם_מלא'] || [fields.first_name, fields.last_name].filter(Boolean).join(' ');
+    if (!fields.phone_number) fields.phone_number = fields['מספר_טלפון'] || fields['מספר_whatsapp'] || '';
     const item = byPhone.get(norm(fields.phone_number));
     // רשימת הלידים האחרונים (רק בהרצת בדיקה) - כדי לראות מי הגיע ואם יש לו כרטיס במאנדיי
     if (dryRun && Date.now() - new Date(lead.created_time).getTime() < 3 * 86400_000) {
@@ -161,7 +165,7 @@ export async function syncMetaLeadsToMonday(dryRun = false) {
       if (new Date(lead.created_time) >= CREATE_FROM && age > 30 * 60_000 && fields.phone_number && !skipPhones.has(norm(fields.phone_number))) {
         const form = forms.get(lead.formId)!;
         const answers = form.questions
-          .filter((q) => fields[q.key] && !['full_name', 'phone_number', 'email', 'first_name', 'last_name'].includes(q.key))
+          .filter((q) => fields[q.key] && !['full_name', 'phone_number', 'email', 'first_name', 'last_name', 'שם_מלא', 'מספר_טלפון', 'מספר_whatsapp'].includes(q.key))
           .map((q) => q.options.get(fields[q.key]) || fields[q.key]);
         missing.push({ name: fields.full_name || fields.phone_number, phone: fields.phone_number, email: fields.email, knowledge: answers.join(' · '), ad: lead.ad_name });
       }
@@ -171,7 +175,7 @@ export async function syncMetaLeadsToMonday(dryRun = false) {
 
     // תשובות לשאלות שאינן שם/נייד/מייל - בטקסט שהליד ראה
     const answers = form.questions
-      .filter((q) => fields[q.key] && !['full_name', 'phone_number', 'email', 'first_name', 'last_name'].includes(q.key))
+      .filter((q) => fields[q.key] && !['full_name', 'phone_number', 'email', 'first_name', 'last_name', 'שם_מלא', 'מספר_טלפון', 'מספר_whatsapp'].includes(q.key))
       .map((q) => q.options.get(fields[q.key]) || fields[q.key]);
 
     const changes: Record<string, string> = {};
