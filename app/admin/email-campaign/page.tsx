@@ -5,7 +5,7 @@ import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { supabase } from '@/lib/supabase';
 
-type Data = { subject: string; html: string; totalInGroups: number; perGroup: Record<string, number>; skipped: Record<string, number>; sentBefore: number; recipients: { email: string; first: string; group: string }[] };
+type Data = { subject: string; html: string; totalInGroups: number; perGroup: Record<string, number>; skipped: Record<string, number>; sentBefore: number; recipients: { email: string; first: string; group: string; fixedFrom?: string }[]; removedList?: { name: string; email: string; group: string; why: string }[] };
 const SKIP_LABELS: Record<string, string> = { noEmail: 'בלי מייל תקין', removeStatus: 'מופיעים ב"הסר" (קבוצה או סטטוס)', activeSubscriber: 'מנויים פעילים', blocked: 'חסומים', optedOut: 'ביקשו הסרה', usedBothTrials: 'ניצלו ₪1 פעמיים', duplicate: 'כפולים', alreadySent: 'כבר קיבלו' };
 
 async function token() { const { data: { session } } = await supabase.auth.getSession(); return session?.access_token || ''; }
@@ -75,9 +75,15 @@ export default function EmailCampaignPage() {
             <div className="ec-card">
               <input className="ec-search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="חיפוש לפי שם או מייל" />
               <div className="ec-list">
-                {list.map((r) => <div key={r.email}><span>{r.first || '—'}</span><span dir="ltr">{r.email}</span><em>{r.group}</em></div>)}
+                {list.map((r) => <div key={r.email}><span>{r.first || '—'}</span><span dir="ltr" title={r.fixedFrom ? `תוקן מ-${r.fixedFrom}` : undefined}>{r.email}{r.fixedFrom ? ' ✎' : ''}</span><em>{r.group}</em></div>)}
               </div>
-              <p style={{ fontSize: 12, color: 'var(--text-tertiary)', marginTop: 8 }}>מוצגים {list.length}. מי שלא אמור לקבל - להעביר אותו במאנדיי לקבוצה אחרת ולרענן.</p>
+              {!!data.removedList?.length && (
+                <details style={{ marginTop: 10 }}>
+                  <summary style={{ cursor: 'pointer', fontSize: 13 }}>לא יקבלו בגלל "הסר" ({data.removedList.length})</summary>
+                  <div className="ec-list">{data.removedList.map((r) => <div key={r.email + r.name}><span>{r.name}</span><span dir="ltr">{r.email}</span><em>{r.why}</em></div>)}</div>
+                </details>
+              )}
+              <p style={{ fontSize: 12, color: 'var(--text-tertiary)', marginTop: 8 }}>✎ = מייל שתוקן (למשל gmal → gmail). מוצגים {list.length}. מי שלא אמור לקבל - להעביר אותו במאנדיי לקבוצה אחרת ולרענן.</p>
             </div>
           </div>
         </div>

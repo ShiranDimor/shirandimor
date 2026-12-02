@@ -19,7 +19,15 @@ const WA_DATE_COL = 'date_mm0c2z84';
 const REMOVE_GROUPS = ['group_mkp6ahax', 'group_mm0w4x7'];
 export const WINBACK_SUBJECT = 'פרסומת | הדלת פתוחה: חודש ראשון ב-₪1 (עד 31.12)';
 
-type Recipient = { email: string; first: string; itemId: string; group: string };
+type Recipient = { email: string; first: string; itemId: string; group: string; fixedFrom?: string };
+
+// שגיאות כתיב נפוצות בדומיין - מתקנים (שירן ביקשה 2.12: "תתקן ל-gmail ותוסיף אותם")
+function fixDomain(e: string) {
+  return e
+    .replace(/@(gmai|gmal|gimal|gamil|gmil|gmial|gnail|gmali|gmaill)\.(com|co\.il)$/, '@gmail.com')
+    .replace(/@gmail\.co$/, '@gmail.com')
+    .replace(/@(walal|wala|wallla)\.(com|co\.il)$/, '@walla.$2');
+}
 
 async function monday(query: string, variables: Record<string, unknown>) {
   const res = await fetch('https://api.monday.com/v2', {
@@ -73,25 +81,34 @@ export async function winbackRecipients() {
 
   const removeEmails = new Set(items.filter((i) => i.group === 'REMOVE' || /הסר/.test(i.status)).map((i) => normalizeEmail(i.email)).filter(Boolean));
   const removePhones = new Set(items.filter((i) => i.group === 'REMOVE' || /הסר/.test(i.status)).map((i) => normalizePhone(i.phone)).filter(Boolean));
+  const removedList: { name: string; email: string; group: string; why: string }[] = [];
   const skipped: Record<string, number> = { noEmail: 0, removeStatus: 0, activeSubscriber: 0, blocked: 0, optedOut: 0, usedBothTrials: 0, duplicate: 0, alreadySent: 0 };
   const out = new Map<string, Recipient>();
   const perGroup: Record<string, number> = {};
   for (const it of items) {
     if (it.group === 'REMOVE') continue;
-    const e = normalizeEmail(it.email);
+    const raw = normalizeEmail(it.email);
+    const e = fixDomain(raw);
     const ph = normalizePhone(it.phone);
-    if (!e || !/^[^\s@]+@[^\s@]+\.[a-z]{2,}$/i.test(e) || /@no-email\./.test(e) || /@(gmai|gmal|gimal|gamil|gmil|gmial|gnail|walal|wala)\.(com|co\.il)$/.test(e)) { skipped.noEmail++; continue; }
-    if (/הסר/.test(it.status) || removeEmails.has(e) || (ph && removePhones.has(ph))) { skipped.removeStatus++; continue; }
+    if (!e || !/^[^\s@]+@[^\s@]+\.[a-z]{2,}$/i.test(e) || /@no-email\./.test(e)) { skipped.noEmail++; continue; }
+    // סטטוס "הסר" על הכרטיס עצמו - תמיד בחוץ. מופיע/ה גם בקבוצת "הסר" אחרת - בחוץ, חוץ ממי שנמצא/ת
+    // בקבוצת עדכונים: שם זה אומר שפנה/תה אלינו שוב מאז (שירן 2.12.2026), אז מותר
+    const inRemove = removeEmails.has(e) || removeEmails.has(raw) || (ph && removePhones.has(ph));
+    if (/הסר/.test(it.status) || (inRemove && it.group !== 'קבוצת עדכונים')) {
+      skipped.removeStatus++;
+      removedList.push({ name: it.name, email: e, group: it.group, why: /הסר/.test(it.status) ? 'סטטוס "הסר" על הכרטיס' : 'מופיע/ה גם בקבוצת "הסר"' });
+      continue;
+    }
     if (subEmails.has(e) || (ph && subPhones.has(ph))) { skipped.activeSubscriber++; continue; }
     if (ph && blockedPhones.has(ph)) { skipped.blocked++; continue; }
     if (optedOut.has(e)) { skipped.optedOut++; continue; }
     if (usedEmails.has(e) || (ph && usedPhones.has(ph))) { skipped.usedBothTrials++; continue; }
     if (alreadySent.has(e)) { skipped.alreadySent++; continue; }
     if (out.has(e)) { skipped.duplicate++; continue; }
-    out.set(e, { email: e, first: firstName(it.name), itemId: it.id, group: it.group });
+    out.set(e, { email: e, first: firstName(it.name), itemId: it.id, group: it.group, ...(raw !== e ? { fixedFrom: raw } : {}) });
     perGroup[it.group] = (perGroup[it.group] || 0) + 1;
   }
-  return { totalInGroups: items.filter((i) => i.group !== 'REMOVE').length, recipients: [...out.values()], perGroup, skipped };
+  return { totalInGroups: items.filter((i) => i.group !== 'REMOVE').length, recipients: [...out.values()], perGroup, skipped, removedList };
 }
 
 // קבוצת הווטסאפ ששירן נתנה (2.12.2026). לינק בלבד בתוך המייל - שום חיבור לווטסאפ
@@ -154,8 +171,8 @@ function winbackText(email: string, first: string) {
 }
 
 export async function runWinbackEmail(opts: { dryRun: boolean; limit?: number; onlyEmail?: string; list?: boolean }) {
-  const { totalInGroups, recipients, perGroup, skipped } = await winbackRecipients();
-  if (opts.list) return { dryRun: true, toSend: recipients.length, perGroup, recipients: recipients.map((r) => ({ email: r.email, first: r.first, group: r.group })) };
+  const { totalInGroups, recipients, perGroup, skipped, removedList } = await winbackRecipients();
+  if (opts.list) return { dryRun: true, toSend: recipients.length, perGroup, removedList, fixed: recipients.filter((r) => r.fixedFrom).map((r) => `${r.fixedFrom} → ${r.email}`), recipients: recipients.map((r) => ({ email: r.email, first: r.first, group: r.group })) };
   if (opts.dryRun) return { dryRun: true, totalInGroups, toSend: recipients.length, perGroup, skipped, waLinkSet: !!waLink(), sample: recipients.slice(0, 5).map((r) => `${r.first || '-'} · ${r.group}`) };
   // מייל בדיקה לשירן בלבד: אם עוד אין לינק אמיתי לקבוצה - כפתור עם לינק זמני, כדי שתראה איך זה נראה
   if (opts.onlyEmail && !waLink()) waOverride = 'https://chat.whatsapp.com/';
@@ -192,8 +209,11 @@ export async function runWinbackEmail(opts: { dryRun: boolean; limit?: number; o
     await supabaseAdmin.from('winback_email_sends').insert(batch.map((r) => ({ email: r.email, monday_item_id: r.itemId, monday_group: r.group })));
     // שירן ביקשה: לכל מי שקיבל/ה את המייל - לסמן במאנדיי "שלחתי ווטסאפ" = תאריך השליחה
     for (const r of batch) {
+      // + תיקון שגיאת הכתיב במייל גם במאנדיי (gmal → gmail וכו')
+      const cv: Record<string, unknown> = { [WA_DATE_COL]: { date: today } };
+      if (r.fixedFrom) cv.contact_email = { email: r.email, text: r.email };
       await monday(`mutation ($b: ID!, $i: ID!, $v: JSON!) { change_multiple_column_values(board_id: $b, item_id: $i, column_values: $v) { id } }`,
-        { b: BOARD, i: r.itemId, v: JSON.stringify({ [WA_DATE_COL]: { date: today } }) }).catch(() => {});
+        { b: BOARD, i: r.itemId, v: JSON.stringify(cv) }).catch(() => {});
     }
   }
   return { dryRun: false, sent: sentCount, failed, perGroup, skipped };

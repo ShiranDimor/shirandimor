@@ -19,9 +19,9 @@ export async function GET(request: Request) {
   const admin = await requireAdmin(request);
   if (!admin) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   try {
-    const { totalInGroups, recipients, perGroup, skipped } = await winbackRecipients();
+    const { totalInGroups, recipients, perGroup, skipped, removedList } = await winbackRecipients();
     const { count: sentBefore } = await supabaseAdmin.from('winback_email_sends').select('email', { count: 'exact', head: true });
-    return NextResponse.json({ subject: WINBACK_SUBJECT, html: winbackHtml('preview@example.com', 'שירן'), totalInGroups, perGroup, skipped, sentBefore: sentBefore || 0, recipients: recipients.map((r) => ({ email: r.email, first: r.first, group: r.group })) });
+    return NextResponse.json({ subject: WINBACK_SUBJECT, html: winbackHtml('preview@example.com', 'שירן'), totalInGroups, perGroup, skipped, sentBefore: sentBefore || 0, removedList, recipients: recipients.map((r) => ({ email: r.email, first: r.first, group: r.group, fixedFrom: r.fixedFrom })) });
   } catch (e) {
     return NextResponse.json({ error: (e as Error).message }, { status: 500 });
   }
