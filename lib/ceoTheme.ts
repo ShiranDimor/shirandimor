@@ -1,18 +1,21 @@
-// פלטת העיצוב של "חדר הבקרה של שירן" - משתמשת באותם משתני CSS של העיצוב הכהה של כל האתר
-// (מוגדרים ב-:root ב-app/globals.css, שנטען גלובלית ולכן זמין גם כאן). לא פלטה נפרדת -
-// אותם צבעים, אותו גופן (Rubik), כדי שהדשבורד ייראה חלק מהאתר ולא מערכת זרה בתוכו.
+// פלטת העיצוב של "חדר הבקרה של שירן" - אותו רקע כהה, אותם צבעי מותג (ורוד/זהב/רווח/הפסד)
+// ואותו גופן (Rubik) כמו כל שאר האתר (app/globals.css), כדי שזה יישאר מזוהה כאותו אתר.
+// הכרטיסים/הגבולות לא מעתיקים את 3 הגוונים הכהים-כמעט-זהים של האתר הציבורי (שם זה עובד כי
+// יש מעט תוכן על המסך) - באזור ניהול עמוס בטבלאות וטקסט זה "נבלע" לכתם שחור אחיד (כך שירן
+// תיארה את זה בפועל). במקום זה - כיסוי לבן שקוף-חלקית מעל הרקע הכהה, שיוצר "קומות" ברורות
+// ולא פלטה נוספת - עדיין אותו bg-void מתחת לכל שכבה.
 export const ceo = {
   bg: 'var(--bg-void)',
-  surface: 'var(--bg-surface)',
-  surfaceRaised: 'var(--bg-surface-raised)',
-  border: 'var(--border-hairline)',
-  borderSoft: 'var(--border-hairline)',
-  borderStrong: 'var(--border-hairline-strong)',
+  surface: 'rgba(255, 255, 255, 0.045)',
+  surfaceRaised: 'rgba(255, 255, 255, 0.075)',
+  border: 'rgba(255, 255, 255, 0.11)',
+  borderSoft: 'rgba(255, 255, 255, 0.07)',
+  borderStrong: 'rgba(255, 255, 255, 0.18)',
   sidebarBg: 'var(--bg-void)',
-  sidebarActiveBg: 'var(--bg-surface-raised)',
+  sidebarActiveBg: 'rgba(255, 255, 255, 0.075)',
   sidebarText: 'var(--text-secondary)',
   sidebarTextMuted: 'var(--text-tertiary)',
-  sidebarDivider: 'var(--border-hairline)',
+  sidebarDivider: 'rgba(255, 255, 255, 0.11)',
   textPrimary: 'var(--text-primary)',
   textSecondary: 'var(--text-secondary)',
   textTertiary: 'var(--text-tertiary)',
@@ -27,7 +30,7 @@ export const ceo = {
   danger: 'var(--loss)',
   dangerBg: 'var(--loss-bg)',
   neutral: 'var(--text-tertiary)',
-  neutralBg: 'var(--border-hairline)',
+  neutralBg: 'rgba(255, 255, 255, 0.07)',
   font: 'var(--font-body)',
 } as const;
 
