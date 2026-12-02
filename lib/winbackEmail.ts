@@ -1,0 +1,188 @@
+import { supabaseAdmin } from '@/lib/instantLogin';
+import { entitlementOrFilter } from '@/lib/entitlement';
+import { normalizePhone, normalizeEmail } from '@/lib/webPush';
+import { optoutToken } from '@/lib/deadlineCampaign';
+
+// מייל חד-פעמי "חוזרים / מצטרפים" (שירן 2.12.2026) - רק לשלוש קבוצות במאנדיי: "קבוצת עדכונים",
+// "נרשם וביטל", "לידים לא רלוונטים". אף אחד מחוץ לקבוצות האלה לא מקבל אותו.
+// תוכן: חודש ראשון ב-₪1 + לינק לקבוצת הווטסאפ (לינק בלבד - שום חיבור לווטסאפ).
+// סינון: בלי מייל תקין, סטטוס "הסר", מנוי/ה פעיל/ה, איש קשר חסום, מי שהסיר/ה עצמו/ה מהמיילים,
+// מי שכבר ניצל/ה גם את החזרה ב-₪1 (winback_trial_used_at) וכפילויות. כל שליחה נרשמת ב-winback_email_sends
+// (לא שולחים פעמיים), ובמאנדיי מסומן "שלחתי ווטסאפ" = תאריך השליחה (שירן ביקשה).
+// תאימות לחוק הספאם: "פרסומת" בתחילת הנושא, פרטי השולחת, לינק הסרה + List-Unsubscribe בלחיצה אחת.
+
+const SITE = 'https://www.shirandimor.com';
+const BOARD = '1815901970';
+const GROUPS: Record<string, string> = { group_mkt2qgws: 'קבוצת עדכונים', group_mknpf333: 'נרשם וביטל', group_mkp6khf3: 'לידים לא רלוונטים' };
+const WA_DATE_COL = 'date_mm0c2z84';
+export const WINBACK_SUBJECT = 'פרסומת | הדלת פתוחה: חודש ראשון ב-₪1 בקהילה';
+
+type Recipient = { email: string; first: string; itemId: string; group: string };
+
+async function monday(query: string, variables: Record<string, unknown>) {
+  const res = await fetch('https://api.monday.com/v2', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Authorization: process.env.MONDAY_API_TOKEN || '', 'API-Version': '2024-10' },
+    body: JSON.stringify({ query, variables }),
+  });
+  return res.json();
+}
+
+function firstName(raw: string) {
+  const clean = raw.replace(/\(.*?\)/g, ' ').replace(/[^֐-׿a-zA-Z' -]/g, ' ').trim();
+  const f = clean.split(/\s+/)[0] || '';
+  return f.length >= 2 && f.length <= 14 ? f : '';
+}
+
+export async function winbackRecipients() {
+  const items: { id: string; name: string; group: string; email: string; phone: string; status: string }[] = [];
+  for (const gid of Object.keys(GROUPS)) {
+    let cursor: string | null = null;
+    let first = true;
+    do {
+      const data: any = first
+        ? await monday(`query ($b: [ID!], $g: [String]) { boards(ids: $b) { groups(ids: $g) { items_page(limit: 500) { cursor items { id name column_values(ids: ["contact_email","contact_phone","status"]) { id text } } } } } }`, { b: [BOARD], g: [gid] })
+        : await monday(`query ($c: String!) { next_items_page(limit: 500, cursor: $c) { cursor items { id name column_values(ids: ["contact_email","contact_phone","status"]) { id text } } } }`, { c: cursor });
+      const page = first ? data?.data?.boards?.[0]?.groups?.[0]?.items_page : data?.data?.next_items_page;
+      if (!page) throw new Error(`monday: לא הצלחתי לקרוא את הקבוצה ${GROUPS[gid]}`);
+      for (const it of page.items || []) {
+        const v = (k: string) => (it.column_values || []).find((c: { id: string }) => c.id === k)?.text || '';
+        items.push({ id: it.id, name: it.name, group: GROUPS[gid], email: v('contact_email'), phone: v('contact_phone'), status: v('status') });
+      }
+      cursor = page.cursor || null;
+      first = false;
+    } while (cursor);
+  }
+
+  const [{ data: subs }, { data: blocked }, { data: optouts }, { data: winbackUsed }, { data: sent }] = await Promise.all([
+    supabaseAdmin.from('profiles').select('email, phone').or(entitlementOrFilter()),
+    supabaseAdmin.from('blocked_contacts').select('phone_normalized'),
+    supabaseAdmin.from('email_optouts').select('email'),
+    supabaseAdmin.from('profiles').select('email, phone').not('winback_trial_used_at', 'is', null),
+    supabaseAdmin.from('winback_email_sends').select('email'),
+  ]);
+  const subEmails = new Set((subs || []).map((s) => normalizeEmail(s.email)));
+  const subPhones = new Set((subs || []).map((s) => normalizePhone(s.phone)).filter(Boolean));
+  const blockedPhones = new Set((blocked || []).map((b) => normalizePhone(b.phone_normalized)).filter(Boolean));
+  const optedOut = new Set((optouts || []).map((o) => normalizeEmail(o.email)));
+  const usedEmails = new Set((winbackUsed || []).map((p) => normalizeEmail(p.email)));
+  const usedPhones = new Set((winbackUsed || []).map((p) => normalizePhone(p.phone)).filter(Boolean));
+  const alreadySent = new Set((sent || []).map((s) => normalizeEmail(s.email)));
+
+  const skipped: Record<string, number> = { noEmail: 0, removeStatus: 0, activeSubscriber: 0, blocked: 0, optedOut: 0, usedBothTrials: 0, duplicate: 0, alreadySent: 0 };
+  const out = new Map<string, Recipient>();
+  const perGroup: Record<string, number> = {};
+  for (const it of items) {
+    const e = normalizeEmail(it.email);
+    const ph = normalizePhone(it.phone);
+    if (!e || !/^[^\s@]+@[^\s@]+\.[a-z]{2,}$/i.test(e) || /@no-email\./.test(e) || /@gmai\.com$/.test(e)) { skipped.noEmail++; continue; }
+    if (/הסר/.test(it.status)) { skipped.removeStatus++; continue; }
+    if (subEmails.has(e) || (ph && subPhones.has(ph))) { skipped.activeSubscriber++; continue; }
+    if (ph && blockedPhones.has(ph)) { skipped.blocked++; continue; }
+    if (optedOut.has(e)) { skipped.optedOut++; continue; }
+    if (usedEmails.has(e) || (ph && usedPhones.has(ph))) { skipped.usedBothTrials++; continue; }
+    if (alreadySent.has(e)) { skipped.alreadySent++; continue; }
+    if (out.has(e)) { skipped.duplicate++; continue; }
+    out.set(e, { email: e, first: firstName(it.name), itemId: it.id, group: it.group });
+    perGroup[it.group] = (perGroup[it.group] || 0) + 1;
+  }
+  return { totalInGroups: items.length, recipients: [...out.values()], perGroup, skipped };
+}
+
+function waLink() {
+  return process.env.WHATSAPP_GROUP_INVITE_URL || '';
+}
+
+export function winbackHtml(email: string, first: string) {
+  const join = `${SITE}/subscribe?src=winback_email`;
+  const wa = waLink();
+  const unsub = `${SITE}/api/email-optout?e=${encodeURIComponent(email)}&t=${optoutToken(email)}`;
+  const p = (t: string) => `<p style="font-size:15px;color:#F2EFF1;line-height:1.75;margin:0 0 14px;">${t}</p>`;
+  const li = (t: string) => `<li style="font-size:15px;color:#F2EFF1;line-height:1.7;margin:0 0 6px;">${t}</li>`;
+  return `<!doctype html><html dir="rtl" lang="he"><head><meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" /><title>${WINBACK_SUBJECT}</title></head><body style="margin:0;padding:0;">
+  <div dir="rtl" style="font-family: Arial, Helvetica, sans-serif; background:#121013; padding:24px 12px;">
+    <div style="max-width:600px;margin:0 auto;background:#211F23;border-radius:14px;overflow:hidden;border:1px solid #332E35;">
+      <div style="background:#17151A;padding:22px;text-align:center;">
+        <img src="${SITE}/shiran-photo.jpg" width="56" height="56" alt="שירן דימור" style="width:56px;height:56px;border-radius:50%;object-fit:cover;border:2px solid #FF2D78;margin-bottom:10px;" />
+        <div style="color:#fff;font-size:18px;font-weight:700;">מסחר <span style="color:#FF2D78;">אחראי</span> במניות</div>
+      </div>
+      <div style="padding:24px;">
+        ${p(`היי${first ? ` ${first}` : ''},`)}
+        ${p('אולי היית איתנו בקהילה בעבר, אולי השארת פרטים ועקבת מהצד. בכל מקרה, רציתי שזה יגיע אליך ישר ממני.')}
+        ${p('עד סוף דצמבר פתחתי את הקהילה "מדברים עסקאות" עם <b>חודש ראשון ב-₪1</b>. גם למי שכבר היה איתנו.')}
+        ${p('מה מחכה שם:')}
+        <ul style="margin:0 0 14px;padding:0 18px 0 0;">
+          ${li('כל עסקה שלי בזמן אמת: איפה נכנסתי, איפה הסטופ, ולמה. גם כשזה לא עובד.')}
+          ${li('לייבים של מסחר חי, שבהם אפשר לשאול אותי הכול')}
+          ${li('ספריית שיעורים מסודרת לפי נושאים')}
+          ${li('מחשבון גודל פוזיציה באזור האישי, כדי שהסיכון יהיה קבוע ומדוד')}
+        </ul>
+        ${p('בלי הבטחות ובלי סודות. רק מסחר אמיתי, עם ניהול סיכונים, שאפשר לראות מקרוב לפני שמחליטים.')}
+        <a href="${join}" style="display:block;text-align:center;background:linear-gradient(90deg,#FF2D78,#FFB648);color:#1A181C;text-decoration:none;font-weight:700;font-size:16px;padding:14px;border-radius:10px;margin:20px 0 8px;">להצטרף בחודש ראשון ב-₪1 ←</a>
+        <p style="font-size:12.5px;color:#B8B1B6;line-height:1.6;margin:0 0 18px;text-align:center;">אחרי החודש הראשון ₪400 לחודש. אפשר לבטל בכל רגע בהודעה אחת.</p>
+        ${wa ? `${p('ואם עוד לא הזמן להצטרף, אפשר פשוט להישאר קרוב: בקבוצת הווטסאפ שלי אני משתפת עדכונים, מחשבות על השוק ותכנים, בחינם.')}
+        <a href="${wa}" style="display:block;text-align:center;background:#25D366;color:#0B2E17;text-decoration:none;font-weight:700;font-size:15px;padding:12px;border-radius:10px;margin:0 0 18px;">להצטרף לקבוצת הווטסאפ ←</a>` : ''}
+        ${p('מחכה לראות אותך,<br/>שירן')}
+        <p style="font-size:12px;color:#8A8389;line-height:1.6;margin:22px 0 0;">זו לא המלצה להשקעה. קיבלת את המייל כי היית בקשר איתי דרך האתר או הקהילה "מדברים עסקאות".<br/>שירן דימור, מסחר אחראי במניות · shirandimor.com · shiran@shirandimor.com<br/><a href="${unsub}" style="color:#8A8389;">להסרה מרשימת התפוצה בלחיצה אחת</a></p>
+      </div>
+    </div>
+  </div></body></html>`;
+}
+
+function winbackText(email: string, first: string) {
+  const wa = waLink();
+  return [
+    `היי${first ? ` ${first}` : ''},`,
+    'אולי היית איתנו בקהילה בעבר, אולי השארת פרטים ועקבת מהצד. בכל מקרה, רציתי שזה יגיע אליך ישר ממני.',
+    'עד סוף דצמבר פתחתי את הקהילה "מדברים עסקאות" עם חודש ראשון ב-₪1. גם למי שכבר היה איתנו.',
+    'מה מחכה שם: כל עסקה שלי בזמן אמת (כניסה, סטופ והסבר, גם כשזה לא עובד), לייבים של מסחר חי, ספריית שיעורים ומחשבון גודל פוזיציה.',
+    `להצטרף בחודש ראשון ב-₪1: ${SITE}/subscribe?src=winback_email`,
+    'אחרי החודש הראשון ₪400 לחודש. אפשר לבטל בכל רגע בהודעה אחת.',
+    wa ? `ואם עוד לא הזמן, אפשר להישאר קרוב בקבוצת הווטסאפ שלי (בחינם): ${wa}` : '',
+    'מחכה לראות אותך,\nשירן',
+    `---\nזו לא המלצה להשקעה. שירן דימור, מסחר אחראי במניות · shiran@shirandimor.com\nלהסרה: ${SITE}/api/email-optout?e=${encodeURIComponent(email)}&t=${optoutToken(email)}`,
+  ].filter(Boolean).join('\n\n');
+}
+
+export async function runWinbackEmail(opts: { dryRun: boolean; limit?: number; onlyEmail?: string }) {
+  const { totalInGroups, recipients, perGroup, skipped } = await winbackRecipients();
+  if (opts.dryRun) return { dryRun: true, totalInGroups, toSend: recipients.length, perGroup, skipped, waLinkSet: !!waLink(), sample: recipients.slice(0, 5).map((r) => `${r.first || '-'} · ${r.group}`) };
+  if (!waLink()) throw new Error('חסר לינק לקבוצת הווטסאפ (WHATSAPP_GROUP_INVITE_URL)');
+  const apiKey = process.env.RESEND_API_KEY;
+  if (!apiKey) throw new Error('RESEND_API_KEY חסר');
+  let list = recipients;
+  if (opts.onlyEmail) list = [{ email: normalizeEmail(opts.onlyEmail), first: 'שירן', itemId: '', group: 'בדיקה' }];
+  if (opts.limit) list = list.slice(0, opts.limit);
+  const today = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Jerusalem' });
+  let sentCount = 0;
+  const failed: string[] = [];
+  for (let i = 0; i < list.length; i += 50) {
+    const batch = list.slice(i, i + 50);
+    const res = await fetch('https://api.resend.com/emails/batch', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${apiKey}` },
+      body: JSON.stringify(batch.map((r) => {
+        const unsub = `${SITE}/api/email-optout?e=${encodeURIComponent(r.email)}&t=${optoutToken(r.email)}`;
+        return {
+          from: 'שירן דימור - מסחר אחראי במניות <noreply@shirandimor.com>',
+          reply_to: 'shiran@shirandimor.com',
+          to: r.email,
+          subject: WINBACK_SUBJECT,
+          html: winbackHtml(r.email, r.first),
+          text: winbackText(r.email, r.first),
+          headers: { 'List-Unsubscribe': `<${unsub}>`, 'List-Unsubscribe-Post': 'List-Unsubscribe=One-Click' },
+        };
+      })),
+    });
+    if (!res.ok) { failed.push(...batch.map((r) => r.email)); continue; }
+    sentCount += batch.length;
+    if (opts.onlyEmail) continue;
+    await supabaseAdmin.from('winback_email_sends').insert(batch.map((r) => ({ email: r.email, monday_item_id: r.itemId, monday_group: r.group })));
+    // שירן ביקשה: לכל מי שקיבל/ה את המייל - לסמן במאנדיי "שלחתי ווטסאפ" = תאריך השליחה
+    for (const r of batch) {
+      await monday(`mutation ($b: ID!, $i: ID!, $v: JSON!) { change_multiple_column_values(board_id: $b, item_id: $i, column_values: $v) { id } }`,
+        { b: BOARD, i: r.itemId, v: JSON.stringify({ [WA_DATE_COL]: { date: today } }) }).catch(() => {});
+    }
+  }
+  return { dryRun: false, sent: sentCount, failed, perGroup, skipped };
+}

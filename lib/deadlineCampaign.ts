@@ -79,7 +79,7 @@ export const DEADLINE_STEPS: Step[] = [
   },
 ];
 
-function optoutToken(email: string) {
+export function optoutToken(email: string) {
   return crypto.createHmac('sha256', process.env.PG_CRON_SECRET || 'x').update(normalizeEmail(email)).digest('hex').slice(0, 24);
 }
 export function verifyOptout(email: string, token: string) {
