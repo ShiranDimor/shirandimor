@@ -20,15 +20,19 @@ export const ceo = {
   textSecondary: '#A0A3B1',
   textTertiary: '#6C6F7E',
   accent: 'var(--teal)',
-  accentSoft: 'rgba(255, 45, 120, 0.14)',
+  // הרקעים ה"רכים" האלה לא משתמשים ב-var(--profit-bg) וכו' של האתר הציבורי - אותן שקיפויות
+  // נמוכות (10-14%) שעובדות על הרקע הבהיר יותר של האתר הציבורי נראות "מלוכלכות"/חומות-כהות
+  // על הרקע הכהה יותר כאן (שירן: "הצבעים לא נראים טוב") - צריך שקיפות גבוהה משמעותית כדי
+  // שהתג/הכפתור ייראה כמו צבע ברור ולא כתם אפרפר-חום
+  accentSoft: 'rgba(255, 45, 120, 0.30)',
   info: 'var(--sky)',
-  infoBg: 'var(--sky-bg)',
+  infoBg: 'rgba(127, 168, 212, 0.28)',
   success: 'var(--profit)',
-  successBg: 'var(--profit-bg)',
+  successBg: 'rgba(61, 220, 132, 0.28)',
   warning: 'var(--orange)',
-  warningBg: 'var(--orange-bg)',
+  warningBg: 'rgba(232, 163, 61, 0.28)',
   danger: 'var(--loss)',
-  dangerBg: 'var(--loss-bg)',
+  dangerBg: 'rgba(255, 92, 92, 0.26)',
   neutral: '#6C6F7E',
   neutralBg: 'rgba(255, 255, 255, 0.06)',
   font: 'var(--font-body)',
