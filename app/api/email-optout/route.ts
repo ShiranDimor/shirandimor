@@ -21,9 +21,11 @@ async function moveToRemoveGroup(email: string) {
     // מנוי/ה פעיל/ה לא זז/ה מקבוצת הסוחרים - רק מפסיק/ה לקבל מיילים שיווקיים
     if (it.group?.id === 'new_group95562') continue;
     names.push((it as { name?: string }).name || email);
-    if (it.group?.id !== 'group_mkp6ahax') await monday(`mutation ($i: ID!) { move_item_to_group(item_id: $i, group_id: "group_mkp6ahax") { id } }`, { i: it.id });
+    // שירן 2.12.2026: מ"נרשם וביטל" → "נרשם ביטל וביקש הסר"; כל השאר → "הסר - מדברים עסקאות"
+    const target = it.group?.id === 'group_mknpf333' ? 'group_mm0w4x7' : 'group_mkp6ahax';
+    if (it.group?.id !== 'group_mkp6ahax' && it.group?.id !== 'group_mm0w4x7') await monday(`mutation ($i: ID!, $g: String!) { move_item_to_group(item_id: $i, group_id: $g) { id } }`, { i: it.id, g: target });
     await monday(`mutation ($b: ID!, $i: ID!, $v: JSON!) { change_multiple_column_values(board_id: $b, item_id: $i, column_values: $v, create_labels_if_missing: true) { id } }`, { b: board, i: it.id, v: JSON.stringify({ status: { label: 'הסר' } }) });
-    await monday(`mutation ($i: ID!, $t: String!) { create_update(item_id: $i, body: $t) { id } }`, { i: it.id, t: `✉️ ביקש/ה הסרה מרשימת התפוצה במייל (${new Date().toLocaleString('he-IL', { timeZone: 'Asia/Jerusalem' })}). הועבר/ה אוטומטית לקבוצת "הסר".` });
+    await monday(`mutation ($i: ID!, $t: String!) { create_update(item_id: $i, body: $t) { id } }`, { i: it.id, t: `✉️ ביקש/ה הסרה מרשימת התפוצה במייל (${new Date().toLocaleString('he-IL', { timeZone: 'Asia/Jerusalem' })}). הועבר/ה אוטומטית לקבוצת ההסרה.` });
   }
   return names;
 }
@@ -31,7 +33,7 @@ async function moveToRemoveGroup(email: string) {
 // שירן 2.12.2026: רוצה לדעת על כל מי שמבקש/ת הסר - התראה + שורה ב"היום שלך" בלוח הבקרה
 async function notifyShiran(email: string, names: string[]) {
   const who = names[0] || email;
-  await supabaseAdmin.from('board_items').insert({ kind: 'email_optout', title: 'ביקש/ה הסרה מהמיילים', person_name: who, detail: `${email} · הועבר/ה אוטומטית לקבוצת "הסר - מדברים עסקאות" במאנדיי. אין צורך לעשות כלום, רק לידיעה.`, priority: 60, source: 'email_optout' }).then(() => {}, () => {});
+  await supabaseAdmin.from('board_items').insert({ kind: 'email_optout', title: 'ביקש/ה הסרה מהמיילים', person_name: who, detail: `${email} · הועבר/ה אוטומטית לקבוצת ההסרה במאנדיי ("נרשם ביטל וביקש הסר" אם היה/תה בנרשם וביטל, אחרת "הסר - מדברים עסקאות"). אין צורך לעשות כלום, רק לידיעה.`, priority: 60, source: 'email_optout' }).then(() => {}, () => {});
   await sendPushToAdmins({ title: '✉️ ביקש/ה הסרה מהמיילים', body: `${who} (${email}) - הועבר/ה ל"הסר" במאנדיי`, url: '/admin' }, 'announcement').catch(() => {});
 }
 
