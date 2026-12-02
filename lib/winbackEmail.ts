@@ -146,8 +146,9 @@ function winbackText(email: string, first: string) {
   ].filter(Boolean).join('\n\n');
 }
 
-export async function runWinbackEmail(opts: { dryRun: boolean; limit?: number; onlyEmail?: string }) {
+export async function runWinbackEmail(opts: { dryRun: boolean; limit?: number; onlyEmail?: string; list?: boolean }) {
   const { totalInGroups, recipients, perGroup, skipped } = await winbackRecipients();
+  if (opts.list) return { dryRun: true, toSend: recipients.length, perGroup, recipients: recipients.map((r) => ({ email: r.email, first: r.first, group: r.group })) };
   if (opts.dryRun) return { dryRun: true, totalInGroups, toSend: recipients.length, perGroup, skipped, waLinkSet: !!waLink(), sample: recipients.slice(0, 5).map((r) => `${r.first || '-'} · ${r.group}`) };
   // מייל בדיקה לשירן בלבד: אם עוד אין לינק אמיתי לקבוצה - כפתור עם לינק זמני, כדי שתראה איך זה נראה
   if (opts.onlyEmail && !waLink()) waOverride = 'https://chat.whatsapp.com/';

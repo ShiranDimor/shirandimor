@@ -14,7 +14,7 @@ export async function GET(request: Request) {
   const test = url.searchParams.get('test') || undefined;
   const send = url.searchParams.get('send') === '1';
   try {
-    return NextResponse.json({ ok: true, ...(await runWinbackEmail({ dryRun: !send && !test, onlyEmail: test })) });
+    return NextResponse.json({ ok: true, ...(await runWinbackEmail({ dryRun: !send && !test, onlyEmail: test, list: url.searchParams.get('list') === '1' })) });
   } catch (e) {
     return NextResponse.json({ ok: false, error: (e as Error).message }, { status: 500 });
   }
