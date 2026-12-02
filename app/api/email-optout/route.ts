@@ -50,5 +50,19 @@ async function handle(request: Request) {
   const msg = ok ? 'הוסרת מרשימת התפוצה. לא יישלחו אליך עוד מיילים שיווקיים. תודה, שירן' : 'הקישור לא תקין.';
   return new Response(`<!doctype html><html dir="rtl" lang="he"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head><body style="font-family:Arial;background:#121013;color:#F2EFF1;display:flex;align-items:center;justify-content:center;height:100vh;margin:0"><p style="font-size:18px">${msg}</p></body></html>`, { headers: { 'Content-Type': 'text/html; charset=utf-8' } });
 }
-export const GET = handle;
+// GET (לחיצה על הלינק במייל) = דף אישור עם כפתור, בלי להסיר עדיין. סורקי אבטחה של ארגונים "לוחצים"
+// על כל לינק במייל שניות אחרי שהוא מגיע - בלי זה הם הסירו אנשים שלא ביקשו (2.12.2026: 3 כתובות עסקיות
+// "הוסרו" תוך דקה מהשליחה). ההסרה עצמה = POST: הכפתור בדף, או "הסר" של Gmail/Outlook (one-click, RFC 8058).
+async function confirmPage(request: Request) {
+  const url = new URL(request.url);
+  const email = normalizeEmail(url.searchParams.get('e'));
+  const token = url.searchParams.get('t') || '';
+  const ok = verifyOptout(email, token);
+  const body = ok
+    ? `<p style="font-size:18px;margin:0 0 18px">להסיר את <b dir="ltr">${email.replace(/</g, '')}</b> מרשימת התפוצה?</p>
+       <form method="POST"><button type="submit" style="font:inherit;font-size:16px;font-weight:700;padding:12px 26px;border:0;border-radius:10px;background:#FF2D78;color:#fff;cursor:pointer">כן, להסיר אותי</button></form>`
+    : '<p style="font-size:18px">הקישור לא תקין.</p>';
+  return new Response(`<!doctype html><html dir="rtl" lang="he"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"></head><body style="font-family:Arial;background:#121013;color:#F2EFF1;display:flex;align-items:center;justify-content:center;min-height:100vh;margin:0;text-align:center;padding:16px">${'<div>' + body + '</div>'}</body></html>`, { headers: { 'Content-Type': 'text/html; charset=utf-8' } });
+}
+export const GET = confirmPage;
 export const POST = handle;
