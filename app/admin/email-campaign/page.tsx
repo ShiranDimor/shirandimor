@@ -7,6 +7,7 @@ import { supabase } from '@/lib/supabase';
 
 type SeriesItem = { id: string; sendOn: string; subject: string; approvedAt: string | null; sentCount: number; html: string };
 type Data = { series?: SeriesItem[]; budgetLeft?: number; subject: string; html: string; totalInGroups: number; perGroup: Record<string, number>; skipped: Record<string, number>; sentBefore: number; recipients: { email: string; first: string; group: string; fixedFrom?: string }[]; removedList?: { name: string; email: string; group: string; why: string }[] };
+const DELIV_LABELS: Record<string, string> = { delivered: '✓ נמסר', bounced: '✗ חזר (כתובת לא תקינה)', complained: '⚠ סימן כספאם', delivery_delayed: '⏳ מתעכב', sent: 'יצא, מחכה לאישור', unknown: 'לא נמצא' };
 const SKIP_LABELS: Record<string, string> = { noEmail: 'בלי מייל תקין', removeStatus: 'מופיעים ב"הסר" (קבוצה או סטטוס)', activeSubscriber: 'מנויים פעילים', blocked: 'חסומים', optedOut: 'ביקשו הסרה', usedBothTrials: 'ניצלו ₪1 פעמיים', duplicate: 'כפולים', alreadySent: 'כבר קיבלו' };
 
 async function token() { const { data: { session } } = await supabase.auth.getSession(); return session?.access_token || ''; }
@@ -20,6 +21,14 @@ export default function EmailCampaignPage() {
   const [msg, setMsg] = useState('');
   const [armed, setArmed] = useState(false);
   const [openStep, setOpenStep] = useState<string | null>(null);
+  const [deliv, setDeliv] = useState<{ total: number; counts: Record<string, number>; rows: { email: string; status: string }[] } | null>(null);
+  async function loadDelivery() {
+    setBusy('deliv'); setDeliv(null);
+    const res = await fetch('/api/admin/email-campaign?delivery=winback', { headers: { Authorization: `Bearer ${await token()}` } });
+    const j = await res.json(); setBusy('');
+    if (!res.ok) { setMsg(`❌ ${j.error || 'שגיאה'}`); return; }
+    setDeliv(j);
+  }
 
   async function load() {
     setErr('');
@@ -103,6 +112,21 @@ export default function EmailCampaignPage() {
               </div>
               {armed && !busy && <button className="ec-cancel" onClick={() => setArmed(false)}>ביטול</button>}
               {msg && <p className="ec-msg">{msg}</p>}
+            </div>
+            <div className="ec-card">
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
+                <b>מי קיבל בפועל?</b>
+                <button className="ec-btn ghost" style={{ flex: 'none', minWidth: 0, padding: '8px 14px' }} disabled={!!busy} onClick={loadDelivery}>{busy === 'deliv' ? 'בודקת...' : 'לבדוק סטטוס מסירה'}</button>
+              </div>
+              {deliv && (<>
+                <div className="ec-skip" style={{ marginTop: 10 }}>
+                  {Object.entries(deliv.counts).map(([k, n]) => <span key={k}>{DELIV_LABELS[k] || k}: <b>{n}</b></span>)}
+                </div>
+                <div className="ec-list" style={{ maxHeight: 240, marginTop: 8 }}>
+                  {deliv.rows.filter((r) => r.status !== 'delivered').map((r) => <div key={r.email}><span>{DELIV_LABELS[r.status] || r.status}</span><span dir="ltr">{r.email}</span><em /></div>)}
+                </div>
+                <p style={{ fontSize: 12, color: 'var(--text-tertiary)', marginTop: 6 }}>מוצגים רק מי שלא הגיע אליהם בוודאות. "נמסר" = הגיע לתיבה של הנמען (יכול להיות גם בקידומי מכירות/ספאם).</p>
+              </>)}
             </div>
             <div className="ec-card">
               <input className="ec-search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="חיפוש לפי שם או מייל" />

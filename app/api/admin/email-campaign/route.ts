@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { supabaseAdmin } from '@/lib/instantLogin';
 import { winbackRecipients, winbackHtml, runWinbackEmail, WINBACK_SUBJECT } from '@/lib/winbackEmail';
+import { deliveryStatus } from '@/lib/emailDelivery';
 import { seriesStatus, seriesHtml, sendSeriesStep, SERIES, campaignBudgetLeft } from '@/lib/emailSeries';
 
 export const maxDuration = 300;
@@ -19,6 +20,11 @@ async function requireAdmin(request: Request) {
 export async function GET(request: Request) {
   const admin = await requireAdmin(request);
   if (!admin) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  const url = new URL(request.url);
+  if (url.searchParams.get('delivery')) {
+    try { return NextResponse.json(await deliveryStatus(url.searchParams.get('delivery') || 'winback')); }
+    catch (e) { return NextResponse.json({ error: (e as Error).message }, { status: 500 }); }
+  }
   try {
     const { totalInGroups, recipients, perGroup, skipped, removedList } = await winbackRecipients();
     const { count: sentBefore } = await supabaseAdmin.from('winback_email_sends').select('email', { count: 'exact', head: true });
