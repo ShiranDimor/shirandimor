@@ -4,6 +4,8 @@ import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { supabase } from '@/lib/supabase';
 import CeoShell from '@/components/admin/ceo/CeoShell';
+import GlobalSearch from '@/components/admin/ceo/GlobalSearch';
+import QuickCreateModal from '@/components/admin/ceo/QuickCreateModal';
 import { ceo, statusBadge, formatHeDateTime } from '@/lib/ceoTheme';
 
 type AttentionItem = {
@@ -20,6 +22,7 @@ type AttentionItem = {
 
 export default function AdminDashboard() {
   const [loadedAt, setLoadedAt] = useState<Date | null>(null);
+  const [showQuickCreate, setShowQuickCreate] = useState(false);
 
   // מדדי ליבה חדשים - משימות/פרויקטים/החלטות/תחומים/אוטומציות (ר' migrations/20261202_ceo_dashboard_core.sql)
   const [openTasksCount, setOpenTasksCount] = useState(0);
@@ -265,9 +268,15 @@ export default function AdminDashboard() {
       title="שלום שירן, הנה תמונת המצב של העסק"
       subtitle={loadedAt ? `${loadedAt.toLocaleDateString('he-IL', { weekday: 'long', day: 'numeric', month: 'numeric', year: 'numeric', timeZone: 'Asia/Jerusalem' })} · ${loadedAt.toLocaleTimeString('he-IL', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Jerusalem' })} · עודכן עכשיו` : 'טוענים...'}
       headerActions={
-        <Link href="/admin/ceo-assistant" style={{ display: 'flex', alignItems: 'center', gap: '7px', background: ceo.accent, border: 'none', borderRadius: '9px', padding: '9px 16px', fontSize: '12.5px', fontWeight: 700, color: '#fff', textDecoration: 'none' }}>
-          שאלי את העוזרת
-        </Link>
+        <>
+          <GlobalSearch />
+          <button onClick={() => setShowQuickCreate(true)} style={{ display: 'flex', alignItems: 'center', gap: '7px', background: ceo.surface, border: `1px solid ${ceo.border}`, borderRadius: '9px', padding: '9px 16px', fontSize: '12.5px', fontWeight: 700, color: ceo.textPrimary, cursor: 'pointer' }}>
+            + יצירה מהירה
+          </button>
+          <Link href="/admin/ceo-assistant" style={{ display: 'flex', alignItems: 'center', gap: '7px', background: ceo.accent, border: 'none', borderRadius: '9px', padding: '9px 16px', fontSize: '12.5px', fontWeight: 700, color: '#fff', textDecoration: 'none' }}>
+            שאלי את העוזרת
+          </Link>
+        </>
       }
     >
       {/* כרטיסי מדדים */}
@@ -416,6 +425,8 @@ export default function AdminDashboard() {
         </button>
         {pushReminderMessage && <p style={{ fontSize: '12px', color: pushReminderMessage.startsWith('שגיאה') ? ceo.danger : ceo.success, marginTop: '10px' }}>{pushReminderMessage}</p>}
       </div>
+
+      {showQuickCreate && <QuickCreateModal onClose={() => { setShowQuickCreate(false); loadAll(); }} />}
     </CeoShell>
   );
 }

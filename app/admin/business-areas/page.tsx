@@ -4,6 +4,7 @@ import { useState, useEffect } from 'react';
 import { supabase } from '@/lib/supabase';
 import CeoShell from '@/components/admin/ceo/CeoShell';
 import { ceo, statusBadge } from '@/lib/ceoTheme';
+import { logActivity } from '@/lib/ceoActivityLog';
 
 type Area = {
   id: string;
@@ -50,7 +51,8 @@ export default function BusinessAreasPage() {
   async function createArea() {
     if (!name.trim()) return;
     setSaving(true);
-    await supabase.from('business_areas').insert({ name: name.trim(), description: description.trim() || null, owner_name: ownerName.trim() || 'שירן דימור' });
+    const { data } = await supabase.from('business_areas').insert({ name: name.trim(), description: description.trim() || null, owner_name: ownerName.trim() || 'שירן דימור' }).select('id').single();
+    if (data) logActivity('יצירת תחום עסק', 'business_area', data.id, { name: name.trim() });
     setSaving(false);
     setName(''); setDescription(''); setShowForm(false);
     load();
@@ -59,6 +61,7 @@ export default function BusinessAreasPage() {
   async function toggleStatus(area: Area) {
     const next = area.status === 'active' ? 'paused' : 'active';
     await supabase.from('business_areas').update({ status: next, updated_at: new Date().toISOString() }).eq('id', area.id);
+    logActivity(next === 'paused' ? 'השהיית תחום עסק' : 'הפעלת תחום עסק', 'business_area', area.id, { name: area.name });
     load();
   }
 

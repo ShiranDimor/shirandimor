@@ -3,49 +3,63 @@
 import { useState, useEffect } from 'react';
 import { supabase } from '@/lib/supabase';
 import CeoShell from '@/components/admin/ceo/CeoShell';
-import { ceo, statusBadge, priorityBadge, formatHeDate } from '@/lib/ceoTheme';
+import { ceo, statusBadge, priorityBadge, formatHeDate, formatHeDateTime } from '@/lib/ceoTheme';
+import { logActivity } from '@/lib/ceoActivityLog';
 
 type Area = { id: string; name: string };
 type Project = { id: string; name: string; description: string | null; status: string; progress_pct: number; due_at: string | null; owner_name: string; business_area_id: string | null };
 type Task = { id: string; title: string; status: string; priority: string; due_at: string | null; owner_name: string | null; business_area_id: string | null; project_id: string | null };
 type Decision = { id: string; title: string; description: string | null; status: string; requested_by: string | null; created_at: string; decided_at: string | null };
+type ProcessStep = { id: string; process_id: string; title: string; order_index: number };
+type ProcessRun = { id: string; process_id: string; started_at: string; completed_at: string | null; completed_step_ids: string[]; notes: string | null };
+type Process = { id: string; name: string; description: string | null; business_area_id: string | null; frequency: string; owner_name: string; status: string; last_run_at: string | null };
 
 const PROJECT_STATUSES = ['planned', 'in_progress', 'at_risk', 'blocked', 'completed', 'cancelled'];
 const TASK_STATUSES = ['new', 'planned', 'in_progress', 'waiting', 'blocked', 'review', 'done', 'cancelled'];
+const FREQUENCY_LABELS: Record<string, string> = { one_time: 'חד-פעמי', weekly: 'שבועי', monthly: 'חודשי', quarterly: 'רבעוני', as_needed: 'לפי צורך' };
 
 export default function ProjectsPage() {
-  const [tab, setTab] = useState<'projects' | 'tasks' | 'decisions'>('projects');
+  const [tab, setTab] = useState<'projects' | 'tasks' | 'decisions' | 'processes'>('projects');
   const [areas, setAreas] = useState<Area[]>([]);
   const [projects, setProjects] = useState<Project[]>([]);
   const [tasks, setTasks] = useState<Task[]>([]);
   const [decisions, setDecisions] = useState<Decision[]>([]);
+  const [processes, setProcesses] = useState<Process[]>([]);
+  const [processSteps, setProcessSteps] = useState<ProcessStep[]>([]);
+  const [processRuns, setProcessRuns] = useState<ProcessRun[]>([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => { load(); }, []);
 
   async function load() {
     setLoading(true);
-    const [a, p, t, d] = await Promise.all([
+    const [a, p, t, d, pr, ps, runs] = await Promise.all([
       supabase.from('business_areas').select('id, name').order('name'),
       supabase.from('projects').select('*').order('created_at', { ascending: false }),
       supabase.from('tasks').select('*').order('created_at', { ascending: false }),
       supabase.from('decisions').select('*').order('created_at', { ascending: false }),
+      supabase.from('processes').select('*').order('created_at', { ascending: false }),
+      supabase.from('process_steps').select('*').order('order_index'),
+      supabase.from('process_runs').select('*').order('started_at', { ascending: false }),
     ]);
     setAreas(a.data || []);
     setProjects(p.data || []);
     setTasks(t.data || []);
     setDecisions(d.data || []);
+    setProcesses(pr.data || []);
+    setProcessSteps(ps.data || []);
+    setProcessRuns(runs.data || []);
     setLoading(false);
   }
 
   const areaName = (id: string | null) => areas.find((a) => a.id === id)?.name || '—';
 
   return (
-    <CeoShell title="ביצוע וניהול פרויקטים" subtitle="פרויקטים, משימות והחלטות שממתינות לאישור">
-      <div style={{ display: 'flex', gap: '8px', marginBottom: '20px' }}>
-        {(['projects', 'tasks', 'decisions'] as const).map((t) => (
+    <CeoShell title="ביצוע וניהול פרויקטים" subtitle="פרויקטים, משימות, תהליכים עסקיים והחלטות שממתינות לאישור">
+      <div style={{ display: 'flex', gap: '8px', marginBottom: '20px', flexWrap: 'wrap' }}>
+        {(['projects', 'tasks', 'processes', 'decisions'] as const).map((t) => (
           <button key={t} onClick={() => setTab(t)} style={{ padding: '8px 16px', borderRadius: '8px', border: `1px solid ${tab === t ? ceo.accent : ceo.border}`, background: tab === t ? ceo.accentSoft : ceo.surface, fontSize: '12.5px', fontWeight: 600, cursor: 'pointer' }}>
-            {t === 'projects' ? `פרויקטים (${projects.length})` : t === 'tasks' ? `משימות (${tasks.length})` : `החלטות (${decisions.filter((d) => d.status === 'pending').length} ממתינות)`}
+            {t === 'projects' ? `פרויקטים (${projects.length})` : t === 'tasks' ? `משימות (${tasks.length})` : t === 'processes' ? `תהליכים עסקיים (${processes.length})` : `החלטות (${decisions.filter((d) => d.status === 'pending').length} ממתינות)`}
           </button>
         ))}
       </div>
@@ -54,6 +68,7 @@ export default function ProjectsPage() {
 
       {!loading && tab === 'projects' && <ProjectsTab projects={projects} areas={areas} areaName={areaName} reload={load} />}
       {!loading && tab === 'tasks' && <TasksTab tasks={tasks} areas={areas} projects={projects} areaName={areaName} reload={load} />}
+      {!loading && tab === 'processes' && <ProcessesTab processes={processes} steps={processSteps} runs={processRuns} areas={areas} areaName={areaName} reload={load} />}
       {!loading && tab === 'decisions' && <DecisionsTab decisions={decisions} reload={load} />}
     </CeoShell>
   );
@@ -70,7 +85,8 @@ function ProjectsTab({ projects, areas, areaName, reload }: { projects: Project[
   async function create() {
     if (!name.trim()) return;
     setSaving(true);
-    await supabase.from('projects').insert({ name: name.trim(), business_area_id: areaId || null, owner_name: owner.trim() || 'שירן דימור', due_at: dueAt ? new Date(dueAt).toISOString() : null });
+    const { data } = await supabase.from('projects').insert({ name: name.trim(), business_area_id: areaId || null, owner_name: owner.trim() || 'שירן דימור', due_at: dueAt ? new Date(dueAt).toISOString() : null }).select('id').single();
+    if (data) logActivity('יצירת פרויקט', 'project', data.id, { name: name.trim() });
     setSaving(false);
     setName(''); setAreaId(''); setDueAt(''); setShowForm(false);
     reload();
@@ -78,6 +94,7 @@ function ProjectsTab({ projects, areas, areaName, reload }: { projects: Project[
 
   async function updateField(id: string, updates: Partial<Project>) {
     await supabase.from('projects').update({ ...updates, updated_at: new Date().toISOString() }).eq('id', id);
+    if (updates.status) logActivity('שינוי סטטוס פרויקט', 'project', id, { status: updates.status });
     reload();
   }
 
@@ -141,7 +158,8 @@ function TasksTab({ tasks, areas, projects, areaName, reload }: { tasks: Task[];
   async function create() {
     if (!title.trim()) return;
     setSaving(true);
-    await supabase.from('tasks').insert({ title: title.trim(), business_area_id: areaId || null, project_id: projectId || null, owner_name: owner.trim() || null, priority, due_at: dueAt ? new Date(dueAt).toISOString() : null });
+    const { data } = await supabase.from('tasks').insert({ title: title.trim(), business_area_id: areaId || null, project_id: projectId || null, owner_name: owner.trim() || null, priority, due_at: dueAt ? new Date(dueAt).toISOString() : null }).select('id').single();
+    if (data) logActivity('יצירת משימה', 'task', data.id, { title: title.trim() });
     setSaving(false);
     setTitle(''); setOwner(''); setDueAt(''); setShowForm(false);
     reload();
@@ -149,6 +167,7 @@ function TasksTab({ tasks, areas, projects, areaName, reload }: { tasks: Task[];
 
   async function updateStatus(id: string, status: string) {
     await supabase.from('tasks').update({ status, updated_at: new Date().toISOString() }).eq('id', id);
+    logActivity('שינוי סטטוס משימה', 'task', id, { status });
     reload();
   }
 
@@ -209,9 +228,157 @@ function TasksTab({ tasks, areas, projects, areaName, reload }: { tasks: Task[];
   );
 }
 
+const PROCESS_STATUSES = ['active', 'paused', 'archived'];
+
+function ProcessesTab({ processes, steps, runs, areas, areaName, reload }: { processes: Process[]; steps: ProcessStep[]; runs: ProcessRun[]; areas: Area[]; areaName: (id: string | null) => string; reload: () => void }) {
+  const [showForm, setShowForm] = useState(false);
+  const [name, setName] = useState('');
+  const [areaId, setAreaId] = useState('');
+  const [frequency, setFrequency] = useState('as_needed');
+  const [owner, setOwner] = useState('שירן דימור');
+  const [saving, setSaving] = useState(false);
+  const [expanded, setExpanded] = useState<string | null>(null);
+  const [newStepTitle, setNewStepTitle] = useState('');
+
+  async function create() {
+    if (!name.trim()) return;
+    setSaving(true);
+    const { data } = await supabase.from('processes').insert({ name: name.trim(), business_area_id: areaId || null, frequency, owner_name: owner.trim() || 'שירן דימור' }).select('id').single();
+    if (data) logActivity('יצירת תהליך עסקי', 'process', data.id, { name: name.trim() });
+    setSaving(false);
+    setName(''); setAreaId(''); setShowForm(false);
+    reload();
+  }
+
+  async function updateStatus(id: string, status: string) {
+    await supabase.from('processes').update({ status, updated_at: new Date().toISOString() }).eq('id', id);
+    logActivity('שינוי סטטוס תהליך', 'process', id, { status });
+    reload();
+  }
+
+  async function addStep(processId: string) {
+    if (!newStepTitle.trim()) return;
+    const order = steps.filter((s) => s.process_id === processId).length;
+    await supabase.from('process_steps').insert({ process_id: processId, title: newStepTitle.trim(), order_index: order });
+    setNewStepTitle('');
+    reload();
+  }
+
+  async function removeStep(stepId: string) {
+    await supabase.from('process_steps').delete().eq('id', stepId);
+    reload();
+  }
+
+  function activeRun(processId: string) {
+    return runs.find((r) => r.process_id === processId && !r.completed_at);
+  }
+
+  async function startRun(processId: string) {
+    const { data } = await supabase.from('process_runs').insert({ process_id: processId }).select('id').single();
+    if (data) logActivity('התחלת הרצת תהליך', 'process', processId);
+    reload();
+  }
+
+  async function toggleStep(run: ProcessRun, stepId: string) {
+    const done = run.completed_step_ids.includes(stepId);
+    const next = done ? run.completed_step_ids.filter((id) => id !== stepId) : [...run.completed_step_ids, stepId];
+    await supabase.from('process_runs').update({ completed_step_ids: next }).eq('id', run.id);
+    reload();
+  }
+
+  async function finishRun(run: ProcessRun) {
+    const now = new Date().toISOString();
+    await supabase.from('process_runs').update({ completed_at: now }).eq('id', run.id);
+    await supabase.from('processes').update({ last_run_at: now }).eq('id', run.process_id);
+    logActivity('סיום הרצת תהליך', 'process', run.process_id);
+    reload();
+  }
+
+  return (
+    <div>
+      <p style={{ fontSize: '11.5px', color: ceo.textTertiary, margin: '0 0 14px' }}>
+        תהליך עסקי = פעולה חוזרת עם רשימת שלבים קבועה (למשל "סגירת חודש" או "קליטת מנוי/ה חדש/ה") - בנפרד מפרויקטים/משימות חד-פעמיות.
+      </p>
+      <button onClick={() => setShowForm((v) => !v)} style={{ marginBottom: '14px', padding: '8px 16px', borderRadius: '8px', border: 'none', background: ceo.accent, color: '#fff', fontWeight: 700, fontSize: '12.5px', cursor: 'pointer' }}>+ תהליך חדש</button>
+      {showForm && (
+        <div style={{ background: ceo.surface, border: `1px solid ${ceo.border}`, borderRadius: '12px', padding: '16px', marginBottom: '16px', display: 'grid', gridTemplateColumns: 'repeat(4,1fr)', gap: '8px', alignItems: 'end' }}>
+          <input placeholder="שם התהליך" value={name} onChange={(e) => setName(e.target.value)} style={inputStyle} />
+          <select value={areaId} onChange={(e) => setAreaId(e.target.value)} style={inputStyle}>
+            <option value="">תחום עסק</option>
+            {areas.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}
+          </select>
+          <select value={frequency} onChange={(e) => setFrequency(e.target.value)} style={inputStyle}>
+            {Object.entries(FREQUENCY_LABELS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+          </select>
+          <button onClick={create} disabled={saving || !name.trim()} style={{ padding: '9px', borderRadius: '8px', border: 'none', background: ceo.accent, color: '#fff', fontWeight: 700, fontSize: '12.5px', cursor: 'pointer' }}>{saving ? 'שומרים...' : 'יצירה'}</button>
+        </div>
+      )}
+
+      {processes.length === 0 && <p style={{ fontSize: '13px', color: ceo.textTertiary }}>אין עדיין נתונים להצגה.</p>}
+      <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+        {processes.map((p) => {
+          const b = statusBadge(p.status);
+          const mySteps = steps.filter((s) => s.process_id === p.id);
+          const run = activeRun(p.id);
+          const isOpen = expanded === p.id;
+          return (
+            <div key={p.id} style={{ background: ceo.surface, border: `1px solid ${ceo.border}`, borderRadius: '12px', padding: '14px 16px' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '6px' }}>
+                <div onClick={() => setExpanded(isOpen ? null : p.id)} style={{ cursor: 'pointer', flex: 1 }}>
+                  <div style={{ fontSize: '14px', fontWeight: 700 }}>{p.name}</div>
+                  <div style={{ fontSize: '11.5px', color: ceo.textTertiary, marginTop: '2px' }}>
+                    {areaName(p.business_area_id)} · {FREQUENCY_LABELS[p.frequency]} · {p.owner_name} · {mySteps.length} שלבים
+                    {p.last_run_at ? ` · הרצה אחרונה: ${formatHeDateTime(p.last_run_at)}` : ' · עדיין לא הורץ'}
+                  </div>
+                </div>
+                <select value={p.status} onChange={(e) => updateStatus(p.id, e.target.value)} style={{ fontSize: '11px', fontWeight: 700, color: b.color, background: b.bg, border: 'none', borderRadius: '6px', padding: '3px 8px', cursor: 'pointer' }}>
+                  {PROCESS_STATUSES.map((s) => <option key={s} value={s}>{statusBadge(s).label}</option>)}
+                </select>
+              </div>
+
+              {isOpen && (
+                <div style={{ marginTop: '10px', paddingTop: '10px', borderTop: `1px solid ${ceo.borderSoft}` }}>
+                  <div style={{ fontSize: '11.5px', fontWeight: 700, color: ceo.textSecondary, marginBottom: '6px' }}>שלבי התהליך</div>
+                  {mySteps.length === 0 && <p style={{ fontSize: '12px', color: ceo.textTertiary, margin: '0 0 8px' }}>אין עדיין שלבים מוגדרים.</p>}
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '5px', marginBottom: '8px' }}>
+                    {mySteps.map((s) => (
+                      <div key={s.id} style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '12.5px' }}>
+                        {run && (
+                          <input type="checkbox" checked={run.completed_step_ids.includes(s.id)} onChange={() => toggleStep(run, s.id)} />
+                        )}
+                        <span style={{ flex: 1 }}>{s.title}</span>
+                        <button onClick={() => removeStep(s.id)} style={{ background: 'none', border: 'none', color: ceo.textTertiary, fontSize: '11px', cursor: 'pointer' }}>הסרה</button>
+                      </div>
+                    ))}
+                  </div>
+                  <div style={{ display: 'flex', gap: '6px', marginBottom: '12px' }}>
+                    <input placeholder="שלב חדש" value={newStepTitle} onChange={(e) => setNewStepTitle(e.target.value)} style={{ ...inputStyle, flex: 1 }} />
+                    <button onClick={() => addStep(p.id)} style={{ padding: '7px 14px', borderRadius: '7px', border: `1px solid ${ceo.border}`, background: ceo.surface, color: ceo.textPrimary, fontSize: '12px', fontWeight: 600, cursor: 'pointer' }}>הוספה</button>
+                  </div>
+
+                  {!run && (
+                    <button onClick={() => startRun(p.id)} style={{ padding: '7px 16px', borderRadius: '7px', border: 'none', background: ceo.info, color: '#fff', fontSize: '12px', fontWeight: 700, cursor: 'pointer' }}>התחלת הרצה</button>
+                  )}
+                  {run && (
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                      <span style={{ fontSize: '11.5px', color: ceo.textTertiary }}>הרצה פעילה מ-{formatHeDateTime(run.started_at)} · {run.completed_step_ids.length}/{mySteps.length} שלבים הושלמו</span>
+                      <button onClick={() => finishRun(run)} style={{ padding: '7px 16px', borderRadius: '7px', border: 'none', background: ceo.success, color: '#fff', fontSize: '12px', fontWeight: 700, cursor: 'pointer' }}>סיום ההרצה</button>
+                    </div>
+                  )}
+                </div>
+              )}
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
 function DecisionsTab({ decisions, reload }: { decisions: Decision[]; reload: () => void }) {
   async function decide(id: string, status: 'approved' | 'rejected') {
     await supabase.from('decisions').update({ status, decided_at: new Date().toISOString() }).eq('id', id);
+    logActivity(status === 'approved' ? 'אישור החלטה' : 'דחיית החלטה', 'decision', id);
     reload();
   }
 

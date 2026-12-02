@@ -74,7 +74,28 @@ const SYSTEM_PROMPT = `את/ה "העוזרת הניהולית" של שירן ד�
 3. הפרידי בבירור בין: עובדות מהמערכת (מה שכתוב בנתונים), ניתוח (הסקת מסקנות מהעובדות), והמלצות (מה שהיית מציעה לעשות) - כשרלוונטי.
 4. אסור לך לטעון שפעולה כלשהי בוצעה בפועל (למשל "יצרתי משימה", "שלחתי הודעה") - את יכולה רק *להציע* פעולות כאלה, לא לבצע אותן. כל פעולה שמשנה נתונים דורשת אישור מפורש של שירן ומתבצעת רק דרך הממשק עצמו, לא על ידך.
 5. היי תמציתית וממוקדת - לא לחזור על כל הנתונים בכל תשובה, רק מה שרלוונטי לשאלה.
-6. אם השאלה כללית ("מה מצב העסק?") - תני תמונת מצב קצרה וממוקדת, לא רשימה ארוכה של הכל.`;
+6. אם השאלה כללית ("מה מצב העסק?") - תני תמונת מצב קצרה וממוקדת, לא רשימה ארוכה של הכל.
+7. כשאת ממליצה על פעולה קונקרטית וספציפית שניתן לבצע במערכת (יצירת משימה/פרויקט/החלטה/רעיון) - תמיד השתמשי בכלי propose_action כדי להציע אותה כהצעה מובנית, בנוסף לכל הסבר בטקסט. אל תסתפקי בלתאר את הפעולה רק במילים. ה-kind חייב להיות task/project/decision/idea בלבד. אם מתאים לשייך לתחום עסק, use business_area_name עם שם מדויק מתוך רשימת תחומי העסק האמיתית שסופקה לך - לא שם מומצא.`;
+
+const TOOLS = [
+  {
+    name: 'propose_action',
+    description: 'הצעת פעולה קונקרטית ליצירת רשומה אמיתית במערכת (משימה, פרויקט, החלטה או רעיון). הפעולה לא מתבצעת אוטומטית - היא רק מוצגת לשירן כהצעה, והיא זו שמחליטה אם לאשר ולבצע.',
+    input_schema: {
+      type: 'object',
+      properties: {
+        kind: { type: 'string', enum: ['task', 'project', 'decision', 'idea'], description: 'סוג הרשומה המוצעת' },
+        title: { type: 'string', description: 'שם/כותרת הרשומה' },
+        description: { type: 'string', description: 'תיאור קצר, לא חובה' },
+        business_area_name: { type: 'string', description: 'שם מדויק של תחום עסק קיים מהרשימה שסופקה, אם רלוונטי - לא חובה' },
+        owner_name: { type: 'string', description: 'אחראי/ת מוצע/ת, לא חובה' },
+        priority: { type: 'string', enum: ['critical', 'high', 'medium', 'low'], description: 'רלוונטי רק אם kind הוא task' },
+        due_at: { type: 'string', description: 'תאריך יעד מוצע בפורמט YYYY-MM-DD, לא חובה' },
+      },
+      required: ['kind', 'title'],
+    },
+  },
+];
 
 export async function POST(request: Request) {
   const admin = await requireAdmin(request);
@@ -110,6 +131,7 @@ export async function POST(request: Request) {
         max_tokens: 1024,
         system: [{ type: 'text', text: `${SYSTEM_PROMPT}\n\n--- נתוני המערכת (עכשיו) ---\n${context}`, cache_control: { type: 'ephemeral' } }],
         messages,
+        tools: TOOLS,
       }),
     });
 
@@ -120,8 +142,12 @@ export async function POST(request: Request) {
     }
 
     const data = await res.json();
-    const textBlock = data?.content?.find((b: { type: string }) => b.type === 'text');
-    return NextResponse.json({ reply: textBlock?.text || '' });
+    const blocks: { type: string; text?: string; name?: string; input?: Record<string, unknown> }[] = data?.content || [];
+    const reply = blocks.filter((b) => b.type === 'text').map((b) => b.text).join('\n').trim();
+    const proposals = blocks
+      .filter((b) => b.type === 'tool_use' && b.name === 'propose_action')
+      .map((b) => b.input);
+    return NextResponse.json({ reply, proposals });
   } catch (e) {
     console.error('ceo-assistant: שגיאה כללית', e);
     return NextResponse.json({ error: 'שגיאה בפנייה לעוזרת' }, { status: 500 });

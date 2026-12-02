@@ -4,8 +4,21 @@ import { useState, useRef, useEffect } from 'react';
 import { supabase } from '@/lib/supabase';
 import CeoShell from '@/components/admin/ceo/CeoShell';
 import { ceo } from '@/lib/ceoTheme';
+import { logActivity } from '@/lib/ceoActivityLog';
 
-type Msg = { role: 'user' | 'assistant'; content: string };
+type Proposal = {
+  kind: 'task' | 'project' | 'decision' | 'idea';
+  title: string;
+  description?: string;
+  business_area_name?: string;
+  owner_name?: string;
+  priority?: string;
+  due_at?: string;
+  status?: 'pending' | 'approved' | 'rejected';
+};
+type Msg = { role: 'user' | 'assistant'; content: string; proposals?: Proposal[] };
+
+const KIND_LABELS: Record<Proposal['kind'], string> = { task: 'משימה', project: 'פרויקט', decision: 'החלטה', idea: 'רעיון' };
 
 const SUGGESTIONS = [
   'מה מצב העסק כרגע?',
@@ -13,6 +26,7 @@ const SUGGESTIONS = [
   'אילו פרויקטים נמצאים בסיכון?',
   'אילו אוטומציות נכשלו או לא רצו לאחרונה?',
   'מה ממתין לאישור שלי?',
+  'תציעי לי משימה למה שחשוב לטפל בו עכשיו',
 ];
 
 export default function CeoAssistantPage() {
@@ -47,7 +61,8 @@ export default function CeoAssistantPage() {
       } else if (!res.ok) {
         setError(data.error || 'שגיאה בפנייה לעוזרת');
       } else {
-        setMessages((prev) => [...prev, { role: 'assistant', content: data.reply }]);
+        const proposals: Proposal[] = Array.isArray(data.proposals) ? data.proposals.map((p: Proposal) => ({ ...p, status: 'pending' as const })) : [];
+        setMessages((prev) => [...prev, { role: 'assistant', content: data.reply, proposals: proposals.length ? proposals : undefined }]);
       }
     } catch (e) {
       setError('שגיאה בפנייה לעוזרת');
@@ -55,8 +70,55 @@ export default function CeoAssistantPage() {
     setSending(false);
   }
 
+  async function approveProposal(msgIndex: number, propIndex: number) {
+    const proposal = (messages[msgIndex].proposals || [])[propIndex];
+    if (!proposal) return;
+
+    let businessAreaId: string | null = null;
+    if (proposal.business_area_name) {
+      const { data: area } = await supabase.from('business_areas').select('id').ilike('name', proposal.business_area_name).maybeSingle();
+      businessAreaId = area?.id || null;
+    }
+
+    let result;
+    if (proposal.kind === 'task') {
+      result = await supabase.from('tasks').insert({
+        title: proposal.title, business_area_id: businessAreaId, owner_name: proposal.owner_name || null,
+        priority: proposal.priority || 'medium', due_at: proposal.due_at ? new Date(proposal.due_at).toISOString() : null,
+      }).select('id').single();
+    } else if (proposal.kind === 'project') {
+      result = await supabase.from('projects').insert({
+        name: proposal.title, description: proposal.description || null, business_area_id: businessAreaId,
+        owner_name: proposal.owner_name || 'שירן דימור', due_at: proposal.due_at ? new Date(proposal.due_at).toISOString() : null,
+      }).select('id').single();
+    } else if (proposal.kind === 'decision') {
+      result = await supabase.from('decisions').insert({
+        title: proposal.title, description: proposal.description || null, business_area_id: businessAreaId, requested_by: 'עוזרת המנכ"לית (הצעה שאושרה)',
+      }).select('id').single();
+    } else {
+      result = await supabase.from('ideas').insert({
+        title: proposal.title, description: proposal.description || null, owner_name: proposal.owner_name || null,
+      }).select('id').single();
+    }
+
+    if (result.error) { setError('שגיאה בביצוע ההצעה: ' + result.error.message); return; }
+    if (result.data) logActivity(`אישור הצעת העוזרת - יצירת ${KIND_LABELS[proposal.kind]}`, proposal.kind, result.data.id, { title: proposal.title });
+
+    setMessages((prev) => prev.map((m, i) => i !== msgIndex ? m : {
+      ...m,
+      proposals: (m.proposals || []).map((p, j) => j === propIndex ? { ...p, status: 'approved' as const } : p),
+    }));
+  }
+
+  function rejectProposal(msgIndex: number, propIndex: number) {
+    setMessages((prev) => prev.map((m, i) => i !== msgIndex ? m : {
+      ...m,
+      proposals: (m.proposals || []).map((p, j) => j === propIndex ? { ...p, status: 'rejected' as const } : p),
+    }));
+  }
+
   return (
-    <CeoShell title='העוזרת הניהולית שלי' subtitle='שאלי בשפה טבעית, התשובות מבוססות רק על הנתונים האמיתיים במערכת'>
+    <CeoShell title='העוזרת הניהולית שלי' subtitle='שאלי בשפה טבעית - התשובות מבוססות רק על הנתונים האמיתיים במערכת, ולפעמים היא תציע פעולה קונקרטית (כמו יצירת משימה) שאת מאשרת או דוחה'>
       {notConnected && (
         <div style={{ background: ceo.warningBg, border: `1px solid ${ceo.warning}44`, color: ceo.warning, borderRadius: '10px', padding: '14px 16px', fontSize: '13px', fontWeight: 600, marginBottom: '18px' }}>
           העוזרת עדיין לא מחוברת בפועל (חסר חיבור API בשרת) - זהו הממשק המוכן לחיבור, אבל אין כרגע תשובות אמיתיות.
@@ -86,6 +148,25 @@ export default function CeoAssistantPage() {
               }}>
                 {m.content}
               </div>
+
+              {(m.proposals || []).map((p, j) => (
+                <div key={j} style={{ marginTop: '8px', background: ceo.surface, border: `1px solid ${ceo.border}`, borderRadius: '11px', padding: '12px 14px' }}>
+                  <div style={{ fontSize: '10.5px', fontWeight: 700, color: ceo.info, marginBottom: '4px' }}>הצעת פעולה - {KIND_LABELS[p.kind]}</div>
+                  <div style={{ fontSize: '13px', fontWeight: 700, marginBottom: '2px' }}>{p.title}</div>
+                  {p.description && <div style={{ fontSize: '12px', color: ceo.textSecondary, marginBottom: '4px' }}>{p.description}</div>}
+                  <div style={{ fontSize: '11px', color: ceo.textTertiary, marginBottom: '8px' }}>
+                    {[p.business_area_name, p.owner_name, p.due_at].filter(Boolean).join(' · ') || null}
+                  </div>
+                  {p.status === 'pending' && (
+                    <div style={{ display: 'flex', gap: '8px' }}>
+                      <button onClick={() => approveProposal(i, j)} style={{ padding: '6px 14px', borderRadius: '7px', border: 'none', background: ceo.success, color: '#fff', fontSize: '12px', fontWeight: 700, cursor: 'pointer' }}>אישור וביצוע</button>
+                      <button onClick={() => rejectProposal(i, j)} style={{ padding: '6px 14px', borderRadius: '7px', border: `1px solid ${ceo.border}`, background: ceo.surface, color: ceo.textPrimary, fontSize: '12px', cursor: 'pointer' }}>דחייה</button>
+                    </div>
+                  )}
+                  {p.status === 'approved' && <div style={{ fontSize: '12px', color: ceo.success, fontWeight: 700 }}>✓ אושר ונוצר במערכת</div>}
+                  {p.status === 'rejected' && <div style={{ fontSize: '12px', color: ceo.textTertiary }}>נדחה</div>}
+                </div>
+              ))}
             </div>
           ))}
           {sending && <div style={{ alignSelf: 'flex-end', fontSize: '12.5px', color: ceo.textTertiary }}>העוזרת חושבת...</div>}

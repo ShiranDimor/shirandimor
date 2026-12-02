@@ -3,7 +3,8 @@
 import { useState, useEffect } from 'react';
 import { supabase } from '@/lib/supabase';
 import CeoShell from '@/components/admin/ceo/CeoShell';
-import { ceo, statusBadge, priorityBadge, formatHeDate } from '@/lib/ceoTheme';
+import { ceo, statusBadge, priorityBadge, formatHeDate, formatHeDateTime } from '@/lib/ceoTheme';
+import { logActivity } from '@/lib/ceoActivityLog';
 
 type Area = { id: string; name: string };
 type Goal = { id: string; name: string; description: string | null; business_area_id: string | null; target_value: number | null; current_value: number | null; unit: string | null; period: string; end_at: string | null; data_source: string | null };
@@ -12,7 +13,7 @@ type Idea = { id: string; title: string; description: string | null; domain: str
 const IDEA_STATUSES = ['new', 'evaluating', 'approved', 'in_progress', 'done', 'rejected'];
 
 export default function GoalsPage() {
-  const [tab, setTab] = useState<'metrics' | 'goals' | 'ideas'>('metrics');
+  const [tab, setTab] = useState<'metrics' | 'goals' | 'ideas' | 'reports'>('metrics');
   const [areas, setAreas] = useState<Area[]>([]);
   const [goals, setGoals] = useState<Goal[]>([]);
   const [ideas, setIdeas] = useState<Idea[]>([]);
@@ -46,10 +47,10 @@ export default function GoalsPage() {
 
   return (
     <CeoShell title="יעדים, ביצועים ופיתוח עסקי" subtitle="מדדים אמיתיים מהמערכת, יעדים מותאמים אישית ורעיונות לפיתוח העסק">
-      <div style={{ display: 'flex', gap: '8px', marginBottom: '20px' }}>
-        {(['metrics', 'goals', 'ideas'] as const).map((t) => (
+      <div style={{ display: 'flex', gap: '8px', marginBottom: '20px', flexWrap: 'wrap' }}>
+        {(['metrics', 'goals', 'ideas', 'reports'] as const).map((t) => (
           <button key={t} onClick={() => setTab(t)} style={{ padding: '8px 16px', borderRadius: '8px', border: `1px solid ${tab === t ? ceo.accent : ceo.border}`, background: tab === t ? ceo.accentSoft : ceo.surface, fontSize: '12.5px', fontWeight: 600, cursor: 'pointer' }}>
-            {t === 'metrics' ? 'מדדי ליבה חיים' : t === 'goals' ? `יעדים (${goals.length})` : `רעיונות (${ideas.length})`}
+            {t === 'metrics' ? 'מדדי ליבה חיים' : t === 'goals' ? `יעדים (${goals.length})` : t === 'ideas' ? `רעיונות (${ideas.length})` : 'דוחות ויומן פעילות'}
           </button>
         ))}
       </div>
@@ -76,6 +77,7 @@ export default function GoalsPage() {
 
       {!loading && tab === 'goals' && <GoalsTab goals={goals} areas={areas} areaName={areaName} reload={load} />}
       {!loading && tab === 'ideas' && <IdeasTab ideas={ideas} reload={load} />}
+      {!loading && tab === 'reports' && <ReportsTab />}
     </CeoShell>
   );
 }
@@ -93,12 +95,13 @@ function GoalsTab({ goals, areas, areaName, reload }: { goals: Goal[]; areas: Ar
   async function create() {
     if (!name.trim()) return;
     setSaving(true);
-    await supabase.from('goals').insert({
+    const { data } = await supabase.from('goals').insert({
       name: name.trim(), business_area_id: areaId || null, period,
       target_value: targetValue ? Number(targetValue) : null,
       current_value: currentValue ? Number(currentValue) : null,
       unit: unit.trim() || null, data_source: 'הוזן ידנית',
-    });
+    }).select('id').single();
+    if (data) logActivity('יצירת יעד', 'goal', data.id, { name: name.trim() });
     setSaving(false);
     setName(''); setTargetValue(''); setCurrentValue(''); setUnit(''); setShowForm(false);
     reload();
@@ -161,7 +164,8 @@ function IdeasTab({ ideas, reload }: { ideas: Idea[]; reload: () => void }) {
   async function create() {
     if (!title.trim()) return;
     setSaving(true);
-    await supabase.from('ideas').insert({ title: title.trim(), domain: domain.trim() || null, potential: potential.trim() || null, priority });
+    const { data } = await supabase.from('ideas').insert({ title: title.trim(), domain: domain.trim() || null, potential: potential.trim() || null, priority }).select('id').single();
+    if (data) logActivity('יצירת רעיון', 'idea', data.id, { title: title.trim() });
     setSaving(false);
     setTitle(''); setDomain(''); setPotential(''); setShowForm(false);
     reload();
@@ -169,6 +173,7 @@ function IdeasTab({ ideas, reload }: { ideas: Idea[]; reload: () => void }) {
 
   async function updateStatus(id: string, status: string) {
     await supabase.from('ideas').update({ status, updated_at: new Date().toISOString() }).eq('id', id);
+    logActivity('שינוי סטטוס רעיון', 'idea', id, { status });
     reload();
   }
 
@@ -205,6 +210,86 @@ function IdeasTab({ ideas, reload }: { ideas: Idea[]; reload: () => void }) {
           );
         })}
       </div>
+    </div>
+  );
+}
+
+type ActivityEntry = { id: string; actor_type: string; actor_name: string; action: string; entity_type: string | null; created_at: string };
+
+function ReportsTab() {
+  const [period, setPeriod] = useState<'week' | 'month'>('week');
+  const [loading, setLoading] = useState(true);
+  const [tasksDone, setTasksDone] = useState(0);
+  const [projectsCompleted, setProjectsCompleted] = useState(0);
+  const [decisionsDecided, setDecisionsDecided] = useState(0);
+  const [processRunsDone, setProcessRunsDone] = useState(0);
+  const [log, setLog] = useState<ActivityEntry[]>([]);
+
+  useEffect(() => { load(); }, [period]);
+
+  async function load() {
+    setLoading(true);
+    const since = new Date();
+    if (period === 'week') since.setDate(since.getDate() - 7);
+    else since.setMonth(since.getMonth() - 1);
+    const sinceIso = since.toISOString();
+
+    const [t, p, d, pr, l] = await Promise.all([
+      supabase.from('tasks').select('id', { count: 'exact', head: true }).eq('status', 'done').gte('updated_at', sinceIso),
+      supabase.from('projects').select('id', { count: 'exact', head: true }).eq('status', 'completed').gte('updated_at', sinceIso),
+      supabase.from('decisions').select('id', { count: 'exact', head: true }).not('decided_at', 'is', null).gte('decided_at', sinceIso),
+      supabase.from('process_runs').select('id', { count: 'exact', head: true }).not('completed_at', 'is', null).gte('completed_at', sinceIso),
+      supabase.from('ceo_activity_log').select('*').order('created_at', { ascending: false }).limit(50),
+    ]);
+    setTasksDone(t.count ?? 0);
+    setProjectsCompleted(p.count ?? 0);
+    setDecisionsDecided(d.count ?? 0);
+    setProcessRunsDone(pr.count ?? 0);
+    setLog(l.data || []);
+    setLoading(false);
+  }
+
+  return (
+    <div>
+      <div style={{ display: 'flex', gap: '8px', marginBottom: '14px' }}>
+        {(['week', 'month'] as const).map((p) => (
+          <button key={p} onClick={() => setPeriod(p)} style={{ padding: '7px 14px', borderRadius: '7px', border: `1px solid ${period === p ? ceo.accent : ceo.border}`, background: period === p ? ceo.accentSoft : ceo.surface, fontSize: '12px', fontWeight: 600, cursor: 'pointer' }}>
+            {p === 'week' ? '7 ימים אחרונים' : '30 יום אחרונים'}
+          </button>
+        ))}
+      </div>
+
+      {loading && <p style={{ fontSize: '13px', color: ceo.textTertiary }}>טוענים...</p>}
+
+      {!loading && (
+        <>
+          <div style={{ fontSize: '12.5px', fontWeight: 700, color: ceo.textSecondary, margin: '6px 0' }}>סיכום התקופה - נספר אמיתי ממה שנסגר בפועל</div>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(160px, 1fr))', gap: '12px', marginBottom: '22px' }}>
+            {[
+              { label: 'משימות שהושלמו', value: tasksDone },
+              { label: 'פרויקטים שהושלמו', value: projectsCompleted },
+              { label: 'החלטות שהוכרעו', value: decisionsDecided },
+              { label: 'הרצות תהליך שהושלמו', value: processRunsDone },
+            ].map((s) => (
+              <div key={s.label} style={{ background: ceo.surface, border: `1px solid ${ceo.border}`, borderRadius: '12px', padding: '14px 16px' }}>
+                <div style={{ fontSize: '22px', fontWeight: 800 }}>{s.value}</div>
+                <div style={{ fontSize: '11.5px', color: ceo.textTertiary, marginTop: '4px' }}>{s.label}</div>
+              </div>
+            ))}
+          </div>
+
+          <div style={{ fontSize: '12.5px', fontWeight: 700, color: ceo.textSecondary, margin: '6px 0' }}>יומן פעילות אחרון</div>
+          {log.length === 0 && <p style={{ fontSize: '13px', color: ceo.textTertiary }}>אין עדיין נתונים להצגה - שום פעולה לא נרשמה עדיין.</p>}
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '1px', background: ceo.borderSoft, borderRadius: '10px', overflow: 'hidden' }}>
+            {log.map((e) => (
+              <div key={e.id} style={{ background: ceo.surface, padding: '10px 14px', display: 'flex', justifyContent: 'space-between', gap: '12px', fontSize: '12.5px' }}>
+                <div><span style={{ fontWeight: 600 }}>{e.actor_name}</span> · {e.action}</div>
+                <div style={{ color: ceo.textTertiary, flexShrink: 0 }}>{formatHeDateTime(e.created_at)}</div>
+              </div>
+            ))}
+          </div>
+        </>
+      )}
     </div>
   );
 }

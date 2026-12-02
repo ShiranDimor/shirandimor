@@ -3,13 +3,8 @@
 import { useState, useEffect, type ReactNode } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { Heebo } from 'next/font/google';
 import { supabase } from '@/lib/supabase';
 import { ceo, CEO_NAV } from '@/lib/ceoTheme';
-
-// גופן עברי ייעודי ל"חדר הבקרה" - לא נוגע בשום דף אחר באתר (הגופן מוחל רק דרך ה-className
-// הזה, לא כברירת מחדל גלובלית ל-body)
-const heebo = Heebo({ subsets: ['hebrew', 'latin'], weight: ['400', '500', '600', '700', '800'] });
 
 const ICONS: Record<string, ReactNode> = {
   dashboard: <><rect x="3" y="3" width="7" height="9" rx="1.5" /><rect x="14" y="3" width="7" height="5" rx="1.5" /><rect x="14" y="12" width="7" height="9" rx="1.5" /><rect x="3" y="16" width="7" height="5" rx="1.5" /></>,
@@ -59,12 +54,12 @@ export default function CeoShell({
   }
 
   if (checking) {
-    return <div className={heebo.className} style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', color: ceo.textTertiary, fontSize: '13px' }}>בודקים הרשאות...</div>;
+    return <div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', color: ceo.textTertiary, fontSize: '13px', fontFamily: ceo.font, background: ceo.bg }}>בודקים הרשאות...</div>;
   }
 
   if (!userEmail) {
     return (
-      <div className={heebo.className} dir="rtl" style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', background: ceo.bg }}>
+      <div dir="rtl" style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', background: ceo.bg, color: ceo.textPrimary, fontFamily: ceo.font }}>
         <p style={{ fontSize: '13.5px' }}>צריך להתחבר קודם. <Link href="/login" style={{ color: ceo.accent, fontWeight: 600 }}>כניסה</Link></p>
       </div>
     );
@@ -72,19 +67,21 @@ export default function CeoShell({
 
   if (!isAdmin) {
     return (
-      <div className={heebo.className} dir="rtl" style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', background: ceo.bg }}>
+      <div dir="rtl" style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', background: ceo.bg, color: ceo.textPrimary, fontFamily: ceo.font }}>
         <p style={{ fontSize: '13.5px' }}>אין הרשאת ניהול לחשבון המחובר ({userEmail})</p>
       </div>
     );
   }
 
   return (
-    <div className={heebo.className} dir="rtl" style={{ display: 'flex', minHeight: '100vh', width: '100%', color: ceo.textPrimary, fontSize: '14px', background: ceo.bg }}>
-      <nav style={{ width: '264px', flex: '0 0 264px', background: ceo.sidebarBg, color: ceo.sidebarText, minHeight: '100vh', display: 'flex', flexDirection: 'column', padding: '22px 16px', gap: '4px', position: 'sticky', top: 0, alignSelf: 'flex-start', height: '100vh', overflowY: 'auto' }}>
+    <div dir="rtl" style={{ display: 'flex', minHeight: '100vh', width: '100%', color: ceo.textPrimary, fontSize: '14px', background: ceo.bg, fontFamily: ceo.font }}>
+      <nav style={{ width: '264px', flex: '0 0 264px', background: ceo.sidebarBg, color: ceo.sidebarText, minHeight: '100vh', display: 'flex', flexDirection: 'column', padding: '22px 16px', gap: '4px', position: 'sticky', top: 0, alignSelf: 'flex-start', height: '100vh', overflowY: 'auto', borderLeft: `1px solid ${ceo.border}` }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: '10px', padding: '6px 10px 22px' }}>
-          <div style={{ width: '34px', height: '34px', borderRadius: '9px', background: `linear-gradient(135deg, #5B4FE0, ${ceo.accent})`, display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 800, color: '#fff', fontSize: '15px', flexShrink: 0 }}>ש</div>
+          <div className="grad-ring" style={{ width: '34px', height: '34px', flexShrink: 0 }}>
+            <div style={{ width: '100%', height: '100%', borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 800, color: ceo.textPrimary, fontSize: '15px' }}>ש</div>
+          </div>
           <div>
-            <div style={{ fontWeight: 700, fontSize: '14.5px', color: '#fff', lineHeight: 1.3 }}>חדר הבקרה של שירן</div>
+            <div style={{ fontWeight: 700, fontSize: '14.5px', color: ceo.textPrimary, lineHeight: 1.3 }}>חדר הבקרה של שירן</div>
             <div style={{ fontSize: '10.5px', color: ceo.sidebarTextMuted }}>מערכת ניהול העסק</div>
           </div>
         </div>
@@ -98,7 +95,7 @@ export default function CeoShell({
               style={{
                 display: 'flex', alignItems: 'center', gap: '10px', padding: '10px 12px', borderRadius: '9px',
                 background: active ? ceo.sidebarActiveBg : 'transparent',
-                color: active ? '#fff' : ceo.sidebarText,
+                color: active ? ceo.accent : ceo.sidebarText,
                 fontWeight: active ? 600 : 400, fontSize: '13px', textDecoration: 'none',
               }}
             >
@@ -117,7 +114,7 @@ export default function CeoShell({
         </Link>
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '10px 12px', marginTop: '2px' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '9px' }}>
-            <div style={{ width: '28px', height: '28px', borderRadius: '50%', background: '#2E269B', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '12px', fontWeight: 700, color: '#fff' }}>ש.ד</div>
+            <div style={{ width: '28px', height: '28px', borderRadius: '50%', background: ceo.surfaceRaised, border: `1px solid ${ceo.border}`, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '12px', fontWeight: 700, color: ceo.accent }}>ש.ד</div>
             <div style={{ fontSize: '12.5px', color: ceo.sidebarText, fontWeight: 600 }}>שירן דימור</div>
           </div>
           <button onClick={handleLogout} style={{ background: 'none', border: 'none', color: ceo.sidebarTextMuted, fontSize: '11px', cursor: 'pointer', fontFamily: 'inherit' }}>יציאה</button>
@@ -127,7 +124,7 @@ export default function CeoShell({
       <main style={{ flex: 1, minWidth: 0, padding: '28px 34px 60px' }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '24px', flexWrap: 'wrap', gap: '16px' }}>
           <div>
-            <h1 style={{ margin: '0 0 6px', fontSize: '22px', fontWeight: 800, color: '#0F1016' }}>{title}</h1>
+            <h1 style={{ margin: '0 0 6px', fontSize: '22px', fontWeight: 800, color: ceo.textPrimary }}>{title}</h1>
             {subtitle && <div style={{ fontSize: '12.5px', color: ceo.textTertiary }}>{subtitle}</div>}
           </div>
           {headerActions && <div style={{ display: 'flex', gap: '10px', alignItems: 'center' }}>{headerActions}</div>}
