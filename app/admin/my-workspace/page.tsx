@@ -21,7 +21,7 @@ export default function MyWorkspacePage() {
   async function load() {
     setLoading(true);
     const [tasksRes, decisionsRes] = await Promise.all([
-      supabase.from('tasks').select('id, title, status, priority, due_at, project_id').not('status', 'in', '(done,cancelled)').order('due_at', { ascending: true, nullsFirst: false }),
+      supabase.from('tasks').select('id, title, description, status, priority, due_at, project_id').not('status', 'in', '(done,cancelled)').order('due_at', { ascending: true, nullsFirst: false }),
       supabase.from('decisions').select('id, title, status').eq('status', 'pending'),
     ]);
     const tasks = tasksRes.data || [];
@@ -39,7 +39,12 @@ export default function MyWorkspacePage() {
     const pb = priorityBadge(t.priority);
     return (
       <div key={t.id} style={{ background: ceo.surface, padding: '11px 14px', display: 'flex', alignItems: 'center', gap: '10px' }}>
-        <div style={{ flex: 1, fontSize: '13px', fontWeight: 600 }}>{t.title}</div>
+        <div style={{ flex: 1, minWidth: 0 }}>
+          <div style={{ fontSize: '13px', fontWeight: 600 }}>{t.title}</div>
+          {/* הסיבה בשורה אחת (3.12: "לדבר עם יאיר בנוגע למה?") + קישור לכרטיס המנוי במשימות "לדבר עם" */}
+          {(t as any).description && <div style={{ fontSize: '12px', color: ceo.textSecondary, marginTop: '2px' }}>{String((t as any).description).split('\n')[0].replace(/https?:\/\/\S+/g, '').slice(0, 160)}</div>}
+          {/^לדבר עם /.test(t.title) && <a href={`/admin/retention?q=${encodeURIComponent(t.title.replace(/^לדבר עם /, '').replace(/\s+-\s+.*$/, '').trim())}`} style={{ fontSize: '12px', color: ceo.accent, fontWeight: 600, textDecoration: 'none' }}>לכרטיס המנוי ולנוסח מוכן לווטסאפ</a>}
+        </div>
         {t.due_at && <span style={{ fontSize: '11px', color: ceo.textTertiary }}>{formatHeDate(t.due_at)}</span>}
         <span style={{ fontSize: '10.5px', fontWeight: 700, color: pb.color, background: pb.bg, padding: '3px 9px', borderRadius: '6px' }}>{pb.label}</span>
       </div>
