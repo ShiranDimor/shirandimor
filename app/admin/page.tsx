@@ -49,8 +49,6 @@ export default function AdminDashboard() {
   const [livesCount, setLivesCount] = useState(0);
   const [liveRegistrationsTotal, setLiveRegistrationsTotal] = useState(0);
   const [revenueTotal, setRevenueTotal] = useState(0);
-  const [salesLeadsInProgress, setSalesLeadsInProgress] = useState(0);
-  const [salesLeadsAttention, setSalesLeadsAttention] = useState(0);
   const [mentoringPending, setMentoringPending] = useState(0);
   const [enabledAutomationsCount, setEnabledAutomationsCount] = useState(0);
 
@@ -149,7 +147,7 @@ export default function AdminDashboard() {
       supabase.from('projects').select('id, name, status, progress_pct, due_at, owner_name, business_area_id'),
       supabase.from('decisions').select('id, title, owner_name:requested_by, status, created_at, business_area_id').eq('status', 'pending'),
       supabase.from('business_areas').select('id, name, owner_name, status'),
-      supabase.from('automation_rules').select('key, name, enabled, last_run_at').eq('is_sequence_step', false),
+      supabase.from('automation_rules').select('key, name, enabled, last_run_at, created_at').eq('is_sequence_step', false),
       // דיווחי הסוכנים (כל סוכן רושם שורה בסוף כל ריצה) - 4 הימים האחרונים
       supabase.from('agent_runs').select('agent_key, status, summary, ran_at').gte('ran_at', new Date(Date.now() - 4 * 864e5).toISOString()).order('ran_at', { ascending: false }),
     ]);
@@ -174,7 +172,14 @@ export default function AdminDashboard() {
 
     setPendingDecisionsCount(decisions.length);
 
-    const staleAutomations = automations.filter((a) => a.enabled && (!a.last_run_at || Date.now() - new Date(a.last_run_at).getTime() > 8 * 24 * 60 * 60 * 1000));
+    // אוטומציה חדשה שעוד לא רצה נמדדת מיום יצירתה (לא "תקלה" ביום הראשון); חד-פעמית/ידנית לא נבדקת;
+    // תזכורת "מסלול הסוחר שלי" רצה כל שבועיים ורק אחרי ההשקה - סף של 16 יום (שירן 3.12)
+    const MANUAL_AUTOMATIONS = ['path-launch-announcement', 'path-reminder'];
+    const staleAutomations = automations.filter((a: any) => {
+      if (!a.enabled || MANUAL_AUTOMATIONS.includes(a.key)) return false;
+      const base = a.last_run_at || a.created_at;
+      return !base || Date.now() - new Date(base).getTime() > 8 * 24 * 60 * 60 * 1000;
+    });
     // סוכנים: האחרון שדיווח נכשל, או סוכן קבוע שלא דיווח בזמן
     const AGENT_EXPECT: { key: string; name: string; maxHours: number }[] = [
       { key: 'daily_review', name: 'הסקירה היומית', maxHours: 50 },
@@ -266,13 +271,12 @@ export default function AdminDashboard() {
       .then((r) => (r.ok ? r.json() : null)).then((j) => { if (j?.areas) setAreaHealth(j.areas); }).catch(() => {});
 
     // --- נתוני "שאר האתר" - בדיוק כמו שהיה בלוח הישן ---
-    const [approved, openTrades, abandonedRes, livesRes, revenueRes, salesLeadsRes] = await Promise.all([
+    const [approved, openTrades, abandonedRes, livesRes, revenueRes] = await Promise.all([
       supabase.from('profiles').select('id', { count: 'exact', head: true }).eq('role', 'subscriber').eq('subscription_status', 'active').or('excluded_from_subscriber_list.is.null,excluded_from_subscriber_list.eq.false'),
       supabase.from('trades').select('id', { count: 'exact', head: true }).eq('status', 'open'),
       fetch('/api/admin/trading-plan-abandoned/count', { headers: { Authorization: `Bearer ${session?.access_token}` } }).then((r) => (r.ok ? r.json() : null)).catch(() => null),
       fetch('/api/admin/lives', { headers: { Authorization: `Bearer ${session?.access_token}` } }).then((r) => (r.ok ? r.json() : null)).catch(() => null),
       fetch('/api/admin/revenue-projection', { headers: { Authorization: `Bearer ${session?.access_token}` } }).then((r) => (r.ok ? r.json() : null)).catch(() => null),
-      fetch('/api/admin/sales-leads/stats', { headers: { Authorization: `Bearer ${session?.access_token}` } }).then((r) => (r.ok ? r.json() : null)).catch(() => null),
     ]);
 
     setApprovedCount(approved.count || 0);
@@ -284,8 +288,6 @@ export default function AdminDashboard() {
     setLivesCount(upcomingLives.length);
     setLiveRegistrationsTotal(upcomingLives.reduce((sum, l) => sum + (l.registrationsCount || 0), 0));
     setRevenueTotal(revenueRes?.totalAmount || 0);
-    setSalesLeadsInProgress(salesLeadsRes?.inProgress || 0);
-    setSalesLeadsAttention((salesLeadsRes?.followupsOverdue || 0) + (salesLeadsRes?.followupsToday || 0));
 
     const [mTrades, mTasks] = await Promise.all([
       supabase.from('mentoring_trades').select('id', { count: 'exact', head: true }).is('reviewed_at', null),
@@ -440,7 +442,6 @@ export default function AdminDashboard() {
       <div style={{ background: ceo.surface, border: `1px solid ${ceo.border}`, borderRadius: '14px', padding: '20px 22px' }}>
         <h2 style={{ margin: '0 0 14px', fontSize: '15.5px', fontWeight: 700 }}>קיצורי דרך לשאר האתר</h2>
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '10px' }}>
-          <ShortcutTile href="/admin/sales-leads" title="שיחות מכירה" count={salesLeadsAttention > 0 ? `${salesLeadsAttention} דורשים טיפול · ${salesLeadsInProgress} בטיפול` : `${salesLeadsInProgress} בטיפול`} alert={salesLeadsAttention > 0} />
           <ShortcutTile href="/admin/subscribers" title="מנויים מאושרים" count={`${approvedCount} פעילים · ₪${revenueTotal.toLocaleString('he-IL')}`} />
           <ShortcutTile href="/admin/mentoring" title="ליווי אישי" count={mentoringPending > 0 ? `${mentoringPending} מחכים לניתוח` : 'יומנים ומשימות'} alert={mentoringPending > 0} />
           <ShortcutTile href="/admin/trading-plan" title="לידים - תוכנית מסחר" count={abandonedUnread > 0 ? `${abandonedUnread} חדשים · ${abandonedTotal} סה״כ` : `${abandonedTotal} סה״כ`} alert={abandonedUnread > 0} />
