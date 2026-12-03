@@ -5,6 +5,9 @@
 // הסיכון וגודל החשבון נשמרים בדפדפן של המנוי בלבד (localStorage) כדי שלא יצטרך להקליד כל פעם.
 import { useEffect, useState } from 'react';
 
+// רק מספרים - כרום מילא פעם את המייל בשדה "יעד" (השלמה אוטומטית), אז מסננים כל תו שאינו ספרה/נקודה/פסיק
+const onlyNum = (v: string) => v.replace(/[^\d.,]/g, '');
+
 const KEY = 'posCalc.v1';
 const n = (s: string) => { const v = parseFloat(s.replace(/,/g, '')); return isFinite(v) ? v : NaN; };
 const usd = (v: number) => `$${v.toLocaleString('en-US', { maximumFractionDigits: v >= 100 ? 0 : 2 })}`;
@@ -64,14 +67,14 @@ export default function PositionCalculator() {
 
       <div className="pc-grid">
         {mode === 'usd' ? (
-          <label className="pc-f"><span>סיכון לעסקה</span><div className="pc-in"><input inputMode="decimal" value={riskUsd} onChange={(ev) => setRiskUsd(ev.target.value)} placeholder="200" /><i>$</i></div></label>
+          <label className="pc-f"><span>סיכון לעסקה</span><div className="pc-in"><input inputMode="decimal" autoComplete="off" name="pc-riskusd" value={riskUsd} onChange={(ev) => setRiskUsd(onlyNum(ev.target.value))} placeholder="200" /><i>$</i></div></label>
         ) : (<>
-          <label className="pc-f"><span>גודל החשבון</span><div className="pc-in"><input inputMode="decimal" value={account} onChange={(ev) => setAccount(ev.target.value)} placeholder="20,000" /><i>$</i></div></label>
-          <label className="pc-f"><span>סיכון לעסקה</span><div className="pc-in"><input inputMode="decimal" value={riskPct} onChange={(ev) => setRiskPct(ev.target.value)} placeholder="1" /><i>%</i></div></label>
+          <label className="pc-f"><span>גודל החשבון</span><div className="pc-in"><input inputMode="decimal" autoComplete="off" name="pc-account" value={account} onChange={(ev) => setAccount(onlyNum(ev.target.value))} placeholder="20,000" /><i>$</i></div></label>
+          <label className="pc-f"><span>סיכון לעסקה</span><div className="pc-in"><input inputMode="decimal" autoComplete="off" name="pc-riskpct" value={riskPct} onChange={(ev) => setRiskPct(onlyNum(ev.target.value))} placeholder="1" /><i>%</i></div></label>
         </>)}
-        <label className="pc-f"><span>מחיר כניסה</span><div className="pc-in"><input inputMode="decimal" value={entry} onChange={(ev) => setEntry(ev.target.value)} placeholder="127.30" /><i>$</i></div></label>
-        <label className="pc-f"><span>סטופ לוס</span><div className="pc-in"><input inputMode="decimal" value={stop} onChange={(ev) => setStop(ev.target.value)} placeholder="121.00" /><i>$</i></div></label>
-        <label className="pc-f"><span>יעד <em>(לא חובה)</em></span><div className="pc-in"><input inputMode="decimal" value={target} onChange={(ev) => setTarget(ev.target.value)} placeholder="145.00" /><i>$</i></div></label>
+        <label className="pc-f"><span>מחיר כניסה</span><div className="pc-in"><input inputMode="decimal" autoComplete="off" name="pc-entry" value={entry} onChange={(ev) => setEntry(onlyNum(ev.target.value))} placeholder="127.30" /><i>$</i></div></label>
+        <label className="pc-f"><span>סטופ לוס</span><div className="pc-in"><input inputMode="decimal" autoComplete="off" name="pc-stop" value={stop} onChange={(ev) => setStop(onlyNum(ev.target.value))} placeholder="121.00" /><i>$</i></div></label>
+        <label className="pc-f"><span>יעד <em>(לא חובה)</em></span><div className="pc-in"><input inputMode="decimal" autoComplete="off" name="pc-target" value={target} onChange={(ev) => setTarget(onlyNum(ev.target.value))} placeholder="145.00" /><i>$</i></div></label>
       </div>
 
       <div className={`pc-res ${ready ? '' : 'empty'}`}>
