@@ -771,6 +771,11 @@ export default function AdminSubscribersPage() {
                 🔔 תזכורת
               </button>
             )}
+            {/* 3.12: "באיזה מצב הוא?" - הכרטיס בלוח השימור: מצב, התראות, כניסות לאתר, מה חשוב לו, הודעות */}
+            <a href={`/admin/retention?q=${encodeURIComponent((sub.full_name || '').trim())}`} className="btn-outline"
+              style={{ padding: '5px 10px', fontSize: '11px', whiteSpace: 'nowrap', textDecoration: 'none', textAlign: 'center' }} title="המצב של המנוי: מצב, התראות, כניסות לאתר, הודעות">
+              📊 מצב
+            </a>
             <button
               className="btn-outline"
               style={{ padding: '5px 10px', fontSize: '11px', whiteSpace: 'nowrap' }}
