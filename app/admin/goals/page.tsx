@@ -203,7 +203,7 @@ function IdeasTab({ ideas, reload }: { ideas: Idea[]; reload: () => void }) {
                 <div style={{ fontSize: '11px', color: ceo.textTertiary, marginTop: '2px' }}>{idea.domain || 'ללא תחום'}{idea.potential ? ` · ${idea.potential}` : ''} · {formatHeDate(idea.created_at)}</div>
               </div>
               <span style={{ fontSize: '10.5px', fontWeight: 700, color: pb.color, background: pb.bg, padding: '3px 9px', borderRadius: '6px', flexShrink: 0 }}>{pb.label}</span>
-              <select value={idea.status} onChange={(e) => updateStatus(idea.id, e.target.value)} style={{ fontSize: '11.5px', padding: '5px 8px', borderRadius: '6px', border: `1px solid ${ceo.border}`, cursor: 'pointer', flexShrink: 0, background: ceo.surfaceRaised, color: ceo.textPrimary, colorScheme: 'dark' }}>
+              <select value={idea.status} onChange={(e) => updateStatus(idea.id, e.target.value)} style={{ fontSize: '11.5px', padding: '5px 8px', borderRadius: '6px', border: `1px solid ${ceo.border}`, cursor: 'pointer', flexShrink: 0, background: ceo.surfaceRaised, color: ceo.textPrimary, colorScheme: 'light' }}>
                 {IDEA_STATUSES.map((s) => <option key={s} value={s}>{statusBadge(s).label}</option>)}
               </select>
             </div>
@@ -294,4 +294,4 @@ function ReportsTab() {
   );
 }
 
-const inputStyle: React.CSSProperties = { padding: '9px 12px', borderRadius: '8px', border: `1px solid ${ceo.border}`, fontSize: '13px', fontFamily: 'inherit', background: ceo.surfaceRaised, color: ceo.textPrimary, colorScheme: 'dark' };
+const inputStyle: React.CSSProperties = { padding: '9px 12px', borderRadius: '8px', border: `1px solid ${ceo.border}`, fontSize: '13px', fontFamily: 'inherit', background: ceo.surfaceRaised, color: ceo.textPrimary, colorScheme: 'light' };

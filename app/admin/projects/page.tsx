@@ -251,10 +251,10 @@ function TasksTab({ tasks, areas, projects, areaName, reload }: { tasks: Task[];
                   ? <button onClick={() => delegate(t.id, true)} title="ביטול ההעברה" style={{ fontSize: '11px', padding: '5px 10px', borderRadius: '6px', border: `1px solid ${ceo.border}`, background: ceo.surfaceRaised, color: ceo.textSecondary, cursor: 'pointer', flexShrink: 0 }}>ביטול</button>
                   : <button onClick={() => delegate(t.id)} style={{ fontSize: '11px', fontWeight: 700, padding: '5px 10px', borderRadius: '6px', border: `1px solid ${ceo.accent}`, background: ceo.accentSoft, color: ceo.textPrimary, cursor: 'pointer', flexShrink: 0 }}>🤖 ש-Claude יעשה</button>
               )}
-              <select value={t.priority} onChange={(e) => updatePriority(t.id, e.target.value)} title="עדיפות" style={{ fontSize: '10.5px', fontWeight: 700, color: pb.color, background: pb.bg, padding: '4px 6px', borderRadius: '6px', border: 'none', cursor: 'pointer', flexShrink: 0, colorScheme: 'dark' }}>
+              <select value={t.priority} onChange={(e) => updatePriority(t.id, e.target.value)} title="עדיפות" style={{ fontSize: '10.5px', fontWeight: 700, color: pb.color, background: pb.bg, padding: '4px 6px', borderRadius: '6px', border: 'none', cursor: 'pointer', flexShrink: 0, colorScheme: 'light' }}>
                 {['critical', 'high', 'medium', 'low'].map((p) => <option key={p} value={p} style={{ color: ceo.textPrimary, background: ceo.surfaceRaised }}>{priorityBadge(p).label}</option>)}
               </select>
-              <select value={t.status} onChange={(e) => updateStatus(t.id, e.target.value)} style={{ fontSize: '11.5px', padding: '5px 8px', borderRadius: '6px', border: `1px solid ${ceo.border}`, cursor: 'pointer', flexShrink: 0, background: ceo.surfaceRaised, color: ceo.textPrimary, colorScheme: 'dark' }}>
+              <select value={t.status} onChange={(e) => updateStatus(t.id, e.target.value)} style={{ fontSize: '11.5px', padding: '5px 8px', borderRadius: '6px', border: `1px solid ${ceo.border}`, cursor: 'pointer', flexShrink: 0, background: ceo.surfaceRaised, color: ceo.textPrimary, colorScheme: 'light' }}>
                 {TASK_STATUSES.map((s) => <option key={s} value={s}>{statusBadge(s).label}</option>)}
               </select>
             </div>
@@ -448,4 +448,4 @@ function DecisionsTab({ decisions, reload }: { decisions: Decision[]; reload: ()
   );
 }
 
-const inputStyle: React.CSSProperties = { padding: '9px 12px', borderRadius: '8px', border: `1px solid ${ceo.border}`, fontSize: '13px', fontFamily: 'inherit', background: ceo.surfaceRaised, color: ceo.textPrimary, colorScheme: 'dark' };
+const inputStyle: React.CSSProperties = { padding: '9px 12px', borderRadius: '8px', border: `1px solid ${ceo.border}`, fontSize: '13px', fontFamily: 'inherit', background: ceo.surfaceRaised, color: ceo.textPrimary, colorScheme: 'light' };

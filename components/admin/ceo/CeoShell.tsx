@@ -92,12 +92,12 @@ export default function CeoShell({
             position: fixed !important; inset-inline-start: 0; top: 0; z-index: 200;
             width: 82% !important; max-width: 300px; flex: none !important;
             transform: translateX(100%); transition: transform .25s ease;
-            box-shadow: -10px 0 28px rgba(0,0,0,0.45);
+            box-shadow: -10px 0 28px rgba(17,24,39,0.18);
           }
           .ceoShell-sidebar.open { transform: translateX(0); }
           .ceoShell-main { padding: 70px 16px 50px !important; }
           .ceoShell-mobileToggle { display: flex !important; }
-          .ceoShell-overlay.open { display: block; position: fixed; inset: 0; background: rgba(0,0,0,0.55); z-index: 150; }
+          .ceoShell-overlay.open { display: block; position: fixed; inset: 0; background: rgba(17,24,39,0.35); z-index: 150; }
         }
       `}</style>
 
@@ -114,7 +114,7 @@ export default function CeoShell({
       <nav className={`ceoShell-sidebar${mobileNavOpen ? ' open' : ''}`} style={{ width: '264px', flex: '0 0 264px', background: ceo.sidebarBg, color: ceo.sidebarText, minHeight: '100vh', display: 'flex', flexDirection: 'column', padding: '22px 16px', gap: '4px', position: 'sticky', top: 0, alignSelf: 'flex-start', height: '100vh', overflowY: 'auto', borderLeft: `1px solid ${ceo.border}` }}>
         <Link href="/" title="חזרה לאתר הציבורי" style={{ display: 'flex', alignItems: 'center', gap: '10px', padding: '6px 10px 22px', textDecoration: 'none' }}>
           <div className="grad-ring" style={{ width: '34px', height: '34px', flexShrink: 0 }}>
-            <div style={{ width: '100%', height: '100%', borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 800, color: ceo.textPrimary, fontSize: '15px' }}>ש</div>
+            <div style={{ width: '100%', height: '100%', borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 800, color: ceo.textPrimary, fontSize: '15px', background: ceo.surface }}>ש</div>
           </div>
           <div>
             <div style={{ fontWeight: 700, fontSize: '14.5px', color: ceo.textPrimary, lineHeight: 1.3 }}>חדר הבקרה של שירן</div>

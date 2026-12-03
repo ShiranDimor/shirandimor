@@ -6,7 +6,7 @@ import { supabase } from '@/lib/supabase';
 import CeoShell from '@/components/admin/ceo/CeoShell';
 import GlobalSearch from '@/components/admin/ceo/GlobalSearch';
 import QuickCreateModal from '@/components/admin/ceo/QuickCreateModal';
-import { ceo, statusBadge, formatHeDateTime } from '@/lib/ceoTheme';
+import { ceo, statusBadge, formatHeDate, formatHeDateTime } from '@/lib/ceoTheme';
 
 type AttentionItem = {
   id: string;
@@ -34,6 +34,8 @@ export default function AdminDashboard() {
   const [totalAreasCount, setTotalAreasCount] = useState(0);
   const [staleAutomationsCount, setStaleAutomationsCount] = useState(0);
   const [attentionItems, setAttentionItems] = useState<AttentionItem[]>([]);
+  // הסקירה של הבוקר (סוכן "סקירה יומית", כל בוקר 07:41) ודוח השיווק האחרון
+  const [review, setReview] = useState<{ review_date: string; headline: string | null; numbers: string | null; decision: string | null; calendar: string | null; agents_did: string | null; social_ads: string | null; weekly: string | null } | null>(null);
   const [areaRows, setAreaRows] = useState<{ id: string; name: string; owner_name: string; open: number; overdue: number; activeProjects: number; status: string }[]>([]);
   const [projectRows, setProjectRows] = useState<{ id: string; name: string; status: string; progress_pct: number; due_at: string | null; areaName: string }[]>([]);
 
@@ -253,9 +255,12 @@ export default function AdminDashboard() {
     items.sort((a, b) => new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime());
     setAttentionItems(items.slice(0, 5));
 
+    const { data: rev } = await supabase.from('daily_reviews').select('review_date, headline, numbers, decision, calendar, agents_did, social_ads, weekly').order('review_date', { ascending: false }).limit(1).maybeSingle();
+    setReview(rev || null);
+
     // --- נתוני "שאר האתר" - בדיוק כמו שהיה בלוח הישן ---
     const [approved, openTrades, abandonedRes, livesRes, revenueRes, salesLeadsRes] = await Promise.all([
-      supabase.from('profiles').select('id', { count: 'exact', head: true }).eq('role', 'subscriber').eq('subscription_status', 'active'),
+      supabase.from('profiles').select('id', { count: 'exact', head: true }).eq('role', 'subscriber').eq('subscription_status', 'active').or('excluded_from_subscriber_list.is.null,excluded_from_subscriber_list.eq.false'),
       supabase.from('trades').select('id', { count: 'exact', head: true }).eq('status', 'open'),
       fetch('/api/admin/trading-plan-abandoned/count', { headers: { Authorization: `Bearer ${session?.access_token}` } }).then((r) => (r.ok ? r.json() : null)).catch(() => null),
       fetch('/api/admin/lives', { headers: { Authorization: `Bearer ${session?.access_token}` } }).then((r) => (r.ok ? r.json() : null)).catch(() => null),
@@ -319,6 +324,29 @@ export default function AdminDashboard() {
         {card('ממתין לאישור שלי', pendingDecisionsCount, 'החלטות', pendingDecisionsCount > 0 ? ceo.warning : undefined, '/admin/projects')}
         {card('תחומים שדורשים תשומת לב', `${attentionAreasCount} / ${totalAreasCount}`, 'מתוך תחומי העסק', attentionAreasCount > 0 ? ceo.warning : undefined, '/admin/business-areas')}
         {card('תקלות בסוכנים ואוטומציות', staleAutomationsCount, staleAutomationsCount > 0 ? 'דורש בדיקה' : 'הכל תקין', staleAutomationsCount > 0 ? ceo.danger : ceo.success, '/admin/automations')}
+      </div>
+
+      {/* הסקירה של הבוקר - נכתבת אוטומטית כל בוקר מהנתונים האמיתיים (Grow, מנויים, לידים, סוכנים, קמפיין, יומן) */}
+      <div style={{ background: ceo.surface, border: `1px solid ${ceo.border}`, borderRadius: '14px', padding: '20px 22px', marginBottom: '22px' }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: '10px', marginBottom: '10px' }}>
+          <h2 style={{ margin: 0, fontSize: '15.5px', fontWeight: 700 }}>הסקירה של הבוקר</h2>
+          {review && <span style={{ fontSize: '11.5px', color: ceo.textTertiary }}>{formatHeDate(review.review_date)}{review.review_date !== new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Jerusalem' }) ? ' · עדיין לא נכתבה סקירה להיום' : ''}</span>}
+        </div>
+        {!review && <p style={{ fontSize: '13px', color: ceo.textTertiary }}>אין עדיין נתונים להצגה.</p>}
+        {review && (
+          <div style={{ display: 'grid', gap: '12px' }}>
+            {review.headline && <div style={{ fontSize: '15px', fontWeight: 700, lineHeight: 1.5 }}>{review.headline}</div>}
+            {review.decision && <div style={{ fontSize: '13.5px', background: ceo.accentSoft, borderRadius: '9px', padding: '10px 12px', lineHeight: 1.6 }}><b>ההחלטה של היום: </b>{review.decision}</div>}
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: '12px' }}>
+              {([['במספרים', review.numbers], ['ביומן היום', review.calendar], ['מה הצוות עשה', review.agents_did], ['סושיאל וקמפיין', review.social_ads], ['סיכום השבוע', review.weekly]] as [string, string | null][]).filter(([, v]) => v && v.trim()).map(([label, v]) => (
+                <div key={label} style={{ background: ceo.surfaceRaised, borderRadius: '10px', padding: '12px 14px' }}>
+                  <div style={{ fontSize: '11.5px', fontWeight: 700, color: ceo.textSecondary, marginBottom: '6px' }}>{label}</div>
+                  <div style={{ fontSize: '13px', lineHeight: 1.65, whiteSpace: 'pre-line' }}>{v}</div>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
       </div>
 
       {/* מה דורש תשומת לב */}
@@ -436,7 +464,7 @@ export default function AdminDashboard() {
         <div style={{ display: 'flex', gap: '8px', marginBottom: '10px' }}>
           <input
             type="month"
-            style={{ padding: '9px 12px', borderRadius: '8px', border: `1px solid ${ceo.border}`, fontSize: '12.5px', width: '150px', flexShrink: 0, fontFamily: 'inherit', background: ceo.surfaceRaised, color: ceo.textPrimary, colorScheme: 'dark' }}
+            style={{ padding: '9px 12px', borderRadius: '8px', border: `1px solid ${ceo.border}`, fontSize: '12.5px', width: '150px', flexShrink: 0, fontFamily: 'inherit', background: ceo.surfaceRaised, color: ceo.textPrimary, colorScheme: 'light' }}
             value={summaryMonth}
             onChange={(e) => setSummaryMonth(e.target.value)}
             max={`${new Date().getFullYear()}-${String(new Date().getMonth() + 1).padStart(2, '0')}`}

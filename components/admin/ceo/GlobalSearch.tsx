@@ -61,7 +61,7 @@ export default function GlobalSearch() {
         value={query}
         onChange={(e) => onChange(e.target.value)}
         onFocus={() => { if (results.length > 0) setOpen(true); }}
-        style={{ width: '100%', padding: '9px 12px', borderRadius: '9px', border: `1px solid ${ceo.border}`, background: ceo.surfaceRaised, color: ceo.textPrimary, fontSize: '12.5px', fontFamily: 'inherit', colorScheme: 'dark' }}
+        style={{ width: '100%', padding: '9px 12px', borderRadius: '9px', border: `1px solid ${ceo.border}`, background: ceo.surfaceRaised, color: ceo.textPrimary, fontSize: '12.5px', fontFamily: 'inherit', colorScheme: 'light' }}
       />
       {open && (
         <div style={{ position: 'absolute', top: 'calc(100% + 6px)', insetInlineStart: 0, width: '280px', background: ceo.surfaceRaised, border: `1px solid ${ceo.border}`, borderRadius: '10px', boxShadow: '0 8px 24px rgba(0,0,0,0.4)', zIndex: 50, overflow: 'hidden' }}>
