@@ -148,6 +148,10 @@ export default function CeoShell({
           <Icon name="portfolio" />
           תיק המסחר
         </Link>
+        <Link href="/admin/email-campaign" style={{ display: 'flex', alignItems: 'center', gap: '10px', padding: '10px 12px', borderRadius: '9px', color: ceo.sidebarTextMuted, fontSize: '12.5px', textDecoration: 'none' }}>
+          <span style={{ width: 18, textAlign: 'center' }}>✉️</span>
+          מיילים לאישור
+        </Link>
         <Link href="/" style={{ display: 'flex', alignItems: 'center', gap: '10px', padding: '10px 12px', borderRadius: '9px', color: ceo.sidebarTextMuted, fontSize: '12.5px', textDecoration: 'none' }}>
           <Icon name="site" />
           חזרה לאתר הציבורי

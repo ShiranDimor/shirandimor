@@ -25,6 +25,11 @@ export async function GET(request: Request) {
     try { return NextResponse.json(await deliveryStatus(url.searchParams.get('delivery') || 'winback')); }
     catch (e) { return NextResponse.json({ error: (e as Error).message }, { status: 500 }); }
   }
+  // טעינה מהירה של סדרת המיילים בלבד (בלי לחכות לרשימות ממאנדיי) - כדי שהמיילים לאישור יופיעו מיד
+  if (url.searchParams.get('only') === 'series') {
+    const series = (await seriesStatus()).map((s) => ({ id: s.id, sendOn: s.sendOn, subject: s.subject, approvedAt: s.approvedAt, sentCount: s.sentCount, html: seriesHtml(s, 'preview@example.com', 'שירן') }));
+    return NextResponse.json({ series, budgetLeft: await campaignBudgetLeft() });
+  }
   try {
     const { totalInGroups, recipients, perGroup, skipped, removedList } = await winbackRecipients();
     const { count: sentBefore } = await supabaseAdmin.from('winback_email_sends').select('email', { count: 'exact', head: true });

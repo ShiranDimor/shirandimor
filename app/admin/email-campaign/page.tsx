@@ -32,6 +32,9 @@ export default function EmailCampaignPage() {
 
   async function load() {
     setErr('');
+    // קודם הסדרה (מהיר), ואז כל השאר (רשימות ממאנדיי - לוקח כמה שניות)
+    fetch('/api/admin/email-campaign?only=series', { headers: { Authorization: `Bearer ${await token()}` } })
+      .then((r) => (r.ok ? r.json() : null)).then((j) => { if (j?.series) setData((d) => (d ? { ...d, series: j.series, budgetLeft: j.budgetLeft } : ({ series: j.series, budgetLeft: j.budgetLeft } as any))); }).catch(() => {});
     const res = await fetch('/api/admin/email-campaign', { headers: { Authorization: `Bearer ${await token()}` } });
     const j = await res.json();
     if (!res.ok) { setErr(j.error || 'שגיאה'); return; }
@@ -87,8 +90,8 @@ export default function EmailCampaignPage() {
       <h1 style={{ fontSize: 22, margin: '8px 0 4px' }}>✉️ קמפיין מיילים: "הדלת פתוחה"</h1>
       <p style={{ color: 'var(--text-secondary)', fontSize: 13.5, marginBottom: 16 }}>רק לקבוצות במאנדיי: קבוצת עדכונים, נרשם וביטל, לידים לא רלוונטים. כל נמען מקבל מייל נפרד, אף אחד לא רואה כתובות של אחרים. לא יוצא כלום עד שתלחצי.</p>
       {err && <p style={{ color: 'var(--loss)' }}>{err}</p>}
-      {!data && !err && <p style={{ color: 'var(--text-tertiary)' }}>טוענים את הרשימה ממאנדיי...</p>}
-      {data && (
+      {!data?.recipients && !err && <p style={{ color: 'var(--text-tertiary)' }}>טוענים את הרשימה ממאנדיי...</p>}
+      {data?.recipients && (
         <div className="ec-grid">
           <div>
             <div className="ec-card">
