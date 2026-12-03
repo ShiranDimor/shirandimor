@@ -20,7 +20,13 @@ export function captureSourceFromUrl() {
     // מודעות במטא מסומנות אצלנו ב-src/source שמתחיל ב-meta_ (למשל meta_rt_loss, meta_site_*). מטא מוסיפה
     // ללינק גם utm_source=fb/ig משלה - בלי העדיפות הזו הוא דרס את הסימון שלנו ולא ידענו מאיזו מודעה הגיע כל אחד
     const ours = [params.get('src'), params.get('source')].find((v) => v && /^meta_/.test(v));
-    const source = ours || params.get('source') || params.get('utm_source') || params.get('src');
+    // מודעה בלי הסימון שלנו (למשל "יצאנו בהפסד | קהל חם" בדצמבר 2026): מטא מוסיפה לבד utm_source=fb/ig,
+    // utm_medium=paid ו-utm_content=מזהה המודעה. בלי זה נרשם רק "fb" ולא ידענו מאיזו מודעה הגיע - עכשיו meta_ad_<מזהה>
+    const utmSrc = params.get('utm_source');
+    const untaggedAd = !ours && (utmSrc === 'fb' || utmSrc === 'ig') && params.get('utm_medium') === 'paid'
+      ? `meta_ad_${params.get('utm_content') || params.get('utm_campaign') || utmSrc}`
+      : null;
+    const source = ours || untaggedAd || params.get('source') || utmSrc || params.get('src');
     if (source) {
       // "מקור הצטרפות" - המקור האחרון שהביא את האדם לאתר, נשמר גם בין ביקורים (30 יום) - ר' lib/joinSource.ts
       try { localStorage.setItem(LAST_SOURCE_KEY, JSON.stringify({ s: source, t: Date.now() })); } catch {}
