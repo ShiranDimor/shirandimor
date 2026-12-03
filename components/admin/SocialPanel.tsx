@@ -48,7 +48,7 @@ export default function SocialPanel() {
     setBusy('');
     if (!res.ok) { setMsg(`לא נשמר: ${j.error || 'שגיאה'}`); return; }
     setText(''); setFile(null);
-    setMsg('קיבלתי. מנהל הסושיאל יבצע בריצה הקרובה (עד 3 שעות), ותראי כאן מה נעשה.');
+    setMsg('קיבלתי. מנהל הסושיאל יבצע בריצה הקרובה (עד שעה), ותראי כאן מה נעשה.');
     load();
   }
 
