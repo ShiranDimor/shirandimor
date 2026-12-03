@@ -30,6 +30,16 @@ function isValidPhone(v: string) {
 export default function DorChatWidget() {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
+  // פתיחה מבחוץ (למשל כפתור "לשאול את דור" במסלול): window.dispatchEvent(new CustomEvent('dor:open', { detail: { text } }))
+  useEffect(() => {
+    const onOpen = (e: Event) => {
+      setOpen(true);
+      const text = (e as CustomEvent).detail?.text;
+      if (typeof text === 'string' && text) setInput(text);
+    };
+    window.addEventListener('dor:open', onOpen);
+    return () => window.removeEventListener('dor:open', onOpen);
+  }, []);
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [loadingHistory, setLoadingHistory] = useState(false);
   const [historyLoaded, setHistoryLoaded] = useState(false);

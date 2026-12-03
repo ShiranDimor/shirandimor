@@ -2340,3 +2340,11 @@ html.a11y-underline-links a { text-decoration: underline !important; }
 .mt-task-group[open] > summary::after { transform: rotate(135deg); }
 .mt-task-group-title { font-weight: 700; font-size: 14.5px; }
 .mt-task-group-prog { font-family: var(--font-mono); font-size: 12px; color: var(--text-tertiary); }
+
+/* המסלול - אנימציות כניסה של הסצנות (ר' components/course) */
+@keyframes crsIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+@keyframes crsFade { from { opacity: 0; } to { opacity: 1; } }
+.crs-candle { opacity: 0; animation: crsFade .35s ease forwards; }
+.crs-line { opacity: 0; animation: crsFade .5s ease forwards; }
+.crs-row { opacity: 0; animation: crsIn .45s ease forwards; }
+@media (prefers-reduced-motion: reduce) { .crs-candle, .crs-line, .crs-row { animation: none; opacity: 1; } }

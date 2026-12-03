@@ -21,14 +21,14 @@ type Data = {
 const ORDER: (keyof Steps)[] = ['push', 'lesson', 'live', 'journal', 'portfolio'];
 const DONE_LABEL: Record<keyof Steps, string> = {
   push: 'הפעלת התראות',
-  lesson: 'צפית בשיעור הראשון',
+  lesson: 'עברת את התחנה הראשונה במסלול',
   live: 'הגעת ללייב',
   journal: 'רשמת עסקה ראשונה ביומן',
   portfolio: 'הכרת את התיק',
 };
 const TODO_LABEL: Record<keyof Steps, string> = {
   push: 'להפעיל התראות',
-  lesson: 'לצפות בשיעור הראשון בספרייה',
+  lesson: 'לעבור את התחנה הראשונה במסלול',
   live: 'להגיע ללייב אחד',
   journal: 'לרשום עסקה ראשונה ביומן',
   portfolio: 'להכיר את התיק והעסקאות הפתוחות',
@@ -125,10 +125,10 @@ export default function OnboardingCard() {
     action = <PushNotificationButton />;
     sub = 'לוקח דקה';
   } else if (next === 'lesson') {
-    title = 'לצפות בשיעור הראשון';
-    desc = data.firstLesson ? `"${data.firstLesson.title}" - מאיפה מתחילים ומה חשוב לדעת לפני העסקה הראשונה.` : 'שיעור קצר שעושה סדר במושגים, כדי שההודעות והלייבים יהיו ברורים.';
-    action = <Link href={data.firstLesson ? `/lessons/${data.firstLesson.id}` : '/lessons'} style={btn}>לשיעור</Link>;
-    sub = 'אפשר לעצור ולהמשיך מתי שנוח';
+    title = 'התחנה הראשונה במסלול';
+    desc = 'המסלול לוקח אותך מאפס ועד העסקה הראשונה, תחנה אחרי תחנה. הראשונה מסבירה איך הכל עובד ואיך קוראים התראה - כמה דקות.';
+    action = <Link href="/path/start" style={btn}>להתחיל את המסלול</Link>;
+    sub = 'בקצב שלך, אפשר לעצור באמצע';
   } else if (next === 'live') {
     title = 'להגיע ללייב אחד';
     desc = <>{data.nextLive ? <>הלייב הבא: {liveWhen(data.nextLive.scheduledAt)} · {data.nextLive.title}.<br /></> : null}אפשר פשוט להקשיב, לא חייבים לדבר או לשאול.</>;
