@@ -7,6 +7,7 @@ import CeoShell from '@/components/admin/ceo/CeoShell';
 import GlobalSearch from '@/components/admin/ceo/GlobalSearch';
 import QuickCreateModal from '@/components/admin/ceo/QuickCreateModal';
 import CeoCharts from '@/components/admin/ceo/CeoCharts';
+import CommandInbox from '@/components/admin/ceo/CommandInbox';
 import { ceo, statusBadge, formatHeDate, formatHeDateTime } from '@/lib/ceoTheme';
 
 type AttentionItem = {
@@ -325,6 +326,8 @@ export default function AdminDashboard() {
         </>
       }
     >
+      <CommandInbox />
+
       {/* ההחלטה של היום - שורה אחת מהסקירה של הבוקר */}
       {review?.decision && (
         <div style={{ background: ceo.accentSoft, border: `1px solid ${ceo.border}`, borderRadius: '12px', padding: '12px 16px', marginBottom: '16px', fontSize: '14px', lineHeight: 1.6 }}>
