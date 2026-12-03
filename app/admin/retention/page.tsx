@@ -6,6 +6,7 @@ import CeoShell from '@/components/admin/ceo/CeoShell';
 import { ceo } from '@/lib/ceoTheme';
 import { RETENTION_TEMPLATES, type RetentionKind } from '@/lib/retentionTemplates';
 import { GOAL_LABEL } from '@/lib/memberGoals';
+import { personalWaText, waLinkFor } from '@/lib/retentionWhatsApp';
 
 type Row = { id: string; name: string; phone: string | null; dayN: number; goals: string[]; level: 'green' | 'orange' | 'red'; reasons: string[]; daysSinceSeen: number | null; pushOk: boolean; firstChargeDate: string | null; lastMessage: { kind: string; created_at: string; seen_at: string | null; clicked_at: string | null } | null };
 type Board = { autoSend: boolean; lastRun: { summary: string; ran_at: string } | null; planned: { name: string; kind: string }[]; rows: Row[] };
@@ -16,11 +17,6 @@ const LEVEL: Record<string, { label: string; color: string; bg: string }> = {
 };
 const KIND_LABEL: Record<string, string> = { after_losses: 'אחרי הפסדים', checkin: 'איך את/ה מרגיש/ה', vanished: 'נעלם מהאתר', feedback: 'שאלה אישית' };
 const fmtD = (iso: string) => { const d = new Date(iso); return `${d.getDate()}.${d.getMonth() + 1}`; };
-function wa(phone: string | null, first: string) {
-  if (!phone) return null;
-  const t = `היי ${first}, זו שירן 🙂 רציתי לבדוק איך את/ה מרגיש/ה בקהילה עד עכשיו? יש משהו שלא ברור או שאני יכולה לעזור בו?`;
-  return `https://wa.me/${phone.replace(/\D/g, '').replace(/^0/, '972')}?text=${encodeURIComponent(t)}`;
-}
 
 // סוכן השימור (3.12) - שלב ראשון: שירן רואה ובודקת על עצמה את ההודעות שמנויים יקבלו
 export default function RetentionPage() {
@@ -94,7 +90,7 @@ export default function RetentionPage() {
               <tbody>
                 {rows.map((r) => {
                   const L = LEVEL[r.level];
-                  const link = r.level !== 'green' ? wa(r.phone, r.name.trim().split(/\s+/)[0] || '') : null;
+                  const link = r.level !== 'green' ? waLinkFor(r.phone, personalWaText({ firstName: r.name.trim().split(/\s+/)[0] || '', pushOk: r.pushOk, daysSinceSeen: r.daysSinceSeen })) : null;
                   return (
                     <tr key={r.id}>
                       <td style={cell}><b>{r.name}</b><div style={{ color: ceo.textTertiary, fontSize: 12 }}>{r.dayN < 30 ? `יום ${r.dayN} בחודש הראשון${r.firstChargeDate ? ` · חיוב ${fmtD(r.firstChargeDate)}` : ''}` : `${Math.round(r.dayN / 30)} חודשים`}</div></td>

@@ -1,3 +1,4 @@
+import { personalWaText } from '@/lib/retentionWhatsApp';
 import { supabaseAdmin } from '@/lib/instantLogin';
 import { sendRetentionMessage, type RetentionKind } from '@/lib/retentionMessages';
 import { isQuietNow } from '@/lib/quietHours';
@@ -117,7 +118,7 @@ export async function computeRetention(): Promise<RetentionRow[]> {
   const members = await loadMembers();
   return members.map((m) => {
     const a = assess(m);
-    return { id: m.id, name: m.name, phone: m.phone, dayN: m.dayN, goals: m.goals, level: a.level, reasons: a.reasons, daysSinceSeen: daysSinceSeen(m), pushOk: m.pushOk,
+    return { id: m.id, name: m.name, phone: m.phone, dayN: m.dayN, goals: m.goals, level: a.level, reasons: a.reasons, daysSinceSeen: m.lastSeen !== null ? daysSinceSeen(m) : null, pushOk: m.pushOk,
       firstChargeDate: m.dayN < 30 ? new Date(m.startedAt + 30 * DAY).toISOString().slice(0, 10) : null };
   });
 }
@@ -177,7 +178,7 @@ export async function runRetentionAgent(opts: { dryRun?: boolean } = {}) {
     for (const r of ordered) {
       if (tasks >= 4) break;
       if (recentText.includes(r.m.name) || (r.m.phone && recentText.includes(r.m.phone))) continue;
-      const text = `היי ${r.m.firstName}, זו שירן 🙂 רציתי לבדוק איך את/ה מרגיש/ה בקהילה עד עכשיו? יש משהו שלא ברור או שאני יכולה לעזור בו?`;
+      const text = personalWaText({ firstName: r.m.firstName, pushOk: r.m.pushOk, daysSinceSeen: r.m.lastSeen !== null ? daysSinceSeen(r.m) : null });
       const note = [r.reasons.join(' · '), r.m.phone ? `טלפון: ${r.m.phone}` : '', r.m.phone ? `לשלוח בווטסאפ (נוסח מוכן, את שולחת): ${waLink(r.m.phone, text)}` : ''].filter(Boolean).join('\n');
       const { error } = await supabaseAdmin.from('ceo_tasks').insert({ title: `לדבר עם ${r.m.name}`, note, dept: 'מנויים', due_date: new Date().toISOString().slice(0, 10), urgent: false, source: 'retention' });
       if (!error) tasks++;
