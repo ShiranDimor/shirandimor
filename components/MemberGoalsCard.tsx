@@ -42,6 +42,7 @@ export default function MemberGoalsCard() {
       : { user_id: uid, goals: picked, answered_at: now, updated_at: now });
     setSaving(false);
     setDone(dismiss ? 'hidden' : 'thanks');
+    if (!dismiss) setTimeout(() => setDone('hidden'), 4000);
   }
 
   const box: React.CSSProperties = { background: 'var(--bg-surface)', border: '1px solid var(--border-hairline)', borderRadius: '18px', padding: '16px', margin: '14px 0' };

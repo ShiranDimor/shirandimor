@@ -21,9 +21,11 @@ export default function LessonPlayer({ scenes, onDone }: { scenes: Scene[]; onDo
     if (!playing) return;
     last.current = Date.now();
     const t = setInterval(() => {
+      // מחשבים את הזמן שעבר לפני העדכון - בתוך פונקציית העדכון last.current כבר מעודכן ואז נוסף 0
       const now = Date.now();
-      setElapsed((e) => e + (now - last.current));
+      const d = now - last.current;
       last.current = now;
+      setElapsed((e) => e + d);
     }, 100);
     return () => clearInterval(t);
   }, [playing, i]);

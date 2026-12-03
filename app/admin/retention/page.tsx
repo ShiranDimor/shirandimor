@@ -92,7 +92,7 @@ export default function RetentionPage() {
                       <td style={cell}><span style={{ background: L.bg, color: L.color, borderRadius: 999, padding: '3px 10px', fontSize: 12, fontWeight: 600, whiteSpace: 'nowrap' }}>{L.label}</span></td>
                       <td style={{ ...cell, color: ceo.textSecondary, maxWidth: 260 }}>{r.reasons.length ? r.reasons.join(' · ') : '—'}</td>
                       <td style={{ ...cell, color: ceo.textSecondary }}>{r.goals.length ? r.goals.map((g) => GOAL_LABEL[g] || g).join(' · ') : <span style={{ color: ceo.textTertiary }}>עוד לא ענה/תה</span>}</td>
-                      <td style={cell}>{r.daysSinceSeen === null ? '—' : r.daysSinceSeen === 0 ? 'היום' : `לפני ${r.daysSinceSeen} ימים`}{!r.pushOk && <div style={{ color: ceo.danger, fontSize: 12 }}>בלי התראות</div>}</td>
+                      <td style={cell}>{r.daysSinceSeen === null ? '—' : r.daysSinceSeen === 0 ? 'היום' : r.daysSinceSeen === 1 ? 'אתמול' : `לפני ${r.daysSinceSeen} ימים`}{!r.pushOk && <div style={{ color: ceo.danger, fontSize: 12 }}>בלי התראות</div>}</td>
                       <td style={{ ...cell, color: ceo.textSecondary }}>{r.lastMessage ? `${KIND_LABEL[r.lastMessage.kind] || r.lastMessage.kind} · ${fmtD(r.lastMessage.created_at)}${r.lastMessage.clicked_at ? ' · לחץ/ה' : r.lastMessage.seen_at ? ' · ראה/תה' : ''}` : '—'}</td>
                       <td style={cell}>{link && <a href={link} target="_blank" rel="noopener noreferrer" style={{ color: ceo.accent, fontWeight: 600, textDecoration: 'none', whiteSpace: 'nowrap' }}>לכתוב בווטסאפ</a>}</td>
                     </tr>
