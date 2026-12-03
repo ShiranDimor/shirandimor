@@ -139,3 +139,18 @@
   האמיתית קורית ב-Vercel עם משתני הסביבה האמיתיים (כולל `ANTHROPIC_API_KEY` הקיים).
 - migration `20261202_ceo_dashboard_core.sql` הורץ בפועל מול הפרויקט (`vpkujbccfqevylsdpbyh`)
   ואומת: 5 שורות ב-business_areas, כל שאר הטבלאות קיימות וריקות, RLS מופעל עם `is_admin()`.
+
+## עדכון 3.12.2026 - סנכרון לנתונים האמיתיים (חשוב לכל שיחה עתידית)
+
+שירן: "למה אין סנכרון של כל הנתונים?" - הדשבורד קרא רק מהטבלאות החדשות (הריקות), בזמן שהסוכנים
+והאתר כותבים לטבלאות הקיימות. תוקן ב-`20261203_ceo_dashboard_sync.sql` + `20261203_ceo_tasks_backsync.sql`:
+- **tasks הוא תיבת המשימות האחת.** טריגרים מעתיקים כל שורה חדשה ב-`ceo_tasks` (הסקירה היומית
+  והסוכנים) וב-`board_items` (חיוב שנכשל, ביטול, נטישת תשלום וכו', חוץ מ-email_optout) ל-`tasks`
+  (`source_ref` = 'ceo_tasks:N' / 'board_items:N'). סגירה/ביטול ב-tasks מעדכנים חזרה את המקור.
+- **goals** קיבלו את 8 היעדים מ-`business_goals` (`data_source` = 'business_goals:<key>').
+- **decisions**: הטבלה הקיימת היא יומן ההחלטות של הסוכנים (status active/doing/dropped). נוספו
+  העמודות שהדשבורד מצפה להן (requested_by, business_area_id, project_id, description, decided_at);
+  "ממתין לאישור" = status 'pending' בלבד.
+- **agent_runs** - נוספה מדיניות קריאה לאדמין; הדשבורד מציג סוכן שנכשל או לא דיווח בזמן תחת
+  "תקלות בסוכנים ואוטומציות", ומשימות 'critical' תחת "מה דורש את תשומת הלב שלי".
+- CeoShell: כפתורים/שדות יורשים צבע טקסט (`color: inherit`) - זה היה הטקסט השחור בהצעות של העוזרת.
