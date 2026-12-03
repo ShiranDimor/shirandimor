@@ -131,7 +131,9 @@ export async function syncMetaLeadsToMonday(dryRun = false) {
   const recent: { name: string; created: string; ad?: string; monday: string | null }[] = [];
   // לידים "פנימיים" שלא פותחים להם כרטיס: הטלפון של שירן/אדמינים (בדיקות של הטופס מחשבון הפייסבוק שלה,
   // קרה ב-28.11) ואנשי קשר חסומים
-  const skipPhones = new Set<string>();
+  // המספר הישן של שירן (חסום מ-1.11) מופיע בפרופיל הפייסבוק שלה, ולכן כל בדיקה/תצוגה מקדימה של טופס
+  // מחשבון הפייסבוק שלה נכנסת כליד עם המספר הזה. אסור שיופיע במאנדיי בשום מקרה (קרה ב-3.12)
+  const skipPhones = new Set<string>([norm('0547167419')]);
   const blockedPhones = new Set<string>();
   try {
     const { data: admins } = await supabaseAdmin.from('profiles').select('phone').eq('role', 'admin');
