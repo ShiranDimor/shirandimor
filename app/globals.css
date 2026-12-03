@@ -2348,3 +2348,9 @@ html.a11y-underline-links a { text-decoration: underline !important; }
 .crs-line { opacity: 0; animation: crsFade .5s ease forwards; }
 .crs-row { opacity: 0; animation: crsIn .45s ease forwards; }
 @media (prefers-reduced-motion: reduce) { .crs-candle, .crs-line, .crs-row { animation: none; opacity: 1; } }
+
+.crs-scene { animation: crsScene .45s cubic-bezier(.2,.7,.2,1); }
+@keyframes crsScene { from { opacity: 0; transform: translateY(10px) scale(.99); } to { opacity: 1; transform: none; } }
+.crs-pop { animation: crsPop .55s cubic-bezier(.2,.9,.25,1.15) both; }
+@keyframes crsPop { from { opacity: 0; transform: scale(.86); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .crs-scene, .crs-pop { animation: none; } }

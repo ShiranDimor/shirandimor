@@ -195,3 +195,9 @@ export const STATIONS: Station[] = [
 ];
 
 export const stationIndex = (key: string) => STATIONS.findIndex((s) => s.key === key);
+
+// צבע לכל תחנה - לפי הנושא (אותם צבעים כמו במילון), כדי שכל תחנה תרגיש אחרת
+export const STATION_COLOR: Record<string, string> = {
+  start: '#FFB648', basics: '#7FA8D4', 'long-short': '#B28CFF', orders: '#B28CFF', risk: '#FF2D78',
+  'where-when': '#3DDC84', target: '#3DDC84', mind: '#FF8A5C', styles: '#FFB648', advanced: '#FF8A5C',
+};

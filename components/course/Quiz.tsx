@@ -40,7 +40,7 @@ export default function Quiz({ questions, onPass, onAttempt }: { questions: Quiz
         <div style={{ fontSize: 18, fontWeight: 600, marginBottom: 8 }}>כמעט. {wrong.length === 1 ? 'נשארה שאלה אחת' : `נשארו ${wrong.length} שאלות`}</div>
         <p style={{ color: 'var(--text-secondary)', fontSize: 14, marginBottom: 16 }}>עונים שוב רק על מה שהיה לא מדויק. אפשר גם לחזור לשיעור קודם.</p>
         <button type="button" onClick={() => { setTodo(wrong); setWrong([]); setPos(0); setRound(round + 1); setFinished(false); }}
-          style={{ background: 'var(--grad-brand)', color: '#1A181C', border: 'none', borderRadius: 999, padding: '11px 22px', fontWeight: 700, fontSize: 14, cursor: 'pointer', fontFamily: 'inherit' }}>לענות שוב</button>
+          style={{ background: 'var(--st, #FF2D78)', color: '#1A181C', border: 'none', borderRadius: 999, padding: '11px 22px', fontWeight: 700, fontSize: 14, cursor: 'pointer', fontFamily: 'inherit' }}>לענות שוב</button>
       </div>
     );
   }
@@ -55,11 +55,11 @@ export default function Quiz({ questions, onPass, onAttempt }: { questions: Quiz
       <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
         {order.map((k) => {
           const isPick = picked === k; const isRight = k === q.correct;
-          const bg = !answered ? 'var(--bg-surface-raised)' : isRight ? 'var(--profit-bg)' : isPick ? 'var(--loss-bg)' : 'var(--bg-surface-raised)';
-          const bd = !answered ? 'var(--border-hairline-strong)' : isRight ? 'var(--profit)' : isPick ? 'var(--loss)' : 'var(--border-hairline-strong)';
+          const bg = !answered ? 'rgba(255,255,255,0.045)' : isRight ? 'var(--profit-bg)' : isPick ? 'var(--loss-bg)' : 'var(--bg-surface-raised)';
+          const bd = !answered ? 'rgba(255,255,255,0.1)' : isRight ? 'var(--profit)' : isPick ? 'var(--loss)' : 'var(--border-hairline-strong)';
           return (
             <button key={k} type="button" disabled={answered} onClick={() => setPicked(k)}
-              style={{ textAlign: 'right', padding: '12px 14px', borderRadius: 12, background: bg, border: `1px solid ${bd}`, color: 'var(--text-primary)', fontSize: 14, cursor: answered ? 'default' : 'pointer', fontFamily: 'inherit', lineHeight: 1.45 }}>
+              style={{ textAlign: 'right', padding: '14px 16px', borderRadius: 14, background: bg, border: `1px solid ${bd}`, color: 'var(--text-primary)', fontSize: 14, cursor: answered ? 'default' : 'pointer', fontFamily: 'inherit', lineHeight: 1.45 }}>
               {answered && isRight ? '✓ ' : answered && isPick ? '✗ ' : ''}{q.options[k]}
             </button>
           );
@@ -68,7 +68,7 @@ export default function Quiz({ questions, onPass, onAttempt }: { questions: Quiz
       {answered && (
         <div style={{ marginTop: 12, padding: '12px 14px', borderRadius: 12, background: right ? 'var(--profit-bg)' : 'var(--bg-surface-raised)', fontSize: 13.5, lineHeight: 1.6 }}>
           <b style={{ color: right ? 'var(--profit)' : 'var(--text-primary)' }}>{right ? 'נכון.' : 'לא בדיוק.'}</b> {q.why}
-          <button type="button" onClick={next} style={{ display: 'block', marginTop: 10, background: 'var(--grad-brand)', color: '#1A181C', border: 'none', borderRadius: 999, padding: '9px 18px', fontWeight: 700, fontSize: 13.5, cursor: 'pointer', fontFamily: 'inherit' }}>
+          <button type="button" onClick={next} style={{ display: 'block', marginTop: 10, background: 'var(--st, #FF2D78)', color: '#1A181C', border: 'none', borderRadius: 999, padding: '9px 18px', fontWeight: 700, fontSize: 13.5, cursor: 'pointer', fontFamily: 'inherit' }}>
             {pos < todo.length - 1 ? 'לשאלה הבאה' : 'סיום'}
           </button>
         </div>

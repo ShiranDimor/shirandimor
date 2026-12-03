@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import SiteHeader from '@/components/SiteHeader';
-import { STATIONS } from '@/lib/course/stations';
+import { STATIONS, STATION_COLOR } from '@/lib/course/stations';
 import { loadAccess, type Access } from '@/lib/course/progress';
 
 // "המסלול" - מפת התחנות. כל תחנה נפתחת אחרי שעוברים את הקודמת
@@ -18,12 +18,12 @@ export default function PathPage() {
     <div className="wrap">
       <SiteHeader />
       <div style={{ margin: '18px 0 22px' }}>
-        <h1 style={{ fontSize: 28, fontWeight: 700, margin: '0 0 6px' }}>המסלול</h1>
+        <h1 style={{ fontSize: 32, fontWeight: 800, margin: '0 0 6px', letterSpacing: '-0.5px' }}>המסלול</h1>
         <p style={{ color: 'var(--text-secondary)', fontSize: 15, lineHeight: 1.6, margin: 0 }}>מאפס ועד העסקה הראשונה, צעד אחרי צעד. כל תחנה כמה דקות ובסופה כמה שאלות קטנות - כשעוברים, נפתחת הבאה. בלי לחץ, בקצב שלך.</p>
         {acc?.allowed && (
           <div style={{ marginTop: 14 }}>
             <div style={{ display: 'flex', gap: 4 }}>
-              {STATIONS.map((s) => <div key={s.key} style={{ flex: 1, height: 6, borderRadius: 6, background: acc.passed.has(s.key) ? 'var(--grad-brand)' : 'var(--border-hairline-strong)' }} />)}
+              {STATIONS.map((s) => <div key={s.key} style={{ flex: 1, height: 6, borderRadius: 6, background: acc.passed.has(s.key) ? STATION_COLOR[s.key] : 'var(--border-hairline-strong)' }} />)}
             </div>
             <div style={{ fontSize: 12, color: 'var(--text-tertiary)', marginTop: 6 }}>{passedCount === STATIONS.length ? 'סיימת את כל המסלול 🎯' : `${passedCount} מתוך ${STATIONS.length} תחנות`}</div>
           </div>
@@ -47,15 +47,16 @@ export default function PathPage() {
           const isCurrent = !!acc?.allowed && i === currentIdx;
           const dot: React.CSSProperties = passed
             ? { background: 'var(--profit)', color: '#1A181C' }
-            : isCurrent ? { background: 'var(--grad-brand)', color: '#1A181C', boxShadow: '0 0 0 4px rgba(255,45,120,0.18)' }
+            : isCurrent ? { background: STATION_COLOR[s.key], color: '#1A181C', boxShadow: `0 0 0 5px ${STATION_COLOR[s.key]}33` }
             : { background: 'var(--bg-surface)', color: 'var(--text-tertiary)', border: '1px solid var(--border-hairline-strong)' };
           const body = (
-            <div style={{ display: 'flex', gap: 14, alignItems: 'flex-start', padding: '12px 0', opacity: open ? 1 : 0.55 }}>
+            <div style={{ display: 'flex', gap: 14, alignItems: 'flex-start', padding: isCurrent ? '14px 12px' : '12px 0', margin: isCurrent ? '4px -12px' : 0, borderRadius: 16, opacity: open ? 1 : 0.5,
+              background: isCurrent ? `radial-gradient(120% 120% at 100% 0%, ${STATION_COLOR[s.key]}26, transparent 70%)` : 'transparent', border: isCurrent ? `1px solid ${STATION_COLOR[s.key]}55` : '1px solid transparent' }}>
               <span style={{ width: 36, height: 36, flex: 'none', borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 700, fontSize: 14, position: 'relative', zIndex: 1, ...dot }}>{passed ? '✓' : i + 1}</span>
               <div style={{ flex: 1, paddingTop: 2 }}>
                 <div style={{ fontSize: 16, fontWeight: 600 }}>{s.title}</div>
                 <div style={{ fontSize: 13, color: 'var(--text-secondary)', marginTop: 2 }}>{s.short}</div>
-                {isCurrent && <div style={{ fontSize: 12.5, color: 'var(--lavender)', marginTop: 6, fontWeight: 600 }}>{passedCount === 0 ? 'מתחילים כאן ←' : 'התחנה הבאה שלך ←'}</div>}
+                {isCurrent && <div style={{ fontSize: 12.5, color: STATION_COLOR[s.key], marginTop: 6, fontWeight: 700 }}>{passedCount === 0 ? 'מתחילים כאן ←' : 'התחנה הבאה שלך ←'}</div>}
                 {!open && acc?.allowed && <div style={{ fontSize: 12, color: 'var(--text-tertiary)', marginTop: 4 }}>נפתחת אחרי התחנה הקודמת</div>}
               </div>
             </div>

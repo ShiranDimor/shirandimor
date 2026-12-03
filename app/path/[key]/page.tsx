@@ -6,7 +6,7 @@ import Link from 'next/link';
 import SiteHeader from '@/components/SiteHeader';
 import LessonPlayer from '@/components/course/LessonPlayer';
 import Quiz from '@/components/course/Quiz';
-import { STATIONS, stationIndex } from '@/lib/course/stations';
+import { STATIONS, stationIndex, STATION_COLOR } from '@/lib/course/stations';
 import { loadAccess, saveProgress, type Access } from '@/lib/course/progress';
 import { logMemberActivity } from '@/lib/memberActivity';
 
@@ -36,6 +36,8 @@ export default function StationPage() {
   }
 
   const next = STATIONS[idx + 1];
+  const color = STATION_COLOR[st.key] || '#FF2D78';
+  const minutes = Math.max(2, Math.round(st.scenes.reduce((a, sc) => a + Math.min(17, Math.max(7, 4.5 + sc.text.length * 0.07)), 0) / 60));
   const uid = acc.userId!;
 
   return (
@@ -47,13 +49,23 @@ export default function StationPage() {
       </div>
 
       {stage === 'intro' && (
-        <div style={{ background: 'var(--bg-surface)', border: '1px solid var(--border-hairline)', borderRadius: 18, padding: 20 }}>
-          <h1 style={{ fontSize: 24, fontWeight: 700, margin: '0 0 6px' }}>{st.title}</h1>
-          <p style={{ color: 'var(--text-secondary)', fontSize: 15, margin: '0 0 6px' }}>{st.short}</p>
-          <p style={{ color: 'var(--text-tertiary)', fontSize: 13, margin: '0 0 18px' }}>{st.scenes.length} חלקים קצרים, ואחריהם {st.quiz.length} שאלות.{acc.passed.has(st.key) ? ' עברת את התחנה הזו - אפשר לצפות שוב.' : ''}</p>
-          <button type="button" className="btn-primary" style={{ width: '100%' }} onClick={() => setStage('lesson')}>להתחיל</button>
+        <div className="crs-scene" style={{ position: 'relative', overflow: 'hidden', borderRadius: 22, border: '1px solid rgba(255,255,255,0.08)', padding: '26px 20px 22px',
+          background: `radial-gradient(120% 80% at 90% -20%, ${color}40, transparent 60%), #1d1b20` }}>
+          <div style={{ display: 'inline-flex', alignItems: 'center', gap: 8, padding: '5px 12px', borderRadius: 999, background: `${color}22`, color, fontSize: 12.5, fontWeight: 700, marginBottom: 14 }}>תחנה {idx + 1}</div>
+          <h1 style={{ fontSize: 30, fontWeight: 800, margin: '0 0 8px', letterSpacing: '-0.4px', lineHeight: 1.15 }}>{st.title}</h1>
+          <p style={{ color: 'var(--text-secondary)', fontSize: 16, margin: '0 0 16px', lineHeight: 1.6 }}>{st.short}</p>
+          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 22 }}>
+            {[`כ-${minutes} דקות`, `${st.scenes.length} חלקים`, `${st.quiz.length} שאלות בסוף`].map((t) => (
+              <span key={t} style={{ fontSize: 12.5, color: 'var(--text-secondary)', border: '1px solid rgba(255,255,255,0.1)', borderRadius: 999, padding: '5px 11px' }}>{t}</span>
+            ))}
+            {acc.passed.has(st.key) && <span style={{ fontSize: 12.5, color: 'var(--profit)', border: '1px solid var(--profit)', borderRadius: 999, padding: '5px 11px' }}>✓ עברת</span>}
+          </div>
+          <button type="button" onClick={() => setStage('lesson')}
+            style={{ width: '100%', background: color, color: '#1A181C', border: 'none', borderRadius: 999, padding: '14px', fontWeight: 800, fontSize: 16, cursor: 'pointer', fontFamily: 'inherit', boxShadow: `0 10px 30px ${color}40` }}>
+            {acc.passed.has(st.key) ? 'לצפות שוב' : 'להתחיל'}
+          </button>
           {!acc.passed.has(st.key) && (
-            <button type="button" onClick={() => setStage('quiz')} style={{ display: 'block', margin: '12px auto 0', background: 'none', border: 'none', color: 'var(--text-tertiary)', fontSize: 13, cursor: 'pointer', fontFamily: 'inherit', textDecoration: 'underline' }}>
+            <button type="button" onClick={() => setStage('quiz')} style={{ display: 'block', margin: '14px auto 0', background: 'none', border: 'none', color: 'var(--text-tertiary)', fontSize: 13, cursor: 'pointer', fontFamily: 'inherit' }}>
               את זה אני כבר יודע/ת - ישר לשאלות
             </button>
           )}
@@ -61,13 +73,13 @@ export default function StationPage() {
       )}
 
       {stage === 'lesson' && (
-        <div style={{ background: 'var(--bg-surface)', border: '1px solid var(--border-hairline)', borderRadius: 18, padding: 18 }}>
-          <LessonPlayer scenes={st.scenes} onDone={() => { saveProgress(uid, st.key, { watched: true }); logMemberActivity('lesson_view', `path:${st.key}`); setStage('quiz'); }} />
+        <div>
+          <LessonPlayer color={color} scenes={st.scenes} onDone={() => { saveProgress(uid, st.key, { watched: true }); logMemberActivity('lesson_view', `path:${st.key}`); setStage('quiz'); }} />
         </div>
       )}
 
       {stage === 'quiz' && (
-        <div style={{ background: 'var(--bg-surface)', border: '1px solid var(--border-hairline)', borderRadius: 18, padding: 18 }}>
+        <div className="crs-scene" style={{ ['--st' as string]: color, borderRadius: 22, border: '1px solid rgba(255,255,255,0.08)', padding: 20, background: `radial-gradient(100% 60% at 90% -10%, ${color}26, transparent 60%), #1d1b20` }}>
           <Quiz questions={st.quiz} onAttempt={() => saveProgress(uid, st.key, { attempt: true })}
             onPass={async () => { await saveProgress(uid, st.key, { passed: true }); logMemberActivity('lesson_view', `path:${st.key}`); setAcc({ ...acc, passed: new Set([...acc.passed, st.key]) }); setStage('passed'); }} />
           <button type="button" onClick={() => setStage('lesson')} style={{ display: 'block', margin: '16px auto 0', background: 'none', border: 'none', color: 'var(--text-tertiary)', fontSize: 13, cursor: 'pointer', fontFamily: 'inherit', textDecoration: 'underline' }}>לחזור לשיעור</button>
@@ -75,8 +87,8 @@ export default function StationPage() {
       )}
 
       {stage === 'passed' && (
-        <div style={{ background: 'var(--bg-surface)', border: '1px solid var(--border-hairline)', borderRadius: 18, padding: 24, textAlign: 'center' }}>
-          <div style={{ fontSize: 34, marginBottom: 6 }}>✓</div>
+        <div className="crs-scene" style={{ borderRadius: 22, border: '1px solid rgba(255,255,255,0.08)', padding: '30px 22px', textAlign: 'center', background: `radial-gradient(100% 70% at 50% -10%, ${color}40, transparent 60%), #1d1b20` }}>
+          <div className="crs-pop" style={{ width: 64, height: 64, margin: '0 auto 12px', borderRadius: '50%', background: color, color: '#1A181C', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 30, fontWeight: 800 }}>✓</div>
           <h2 style={{ fontSize: 20, fontWeight: 700, margin: '0 0 6px' }}>עברת את "{st.title}"</h2>
           <p style={{ color: 'var(--text-secondary)', fontSize: 14, margin: '0 0 18px' }}>{next ? `התחנה הבאה נפתחה: ${next.title}. אפשר עכשיו, ואפשר מחר.` : 'סיימת את כל המסלול. מכאן ממשיכים ללמוד תוך כדי עשייה - בהתראות, בלייבים וביומן.'}</p>
           {next
