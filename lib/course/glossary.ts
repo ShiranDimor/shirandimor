@@ -42,3 +42,13 @@ export function findTerm(word: string): Term | undefined {
   const w = norm(word);
   return GLOSSARY.find((t) => t.term === w || (t.aka || []).includes(w));
 }
+
+// קטגוריות למילון (שירן 3.12: "יותר מדי גלילה ופחות מדי צבע") - כל קטגוריה בצבע משלה
+export const GLOSSARY_CATS: { key: string; label: string; color: string; terms: string[] }[] = [
+  { key: 'basics', label: 'הבסיס', color: '#7FA8D4', terms: ['מניה', 'בורסה', 'שעות המסחר', 'סימבול', 'ברוקר', 'נר', 'גאפ'] },
+  { key: 'orders', label: 'כיוונים ופקודות', color: '#B28CFF', terms: ['לונג', 'שורט', 'פקודת מרקט', 'פקודת לימיט', 'סטופ', 'כניסה', 'כניסה עד מחיר', 'יעד'] },
+  { key: 'risk', label: 'סיכון וכמות', color: '#FF2D78', terms: ['סיכון לעסקה', 'כמות מניות', 'חצי כמות', 'יחס סיכון-סיכוי'] },
+  { key: 'where', label: 'איפה ומתי', color: '#3DDC84', terms: ['איפה ומתי', 'תמיכה', 'התנגדות', 'כדור אנרגיה', 'שבירת כשל', 'פריצת כשל', 'טווח'] },
+  { key: 'styles', label: 'סגנונות מסחר', color: '#FFB648', terms: ['סווינג', 'תוך-יומי', 'טווח ארוך'] },
+  { key: 'advanced', label: 'מתקדם', color: '#FF8A5C', terms: ['שורט סקוויז', 'חוזים עתידיים', 'מדד הפחד'] },
+];
