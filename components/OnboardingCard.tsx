@@ -159,6 +159,13 @@ export default function OnboardingCard() {
             <p style={{ fontSize: '13px', color: 'var(--text-secondary)', lineHeight: 1.55, marginBottom: '12px' }}>אין פה מבחן ואין לחץ. 5 צעדים קטנים שיעשו לך סדר, בקצב שלך. — שירן</p>
           )}
           {dots}
+          {data.isNew && (
+            <details style={{ marginBottom: '12px', fontSize: '12.5px', color: 'var(--text-secondary)' }}>
+              <summary style={{ cursor: 'pointer', color: 'var(--text-primary)', fontWeight: 500 }}>איך נראה שבוע אצלנו?</summary>
+              <p style={{ lineHeight: 1.6, marginTop: '8px' }}>עסקאות סווינג לא נפתחות כל יום. יש שבועות עם כמה עסקאות ויש ימים שקטים - ושקט לא אומר שלא קורה כלום. זה אומר שאני מחכה לנקודה הנכונה: איפה ומתי.</p>
+              <p style={{ lineHeight: 1.6, marginTop: '6px' }}>כשיש עסקה - ההתראה מגיעה מיד, עם כניסה, סטופ ויעד, ובתיק יש הסבר מה זה אומר בשבילך. בינתיים יש לייבים פעמיים בשבוע, והספרייה פתוחה תמיד.</p>
+            </details>
+          )}
           <div style={{ background: 'var(--bg-surface-raised)', border: '1px solid var(--border-hairline-strong)', borderRadius: '14px', padding: '14px', marginBottom: '10px' }}>
             <div style={{ fontSize: '11px', color: 'var(--lavender)', fontWeight: 600, marginBottom: '6px' }}>הצעד הבא</div>
             <div style={{ fontSize: '15px', fontWeight: 600, marginBottom: '4px' }}>{title}</div>

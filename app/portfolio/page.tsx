@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from 'react';
 import { logMemberActivity } from '@/lib/memberActivity';
+import TradeExplainer from '@/components/TradeExplainer';
 import Link from 'next/link';
 import { supabase, getResilientUser } from '@/lib/supabase';
 import { hasActiveEntitlement } from '@/lib/entitlement';
@@ -597,6 +598,10 @@ export default function PortfolioPage() {
                     (trade.direction === 'long' ? (trade.current_price ?? trade.entry_price) > trade.max_entry_price : (trade.current_price ?? trade.entry_price) < trade.max_entry_price)
                   ) && (
                     <div className="tpc-maxentry-warn">⚠ המחיר עבר את טווח הכניסה - רק למעקב</div>
+                  )}
+                  {hasFullAccess && (
+                    <TradeExplainer symbol={trade.symbol} direction={trade.direction} entry={Number(trade.entry_price)} stop={Number(trade.stop_loss)}
+                      target={trade.target_price !== null ? Number(trade.target_price) : null} maxEntry={trade.max_entry_price !== null ? Number(trade.max_entry_price) : null} halfSize={!!trade.half_size} />
                   )}
                 </div>
               </div>
