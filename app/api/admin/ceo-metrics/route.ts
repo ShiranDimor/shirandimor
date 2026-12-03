@@ -22,7 +22,7 @@ export async function GET(request: Request) {
   const since14 = new Date(now - 14 * DAY).toISOString();
 
   const [profilesRes, snapsRes, goalsRes, funnelRes, attemptsRes, pushRes, livesRes, runsRes] = await Promise.all([
-    supabaseAdmin.from('profiles').select('id, role, subscription_status, subscription_started_at, subscription_cancelled_at, monthly_price, excluded_from_subscriber_list'),
+    supabaseAdmin.from('profiles').select('id, full_name, role, subscription_status, subscription_started_at, subscription_cancelled_at, monthly_price, excluded_from_subscriber_list'),
     supabaseAdmin.from('monthly_revenue_snapshots').select('month, data').order('month', { ascending: true }),
     supabaseAdmin.from('business_goals').select('key, label, target, unit, direction, sort').order('sort'),
     supabaseAdmin.from('funnel_events').select('event_name, created_at').gte('created_at', since14),
@@ -96,7 +96,17 @@ export async function GET(request: Request) {
   const base30 = active.length + left30;
   const churnPct = base30 ? Math.round((left30 / base30) * 1000) / 10 : null;
   const monthStart = new Date(`${ilDate(new Date()).slice(0, 8)}01T00:00:00+02:00`).getTime();
-  const joinsMonth = people.filter((p) => { const s = started(p); return s !== null && s >= monthStart; }).length;
+  // הצטרפויות ב-₪1 החודש = מי שהתחיל החודש עם מחיר ₪1 בלבד (שירן 3.12: הספירה הקודמת כללה גם
+  // מנוי ₪400 שהופעל מחדש ובוטל באותה דקה - זה לא הצטרפות). אפשר ללחוץ על הכרטיס ולראות את השמות
+  const joinsMonthList = people
+    .filter((p) => { const s = started(p); return s !== null && s >= monthStart && Number(p.monthly_price) <= 1; })
+    .sort((a, b) => (started(b) || 0) - (started(a) || 0))
+    .map((p) => ({ name: String(p.full_name || 'ללא שם'), sub: `${short(ilDate(new Date(started(p) as number)))}${p.subscription_status === 'active' ? '' : ' · כבר לא פעיל/ה'}` }));
+  const joinsMonth = joinsMonthList.length;
+  const left30List = people
+    .filter((p) => { const c = cancelled(p); return c !== null && c >= since30; })
+    .sort((a, b) => (cancelled(b) || 0) - (cancelled(a) || 0))
+    .map((p) => ({ name: String(p.full_name || 'ללא שם'), sub: `עזב/ה ב-${short(ilDate(new Date(cancelled(p) as number)))}` }));
   const pushUsers = new Set((pushRes.data || []).map((r: any) => r.user_id));
   const reachPct = active.length ? Math.round((active.filter((p) => pushUsers.has(p.id)).length / active.length) * 100) : null;
 
@@ -144,6 +154,7 @@ export async function GET(request: Request) {
 
   return NextResponse.json({
     areas,
+    lists: { trials_month: joinsMonthList, churn: left30List },
     kpi: { mrr: cur?.mrr ?? null, mrrPrev: prev?.mrr ?? null, paying, trials, active: active.length, churnPct, left30, joinsMonth, leads7, leadsPrev7, reachPct },
     goals, mrrSeries, subsDaily, weekly, leadsDaily, funnel, agents,
   });

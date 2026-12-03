@@ -11,6 +11,7 @@ type Goal = { key: string; label: string; target: number; unit: string; directio
 type Metrics = {
   kpi: { mrr: number | null; mrrPrev: number | null; paying: number | null; trials: number | null; active: number; churnPct: number | null; left30: number; joinsMonth: number; leads7: number; leadsPrev7: number; reachPct: number | null };
   goals: Goal[];
+  lists?: Record<string, { name: string; sub: string }[]>;
   mrrSeries: { label: string; value: number }[];
   subsDaily: { label: string; value: number }[];
   weekly: { label: string; joins: number; leaves: number }[];
@@ -42,13 +43,14 @@ function goalState(g: Goal) {
   return { pct, color: ok ? C.green : pct >= 60 ? C.orange : C.pink, ok };
 }
 
-function GoalTile({ g }: { g: Goal }) {
+function GoalTile({ g, onClick, active }: { g: Goal; onClick?: () => void; active?: boolean }) {
   const s = goalState(g);
   const val = g.current === null ? '—' : `${g.unit === '₪' ? '₪' : ''}${fmt(g.current)}${g.unit === '%' ? '%' : ''}`;
   const tgt = `${g.unit === '₪' ? '₪' : ''}${fmt(g.target)}${g.unit === '%' ? '%' : ''}`;
   return (
-    <div style={{ background: ceo.surface, border: `1px solid ${ceo.border}`, borderRadius: '14px', padding: '14px 16px' }}>
-      <div style={{ fontSize: '12px', color: ceo.textSecondary, fontWeight: 600, marginBottom: '6px' }}>{g.label}</div>
+    <div onClick={onClick} role={onClick ? 'button' : undefined} title={onClick ? 'לחיצה - לראות את השמות' : undefined}
+      style={{ background: ceo.surface, border: `1px solid ${active ? ceo.accent : ceo.border}`, borderRadius: '14px', padding: '14px 16px', cursor: onClick ? 'pointer' : 'default' }}>
+      <div style={{ fontSize: '12px', color: ceo.textSecondary, fontWeight: 600, marginBottom: '6px' }}>{g.label}{onClick ? <span style={{ color: ceo.textTertiary, fontWeight: 400 }}> · שמות</span> : null}</div>
       <div style={{ display: 'flex', alignItems: 'baseline', gap: '4px 8px', flexWrap: 'wrap' }}>
         <span style={{ fontSize: '26px', fontWeight: 800, color: ceo.textPrimary, lineHeight: 1 }}>{val}</span>
         <span style={{ fontSize: '11.5px', color: ceo.textTertiary, whiteSpace: 'nowrap' }}>יעד {g.direction === 'down' ? 'עד ' : ''}{tgt}</span>
@@ -162,6 +164,7 @@ function Delta({ now, prev, suffix = '' }: { now: number | null; prev: number | 
 export default function CeoCharts() {
   const [m, setM] = useState<Metrics | null>(null);
   const [err, setErr] = useState(false);
+  const [open, setOpen] = useState<string | null>(null);
   useEffect(() => {
     (async () => {
       const { data: { session } } = await supabase.auth.getSession();
@@ -187,7 +190,20 @@ export default function CeoCharts() {
         @media (max-width: 700px) { .ceoGoals { grid-template-columns: repeat(2, 1fr); } .ceoCharts { grid-template-columns: 1fr; } .ceoChartCard { grid-column: span 1 !important; } }
       `}</style>
 
-      <div className="ceoGoals">{goals.map((g) => <GoalTile key={g.key} g={g} />)}</div>
+      <div className="ceoGoals">{goals.map((g) => <GoalTile key={g.key} g={g} active={open === g.key} onClick={m.lists?.[g.key] ? () => setOpen(open === g.key ? null : g.key) : undefined} />)}</div>
+      {open && m.lists?.[open] && (
+        <div style={{ background: ceo.surface, border: `1px solid ${ceo.accent}`, borderRadius: '14px', padding: '14px 16px', marginBottom: '14px' }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
+            <strong style={{ fontSize: '13px' }}>{goals.find((g) => g.key === open)?.label}</strong>
+            <button type="button" onClick={() => setOpen(null)} style={{ background: 'none', border: 'none', color: ceo.textTertiary, cursor: 'pointer', fontSize: '12px' }}>סגירה</button>
+          </div>
+          {m.lists[open].length === 0
+            ? <div style={{ fontSize: '12.5px', color: ceo.textTertiary }}>אין עדיין נתונים להצגה</div>
+            : <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>{m.lists[open].map((p, i) => (
+                <div key={i} style={{ background: ceo.surfaceRaised, borderRadius: '10px', padding: '7px 11px', fontSize: '12.5px' }}><b>{p.name}</b> <span style={{ color: ceo.textTertiary }}>{p.sub}</span></div>
+              ))}</div>}
+        </div>
+      )}
 
       <div className="ceoCharts">
         <Card title="הכנסה חודשית" sub={m.kpi.mrr !== null ? undefined : 'אין נתונים'}>
