@@ -5,6 +5,7 @@ import { useEffect, useState } from 'react';
 import { useParams } from 'next/navigation';
 import Link from 'next/link';
 import { supabase } from '@/lib/supabase';
+import { logMemberActivity } from '@/lib/memberActivity';
 
 type LessonDetail = {
   id: string;
@@ -50,6 +51,8 @@ export default function LessonDetailPage() {
       const data = await res.json();
       setLesson(data.lesson);
       setViewerTier(data.viewerTier || 'public');
+      // מסלול החודש הראשון: נפתח שיעור שאפשר לצפות בו
+      if (data.lesson && !data.lesson.locked) logMemberActivity('lesson_view', data.lesson.id);
     } else {
       setNotFound(true);
     }

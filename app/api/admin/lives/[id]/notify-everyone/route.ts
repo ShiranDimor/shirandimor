@@ -42,7 +42,8 @@ export async function POST(request: Request, { params }: { params: { id: string 
   const linkPayload = {
     title: `🎥 הלינק למפגש "${live.title}"`,
     body: `היום ב-${timeLabel} · לחיצה כאן פותחת ישירות את הפגישה בגוגל מיט`,
-    url: joinUrl,
+    // דרך האתר (/join) ולא ישר לגוגל מיט - רושם מי הגיע (מסלול החודש הראשון) ומעביר מיד למיט
+    url: `/join/${live.id}`,
   };
 
   let result;

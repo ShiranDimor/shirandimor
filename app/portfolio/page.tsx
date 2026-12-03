@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useEffect } from 'react';
+import { logMemberActivity } from '@/lib/memberActivity';
 import Link from 'next/link';
 import { supabase, getResilientUser } from '@/lib/supabase';
 import { hasActiveEntitlement } from '@/lib/entitlement';
@@ -126,6 +127,7 @@ export default function PortfolioPage() {
             .eq('id', user.id)
             .single();
           setHasFullAccess(hasActiveEntitlement(profile));
+          if (hasActiveEntitlement(profile)) logMemberActivity('portfolio_view');
           setIsAdmin(profile?.role === 'admin');
 
           const prefillParams = new URLSearchParams();

@@ -200,7 +200,8 @@ export default function LivesPage() {
         const hasAccess = live.registered || isGuestAccess;
         const effectiveJoinInfo = live.registered ? live.joinInfo : guestAccess[live.id];
         const calendarTitle = `${live.title} - עם שירן דימור, מדברים עסקאות`;
-        const calendarDescription = [live.description, effectiveJoinInfo ? `קישור הצטרפות: ${effectiveJoinInfo}` : ''].filter(Boolean).join('\n\n');
+        // הקישור ביומן עובר דרך האתר (/join) - פותח את גוגל מיט מרגע שעה לפני הלייב, ורושם מי הגיע
+        const calendarDescription = [live.description, effectiveJoinInfo ? `כניסה ללייב: https://www.shirandimor.com/join/${live.id}` : ''].filter(Boolean).join('\n\n');
         return (
         <div key={live.id} style={{ background: 'var(--bg-surface)', border: '1px solid var(--border-hairline-strong)', borderRight: `3px solid ${accentColor}`, borderRadius: '10px', padding: '16px', marginBottom: '14px' }}>
           <div style={{ fontSize: '15px', fontWeight: 700, marginBottom: '4px' }}>{live.title}</div>
@@ -233,6 +234,11 @@ export default function LivesPage() {
             </div>
           )}
 
+          {hasAccess && effectiveJoinInfo && Date.now() > new Date(live.scheduledAt).getTime() - 3600e3 && Date.now() < new Date(live.scheduledAt).getTime() + 4 * 3600e3 && (
+            <Link href={`/join/${live.id}`} className="btn-primary" style={{ display: 'block', textAlign: 'center', textDecoration: 'none', marginBottom: '10px', background: accentColor }}>
+              כניסה ללייב עכשיו ←
+            </Link>
+          )}
           {hasAccess && (
             <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
               <a href={buildGoogleCalendarUrl(calendarTitle, calendarDescription, live.scheduledAt)} target="_blank" rel="noopener noreferrer" className="btn-outline" style={{ fontSize: '12.5px', padding: '8px 12px', textDecoration: 'none' }}>
