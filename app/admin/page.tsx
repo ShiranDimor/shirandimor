@@ -35,6 +35,7 @@ export default function AdminDashboard() {
   const [totalAreasCount, setTotalAreasCount] = useState(0);
   const [staleAutomationsCount, setStaleAutomationsCount] = useState(0);
   const [attentionItems, setAttentionItems] = useState<AttentionItem[]>([]);
+  const [areaHealth, setAreaHealth] = useState<Record<string, { metric: string; state: 'good' | 'warn' | 'bad' }>>({});
   // הסקירה של הבוקר (סוכן "סקירה יומית", כל בוקר 07:41) ודוח השיווק האחרון
   const [review, setReview] = useState<{ review_date: string; headline: string | null; numbers: string | null; decision: string | null; calendar: string | null; agents_did: string | null; social_ads: string | null; weekly: string | null } | null>(null);
   const [areaRows, setAreaRows] = useState<{ id: string; name: string; owner_name: string; open: number; overdue: number; activeProjects: number; status: string }[]>([]);
@@ -259,6 +260,9 @@ export default function AdminDashboard() {
     const { data: rev } = await supabase.from('daily_reviews').select('review_date, headline, numbers, decision, calendar, agents_did, social_ads, weekly').order('review_date', { ascending: false }).limit(1).maybeSingle();
     setReview(rev || null);
 
+    fetch('/api/admin/ceo-metrics', { headers: { Authorization: `Bearer ${session?.access_token}` } })
+      .then((r) => (r.ok ? r.json() : null)).then((j) => { if (j?.areas) setAreaHealth(j.areas); }).catch(() => {});
+
     // --- נתוני "שאר האתר" - בדיוק כמו שהיה בלוח הישן ---
     const [approved, openTrades, abandonedRes, livesRes, revenueRes, salesLeadsRes] = await Promise.all([
       supabase.from('profiles').select('id', { count: 'exact', head: true }).eq('role', 'subscriber').eq('subscription_status', 'active').or('excluded_from_subscriber_list.is.null,excluded_from_subscriber_list.eq.false'),
@@ -386,23 +390,23 @@ export default function AdminDashboard() {
             <thead>
               <tr style={{ color: ceo.textTertiary, fontWeight: 600, fontSize: '11px' }}>
                 <td style={{ padding: '0 0 10px' }}>תחום</td>
-                <td style={{ padding: '0 0 10px', textAlign: 'center' }}>פתוחות</td>
-                <td style={{ padding: '0 0 10px', textAlign: 'center' }}>באיחור</td>
-                <td style={{ padding: '0 0 10px' }}>מצב</td>
+                <td style={{ padding: '0 0 10px' }}>מה המצב בפועל</td>
+                <td style={{ padding: '0 0 10px', textAlign: 'center' }}>משימות</td>
+                <td style={{ padding: '0 0 10px' }}></td>
               </tr>
             </thead>
             <tbody>
               {areaRows.map((a) => {
-                const b = statusBadge(a.status === 'no_data' ? 'no_data' : a.status);
+                const h = areaHealth[a.name];
+                const state = a.overdue > 0 ? 'bad' : h?.state || 'good';
+                const tone = state === 'good' ? { c: ceo.success, bg: ceo.successBg, t: 'תקין' } : state === 'warn' ? { c: ceo.warning, bg: ceo.warningBg, t: 'לשים לב' } : { c: ceo.danger, bg: ceo.dangerBg, t: 'דורש טיפול' };
                 return (
                   <tr key={a.id} style={{ borderTop: `1px solid ${ceo.borderSoft}` }}>
-                    <td style={{ padding: '11px 0', fontWeight: 600 }}>{a.name}</td>
-                    <td style={{ padding: '11px 0', textAlign: 'center' }}>{a.open}</td>
-                    <td style={{ padding: '11px 0', textAlign: 'center' }}>{a.overdue}</td>
+                    <td style={{ padding: '11px 0', fontWeight: 600, whiteSpace: 'nowrap' }}>{a.name}</td>
+                    <td style={{ padding: '11px 8px', color: ceo.textSecondary }}>{h ? h.metric : '...'}</td>
+                    <td style={{ padding: '11px 0', textAlign: 'center' }}>{a.open}{a.overdue > 0 ? <span style={{ color: ceo.danger }}> ({a.overdue} באיחור)</span> : ''}</td>
                     <td style={{ padding: '11px 0' }}>
-                      <span style={{ fontSize: '11px', fontWeight: 700, color: a.status === 'no_data' ? ceo.neutral : b.color, background: a.status === 'no_data' ? ceo.neutralBg : b.bg, padding: '4px 10px', borderRadius: '6px' }}>
-                        {a.status === 'no_data' ? 'אין מספיק נתונים' : a.status === 'at_risk' ? 'דורש תשומת לב' : 'מתקדם כמתוכנן'}
-                      </span>
+                      <span style={{ fontSize: '11px', fontWeight: 700, color: tone.c, background: tone.bg, padding: '4px 10px', borderRadius: '6px', whiteSpace: 'nowrap' }}>{tone.t}</span>
                     </td>
                   </tr>
                 );

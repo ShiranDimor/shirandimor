@@ -124,7 +124,23 @@ export async function GET(request: Request) {
     return { key, name, lastRan: r?.ran_at || null, state: r?.status === 'error' ? 'error' : late ? 'late' : r ? 'ok' : 'idle' };
   });
 
+  // מצב כל תחום עסק - מדד אמיתי אחד לכל תחום (לא ספירת משימות)
+  const [tradesRes, mentoringRes] = await Promise.all([
+    supabaseAdmin.from('trades').select('id', { count: 'exact', head: true }).eq('status', 'open'),
+    supabaseAdmin.from('mentoring_trades').select('id', { count: 'exact', head: true }).is('reviewed_at', null),
+  ]);
+  const okAgents = agents.filter((a) => a.state === 'ok' || a.state === 'idle').length;
+  const lvl = (good: boolean, warn: boolean) => (good ? 'good' : warn ? 'warn' : 'bad');
+  const areas: Record<string, { metric: string; state: 'good' | 'warn' | 'bad' }> = {
+    'מנויים ושימור לקוחות': { metric: `${active.length} פעילים · עזיבה ${churnPct ?? '—'}% ב-30 יום`, state: lvl((churnPct ?? 0) <= 6, (churnPct ?? 0) <= 12) },
+    'שיווק ותוכן': { metric: `${leads7} לידים השבוע · ${clicks} לחיצות על ₪1`, state: lvl(leads7 >= 25, leads7 >= 12) },
+    'תיק המסחר והתכנים': { metric: `${tradesRes.count ?? 0} עסקאות פתוחות בתיק`, state: (tradesRes.count ?? 0) > 0 ? 'good' : 'warn' },
+    'ליווי אישי ומסלולים': { metric: (mentoringRes.count ?? 0) > 0 ? `${mentoringRes.count} עסקאות של תלמידים מחכות לניתוח שלך` : 'אין עסקאות שמחכות לניתוח', state: (mentoringRes.count ?? 0) > 0 ? 'warn' : 'good' },
+    'תפעול וטכנולוגיה': { metric: `${okAgents} מתוך ${agents.length} סוכנים תקינים`, state: agents.some((a) => a.state === 'error') ? 'bad' : okAgents < agents.length ? 'warn' : 'good' },
+  };
+
   return NextResponse.json({
+    areas,
     kpi: { mrr: cur?.mrr ?? null, mrrPrev: prev?.mrr ?? null, paying, trials, active: active.length, churnPct, left30, joinsMonth, leads7, leadsPrev7, reachPct },
     goals, mrrSeries, subsDaily, weekly, leadsDaily, funnel, agents,
   });
