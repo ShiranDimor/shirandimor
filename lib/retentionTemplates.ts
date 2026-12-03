@@ -24,7 +24,7 @@ export const RETENTION_TEMPLATES: Record<RetentionKind, { label: string; title: 
   feedback: {
     label: 'שאלה אישית (במקום יום שנה)',
     title: 'שאלה קטנה ממני',
-    push: 'יש לי שאלה קטנה אלייך - דקה אחת',
+    push: 'שאלה קטנה ממני - לוקח דקה לענות',
     body: 'מה הכי עזר לך עד עכשיו בקהילה? ומה חסר לך?\n\nאני קוראת כל תשובה בעצמי, וככה אני מחליטה מה לבנות הלאה.',
     ctaLabel: 'לענות לשירן',
     ctaUrl: SHIRAN_WA,
