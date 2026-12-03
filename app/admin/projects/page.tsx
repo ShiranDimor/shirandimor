@@ -8,7 +8,11 @@ import { logActivity } from '@/lib/ceoActivityLog';
 
 type Area = { id: string; name: string };
 type Project = { id: string; name: string; description: string | null; status: string; progress_pct: number; due_at: string | null; owner_name: string; business_area_id: string | null };
-type Task = { id: string; title: string; status: string; priority: string; due_at: string | null; owner_name: string | null; business_area_id: string | null; project_id: string | null };
+type Task = { id: string; title: string; description?: string | null; status: string; priority: string; due_at: string | null; owner_name: string | null; business_area_id: string | null; project_id: string | null; claude_status?: string | null; claude_note?: string | null };
+
+// סדר חשיבות: קודם עדיפות, אחר כך באיחור / תאריך יעד קרוב, ומשימות שהסתיימו בסוף
+const PRIORITY_RANK: Record<string, number> = { critical: 0, high: 1, medium: 2, low: 3 };
+const CLAUDE_LABEL: Record<string, string> = { queued: 'הועבר ל-Claude - ממתין לתור', working: 'Claude עובד על זה', done: 'Claude סיים', needs_shiran: 'Claude צריך ממך משהו' };
 type Decision = { id: string; title: string; description: string | null; status: string; requested_by: string | null; created_at: string; decided_at: string | null };
 type ProcessStep = { id: string; process_id: string; title: string; order_index: number };
 type ProcessRun = { id: string; process_id: string; started_at: string; completed_at: string | null; completed_step_ids: string[]; notes: string | null };
@@ -171,7 +175,28 @@ function TasksTab({ tasks, areas, projects, areaName, reload }: { tasks: Task[];
     reload();
   }
 
-  const visible = filter === 'open' ? tasks.filter((t) => !['done', 'cancelled'].includes(t.status)) : tasks;
+  async function updatePriority(id: string, priority: string) {
+    await supabase.from('tasks').update({ priority, updated_at: new Date().toISOString() }).eq('id', id);
+    logActivity('שינוי עדיפות משימה', 'task', id, { priority });
+    reload();
+  }
+
+  // שירן מעבירה משימה ל-Claude: הסוכן "משימות ל-Claude" אוסף אותה בריצה הבאה, מבצע, ומעדכן כאן
+  async function delegate(id: string, undo = false) {
+    await supabase.from('tasks').update(undo
+      ? { claude_status: null, claude_requested_at: null, updated_at: new Date().toISOString() }
+      : { claude_status: 'queued', claude_requested_at: new Date().toISOString(), updated_at: new Date().toISOString() }).eq('id', id);
+    logActivity(undo ? 'ביטול העברה ל-Claude' : 'העברת משימה ל-Claude', 'task', id, {});
+    reload();
+  }
+
+  const isClosed = (t: Task) => ['done', 'cancelled'].includes(t.status);
+  const dueMs = (t: Task) => (t.due_at ? new Date(t.due_at).getTime() : Number.MAX_SAFE_INTEGER);
+  const visible = (filter === 'open' ? tasks.filter((t) => !isClosed(t)) : tasks).slice().sort((a, b) =>
+    Number(isClosed(a)) - Number(isClosed(b)) ||
+    (PRIORITY_RANK[a.priority] ?? 9) - (PRIORITY_RANK[b.priority] ?? 9) ||
+    dueMs(a) - dueMs(b)
+  );
 
   return (
     <div>
@@ -215,8 +240,20 @@ function TasksTab({ tasks, areas, projects, areaName, reload }: { tasks: Task[];
                 <div style={{ fontSize: '11px', color: overdue ? ceo.danger : ceo.textTertiary, fontWeight: overdue ? 700 : 400, marginTop: '2px' }}>
                   {areaName(t.business_area_id)} · {t.owner_name || 'ללא אחראי/ת'}{t.due_at ? ` · יעד: ${formatHeDate(t.due_at)}${overdue ? ' (באיחור)' : ''}` : ''}
                 </div>
+                {t.claude_status && (
+                  <div style={{ fontSize: '11.5px', marginTop: '4px', color: t.claude_status === 'needs_shiran' ? ceo.warning : t.claude_status === 'done' ? ceo.success : ceo.info, fontWeight: 600 }}>
+                    🤖 {CLAUDE_LABEL[t.claude_status] || t.claude_status}{t.claude_note ? ` · ${t.claude_note}` : ''}
+                  </div>
+                )}
               </div>
-              <span style={{ fontSize: '10.5px', fontWeight: 700, color: pb.color, background: pb.bg, padding: '3px 9px', borderRadius: '6px', flexShrink: 0 }}>{pb.label}</span>
+              {!isClosed(t) && (
+                t.claude_status && t.claude_status !== 'done'
+                  ? <button onClick={() => delegate(t.id, true)} title="ביטול ההעברה" style={{ fontSize: '11px', padding: '5px 10px', borderRadius: '6px', border: `1px solid ${ceo.border}`, background: ceo.surfaceRaised, color: ceo.textSecondary, cursor: 'pointer', flexShrink: 0 }}>ביטול</button>
+                  : <button onClick={() => delegate(t.id)} style={{ fontSize: '11px', fontWeight: 700, padding: '5px 10px', borderRadius: '6px', border: `1px solid ${ceo.accent}`, background: ceo.accentSoft, color: ceo.textPrimary, cursor: 'pointer', flexShrink: 0 }}>🤖 ש-Claude יעשה</button>
+              )}
+              <select value={t.priority} onChange={(e) => updatePriority(t.id, e.target.value)} title="עדיפות" style={{ fontSize: '10.5px', fontWeight: 700, color: pb.color, background: pb.bg, padding: '4px 6px', borderRadius: '6px', border: 'none', cursor: 'pointer', flexShrink: 0, colorScheme: 'dark' }}>
+                {['critical', 'high', 'medium', 'low'].map((p) => <option key={p} value={p} style={{ color: ceo.textPrimary, background: ceo.surfaceRaised }}>{priorityBadge(p).label}</option>)}
+              </select>
               <select value={t.status} onChange={(e) => updateStatus(t.id, e.target.value)} style={{ fontSize: '11.5px', padding: '5px 8px', borderRadius: '6px', border: `1px solid ${ceo.border}`, cursor: 'pointer', flexShrink: 0, background: ceo.surfaceRaised, color: ceo.textPrimary, colorScheme: 'dark' }}>
                 {TASK_STATUSES.map((s) => <option key={s} value={s}>{statusBadge(s).label}</option>)}
               </select>
