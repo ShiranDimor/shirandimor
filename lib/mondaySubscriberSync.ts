@@ -76,12 +76,13 @@ const PLACEHOLDER_EMAIL_DOMAIN = 'no-email.shirandimor.internal';
 export async function syncSubscribersBidirectional(): Promise<BidirectionalSyncResult> {
   const { data: subscribers, error } = await supabaseAdmin
     .from('profiles')
-    .select('id, email, full_name, phone, role, subscription_status')
+    .select('id, email, full_name, phone, role, subscription_status, excluded_from_subscriber_list')
     .eq('role', 'subscriber');
 
   if (error) return { error: error.message };
 
-  const nonExempted = (subscribers || []).filter((s) => !MANUAL_EXEMPT_EMAILS.has(normalizeEmail(s.email)));
+  // חשבונות בדיקה (מסומנים "מוסתר מרשימת המנויים" באדמין) לא נבדקים מול מאנדיי בכלל
+  const nonExempted = (subscribers || []).filter((s) => !MANUAL_EXEMPT_EMAILS.has(normalizeEmail(s.email)) && !s.excluded_from_subscriber_list);
   const withContact = nonExempted.filter((s) => s.phone || s.email);
   const skippedNoPhone = nonExempted.length - withContact.length;
 

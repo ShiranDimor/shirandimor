@@ -16,7 +16,7 @@ type Metrics = {
   weekly: { label: string; joins: number; leaves: number }[];
   leadsDaily: { label: string; plan: number; live: number; pay: number; mentoring: number }[];
   funnel: { label: string; value: number }[];
-  agents: { key: string; name: string; lastRan: string | null; state: 'ok' | 'late' | 'error' | 'idle' }[];
+  agents: { key: string; name: string; lastRan: string | null; summary: string | null; state: 'ok' | 'warn' | 'late' | 'error' | 'idle' }[];
 };
 
 const C = { pink: '#E0186A', blue: '#2563EB', green: '#15803D', orange: '#D97706', gray: '#9CA3AF', grid: 'rgba(17,24,39,0.07)' };
@@ -176,7 +176,7 @@ export default function CeoCharts() {
 
   const goalOrder = ['mrr', 'paying', 'trials_month', 'churn', 'leads_week', 'reach'];
   const goals = goalOrder.map((k) => m.goals.find((g) => g.key === k)).filter(Boolean) as Goal[];
-  const agentDot = { ok: C.green, late: C.orange, error: C.pink, idle: C.gray } as const;
+  const agentDot = { ok: C.green, warn: '#CA8A04', late: C.orange, error: C.pink, idle: C.gray } as const;
 
   return (
     <div style={{ marginBottom: '22px' }}>
@@ -211,7 +211,7 @@ export default function CeoCharts() {
         <Card title="הסוכנים" sub="מי רץ בזמן">
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px 12px' }}>
             {m.agents.map((a) => (
-              <div key={a.key} title={a.lastRan ? `דיווח אחרון: ${new Date(a.lastRan).toLocaleString('he-IL', { day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit' })}` : 'עוד לא דיווח'} style={{ display: 'flex', alignItems: 'center', gap: '7px', fontSize: '12.5px' }}>
+              <div key={a.key} title={a.lastRan ? `דיווח אחרון: ${new Date(a.lastRan).toLocaleString('he-IL', { day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit' })}${a.summary ? `\n${a.summary}` : ''}` : 'עוד לא רץ (חדש)'} style={{ display: 'flex', alignItems: 'center', gap: '7px', fontSize: '12.5px' }}>
                 <i style={{ width: 10, height: 10, borderRadius: '50%', background: agentDot[a.state], flexShrink: 0, display: 'inline-block' }} />
                 <span style={{ color: a.state === 'ok' ? ceo.textPrimary : ceo.textSecondary }}>{a.name}</span>
               </div>
@@ -219,9 +219,10 @@ export default function CeoCharts() {
           </div>
           <div style={{ display: 'flex', gap: '12px', marginTop: '12px', fontSize: '11px', color: ceo.textTertiary }}>
             <span><i style={{ width: 8, height: 8, borderRadius: '50%', background: C.green, display: 'inline-block' }} /> תקין</span>
-            <span><i style={{ width: 8, height: 8, borderRadius: '50%', background: C.orange, display: 'inline-block' }} /> באיחור</span>
+            <span><i style={{ width: 8, height: 8, borderRadius: '50%', background: '#CA8A04', display: 'inline-block' }} /> יש הערה</span>
+            <span><i style={{ width: 8, height: 8, borderRadius: '50%', background: C.orange, display: 'inline-block' }} /> לא רץ בזמן</span>
             <span><i style={{ width: 8, height: 8, borderRadius: '50%', background: C.pink, display: 'inline-block' }} /> נכשל</span>
-            <span><i style={{ width: 8, height: 8, borderRadius: '50%', background: C.gray, display: 'inline-block' }} /> לפי צורך</span>
+            <span><i style={{ width: 8, height: 8, borderRadius: '50%', background: C.gray, display: 'inline-block' }} /> עוד לא רץ</span>
           </div>
         </Card>
       </div>

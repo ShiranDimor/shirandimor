@@ -29,7 +29,7 @@ export async function GET(request: Request) {
     supabaseAdmin.from('payment_attempts').select('created_at, outcome').gte('created_at', since14),
     supabaseAdmin.from('push_subscriptions').select('user_id').is('invalid_at', null).not('user_id', 'is', null),
     supabaseAdmin.from('live_registrations').select('created_at, is_subscriber').gte('created_at', since14),
-    supabaseAdmin.from('agent_runs').select('agent_key, status, ran_at').gte('ran_at', new Date(now - 4 * DAY).toISOString()).order('ran_at', { ascending: false }),
+    supabaseAdmin.from('agent_runs').select('agent_key, status, summary, ran_at').gte('ran_at', new Date(now - 4 * DAY).toISOString()).order('ran_at', { ascending: false }),
   ]);
 
   const people = (profilesRes.data || []).filter((p) => p.role !== 'admin' && !p.excluded_from_subscriber_list);
@@ -112,7 +112,7 @@ export async function GET(request: Request) {
   };
   const goals = (goalsRes.data || []).map((g: any) => ({ key: g.key, label: g.label, target: Number(g.target), unit: g.unit || '', direction: g.direction, current: current[g.key] ?? null }));
 
-  const latest = new Map<string, { status: string; ran_at: string }>();
+  const latest = new Map<string, { status: string; ran_at: string; summary: string | null }>();
   (runsRes.data || []).forEach((r: any) => { if (!latest.has(r.agent_key)) latest.set(r.agent_key, r); });
   const AGENTS: [string, string, number][] = [
     ['daily_review', 'סקירה יומית', 50], ['monday_sync', 'סנכרון מאנדיי', 28], ['content', 'תוכן יומי', 74], ['campaigns', 'קמפיינר', 28],
@@ -120,8 +120,10 @@ export async function GET(request: Request) {
   ];
   const agents = AGENTS.map(([key, name, maxH]) => {
     const r = latest.get(key);
-    const late = !r ? maxH < 9999 : now - new Date(r.ran_at).getTime() > maxH * 3600e3;
-    return { key, name, lastRan: r?.ran_at || null, state: r?.status === 'error' ? 'error' : late ? 'late' : r ? 'ok' : 'idle' };
+    // סוכן שעוד לא רץ אף פעם (למשל נוצר היום) - "עוד לא רץ", לא תקלה. warn = רץ אבל דיווח על משהו לבדוק
+    const late = !!r && now - new Date(r.ran_at).getTime() > maxH * 3600e3;
+    const state = !r ? 'idle' : r.status === 'error' ? 'error' : late ? 'late' : r.status === 'warn' ? 'warn' : 'ok';
+    return { key, name, lastRan: r?.ran_at || null, summary: r?.summary || null, state };
   });
 
   // מצב כל תחום עסק - מדד אמיתי אחד לכל תחום (לא ספירת משימות)
@@ -129,14 +131,15 @@ export async function GET(request: Request) {
     supabaseAdmin.from('trades').select('id', { count: 'exact', head: true }).eq('status', 'open'),
     supabaseAdmin.from('mentoring_trades').select('id', { count: 'exact', head: true }).is('reviewed_at', null),
   ]);
-  const okAgents = agents.filter((a) => a.state === 'ok' || a.state === 'idle').length;
+  const okAgents = agents.filter((a) => a.state !== 'error' && a.state !== 'late').length;
+  const warnAgents = agents.filter((a) => a.state === 'warn').length;
   const lvl = (good: boolean, warn: boolean) => (good ? 'good' : warn ? 'warn' : 'bad');
   const areas: Record<string, { metric: string; state: 'good' | 'warn' | 'bad' }> = {
     'מנויים ושימור לקוחות': { metric: `${active.length} פעילים · עזיבה ${churnPct ?? '—'}% ב-30 יום`, state: lvl((churnPct ?? 0) <= 6, (churnPct ?? 0) <= 12) },
     'שיווק ותוכן': { metric: `${leads7} לידים השבוע · ${clicks} לחיצות על ₪1`, state: lvl(leads7 >= 25, leads7 >= 12) },
     'תיק המסחר והתכנים': { metric: `${tradesRes.count ?? 0} עסקאות פתוחות בתיק`, state: (tradesRes.count ?? 0) > 0 ? 'good' : 'warn' },
     'ליווי אישי ומסלולים': { metric: (mentoringRes.count ?? 0) > 0 ? `${mentoringRes.count} עסקאות של תלמידים מחכות לניתוח שלך` : 'אין עסקאות שמחכות לניתוח', state: (mentoringRes.count ?? 0) > 0 ? 'warn' : 'good' },
-    'תפעול וטכנולוגיה': { metric: `${okAgents} מתוך ${agents.length} סוכנים תקינים`, state: agents.some((a) => a.state === 'error') ? 'bad' : okAgents < agents.length ? 'warn' : 'good' },
+    'תפעול וטכנולוגיה': { metric: okAgents === agents.length ? `כל ${agents.length} הסוכנים רצים${warnAgents ? ` · ${warnAgents} דיווחו על משהו לבדוק` : ''}` : `${agents.length - okAgents} מתוך ${agents.length} סוכנים לא רצו בזמן`, state: agents.some((a) => a.state === 'error') ? 'bad' : okAgents < agents.length ? 'warn' : 'good' },
   };
 
   return NextResponse.json({
