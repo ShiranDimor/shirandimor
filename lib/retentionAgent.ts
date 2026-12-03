@@ -52,6 +52,8 @@ async function loadMembers(): Promise<Member[]> {
     if (r.received_at >= since7) received.add(u);
     if (r.clicked_at) clicked.add(u);
   });
+  // אם בשבוע האחרון לא יצאו בכלל התראות (שבוע שקט) - אין ממה להסיק שהתראות "לא מגיעות"
+  const receiptsMeaningful = received.size > 0;
   const goalsBy = new Map((prefs.data || []).filter((p: any) => p.answered_at).map((p: any) => [p.user_id, p.goals || []]));
   const actBy = new Map<string, Set<string>>();
   (acts.data || []).forEach((a: any) => { if (!actBy.has(a.user_id)) actBy.set(a.user_id, new Set()); actBy.get(a.user_id)!.add(a.kind); });
@@ -64,7 +66,7 @@ async function loadMembers(): Promise<Member[]> {
       id: p.id, name: p.full_name || '', firstName: String(p.full_name || '').trim().split(/\s+/)[0] || '', phone: p.phone,
       startedAt, dayN: Math.floor((Date.now() - startedAt) / DAY) + 1,
       lastSeen: p.last_seen_at ? new Date(p.last_seen_at).getTime() : null,
-      goals: goalsBy.get(p.id) || [], pushOk: pushUsers.has(p.id), receivedRecently: received.has(p.id), clickedRecently: clicked.has(p.id),
+      goals: goalsBy.get(p.id) || [], pushOk: pushUsers.has(p.id), receivedRecently: !receiptsMeaningful || received.has(p.id), clickedRecently: clicked.has(p.id),
       lesson30: !!actBy.get(p.id)?.has('lesson_view'), live30: !!actBy.get(p.id)?.has('live_join'), journal30: journalUsers.has(p.id),
       overdue: overdueBy.get(p.id) ?? 0,
     };
@@ -141,7 +143,7 @@ export async function runRetentionAgent(opts: { dryRun?: boolean } = {}) {
     const gap = daysSinceSeen(m);
     // אחרי תקופת הפסדים: רק למי שלא נכנס/ה מאז שהרצף התחיל, או מנוי/ה חדש/ה (הכי רגישים לזה)
     if (streak.active && streak.since && ((m.lastSeen ?? 0) < streak.since || m.dayN <= 30) && ago(m.id, 'after_losses') > 14) { toSend.push({ m, kind: 'after_losses' }); continue; }
-    if (gap >= 14 && m.dayN >= 10 && ago(m.id, 'vanished') > 30) { toSend.push({ m, kind: 'vanished' }); continue; }
+    if (a.level !== 'green' && gap >= 14 && m.dayN >= 10 && ago(m.id, 'vanished') > 30) { toSend.push({ m, kind: 'vanished' }); continue; }
     // במקום "יום שנה" (שירן: לא להזכיר כמה זמן משלמים) - שאלה אישית בסביבות 3/6/12 חודשים
     if ([90, 180, 365].some((d) => m.dayN >= d && m.dayN <= d + 6) && ago(m.id, 'feedback') > 60) toSend.push({ m, kind: 'feedback' });
   }
