@@ -195,15 +195,14 @@ export default function CeoCharts() {
           <Bars data={m.mrrSeries} series={[{ key: 'value', label: 'הכנסה', color: C.pink }]} money />
         </Card>
         <Card title="מנויים פעילים" sub="45 יום">
-          <div style={{ fontSize: '12px', marginBottom: '4px', color: ceo.textSecondary }}>{m.kpi.paying ?? '—'} משלמים מלא · {m.kpi.trials ?? '—'} בחודש ₪1</div>
+          <div style={{ fontSize: '12px', marginBottom: '4px', color: ceo.textSecondary }}>מתוכם {m.kpi.trials ?? '—'} בחודש ₪1</div>
           <Line data={m.subsDaily} color={C.blue} />
         </Card>
         <Card title="הצטרפו מול עזבו" sub="לפי שבוע">
-          <div style={{ fontSize: '12px', marginBottom: '4px', color: ceo.textSecondary }}>עזיבה ב-30 יום: <b style={{ color: (m.kpi.churnPct ?? 0) > 6 ? C.pink : C.green }}>{m.kpi.churnPct ?? '—'}%</b> ({m.kpi.left30} איש)</div>
           <Bars data={m.weekly} series={[{ key: 'joins', label: 'הצטרפו', color: C.green }, { key: 'leaves', label: 'עזבו', color: C.pink }]} />
         </Card>
         <Card title="לידים מהאתר" sub="14 יום">
-          <div style={{ fontSize: '12px', marginBottom: '4px' }}><b>{m.kpi.leads7}</b> השבוע · <Delta now={m.kpi.leads7} prev={m.kpi.leadsPrev7} suffix=" מהשבוע הקודם" /></div>
+          <div style={{ fontSize: '12px', marginBottom: '4px' }}><Delta now={m.kpi.leads7} prev={m.kpi.leadsPrev7} suffix=" מהשבוע הקודם" /></div>
           <Bars data={m.leadsDaily} stacked series={[{ key: 'pay', label: 'התחילו תשלום', color: C.pink }, { key: 'plan', label: 'תוכנית מסחר', color: C.blue }, { key: 'live', label: 'נרשמו ללייב', color: C.orange }, { key: 'mentoring', label: 'ליווי אישי', color: C.green }]} />
         </Card>
         <Card title="המשפך השבוע" sub="7 ימים">

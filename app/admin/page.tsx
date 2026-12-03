@@ -332,13 +332,10 @@ export default function AdminDashboard() {
       <CeoCharts />
 
       {/* כרטיסי מדדים */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(190px, 1fr))', gap: '14px', marginBottom: '26px' }}>
-        {card('משימות פתוחות', openTasksCount, overdueTasksCount > 0 ? `מתוכן ${overdueTasksCount} באיחור` : 'הכל בזמן', undefined, '/admin/projects')}
-        {card('משימות באיחור', overdueTasksCount, overdueTasksCount > 0 ? 'דורש טיפול' : 'אין איחורים', overdueTasksCount > 0 ? ceo.danger : ceo.success, '/admin/projects')}
-        {card('פרויקטים פעילים', activeProjectsCount, atRiskProjectsCount > 0 ? `${atRiskProjectsCount} בסיכון` : 'הכל מתקדם', undefined, '/admin/projects')}
-        {card('ממתין לאישור שלי', pendingDecisionsCount, 'החלטות', pendingDecisionsCount > 0 ? ceo.warning : undefined, '/admin/projects')}
-        {card('תחומים שדורשים תשומת לב', `${attentionAreasCount} / ${totalAreasCount}`, 'מתוך תחומי העסק', attentionAreasCount > 0 ? ceo.warning : undefined, '/admin/business-areas')}
-        {card('תקלות בסוכנים ואוטומציות', staleAutomationsCount, staleAutomationsCount > 0 ? 'דורש בדיקה' : 'הכל תקין', staleAutomationsCount > 0 ? ceo.danger : ceo.success, '/admin/automations')}
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(220px, 260px))', gap: '14px', marginBottom: '22px' }}>
+        {card('משימות פתוחות', openTasksCount, overdueTasksCount > 0 ? `מתוכן ${overdueTasksCount} באיחור` : 'הכל בזמן', overdueTasksCount > 0 ? ceo.danger : undefined, '/admin/projects')}
+        {pendingDecisionsCount > 0 && card('ממתין לאישור שלי', pendingDecisionsCount, 'החלטות', ceo.warning, '/admin/projects')}
+        {activeProjectsCount > 0 && card('פרויקטים פעילים', activeProjectsCount, atRiskProjectsCount > 0 ? `${atRiskProjectsCount} בסיכון` : 'הכל מתקדם', undefined, '/admin/projects')}
       </div>
 
       {/* הסקירה של הבוקר - בקצרה; המלל המלא מקופל */}
@@ -359,10 +356,9 @@ export default function AdminDashboard() {
         </details>
       )}
 
-      {/* מה דורש תשומת לב */}
-      <div style={{ background: ceo.surface, border: `1px solid ${ceo.border}`, borderRadius: '14px', padding: '20px 22px', marginBottom: '22px' }}>
+      {/* מה דורש תשומת לב - רק כשיש משהו */}
+      {attentionItems.length > 0 && <div style={{ background: ceo.surface, border: `1px solid ${ceo.border}`, borderRadius: '14px', padding: '20px 22px', marginBottom: '22px' }}>
         <h2 style={{ margin: '0 0 14px', fontSize: '15.5px', fontWeight: 700 }}>מה דורש את תשומת הלב שלי?</h2>
-        {attentionItems.length === 0 && <p style={{ fontSize: '13px', color: ceo.textTertiary }}>אין עדיין נתונים להצגה - הכל נקי כרגע.</p>}
         <div style={{ display: 'flex', flexDirection: 'column', gap: '1px', background: ceo.borderSoft, borderRadius: '10px', overflow: 'hidden' }}>
           {attentionItems.map((item) => (
             <Link key={item.id} href={item.href} style={{ background: ceo.surface, padding: '13px 14px', display: 'flex', alignItems: 'center', gap: '12px', textDecoration: 'none', color: 'inherit' }}>
@@ -377,10 +373,10 @@ export default function AdminDashboard() {
             </Link>
           ))}
         </div>
-      </div>
+      </div>}
 
       {/* תחומי העסק + פרויקטים */}
-      <div style={{ display: 'grid', gridTemplateColumns: '1.1fr 0.9fr', gap: '18px', marginBottom: '22px', alignItems: 'start' }}>
+      <div style={{ display: 'grid', gridTemplateColumns: projectRows.length ? '1.1fr 0.9fr' : '1fr', gap: '18px', marginBottom: '22px', alignItems: 'start' }}>
         <div style={{ background: ceo.surface, border: `1px solid ${ceo.border}`, borderRadius: '14px', padding: '20px 22px' }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '14px' }}>
             <h2 style={{ margin: 0, fontSize: '15.5px', fontWeight: 700 }}>מצב תחומי העסק</h2>
@@ -415,12 +411,11 @@ export default function AdminDashboard() {
           </table>
         </div>
 
-        <div style={{ background: ceo.surface, border: `1px solid ${ceo.border}`, borderRadius: '14px', padding: '20px 22px' }}>
+        {projectRows.length > 0 && <div style={{ background: ceo.surface, border: `1px solid ${ceo.border}`, borderRadius: '14px', padding: '20px 22px' }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '14px' }}>
             <h2 style={{ margin: 0, fontSize: '15.5px', fontWeight: 700 }}>מצב הפרויקטים</h2>
             <Link href="/admin/projects" style={{ fontSize: '12px', fontWeight: 600, color: ceo.accent }}>לכל הפרויקטים ←</Link>
           </div>
-          {projectRows.length === 0 && <p style={{ fontSize: '12.5px', color: ceo.textTertiary }}>אין עדיין נתונים להצגה - אפשר ליצור פרויקט ראשון.</p>}
           <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
             {projectRows.map((p) => {
               const b = statusBadge(p.status);
@@ -436,7 +431,7 @@ export default function AdminDashboard() {
               );
             })}
           </div>
-        </div>
+        </div>}
       </div>
 
       {/* קיצורי דרך לשאר האתר - כל מה שהיה בלוח הישן, בלי לאבד שום פעולה */}
