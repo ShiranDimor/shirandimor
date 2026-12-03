@@ -25,6 +25,8 @@ const REASON_LABELS: Record<string, string> = {
   no_live_tomorrow: 'אין לייב מתוכנן מחר',
   no_live_today: 'אין לייב מתוכנן היום',
   not_starting_soon: 'הלייב של היום לא מתחיל בשעה הקרובה',
+  path_not_launched: 'הודעת ההשקה של מסלול הסוחר שלי עוד לא פורסמה',
+  path_off_week: 'התזכורת יוצאת כל שבועיים - השבוע לא',
 };
 
 function israelDateKey(d: Date): string {

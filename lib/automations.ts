@@ -329,6 +329,57 @@ https://www.shirandimor.com/trading-plan
     cronDays: [5], // "0 9 * * 5" ב-vercel.json - יום שישי
   },
 
+  // "מסלול הסוחר שלי" (/path, שירן 3.12) - שתי אוטומציות באותו מבנה כמו כל השאר: הודעת השקה
+  // חד-פעמית (מופעלת ידנית בלבד מ-/admin/automations - "ליצור טיוטה עכשיו"), ותזכורת כל שבועיים
+  // ברביעי. התזכורת לא יוצאת לפני שהודעת ההשקה פורסמה בפועל, כדי שהתזכורת לא תקדים את ההשקה
+  'path-launch-announcement': {
+    title: 'חדש באתר: מסלול הסוחר שלי',
+    content: `{greeting}
+
+בניתי לכם משהו חדש באתר: *מסלול הסוחר שלי*.
+
+10 תחנות קצרות על איך אני סוחרת - איך קוראים התראה, סוגי פקודות, כמה מניות קונים לפי הסיכון, איפה ומתי אני נכנסת לעסקה, ואיך שומרים על הראש גם אחרי הפסדים.
+
+כל תחנה כמה דקות, ובסופה כמה שאלות קצרות. מי שכבר סוחר/ת יכול/ה לעבור ישר לשאלות ולהתקדם מהר. ויש גם מילון לכל מונח ששומעים בלייבים ובהתראות.
+
+מתחילים כאן:
+https://www.shirandimor.com/path
+
+{closing}`,
+    placeholders: GREETING_CLOSING_PLACEHOLDERS,
+    sample: {},
+    getVars: NO_VARS,
+    scheduledHour: 10,
+    closingPlan: 'generic',
+    cronDays: 'none', // חד-פעמית - רק ידנית
+  },
+
+  'path-reminder': {
+    title: 'כבר הצצתם במסלול הסוחר שלי?',
+    content: `{greeting}
+
+תזכורת קטנה - באתר מחכה לכם *מסלול הסוחר שלי*: 10 תחנות קצרות על איך אני בוחרת עסקאות, מנהלת סיכון ויוצאת מהן.
+
+מי שכבר התחיל/ה - ממשיכים מאיפה שעצרתם. מי שעוד לא - התחנה הראשונה לוקחת כמה דקות.
+
+https://www.shirandimor.com/path
+
+{closing}`,
+    placeholders: GREETING_CLOSING_PLACEHOLDERS,
+    sample: {},
+    getVars: async (): Promise<VarsResult> => {
+      const { data: launch } = await supabaseAdmin.from('announcements').select('id').eq('source_automation_key', 'path-launch-announcement').eq('published', true).limit(1).maybeSingle();
+      if (!launch) return { reason: 'path_not_launched' };
+      // כל שבועיים - רק בשבועות זוגיים (מספר שבוע מאז 1.1.1970, לפי שעון ישראל)
+      const week = Math.floor(israelNow().getTime() / (7 * 864e5));
+      if (week % 2 !== 0) return { reason: 'path_off_week' };
+      return { vars: {} };
+    },
+    scheduledHour: 10,
+    closingPlan: 'generic',
+    cronDays: [3], // "0 8 * * 3" ב-vercel.json - רביעי (ובפועל כל שבועיים, ר' getVars)
+  },
+
   // רצפי קליטה/טיפוח (lib/sequences.ts, lib/sequenceEngine.ts) - נרשמים כאן כדי שאפשר יהיה
   // לערוך את הנוסח של כל צעד/הודעה בעמוד /admin/automations בדיוק כמו כל אוטומציה אחרת. בלי
   // {greeting}/{closing} - אלה הודעות אישיות לאדם אחד, לא הודעות קבוצה לפי שעה קבועה.
@@ -423,6 +474,7 @@ export const runLiveTomorrowReminder = () => runTemplated('live-tomorrow-reminde
 export const runLiveTodayReminder = () => runTemplated('live-today-reminder');
 export const runLiveStartingSoonReminder = () => runTemplated('live-starting-soon-reminder');
 export const runWeeklyTradingPlanReminder = () => runTemplated('weekly-trading-plan-reminder');
+export const runPathReminder = () => runTemplated('path-reminder');
 
 // --- בדיקת תקינות יומית לכל האוטומציות -----------------------------------------------------
 // מריצה רק פעם ביום (ר' app/api/cron/automation-health-check), כדי שלא תצטרכי לפתוח את

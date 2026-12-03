@@ -45,6 +45,10 @@
       "schedule": "0 8 * * 1"
     },
     {
+      "path": "/api/cron/path-reminder",
+      "schedule": "0 8 * * 3"
+    },
+    {
       "path": "/api/cron/weekly-lives-reminder",
       "schedule": "0 10 * * 0"
     },
