@@ -38,6 +38,7 @@ export const ceo = {
 
 export const CEO_NAV = [
   { href: '/admin', label: 'לוח המנכ"לית', icon: 'dashboard' },
+  { href: '/admin/agents', label: 'הצוות שלי (הסוכנים)', icon: 'team' },
   { href: '/admin/my-workspace', label: 'סביבת העבודה שלי', icon: 'workspace' },
   { href: '/admin/business-areas', label: 'מבנה העסק', icon: 'areas' },
   { href: '/admin/projects', label: 'ביצוע וניהול פרויקטים', icon: 'projects' },
