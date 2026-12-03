@@ -6,7 +6,7 @@ export function personalWaText(p: { firstName: string; pushOk: boolean; daysSinc
   const away = p.daysSinceSeen !== null && p.daysSinceSeen >= 5;
   let mid: string;
   if (!p.pushOk && away) mid = 'אני רואה שעדיין לא הפעלת את ההתראות באתר ולא נכנסת יותר מדי, וחבל.';
-  else if (!p.pushOk) mid = 'אני רואה שעדיין לא הפעלת את ההתראות באתר, וחבל - ככה העסקאות לא מגיעות אליך בזמן אמת.';
+  else if (!p.pushOk) mid = 'אני רואה שעדיין לא הפעלת את ההתראות באתר, וחבל - ככה העסקאות וכל העדכונים לא מגיעים אליך בזמן אמת.';
   else if (away) mid = `אני רואה שלא נכנסת לאתר כבר ${p.daysSinceSeen} ימים, וחבל.`;
   else mid = 'רציתי לבדוק איך הולך לך בקהילה עד עכשיו.';
   return `${hi}\n${mid}\nבמה אפשר לעזור? זה די פשוט, ולפעמים שאלה קטנה יכולה לפתור את הכל.`;
