@@ -41,7 +41,7 @@ export default function AgreementPage({ params, searchParams }: { params: { id: 
         <section className="mt-section mt-fitcall" style={{ marginTop: 8 }}>
           <h2 className="mt-h2">אישור <em>הסכם</em></h2>
           <p className="mt-lead">{problem}</p>
-          <a className="mt-inline-link" href="https://wa.me/972547167419" target="_blank" rel="noopener noreferrer">לכתוב לשירן בוואטסאפ ←</a>
+          <a className="mt-inline-link" href="https://wa.me/972529115377" target="_blank" rel="noopener noreferrer">לכתוב לשירן בוואטסאפ ←</a>
         </section>
       ) : (
         <>

@@ -178,7 +178,7 @@ export default function SignForm({ agreementId, token, defaultName, choices = []
       {error && <p className="mt-form-error" role="alert">{error}</p>}
       {status === 'error' && (
         <p className="mt-form-error" role="alert">
-          משהו השתבש בשליחה. אפשר לנסות שוב, או לכתוב לשירן <a href="https://wa.me/972547167419" target="_blank" rel="noopener noreferrer">בוואטסאפ</a>.
+          משהו השתבש בשליחה. אפשר לנסות שוב, או לכתוב לשירן <a href="https://wa.me/972529115377" target="_blank" rel="noopener noreferrer">בוואטסאפ</a>.
         </p>
       )}
 
