@@ -23,7 +23,7 @@ export default function GlossaryPage() {
     <div className="wrap" style={{ paddingBottom: 40, maxWidth: 980 }}>
       <SiteHeader />
       <div style={{ margin: '16px 0 14px' }}>
-        <Link href="/path" style={{ color: 'var(--text-tertiary)', textDecoration: 'none', fontSize: 13 }}>→ המסלול</Link>
+        <Link href="/path" style={{ color: 'var(--text-tertiary)', textDecoration: 'none', fontSize: 13 }}>→ מסלול הסוחר שלי</Link>
         <h1 style={{ fontSize: 26, fontWeight: 700, margin: '8px 0 4px' }}>המילון</h1>
         <p style={{ color: 'var(--text-secondary)', fontSize: 14, margin: '0 0 12px' }}>כל מילה ששמעת בלייב או ראית בהתראה, בהסבר פשוט. לחיצה על מונח פותחת את ההסבר המלא.</p>
         <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="חיפוש מונח…" aria-label="חיפוש מונח"

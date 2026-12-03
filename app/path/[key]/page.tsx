@@ -20,7 +20,7 @@ export default function StationPage() {
 
   useEffect(() => { loadAccess().then(setAcc); }, []);
 
-  if (!st) return <div className="wrap"><SiteHeader /><p style={{ marginTop: 30 }}>התחנה לא נמצאה. <Link href="/path">חזרה למסלול</Link></p></div>;
+  if (!st) return <div className="wrap"><SiteHeader /><p style={{ marginTop: 30 }}>התחנה לא נמצאה. <Link href="/path">חזרה ל"מסלול הסוחר שלי"</Link></p></div>;
   if (!acc) return <div className="wrap"><SiteHeader /><p style={{ marginTop: 30, color: 'var(--text-tertiary)' }}>טוענים…</p></div>;
 
   const prevPassed = idx === 0 || acc.passed.has(STATIONS[idx - 1].key);
@@ -28,8 +28,8 @@ export default function StationPage() {
     return (
       <div className="wrap"><SiteHeader />
         <div style={{ marginTop: 30, textAlign: 'center' }}>
-          <p style={{ color: 'var(--text-secondary)', marginBottom: 14 }}>{acc.allowed ? 'התחנה הזו נפתחת אחרי שעוברים את התחנה הקודמת.' : 'המסלול פתוח למנויי "מדברים עסקאות".'}</p>
-          <Link href="/path" className="btn-primary" style={{ textDecoration: 'none' }}>למסלול</Link>
+          <p style={{ color: 'var(--text-secondary)', marginBottom: 14 }}>{acc.allowed ? 'התחנה הזו נפתחת אחרי שעוברים את התחנה הקודמת.' : '"מסלול הסוחר שלי" פתוח למנויי "מדברים עסקאות".'}</p>
+          <Link href="/path" className="btn-primary" style={{ textDecoration: 'none' }}>ל"מסלול הסוחר שלי"</Link>
         </div>
       </div>
     );
@@ -44,7 +44,7 @@ export default function StationPage() {
     <div className="wrap" style={{ paddingBottom: 40 }}>
       <SiteHeader />
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', margin: '14px 0 16px', fontSize: 13 }}>
-        <Link href="/path" style={{ color: 'var(--text-tertiary)', textDecoration: 'none' }}>→ המסלול</Link>
+        <Link href="/path" style={{ color: 'var(--text-tertiary)', textDecoration: 'none' }}>→ מסלול הסוחר שלי</Link>
         <span style={{ color: 'var(--text-tertiary)' }}>תחנה {idx + 1} מתוך {STATIONS.length}</span>
       </div>
 
@@ -90,11 +90,11 @@ export default function StationPage() {
         <div className="crs-scene" style={{ borderRadius: 22, border: '1px solid rgba(255,255,255,0.08)', padding: '30px 22px', textAlign: 'center', background: `radial-gradient(100% 70% at 50% -10%, ${color}40, transparent 60%), #1d1b20` }}>
           <div className="crs-pop" style={{ width: 64, height: 64, margin: '0 auto 12px', borderRadius: '50%', background: color, color: '#1A181C', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 30, fontWeight: 800 }}>✓</div>
           <h2 style={{ fontSize: 20, fontWeight: 700, margin: '0 0 6px' }}>עברת את "{st.title}"</h2>
-          <p style={{ color: 'var(--text-secondary)', fontSize: 14, margin: '0 0 18px' }}>{next ? `התחנה הבאה נפתחה: ${next.title}. אפשר עכשיו, ואפשר מחר.` : 'סיימת את כל המסלול. מכאן ממשיכים ללמוד תוך כדי עשייה - בהתראות, בלייבים וביומן.'}</p>
+          <p style={{ color: 'var(--text-secondary)', fontSize: 14, margin: '0 0 18px' }}>{next ? `התחנה הבאה נפתחה: ${next.title}. אפשר עכשיו, ואפשר מחר.` : 'סיימת את כל התחנות. מכאן ממשיכים ללמוד תוך כדי עשייה - בהתראות, בלייבים וביומן.'}</p>
           {next
             ? <Link href={`/path/${next.key}`} className="btn-primary" style={{ display: 'block', textDecoration: 'none', marginBottom: 10 }} onClick={() => setStage('intro')}>לתחנה הבאה</Link>
             : <Link href="/lessons" className="btn-primary" style={{ display: 'block', textDecoration: 'none', marginBottom: 10 }}>לספריית השיעורים</Link>}
-          <Link href="/path" style={{ color: 'var(--text-tertiary)', fontSize: 13 }}>למפת המסלול</Link>
+          <Link href="/path" style={{ color: 'var(--text-tertiary)', fontSize: 13 }}>לכל התחנות</Link>
         </div>
       )}
 

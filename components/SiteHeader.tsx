@@ -53,7 +53,7 @@ export default function SiteHeader({ current }: { current?: string }) {
         </div>
       </header>
       <nav className="quick-link-row" aria-label="ניווט ראשי">
-        {[...(member ? [{ href: '/path', label: 'המסלול' }] : []), ...QUICK_LINKS].map((l) => (
+        {[...(member ? [{ href: '/path', label: 'מסלול הסוחר שלי' }] : []), ...QUICK_LINKS].map((l) => (
           <Link key={l.href} href={l.href} className="quick-link-pill" aria-current={current === l.href ? 'page' : undefined}>
             {l.label}
           </Link>

@@ -21,14 +21,14 @@ type Data = {
 const ORDER: (keyof Steps)[] = ['push', 'lesson', 'live', 'journal', 'portfolio'];
 const DONE_LABEL: Record<keyof Steps, string> = {
   push: 'הפעלת התראות',
-  lesson: 'עברת את התחנה הראשונה במסלול',
+  lesson: 'עברת את התחנה הראשונה ב"מסלול הסוחר שלי"',
   live: 'הגעת ללייב',
   journal: 'רשמת עסקה ראשונה ביומן',
   portfolio: 'הכרת את התיק',
 };
 const TODO_LABEL: Record<keyof Steps, string> = {
   push: 'להפעיל התראות',
-  lesson: 'לעבור את התחנה הראשונה במסלול',
+  lesson: 'לעבור את התחנה הראשונה ב"מסלול הסוחר שלי"',
   live: 'להגיע ללייב אחד',
   journal: 'לרשום עסקה ראשונה ביומן',
   portfolio: 'להכיר את התיק והעסקאות הפתוחות',
@@ -125,9 +125,9 @@ export default function OnboardingCard() {
     action = <PushNotificationButton />;
     sub = 'לוקח דקה';
   } else if (next === 'lesson') {
-    title = 'התחנה הראשונה במסלול';
-    desc = 'המסלול לוקח אותך מאפס ועד העסקה הראשונה, תחנה אחרי תחנה. הראשונה מסבירה איך הכל עובד ואיך קוראים התראה - כמה דקות.';
-    action = <Link href="/path/start" style={btn}>להתחיל את המסלול</Link>;
+    title = 'מסלול הסוחר שלי - התחנה הראשונה';
+    desc = '10 תחנות קצרות על איך אני סוחרת - מהבסיס ועד השיטה המלאה. כבר סוחר/ת? אפשר לעבור ישר לשאלות. הראשונה מסבירה איך הכל עובד ואיך קוראים התראה - כמה דקות.';
+    action = <Link href="/path/start" style={btn}>להתחיל ללמוד</Link>;
     sub = 'בקצב שלך, אפשר לעצור באמצע';
   } else if (next === 'live') {
     title = 'להגיע ללייב אחד';
