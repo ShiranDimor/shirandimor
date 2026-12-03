@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { useParams } from 'next/navigation';
 import Link from 'next/link';
 import SiteHeader from '@/components/SiteHeader';
+import MembersOnlyCTA from '@/components/course/MembersOnlyCTA';
 import LessonPlayer from '@/components/course/LessonPlayer';
 import Quiz from '@/components/course/Quiz';
 import { STATIONS, stationIndex, STATION_COLOR } from '@/lib/course/stations';
@@ -28,8 +29,10 @@ export default function StationPage() {
     return (
       <div className="wrap"><SiteHeader />
         <div style={{ marginTop: 30, textAlign: 'center' }}>
-          <p style={{ color: 'var(--text-secondary)', marginBottom: 14 }}>{acc.allowed ? 'התחנה הזו נפתחת אחרי שעוברים את התחנה הקודמת.' : '"מסלול הסוחר שלי" פתוח למנויי "מדברים עסקאות".'}</p>
-          <Link href="/path" className="btn-primary" style={{ textDecoration: 'none' }}>ל"מסלול הסוחר שלי"</Link>
+          {acc.allowed ? <>
+            <p style={{ color: 'var(--text-secondary)', marginBottom: 14 }}>התחנה הזו נפתחת אחרי שעוברים את התחנה הקודמת.</p>
+            <Link href="/path" className="btn-primary" style={{ textDecoration: 'none' }}>ל"מסלול הסוחר שלי"</Link>
+          </> : <div style={{ textAlign: 'right', maxWidth: 560, margin: '0 auto' }}><MembersOnlyCTA loggedIn={!!acc.userId} /></div>}
         </div>
       </div>
     );

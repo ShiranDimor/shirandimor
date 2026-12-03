@@ -5,6 +5,7 @@ import Link from 'next/link';
 import SiteHeader from '@/components/SiteHeader';
 import { STATIONS, STATION_COLOR } from '@/lib/course/stations';
 import { loadAccess, type Access } from '@/lib/course/progress';
+import MembersOnlyCTA from '@/components/course/MembersOnlyCTA';
 
 // "המסלול" - מפת התחנות. כל תחנה נפתחת אחרי שעוברים את הקודמת
 export default function PathPage() {
@@ -30,14 +31,7 @@ export default function PathPage() {
         )}
       </div>
 
-      {acc && !acc.allowed && (
-        <div style={{ background: 'var(--bg-surface)', border: '1px solid var(--border-hairline)', borderRadius: 16, padding: 16, marginBottom: 18 }}>
-          <p style={{ margin: '0 0 12px', fontSize: 14, color: 'var(--text-secondary)' }}>"מסלול הסוחר שלי" פתוח למנויי "מדברים עסקאות", בלי תוספת תשלום.</p>
-          {acc.userId
-            ? <Link href="/subscribe" className="btn-primary" style={{ display: 'block', textAlign: 'center', textDecoration: 'none' }}>להצטרפות</Link>
-            : <Link href="/login" className="btn-primary" style={{ display: 'block', textAlign: 'center', textDecoration: 'none' }}>כניסה למנויים</Link>}
-        </div>
-      )}
+      {acc && !acc.allowed && <MembersOnlyCTA loggedIn={!!acc.userId} />}
 
       <ol style={{ listStyle: 'none', padding: 0, margin: 0, position: 'relative' }}>
         <div aria-hidden style={{ position: 'absolute', top: 18, bottom: 18, right: 17, width: 2, background: 'var(--border-hairline-strong)' }} />

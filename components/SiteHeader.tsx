@@ -24,8 +24,7 @@ const DEFAULT_CTA = { label: 'כניסה לסוחרים', href: '/login' };
 // (לא בכל עמוד בנפרד) כדי שהתיקון יחול בכל מקום שמשתמשים בכותרת הזו
 export default function SiteHeader({ current }: { current?: string }) {
   const [cta, setCta] = useState(DEFAULT_CTA);
-  // "המסלול" (מסלול הלמידה) - מופיע בשורת הקישורים רק למנויים ולאדמין, לא למבקרים
-  const [member, setMember] = useState(false);
+  // "מסלול הסוחר שלי" מופיע בשורת הקישורים לכולם (שירן 3.12) - מי שלא מנוי/ה מגיע/ה לעמוד עם הזמנה ל-₪1
 
   useEffect(() => {
     (async () => {
@@ -37,7 +36,6 @@ export default function SiteHeader({ current }: { current?: string }) {
 
         if (profile?.role === 'admin') setCta({ label: 'לאזור הניהול', href: '/admin' });
         else if (profile?.role === 'subscriber') setCta({ label: 'האזור האישי שלי', href: '/account' });
-        if (profile?.role === 'admin' || profile?.role === 'subscriber') setMember(true);
       } catch (e) {
         // כישלון בדיקה שקט - נשאר על ברירת המחדל (כניסה לסוחרים), בדיוק כמו ההתנהגות הקודמת
       }
@@ -53,7 +51,7 @@ export default function SiteHeader({ current }: { current?: string }) {
         </div>
       </header>
       <nav className="quick-link-row" aria-label="ניווט ראשי">
-        {[...(member ? [{ href: '/path', label: 'מסלול הסוחר שלי' }] : []), ...QUICK_LINKS].map((l) => (
+        {[{ href: '/path', label: 'מסלול הסוחר שלי' }, ...QUICK_LINKS].map((l) => (
           <Link key={l.href} href={l.href} className="quick-link-pill" aria-current={current === l.href ? 'page' : undefined}>
             {l.label}
           </Link>

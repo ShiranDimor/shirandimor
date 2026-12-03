@@ -603,6 +603,12 @@ export default function PortfolioPage() {
                     <TradeExplainer symbol={trade.symbol} direction={trade.direction} entry={Number(trade.entry_price)} stop={Number(trade.stop_loss)}
                       target={trade.target_price !== null ? Number(trade.target_price) : null} maxEntry={trade.max_entry_price !== null ? Number(trade.max_entry_price) : null} halfSize={!!trade.half_size} />
                   )}
+                  {!hasFullAccess && (
+                    // מי שלא מנוי/ה רואה שיש הסבר לכל עסקה, עם הזמנה ל-₪1 (שירן 3.12)
+                    <a href="/subscribe?src=explainer" style={{ display: 'block', marginTop: 10, fontSize: 12.5, color: 'var(--text-secondary)', textDecoration: 'none', border: '1px dashed var(--border-hairline-strong)', borderRadius: 10, padding: '8px 10px' }}>
+                      🔒 <b style={{ color: 'var(--text-primary)' }}>מה זה אומר בשבילי?</b> הסבר לעסקה וכמה מניות לקנות לפי הסיכון שלך - למנויים. <span style={{ color: 'var(--pink, #FF2D78)', fontWeight: 700 }}>חודש ראשון ב-₪1 ←</span>
+                    </a>
+                  )}
                 </div>
               </div>
             );

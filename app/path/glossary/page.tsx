@@ -1,9 +1,11 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import SiteHeader from '@/components/SiteHeader';
 import { GLOSSARY, GLOSSARY_CATS } from '@/lib/course/glossary';
+import { loadAccess, type Access } from '@/lib/course/progress';
+import MembersOnlyCTA from '@/components/course/MembersOnlyCTA';
 
 // המילון - כרטיסים קומפקטיים לפי נושא, כל נושא בצבע משלו. לחיצה על כרטיס פותחת את ההסבר המלא
 const firstSentence = (s: string) => { const m = s.match(/^[^.]*\./); return m ? m[0] : s; };
@@ -12,6 +14,10 @@ export default function GlossaryPage() {
   const [q, setQ] = useState('');
   const [cat, setCat] = useState<string | null>(null);
   const [open, setOpen] = useState<string | null>(null);
+  // מי שלא מנוי/ה רואה את רשימת המונחים (כדי לדעת שזה קיים), בלי ההסברים, עם הזמנה להצטרף
+  const [acc, setAcc] = useState<Access | null>(null);
+  useEffect(() => { loadAccess().then(setAcc).catch(() => setAcc({ userId: null, allowed: false, isAdmin: false, passed: new Set() })); }, []);
+  const locked = !acc || !acc.allowed;
   const qt = q.trim();
   const match = (term: string) => {
     const t = GLOSSARY.find((g) => g.term === term);
@@ -26,6 +32,7 @@ export default function GlossaryPage() {
         <Link href="/path" style={{ color: 'var(--text-tertiary)', textDecoration: 'none', fontSize: 13 }}>→ מסלול הסוחר שלי</Link>
         <h1 style={{ fontSize: 26, fontWeight: 700, margin: '8px 0 4px' }}>המילון</h1>
         <p style={{ color: 'var(--text-secondary)', fontSize: 14, margin: '0 0 12px' }}>כל מילה ששמעת בלייב או ראית בהתראה, בהסבר פשוט. לחיצה על מונח פותחת את ההסבר המלא.</p>
+        {acc && !acc.allowed && <MembersOnlyCTA loggedIn={!!acc.userId} what="המילון" compact />}
         <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="חיפוש מונח…" aria-label="חיפוש מונח"
           style={{ width: '100%', background: 'var(--bg-surface)', border: '1px solid var(--border-hairline-strong)', borderRadius: 12, padding: '10px 14px', color: 'var(--text-primary)', fontSize: 14, fontFamily: 'inherit', marginBottom: 10 }} />
         <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
@@ -44,12 +51,12 @@ export default function GlossaryPage() {
               const t = GLOSSARY.find((g) => g.term === term)!;
               const isOpen = open === term;
               return (
-                <button key={term} type="button" onClick={() => setOpen(isOpen ? null : term)}
+                <button key={term} type="button" onClick={() => !locked && setOpen(isOpen ? null : term)}
                   style={{ textAlign: 'right', cursor: 'pointer', fontFamily: 'inherit', color: 'var(--text-primary)', borderRadius: 12, padding: '10px 12px',
                     background: `linear-gradient(135deg, ${c.color}1f, var(--bg-surface) 70%)`, border: `1px solid ${isOpen ? c.color : `${c.color}40`}`,
                     gridColumn: isOpen ? '1 / -1' : undefined }}>
                   <div style={{ fontWeight: 700, fontSize: 15, color: c.color }}>{t.term}{t.aka?.length ? <span style={{ color: 'var(--text-tertiary)', fontWeight: 400, fontSize: 12 }}> · {t.aka.join(', ')}</span> : null}</div>
-                  <div style={{ fontSize: 13, color: 'var(--text-secondary)', lineHeight: 1.55, marginTop: 3 }}>{isOpen ? t.def : firstSentence(t.def)}</div>
+                  <div style={{ fontSize: 13, color: 'var(--text-secondary)', lineHeight: 1.55, marginTop: 3 }}>{locked ? '🔒 ההסבר פתוח למנויים' : isOpen ? t.def : firstSentence(t.def)}</div>
                 </button>
               );
             })}
