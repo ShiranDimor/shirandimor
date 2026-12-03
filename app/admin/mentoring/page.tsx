@@ -9,7 +9,7 @@ import JournalView from '@/components/mentoring/JournalView';
 import TaskAttachments from '@/components/mentoring/TaskAttachments';
 import SessionCard from '@/components/mentoring/SessionCard';
 import {
-  TASK_STATUS_META, VERDICT_META, daysLeft, fmtDate, fmtR, fmtUsd, journalStats, videoEmbedSrc,
+  TASK_STATUS_META, VERDICT_META, daysLeft, groupTasksBySession, fmtDate, fmtR, fmtUsd, journalStats, videoEmbedSrc,
   type MentoringEvent, type MentoringMessage, type MentoringSession, type MentoringStudent, type MentoringTask, type MentoringTrade, type TaskStatus, type Verdict,
 } from '@/lib/mentoring';
 
@@ -554,7 +554,7 @@ export default function AdminMentoringPage() {
                     <div style={{ fontWeight: 600 }}>✅ {k.title}</div>
                     <div className="mt-sub">סומנה כבוצעה {fmtDate(k.done_at)}</div>
                     {k.student_note && <div className="mt-text"><b>{studentName.split(' ')[0]}: </b>{k.student_note}</div>}
-                    <TaskAttachments taskId={k.id} ownerId={k.student_id} paths={k.attachment_paths || []} />
+                    <TaskAttachments taskId={k.id} ownerId={k.student_id} paths={k.attachment_paths || []} notes={k.attachment_notes || {}} canNote onNotesChange={(n) => setTasks((prev) => prev.map((x) => (x.id === k.id ? { ...x, attachment_notes: n } : x)))} />
                     <textarea className="mt-textarea" style={{ marginTop: 8, minHeight: 48 }} placeholder="משוב (חובה אם מחזירים לתיקון)" value={returnNotes[k.id] ?? ''} onChange={(e) => setReturnNotes((p) => ({ ...p, [k.id]: e.target.value }))} />
                     <div className="mt-actions">
                       <button className="mt-btn-small" onClick={() => reviewTask(k, 'approved')}>אישור ✓</button>
@@ -638,7 +638,13 @@ export default function AdminMentoringPage() {
           {tab === 'tasks' && (
             <>
               <TaskForm studentId={student.user_id} sessions={sessions} onSaved={(k) => { setTasks((prev) => [k, ...prev]); notify('task_added', student.user_id, k.title); showFlash('המשימה נוספה ✓'); }} />
-              {tasks.map((k) => {
+              {groupTasksBySession(tasks, sessions).map((g) => (
+                <details key={g.key} className="mt-task-group" open={g.defaultOpen || g.tasks.some((t) => t.status === 'done')}>
+                  <summary>
+                    <span className="mt-task-group-title">{g.label}</span>
+                    <span className="mt-task-group-prog">{g.doneCount}/{g.tasks.length} בוצעו{g.openCount ? ` · ${g.openCount} פתוחות` : ''}</span>
+                  </summary>
+              {g.tasks.map((k) => {
                 const meta = TASK_STATUS_META[k.status];
                 if (editingTaskId === k.id) {
                   return (
@@ -665,7 +671,7 @@ export default function AdminMentoringPage() {
                         {k.details && <div className="mt-text" style={{ marginTop: 4 }}>{k.details}</div>}
                         <div className="mt-sub" style={{ marginTop: 4 }}>{k.due_date ? `עד ${fmtDate(k.due_date)} · ` : ''}{k.seen_by_student ? '👁 נצפתה' : 'עוד לא נצפתה'}</div>
                         {k.student_note && <div className="mt-text"><b>{studentName.split(' ')[0]}: </b>{k.student_note}</div>}
-                    <TaskAttachments taskId={k.id} ownerId={k.student_id} paths={k.attachment_paths || []} />
+                    <TaskAttachments taskId={k.id} ownerId={k.student_id} paths={k.attachment_paths || []} notes={k.attachment_notes || {}} canNote onNotesChange={(n) => setTasks((prev) => prev.map((x) => (x.id === k.id ? { ...x, attachment_notes: n } : x)))} />
                         {k.coach_note && <div className="mt-text"><b>המשוב שלי: </b>{k.coach_note}</div>}
                       </div>
                       <div style={{ display: 'grid', gap: 6, justifyItems: 'end' }}>
@@ -677,6 +683,8 @@ export default function AdminMentoringPage() {
                   </div>
                 );
               })}
+                </details>
+              ))}
             </>
           )}
 

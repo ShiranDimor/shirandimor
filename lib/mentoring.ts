@@ -97,6 +97,7 @@ export type MentoringTask = {
   trade_id: string | null;
   status: TaskStatus;
   attachment_paths: string[];
+  attachment_notes?: Record<string, string>;
   student_note: string | null;
   coach_note: string | null;
   seen_by_student: boolean;
@@ -243,3 +244,31 @@ export type MentoringEvent =
   | 'trade_reviewed' | 'session_added' | 'task_added' | 'task_reviewed' // שירן ← לתלמיד/ה
   | 'custom' // הודעה חופשית משירן
   | 'trade_submitted' | 'task_done'; // תלמיד/ה ← לשירן
+
+// משימות לפי שיעור: השיעור האחרון פתוח, שיעורים קודמים מקופלים (פתוחים רק אם יש בהם משימה
+// שחזרה לתיקון). משימות בלי שיעור קשור - בקבוצת "כללי"
+export type TaskGroup = { key: string; label: string; tasks: MentoringTask[]; defaultOpen: boolean; openCount: number; doneCount: number };
+
+export function groupTasksBySession(tasks: MentoringTask[], sessions: Pick<MentoringSession, 'id' | 'lesson_number' | 'title'>[]): TaskGroup[] {
+  const byId = new Map(sessions.map((s) => [s.id, s]));
+  const map = new Map<string, MentoringTask[]>();
+  for (const t of tasks) {
+    const k = t.session_id && byId.has(t.session_id) ? t.session_id : 'general';
+    map.set(k, [...(map.get(k) || []), t]);
+  }
+  const latest = [...sessions].sort((a, b) => b.lesson_number - a.lesson_number).find((s) => map.has(s.id));
+  const groups: TaskGroup[] = Array.from(map.entries()).map(([k, list]) => {
+    const s = byId.get(k);
+    const openCount = list.filter((t) => t.status === 'open' || t.status === 'returned').length;
+    return {
+      key: k,
+      label: s ? `שיעור ${s.lesson_number} · ${s.title}` : 'כללי',
+      tasks: list,
+      defaultOpen: (latest ? k === latest.id : true) || k === 'general' && openCount > 0 || list.some((t) => t.status === 'returned'),
+      openCount,
+      doneCount: list.filter((t) => t.status === 'approved' || t.status === 'done').length,
+    };
+  });
+  const num = (k: string) => byId.get(k)?.lesson_number ?? -1;
+  return groups.sort((a, b) => num(b.key) - num(a.key));
+}

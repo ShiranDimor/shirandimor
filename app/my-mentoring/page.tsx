@@ -9,7 +9,7 @@ import TaskAttachments from '@/components/mentoring/TaskAttachments';
 import TradeForm from '@/components/mentoring/TradeForm';
 import SessionCard from '@/components/mentoring/SessionCard';
 import {
-  TASK_STATUS_META, daysLeft, fmtDate, fmtR, fmtUsd, journalStats,
+  TASK_STATUS_META, daysLeft, groupTasksBySession, fmtDate, fmtR, fmtUsd, journalStats,
   type MentoringEvent, type MentoringMessage, type MentoringSession, type MentoringStudent, type MentoringTask, type MentoringTrade,
 } from '@/lib/mentoring';
 
@@ -337,7 +337,13 @@ export default function MyMentoringPage() {
       {tab === 'tasks' && (
         <>
           {tasks.length === 0 && <div className="mt-empty">אין משימות כרגע.<br />משימות משירן יופיעו כאן אחרי כל שיעור.</div>}
-          {tasks.map((k) => {
+          {groupTasksBySession(tasks, sessions).map((g) => (
+            <details key={g.key} className="mt-task-group" open={g.defaultOpen}>
+              <summary>
+                <span className="mt-task-group-title">{g.label}</span>
+                <span className="mt-task-group-prog">{g.doneCount}/{g.tasks.length} בוצעו{g.openCount ? ` · ${g.openCount} פתוחות` : ''}</span>
+              </summary>
+          {g.tasks.map((k) => {
             const meta = TASK_STATUS_META[k.status];
             const checked = k.status === 'done' || k.status === 'approved';
             return (
@@ -376,6 +382,7 @@ export default function MyMentoringPage() {
                       paths={k.attachment_paths || []}
                       editable={!readOnly && k.status !== 'approved'}
                       onChange={(paths) => setTasks((prev) => prev.map((x) => (x.id === k.id ? { ...x, attachment_paths: paths } : x)))}
+                      notes={k.attachment_notes || {}}
                     />
                   </div>
                   <span className="mt-status" style={{ color: meta.color }}>{meta.label}</span>
@@ -383,6 +390,8 @@ export default function MyMentoringPage() {
               </div>
             );
           })}
+            </details>
+          ))}
         </>
       )}
     </div>
