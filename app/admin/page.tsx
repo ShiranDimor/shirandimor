@@ -6,6 +6,7 @@ import { supabase } from '@/lib/supabase';
 import CeoShell from '@/components/admin/ceo/CeoShell';
 import GlobalSearch from '@/components/admin/ceo/GlobalSearch';
 import QuickCreateModal from '@/components/admin/ceo/QuickCreateModal';
+import CeoCharts from '@/components/admin/ceo/CeoCharts';
 import { ceo, statusBadge, formatHeDate, formatHeDateTime } from '@/lib/ceoTheme';
 
 type AttentionItem = {
@@ -316,6 +317,16 @@ export default function AdminDashboard() {
         </>
       }
     >
+      {/* ההחלטה של היום - שורה אחת מהסקירה של הבוקר */}
+      {review?.decision && (
+        <div style={{ background: ceo.accentSoft, border: `1px solid ${ceo.border}`, borderRadius: '12px', padding: '12px 16px', marginBottom: '16px', fontSize: '14px', lineHeight: 1.6 }}>
+          <b>🎯 ההחלטה של היום: </b>{review.decision}
+        </div>
+      )}
+
+      {/* יעדים וגרפים */}
+      <CeoCharts />
+
       {/* כרטיסי מדדים */}
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(190px, 1fr))', gap: '14px', marginBottom: '26px' }}>
         {card('משימות פתוחות', openTasksCount, overdueTasksCount > 0 ? `מתוכן ${overdueTasksCount} באיחור` : 'הכל בזמן', undefined, '/admin/projects')}
@@ -326,28 +337,23 @@ export default function AdminDashboard() {
         {card('תקלות בסוכנים ואוטומציות', staleAutomationsCount, staleAutomationsCount > 0 ? 'דורש בדיקה' : 'הכל תקין', staleAutomationsCount > 0 ? ceo.danger : ceo.success, '/admin/automations')}
       </div>
 
-      {/* הסקירה של הבוקר - נכתבת אוטומטית כל בוקר מהנתונים האמיתיים (Grow, מנויים, לידים, סוכנים, קמפיין, יומן) */}
-      <div style={{ background: ceo.surface, border: `1px solid ${ceo.border}`, borderRadius: '14px', padding: '20px 22px', marginBottom: '22px' }}>
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: '10px', marginBottom: '10px' }}>
-          <h2 style={{ margin: 0, fontSize: '15.5px', fontWeight: 700 }}>הסקירה של הבוקר</h2>
-          {review && <span style={{ fontSize: '11.5px', color: ceo.textTertiary }}>{formatHeDate(review.review_date)}{review.review_date !== new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Jerusalem' }) ? ' · עדיין לא נכתבה סקירה להיום' : ''}</span>}
-        </div>
-        {!review && <p style={{ fontSize: '13px', color: ceo.textTertiary }}>אין עדיין נתונים להצגה.</p>}
-        {review && (
-          <div style={{ display: 'grid', gap: '12px' }}>
-            {review.headline && <div style={{ fontSize: '15px', fontWeight: 700, lineHeight: 1.5 }}>{review.headline}</div>}
-            {review.decision && <div style={{ fontSize: '13.5px', background: ceo.accentSoft, borderRadius: '9px', padding: '10px 12px', lineHeight: 1.6 }}><b>ההחלטה של היום: </b>{review.decision}</div>}
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: '12px' }}>
-              {([['במספרים', review.numbers], ['ביומן היום', review.calendar], ['מה הצוות עשה', review.agents_did], ['סושיאל וקמפיין', review.social_ads], ['סיכום השבוע', review.weekly]] as [string, string | null][]).filter(([, v]) => v && v.trim()).map(([label, v]) => (
-                <div key={label} style={{ background: ceo.surfaceRaised, borderRadius: '10px', padding: '12px 14px' }}>
-                  <div style={{ fontSize: '11.5px', fontWeight: 700, color: ceo.textSecondary, marginBottom: '6px' }}>{label}</div>
-                  <div style={{ fontSize: '13px', lineHeight: 1.65, whiteSpace: 'pre-line' }}>{v}</div>
-                </div>
-              ))}
-            </div>
+      {/* הסקירה של הבוקר - בקצרה; המלל המלא מקופל */}
+      {review && (
+        <details style={{ background: ceo.surface, border: `1px solid ${ceo.border}`, borderRadius: '14px', padding: '14px 18px', marginBottom: '22px' }}>
+          <summary style={{ cursor: 'pointer', fontSize: '13.5px', lineHeight: 1.6 }}>
+            <b>הסקירה של הבוקר ({formatHeDate(review.review_date)}): </b>{review.headline}
+            <span style={{ color: ceo.textTertiary, fontSize: '12px' }}> · לפירוט המלא</span>
+          </summary>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: '12px', marginTop: '12px' }}>
+            {([['במספרים', review.numbers], ['ביומן היום', review.calendar], ['מה הצוות עשה', review.agents_did], ['סושיאל וקמפיין', review.social_ads], ['סיכום השבוע', review.weekly]] as [string, string | null][]).filter(([, v]) => v && v.trim()).map(([label, v]) => (
+              <div key={label} style={{ background: ceo.surfaceRaised, borderRadius: '10px', padding: '12px 14px' }}>
+                <div style={{ fontSize: '11.5px', fontWeight: 700, color: ceo.textSecondary, marginBottom: '6px' }}>{label}</div>
+                <div style={{ fontSize: '13px', lineHeight: 1.65, whiteSpace: 'pre-line' }}>{v}</div>
+              </div>
+            ))}
           </div>
-        )}
-      </div>
+        </details>
+      )}
 
       {/* מה דורש תשומת לב */}
       <div style={{ background: ceo.surface, border: `1px solid ${ceo.border}`, borderRadius: '14px', padding: '20px 22px', marginBottom: '22px' }}>

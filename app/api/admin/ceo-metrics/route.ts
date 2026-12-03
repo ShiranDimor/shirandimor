@@ -1,0 +1,131 @@
+import { NextResponse } from 'next/server';
+import { supabaseAdmin } from '@/lib/instantLogin';
+
+// נתונים לגרפים של לוח המנכ"לית (שירן, 3.12: "פחות מילים, יותר גרפים ותרשימים").
+// הכל מחושב מהטבלאות האמיתיות - אין מספר מומצא. מה שאין לו מקור מוחזר כ-null.
+async function requireAdmin(request: Request) {
+  const token = (request.headers.get('Authorization') || '').replace('Bearer ', '');
+  const { data: { user } } = await supabaseAdmin.auth.getUser(token);
+  if (!user) return null;
+  const { data: p } = await supabaseAdmin.from('profiles').select('role').eq('id', user.id).single();
+  return p?.role === 'admin' ? user : null;
+}
+
+const DAY = 864e5;
+const ilDate = (d: Date) => d.toLocaleDateString('en-CA', { timeZone: 'Asia/Jerusalem' });
+const short = (key: string) => { const [, m, d] = key.split('-'); return `${Number(d)}.${Number(m)}`; };
+
+export async function GET(request: Request) {
+  if (!(await requireAdmin(request))) return NextResponse.json({ error: 'אין הרשאת ניהול' }, { status: 403 });
+  const now = Date.now();
+  const since60 = new Date(now - 60 * DAY).toISOString();
+  const since14 = new Date(now - 14 * DAY).toISOString();
+
+  const [profilesRes, snapsRes, goalsRes, funnelRes, attemptsRes, pushRes, livesRes, runsRes] = await Promise.all([
+    supabaseAdmin.from('profiles').select('id, role, subscription_status, subscription_started_at, subscription_cancelled_at, monthly_price, excluded_from_subscriber_list'),
+    supabaseAdmin.from('monthly_revenue_snapshots').select('month, data').order('month', { ascending: true }),
+    supabaseAdmin.from('business_goals').select('key, label, target, unit, direction, sort').order('sort'),
+    supabaseAdmin.from('funnel_events').select('event_name, created_at').gte('created_at', since14),
+    supabaseAdmin.from('payment_attempts').select('created_at, outcome').gte('created_at', since14),
+    supabaseAdmin.from('push_subscriptions').select('user_id').is('invalid_at', null).not('user_id', 'is', null),
+    supabaseAdmin.from('live_registrations').select('created_at, is_subscriber').gte('created_at', since14),
+    supabaseAdmin.from('agent_runs').select('agent_key, status, ran_at').gte('ran_at', new Date(now - 4 * DAY).toISOString()).order('ran_at', { ascending: false }),
+  ]);
+
+  const people = (profilesRes.data || []).filter((p) => p.role !== 'admin' && !p.excluded_from_subscriber_list);
+  const active = people.filter((p) => p.subscription_status === 'active');
+  const started = (p: any) => (p.subscription_started_at ? new Date(p.subscription_started_at).getTime() : null);
+  const cancelled = (p: any) => (p.subscription_cancelled_at ? new Date(p.subscription_cancelled_at).getTime() : null);
+
+  // הכנסה חודשית לפי תמונות החודש (אותו חישוב של "מנויים מאושרים" - מול מאנדיי)
+  const snaps = (snapsRes.data || []).map((s: any) => ({ month: s.month as string, mrr: Number(s.data?.totalAmount) || 0, count: Number(s.data?.count) || 0, items: (s.data?.items || []) as { price: number }[] }));
+  const cur = snaps[snaps.length - 1];
+  const prev = snaps[snaps.length - 2];
+  const paying = cur ? cur.items.filter((i) => Number(i.price) >= 200).length : null;
+  const trials = cur ? cur.items.filter((i) => Number(i.price) <= 1).length : null;
+  const mrrSeries = snaps.slice(-8).map((s) => ({ label: `${Number(s.month.slice(5, 7))}/${s.month.slice(2, 4)}`, value: s.mrr }));
+
+  // מנויים פעילים לאורך 45 יום (לפי תאריכי הצטרפות/עזיבה)
+  const subsDaily: { label: string; value: number }[] = [];
+  for (let i = 44; i >= 0; i--) {
+    const t = now - i * DAY;
+    const n = people.filter((p) => { const s = started(p); const c = cancelled(p); return s !== null && s <= t && (c === null || c > t) && (p.subscription_status === 'active' || c !== null); }).length;
+    subsDaily.push({ label: short(ilDate(new Date(t))), value: n });
+  }
+
+  // הצטרפו מול עזבו - 8 שבועות אחרונים
+  const weekly: { label: string; joins: number; leaves: number }[] = [];
+  for (let w = 7; w >= 0; w--) {
+    const end = now - w * 7 * DAY; const start = end - 7 * DAY;
+    weekly.push({
+      label: short(ilDate(new Date(start + DAY))),
+      joins: people.filter((p) => { const s = started(p); return s !== null && s > start && s <= end; }).length,
+      leaves: people.filter((p) => { const c = cancelled(p); return c !== null && c > start && c <= end; }).length,
+    });
+  }
+
+  // לידים מהאתר - 14 יום, לפי סוג
+  const fe = funnelRes.data || [];
+  const days: string[] = [];
+  for (let i = 13; i >= 0; i--) days.push(ilDate(new Date(now - i * DAY)));
+  const byDay = (rows: { created_at: string }[]) => days.map((d) => rows.filter((r) => ilDate(new Date(r.created_at)) === d).length);
+  const plan = byDay(fe.filter((e) => e.event_name === 'trading_plan_started'));
+  const live = byDay((livesRes.data || []).filter((r: any) => !r.is_subscriber));
+  const pay = byDay((attemptsRes.data || []) as any);
+  const mentoring = byDay(fe.filter((e) => e.event_name === 'mentoring_form_started'));
+  const leadsDaily = days.map((d, i) => ({ label: short(d), plan: plan[i], live: live[i], pay: pay[i], mentoring: mentoring[i] }));
+  const sum = (a: number[], from: number, to: number) => a.slice(from, to).reduce((x, y) => x + y, 0);
+  const leads7 = sum(plan, 7, 14) + sum(live, 7, 14) + sum(pay, 7, 14) + sum(mentoring, 7, 14);
+  const leadsPrev7 = sum(plan, 0, 7) + sum(live, 0, 7) + sum(pay, 0, 7) + sum(mentoring, 0, 7);
+
+  // משפך 7 ימים
+  const since7 = now - 7 * DAY;
+  const fe7 = fe.filter((e) => new Date(e.created_at).getTime() >= since7);
+  const visits = fe7.filter((e) => ['social_landing_view', 'ad_landing_page_view', 'mentoring_page_view'].includes(e.event_name)).length;
+  const clicks = fe7.filter((e) => e.event_name === 'payment_link_click').length;
+  const joined7 = people.filter((p) => { const s = started(p); return s !== null && s >= since7; }).length;
+  const funnel = [
+    { label: 'כניסות לדפי נחיתה', value: visits },
+    { label: 'לחצו על ₪1', value: clicks },
+    { label: 'הצטרפו', value: joined7 },
+  ];
+
+  // עזיבה ב-30 יום, הצטרפויות החודש, התראות
+  const since30 = now - 30 * DAY;
+  const left30 = people.filter((p) => { const c = cancelled(p); return c !== null && c >= since30; }).length;
+  const base30 = active.length + left30;
+  const churnPct = base30 ? Math.round((left30 / base30) * 1000) / 10 : null;
+  const monthStart = new Date(`${ilDate(new Date()).slice(0, 8)}01T00:00:00+02:00`).getTime();
+  const joinsMonth = people.filter((p) => { const s = started(p); return s !== null && s >= monthStart; }).length;
+  const pushUsers = new Set((pushRes.data || []).map((r: any) => r.user_id));
+  const reachPct = active.length ? Math.round((active.filter((p) => pushUsers.has(p.id)).length / active.length) * 100) : null;
+
+  const current: Record<string, number | null> = {
+    mrr: cur ? cur.mrr : null,
+    paying,
+    trials_month: joinsMonth,
+    churn: churnPct,
+    reach: reachPct,
+    leads_week: leads7,
+    conversion: null,
+    cost_per_sub: null,
+  };
+  const goals = (goalsRes.data || []).map((g: any) => ({ key: g.key, label: g.label, target: Number(g.target), unit: g.unit || '', direction: g.direction, current: current[g.key] ?? null }));
+
+  const latest = new Map<string, { status: string; ran_at: string }>();
+  (runsRes.data || []).forEach((r: any) => { if (!latest.has(r.agent_key)) latest.set(r.agent_key, r); });
+  const AGENTS: [string, string, number][] = [
+    ['daily_review', 'סקירה יומית', 50], ['monday_sync', 'סנכרון מאנדיי', 28], ['content', 'תוכן יומי', 74], ['campaigns', 'קמפיינר', 28],
+    ['marketing_report', 'בקרת סושיאל', 28], ['comments', 'תגובות והודעות', 14], ['email_campaigns', 'מיילים', 28], ['lessons', 'לייב ← ספרייה', 9999], ['claude_tasks', 'משימות ל-Claude', 26],
+  ];
+  const agents = AGENTS.map(([key, name, maxH]) => {
+    const r = latest.get(key);
+    const late = !r ? maxH < 9999 : now - new Date(r.ran_at).getTime() > maxH * 3600e3;
+    return { key, name, lastRan: r?.ran_at || null, state: r?.status === 'error' ? 'error' : late ? 'late' : r ? 'ok' : 'idle' };
+  });
+
+  return NextResponse.json({
+    kpi: { mrr: cur?.mrr ?? null, mrrPrev: prev?.mrr ?? null, paying, trials, active: active.length, churnPct, left30, joinsMonth, leads7, leadsPrev7, reachPct },
+    goals, mrrSeries, subsDaily, weekly, leadsDaily, funnel, agents,
+  });
+}
