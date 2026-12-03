@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { supabaseAdmin } from '@/lib/instantLogin';
+import { setMonthlyCostOnMonday } from '@/lib/tradingPlan/monday';
 
 async function requireAdmin(request: Request) {
   const authHeader = request.headers.get('Authorization') || '';
@@ -32,10 +33,14 @@ export async function PATCH(request: Request, { params }: { params: { id: string
     .from('profiles')
     .update({ monthly_price: monthlyPrice })
     .eq('id', params.id)
-    .select('id, monthly_price')
+    .select('id, monthly_price, phone, email')
     .single();
 
   if (error) return NextResponse.json({ error: 'שגיאה בעדכון' }, { status: 500 });
 
-  return NextResponse.json({ ok: true, monthlyPrice: data.monthly_price });
+  // גם במאנדיי - אחרת הסנכרון היומי מחזיר את הערך הישן
+  let monday: { ok: boolean; matched: boolean; error?: string } | null = null;
+  if (monthlyPrice !== null) monday = await setMonthlyCostOnMonday({ phone: data.phone, email: data.email, monthlyCost: monthlyPrice });
+
+  return NextResponse.json({ ok: true, monthlyPrice: data.monthly_price, mondayUpdated: !!monday?.matched });
 }

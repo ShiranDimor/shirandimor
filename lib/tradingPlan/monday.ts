@@ -1170,3 +1170,32 @@ export async function auditWhatsappGroupPush(
     dryRun,
   };
 }
+
+// עדכון "עלות חודשית ששילם" במאנדיי מתוך הלוח באתר (שירן, 3.12: "כל דבר שאני צריכה לעדכן - שתהיה לי
+// האפשרות בלוח"). מאנדיי הוא המקור שהסנכרון היומי קורא ממנו - בלי זה עדכון באתר היה נדרס למחרת
+export async function setMonthlyCostOnMonday(params: { phone?: string | null; email?: string | null; monthlyCost: number }): Promise<{ ok: boolean; matched: boolean; error?: string }> {
+  const token = process.env.MONDAY_API_TOKEN;
+  const boardId = process.env.MONDAY_BOARD_ID;
+  if (!token || !boardId) return { ok: false, matched: false, error: 'missing_monday_config' };
+  try {
+    const { phoneColumnId, emailColumnId, monthlyCostColumnId } = await getBoardSchema(token, boardId);
+    if (!monthlyCostColumnId) return { ok: false, matched: false, error: 'missing_cost_column' };
+    const existing = await findItemByContactAnywhere(
+      token, boardId, phoneColumnId, emailColumnId,
+      params.phone ? normalizePhone(params.phone) : null,
+      params.email ? params.email.trim().toLowerCase() : null,
+      []
+    );
+    if (!existing) return { ok: true, matched: false };
+    await mondayRequest(
+      token,
+      `mutation ($boardId: ID!, $itemId: ID!, $columnValues: JSON!) {
+        change_multiple_column_values (board_id: $boardId, item_id: $itemId, column_values: $columnValues) { id }
+      }`,
+      { boardId, itemId: existing.id, columnValues: JSON.stringify({ [monthlyCostColumnId]: String(params.monthlyCost) }) }
+    );
+    return { ok: true, matched: true };
+  } catch (e) {
+    return { ok: false, matched: false, error: e instanceof Error ? e.message : 'unknown_error' };
+  }
+}

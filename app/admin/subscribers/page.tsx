@@ -311,6 +311,8 @@ export default function AdminSubscribersPage() {
       body: JSON.stringify({ monthlyPrice }),
     });
     if (!res.ok) { window.alert('העדכון נכשל'); return; }
+    const out = await res.json().catch(() => ({}));
+    if (monthlyPrice !== null && !out.mondayUpdated) window.alert('עודכן באתר, אבל לא נמצא כרטיס תואם במאנדיי - כדאי לעדכן שם ידנית, אחרת הסנכרון היומי יחזיר את המחיר הקודם');
     loadRevenue();
   }
 
@@ -782,7 +784,7 @@ export default function AdminSubscribersPage() {
               className="btn-outline"
               style={{ padding: '5px 10px', fontSize: '11px', whiteSpace: 'nowrap' }}
               onClick={() => editPrice(sub, priceFor(sub))}
-              title="קביעה ידנית של העלות החודשית - בדרך כלל מגיע אוטומטית מהסנכרון מול מאנדיי"
+              title="עדכון העלות החודשית - מתעדכן גם באתר וגם במאנדיי"
             >
               ✏️ מחיר
             </button>
