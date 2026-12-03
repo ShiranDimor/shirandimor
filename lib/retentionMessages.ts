@@ -10,15 +10,15 @@ export { RETENTION_TEMPLATES, type RetentionKind };
 
 export async function sendRetentionMessage(userId: string, kind: RetentionKind, opts: { test?: boolean } = {}) {
   const t = RETENTION_TEMPLATES[kind];
-  const { error } = await supabaseAdmin.from('member_messages').insert({
+  const { data: row, error } = await supabaseAdmin.from('member_messages').insert({
     user_id: userId, kind, title: t.title, body: t.body, cta_label: t.ctaLabel, cta_url: t.ctaUrl, is_test: !!opts.test,
-  });
-  if (error) return { ok: false, error: error.message };
+  }).select('id').single();
+  if (error || !row) return { ok: false, error: error?.message || 'insert_failed' };
   // התראה: בבדיקה לשירן עצמה - תמיד (התראות אליה לא מוגבלות בשעות). למנויים - רק בשעות המותרות;
   // מחוץ להן ההודעה מחכה באתר ולא נשלחת התראה
   let pushed = false;
   if (opts.test || !isQuietNow()) {
-    const r = await sendPushToUser(userId, { title: `${opts.test ? '🧪 ' : ''}${t.title}`, body: t.push, url: '/' });
+    const r = await sendPushToUser(userId, { title: `${opts.test ? '🧪 ' : ''}${t.title}`, body: t.push, url: `/message/${row.id}` });
     pushed = (r as { sent?: number }).sent ? true : false;
   }
   return { ok: true, pushed };
