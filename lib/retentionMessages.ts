@@ -1,0 +1,25 @@
+import { supabaseAdmin } from '@/lib/instantLogin';
+import { sendPushToUser } from '@/lib/webPush';
+import { isQuietNow } from '@/lib/quietHours';
+
+// נוסחי ההודעות של סוכן השימור (3.12) - בקול של שירן, גוף ראשון, בלי הייפ. כל הודעה מופיעה
+// גם כהודעה אישית בעמוד הבית באתר וגם כהתראה (התראה רק בשעות המותרות). ווטסאפ - רק לינק wa.me
+// שהמנוי לוחץ עליו בעצמו, אף פעם לא שליחה אוטומטית
+import { RETENTION_TEMPLATES, type RetentionKind } from '@/lib/retentionTemplates';
+export { RETENTION_TEMPLATES, type RetentionKind };
+
+export async function sendRetentionMessage(userId: string, kind: RetentionKind, opts: { test?: boolean } = {}) {
+  const t = RETENTION_TEMPLATES[kind];
+  const { error } = await supabaseAdmin.from('member_messages').insert({
+    user_id: userId, kind, title: t.title, body: t.body, cta_label: t.ctaLabel, cta_url: t.ctaUrl, is_test: !!opts.test,
+  });
+  if (error) return { ok: false, error: error.message };
+  // התראה: בבדיקה לשירן עצמה - תמיד (התראות אליה לא מוגבלות בשעות). למנויים - רק בשעות המותרות;
+  // מחוץ להן ההודעה מחכה באתר ולא נשלחת התראה
+  let pushed = false;
+  if (opts.test || !isQuietNow()) {
+    const r = await sendPushToUser(userId, { title: `${opts.test ? '🧪 ' : ''}${t.title}`, body: t.push, url: '/' });
+    pushed = (r as { sent?: number }).sent ? true : false;
+  }
+  return { ok: true, pushed };
+}
