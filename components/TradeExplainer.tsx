@@ -19,26 +19,19 @@ const fmt = (n: number) => n.toLocaleString('en-US', { maximumFractionDigits: 2 
 
 export default function TradeExplainer({ symbol, direction, entry, stop, target, maxEntry, halfSize }: Props) {
   const [open, setOpen] = useState(false);
-  const [size, setSize] = useState('');
-  const [riskPct, setRiskPct] = useState('1');
+  // שירן 3.12: הסיכון נקבע כסכום כסף לעסקה, ושונה מסוחר לסוחר - לכן בלי ברירת מחדל ובלי אחוזים
+  const [riskUsd, setRiskUsd] = useState('');
 
-  useEffect(() => {
-    try {
-      setSize(localStorage.getItem('sd_calc_size') || '');
-      setRiskPct(localStorage.getItem('sd_calc_risk') || '1');
-    } catch { /* ignore */ }
-  }, []);
-  useEffect(() => { try { if (size) localStorage.setItem('sd_calc_size', size); localStorage.setItem('sd_calc_risk', riskPct); } catch { /* ignore */ } }, [size, riskPct]);
+  useEffect(() => { try { setRiskUsd(localStorage.getItem('sd_calc_risk_usd') || ''); } catch { /* ignore */ } }, []);
+  useEffect(() => { try { if (riskUsd) localStorage.setItem('sd_calc_risk_usd', riskUsd); } catch { /* ignore */ } }, [riskUsd]);
 
   const isLong = direction === 'long';
   const perShareRisk = Math.abs(entry - stop);
-  const portfolio = Number(size.replace(/[^\d.]/g, ''));
-  const pct = Number(riskPct);
+  const risk = Number(riskUsd.replace(/[^\d.]/g, ''));
   let shares = 0;
-  if (portfolio > 0 && pct > 0 && perShareRisk > 0) {
-    shares = Math.floor((portfolio * pct / 100) / perShareRisk);
+  if (risk > 0 && perShareRisk > 0) {
+    shares = Math.floor(risk / perShareRisk);
     if (halfSize) shares = Math.floor(shares / 2);
-    shares = Math.min(shares, Math.floor(portfolio / entry));
   }
 
   const h: React.CSSProperties = { fontSize: '12.5px', fontWeight: 700, color: 'var(--text-primary)', margin: '12px 0 4px' };
@@ -67,22 +60,17 @@ export default function TradeExplainer({ symbol, direction, entry, stop, target,
           </p>
 
           <div style={h}>כמה מניות?</div>
-          <p style={p}>הכמות נקבעת לפי כמה כסף מוכנים להפסיד אם הסטופ נתפס - לא לפי כמה כסף יש.</p>
-          <div style={{ display: 'flex', gap: '8px', margin: '8px 0' }}>
-            <label style={{ flex: 2, fontSize: '11px', color: 'var(--text-tertiary)' }}>גודל התיק שלי ($)
-              <input style={inp} inputMode="decimal" value={size} onChange={(e) => setSize(e.target.value)} placeholder="למשל 10000" />
-            </label>
-            <label style={{ flex: 1, fontSize: '11px', color: 'var(--text-tertiary)' }}>סיכון לעסקה (%)
-              <input style={inp} inputMode="decimal" value={riskPct} onChange={(e) => setRiskPct(e.target.value)} />
-            </label>
-          </div>
+          <p style={p}>הכמות נקבעת לפי הסיכון הכספי שלך לעסקה - כמה כסף את/ה מוכן/ה להפסיד אם הסטופ נתפס. הסכום הזה אישי ושונה מסוחר לסוחר.</p>
+          <label style={{ display: 'block', fontSize: '11px', color: 'var(--text-tertiary)', margin: '8px 0' }}>הסיכון שלי לעסקה ($)
+            <input style={inp} inputMode="decimal" value={riskUsd} onChange={(e) => setRiskUsd(e.target.value)} />
+          </label>
           {shares > 0 ? (
             <p style={{ ...p, color: 'var(--text-primary)' }}>
               <b>{shares} מניות</b> · אם הסטופ נתפס: הפסד של כ-${fmt(shares * perShareRisk)} · עלות: כ-${fmt(shares * entry)}
               {halfSize && <><br /><span style={{ color: 'var(--lavender)' }}>בעסקה הזו אני בחצי כמות, אז החישוב כבר מחולק ב-2.</span></>}
             </p>
           ) : (
-            <p style={{ ...p, color: 'var(--text-tertiary)' }}>מכניסים גודל תיק ורואים את החישוב. הסיכון בדולרים לכל מניה כאן: ${fmt(perShareRisk)}.</p>
+            <p style={{ ...p, color: 'var(--text-tertiary)' }}>מכניסים את הסיכון שלך ורואים את החישוב. הסיכון לכל מניה כאן (המרחק מהכניסה לסטופ): ${fmt(perShareRisk)}.</p>
           )}
 
           <p style={{ fontSize: '10.5px', color: 'var(--text-tertiary)', lineHeight: 1.5, marginTop: '10px' }}>
