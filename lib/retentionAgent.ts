@@ -14,7 +14,7 @@ const DAY = 864e5;
 function weekdayBucket(id: string) { let h = 0; for (const ch of id) h = (h * 31 + ch.charCodeAt(0)) >>> 0; return h % 6; }
 // שליחה אוטומטית למנויים - כבויה עד ששירן מאשרת את נוסחי ההודעות (3.12). עד אז הסוכן מחשב,
 // מעדכן את הלוח ופותח משימות, ומראה בלוח למי *היה* שולח
-export const RETENTION_AUTO_SEND = false;
+export const RETENTION_AUTO_SEND = true; // שירן אישרה את הנוסחים 3.12
 const TRACKING_START = new Date('2026-12-02T00:00:00+02:00').getTime(); // last_seen נאסף מ-2.12
 
 type Member = {
