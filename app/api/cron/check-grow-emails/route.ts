@@ -35,12 +35,26 @@ export async function GET(request: Request) {
     return NextResponse.json({ ok: false, error: 'gmail_not_configured_or_failed' }, { status: 500 });
   }
 
+  // מזהי המיילים שכבר טופלו פעם - בלי זה אותו מייל תשלום נבדק מחדש כל רבע שעה במשך עד 3 ימים,
+  // וגם מי שבוטל/ה שוב תוך דקות משחזור כזה (ולכן role חזר ל-lead) היה נראה כמו "הפעלה חדשה"
+  // לגיטימית שוב ושוב - ר' הערה ב-supabase/migrations/20261203_grow_email_recovery_log.sql
+  const { data: alreadyLogged } = await supabaseAdmin.from('grow_email_recovery_log').select('message_id');
+  const processedIds = new Set((alreadyLogged || []).map((r) => r.message_id));
+
   let recovered = 0;
   let alreadyActive = 0;
   let failed = 0;
+  let skipped = 0;
 
   for (const payment of payments) {
-    if (!payment.email) continue; // ensureActiveSubscriberAccount דורש אימייל אמיתי כדי שההתחברות תעבוד
+    if (processedIds.has(payment.messageId)) { skipped++; continue; }
+
+    if (!payment.email) { // ensureActiveSubscriberAccount דורש אימייל אמיתי כדי שההתחברות תעבוד
+      await supabaseAdmin.from('grow_email_recovery_log').insert({
+        message_id: payment.messageId, transaction_id: payment.transactionId, phone: payment.phone, name: payment.name, outcome: 'skipped_no_email',
+      });
+      continue;
+    }
 
     try {
       const { userId, newlyActivated, repeatTrialAbuse } = await ensureActiveSubscriberAccount(
@@ -49,6 +63,9 @@ export async function GET(request: Request) {
 
       if (!newlyActivated) {
         alreadyActive++;
+        await supabaseAdmin.from('grow_email_recovery_log').insert({
+          message_id: payment.messageId, transaction_id: payment.transactionId, phone: payment.phone, name: payment.name, outcome: 'already_active',
+        });
         continue;
       }
 
@@ -68,6 +85,9 @@ export async function GET(request: Request) {
         .catch((e) => console.error('check-grow-emails: חבר מביא חבר נכשל', e));
 
       recovered++;
+      await supabaseAdmin.from('grow_email_recovery_log').insert({
+        message_id: payment.messageId, transaction_id: payment.transactionId, phone: payment.phone, name: payment.name, outcome: 'recovered',
+      });
       await alertAdmins(
         '🛟 תשלום שהוחמץ שוחזר דרך המייל',
         `${payment.name} (${payment.phone}) - ה-webhook של Grow לא טיפל בתשלום הזה, אבל המייל תפס אותו ועכשיו יש לו/ה גישה מלאה.`
@@ -75,9 +95,12 @@ export async function GET(request: Request) {
     } catch (e) {
       failed++;
       console.error(`check-grow-emails: נכשל שחזור עבור ${payment.name}`, e);
+      await supabaseAdmin.from('grow_email_recovery_log').insert({
+        message_id: payment.messageId, transaction_id: payment.transactionId, phone: payment.phone, name: payment.name, outcome: 'failed',
+      });
       await alertAdmins('⚠️ שחזור תשלום מהמייל נכשל', `${payment.name} (${payment.phone}) - צריך לטפל ידנית ב-/admin/subscribers`);
     }
   }
 
-  return NextResponse.json({ ok: true, checked: payments.length, recovered, alreadyActive, failed });
+  return NextResponse.json({ ok: true, checked: payments.length, skipped, recovered, alreadyActive, failed });
 }
