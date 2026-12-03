@@ -20,7 +20,8 @@ const fmt = (iso: string) => new Date(iso).toLocaleString('he-IL', { day: 'numer
 function health(a: Agent): { label: string; color: string; bg: string } {
   if (!a.runKey) return { label: 'לא מדווח ללוח', color: ceo.neutral, bg: ceo.neutralBg };
   const r = a.runs[0];
-  if (!r) return { label: 'עוד לא רץ', color: ceo.neutral, bg: ceo.neutralBg };
+  // סוכן שעובד לפי בקשה (מנהל הסושיאל) מדווח רק כשיש בקשה - בלי בקשות זה לא תקלה
+  if (!r) return a.key === 'social' ? { label: 'מחכה לבקשה', color: ceo.success, bg: ceo.successBg } : { label: 'עוד לא רץ', color: ceo.neutral, bg: ceo.neutralBg };
   if (r.status === 'error') return { label: 'נכשל', color: ceo.danger, bg: ceo.dangerBg };
   if (r.status === 'warn') return { label: 'יש הערה', color: ceo.warning, bg: ceo.warningBg };
   return { label: 'תקין', color: ceo.success, bg: ceo.successBg };
