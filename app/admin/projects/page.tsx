@@ -158,6 +158,7 @@ function TasksTab({ tasks, areas, projects, areaName, reload }: { tasks: Task[];
   const [dueAt, setDueAt] = useState('');
   const [saving, setSaving] = useState(false);
   const [filter, setFilter] = useState<'open' | 'all'>('open');
+  const [openTask, setOpenTask] = useState<string | null>(null);
 
   async function create() {
     if (!title.trim()) return;
@@ -234,9 +235,10 @@ function TasksTab({ tasks, areas, projects, areaName, reload }: { tasks: Task[];
           const overdue = t.due_at && new Date(t.due_at).getTime() < Date.now() && !['done', 'cancelled'].includes(t.status);
           const pb = priorityBadge(t.priority);
           return (
-            <div key={t.id} style={{ background: ceo.surface, padding: '12px 14px', display: 'flex', alignItems: 'center', gap: '12px' }}>
-              <div style={{ flex: 1, minWidth: 0 }}>
-                <div style={{ fontSize: '13px', fontWeight: 600 }}>{t.title}</div>
+            <div key={t.id} style={{ background: ceo.surface }}>
+            <div style={{ padding: '12px 14px', display: 'flex', alignItems: 'center', gap: '12px' }}>
+              <div style={{ flex: 1, minWidth: 0, cursor: 'pointer' }} onClick={() => setOpenTask(openTask === t.id ? null : t.id)} title="לחיצה - פרטים">
+                <div style={{ fontSize: '13px', fontWeight: 600 }}>{t.title} <span style={{ color: ceo.textTertiary, fontWeight: 400, fontSize: '11px' }}>{openTask === t.id ? '⌃' : '⌄'}</span></div>
                 <div style={{ fontSize: '11px', color: overdue ? ceo.danger : ceo.textTertiary, fontWeight: overdue ? 700 : 400, marginTop: '2px' }}>
                   {areaName(t.business_area_id)} · {t.owner_name || 'ללא אחראי/ת'}{t.due_at ? ` · יעד: ${formatHeDate(t.due_at)}${overdue ? ' (באיחור)' : ''}` : ''}
                 </div>
@@ -257,6 +259,8 @@ function TasksTab({ tasks, areas, projects, areaName, reload }: { tasks: Task[];
               <select value={t.status} onChange={(e) => updateStatus(t.id, e.target.value)} style={{ fontSize: '11.5px', padding: '5px 8px', borderRadius: '6px', border: `1px solid ${ceo.border}`, cursor: 'pointer', flexShrink: 0, background: ceo.surfaceRaised, color: ceo.textPrimary, colorScheme: 'light' }}>
                 {TASK_STATUSES.map((s) => <option key={s} value={s}>{statusBadge(s).label}</option>)}
               </select>
+            </div>
+            {openTask === t.id && <TaskDetails t={t} />}
             </div>
           );
         })}
@@ -449,3 +453,28 @@ function DecisionsTab({ decisions, reload }: { decisions: Decision[]; reload: ()
 }
 
 const inputStyle: React.CSSProperties = { padding: '9px 12px', borderRadius: '8px', border: `1px solid ${ceo.border}`, fontSize: '13px', fontFamily: 'inherit', background: ceo.surfaceRaised, color: ceo.textPrimary, colorScheme: 'light' };
+
+// פרטי משימה בלחיצה (שירן 3.12): התיאור המלא, קישורים לחיצים, ולמשימות "לדבר עם X" - קישור לכרטיס
+// של המנוי בלוח השימור (מצב, התראות, מתי נכנס/ה לאחרונה, הודעות)
+function TaskDetails({ t }: { t: Task }) {
+  const desc = (t.description || '').trim();
+  const talk = t.title.match(/^לדבר עם (.+?)(?:\s+-\s+.*)?$/);
+  const name = talk ? talk[1].trim() : null;
+  const parts = desc.split(/(https?:\/\/\S+)/g);
+  return (
+    <div style={{ padding: '0 14px 14px', fontSize: '12.5px', color: ceo.textSecondary, lineHeight: 1.6 }}>
+      {desc ? (
+        <div style={{ whiteSpace: 'pre-line', background: ceo.surfaceRaised, borderRadius: '8px', padding: '10px 12px', marginBottom: '10px' }}>
+          {parts.map((p, i) => /^https?:\/\//.test(p)
+            ? <a key={i} href={p} target="_blank" rel="noopener noreferrer" style={{ color: ceo.accent, fontWeight: 700 }}>{p.includes('wa.me') ? 'לפתוח בווטסאפ (נוסח מוכן - את שולחת)' : 'לפתוח קישור'}</a>
+            : <span key={i}>{p.replace(/לשלוח בווטסאפ \(נוסח מוכן, את שולחת\):\s*$/, '')}</span>)}
+        </div>
+      ) : <div style={{ color: ceo.textTertiary, marginBottom: '10px' }}>אין פרטים נוספים למשימה הזו.</div>}
+      {name && (
+        <a href={`/admin/retention?q=${encodeURIComponent(name)}`} style={{ display: 'inline-block', background: ceo.accentSoft, border: `1px solid ${ceo.accent}`, color: ceo.textPrimary, borderRadius: '8px', padding: '7px 12px', fontWeight: 700, textDecoration: 'none' }}>
+          👤 לכרטיס של {name} - מצב, התראות, כניסות לאתר
+        </a>
+      )}
+    </div>
+  );
+}

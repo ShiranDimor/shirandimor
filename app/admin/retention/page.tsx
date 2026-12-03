@@ -29,6 +29,9 @@ export default function RetentionPage() {
   const [board, setBoard] = useState<Board | null>(null);
   const [err, setErr] = useState('');
   const [filter, setFilter] = useState<'all' | 'red' | 'orange' | 'green' | 'new'>('all');
+  // ?q=שם - הגעה מכרטיס משימה "לדבר עם X" (3.12): מציגים רק את המנוי הזה
+  const [q, setQ] = useState('');
+  useEffect(() => { try { setQ(new URLSearchParams(window.location.search).get('q') || ''); } catch { /* */ } }, []);
 
   useEffect(() => {
     (async () => {
@@ -40,7 +43,7 @@ export default function RetentionPage() {
     })();
   }, []);
 
-  const rows = (board?.rows || []).filter((r) => filter === 'all' || (filter === 'new' ? r.dayN < 30 : r.level === filter))
+  const rows = (board?.rows || []).filter((r) => (!q || r.name.includes(q.trim())) && (filter === 'all' || (filter === 'new' ? r.dayN < 30 : r.level === filter)))
     .sort((a, b) => ({ red: 0, orange: 1, green: 2 }[a.level] - { red: 0, orange: 1, green: 2 }[b.level]) || a.dayN - b.dayN);
   const count = (l: string) => (board?.rows || []).filter((r) => r.level === l).length;
   const cell: React.CSSProperties = { padding: '10px 8px', borderBottom: `1px solid ${ceo.borderSoft}`, fontSize: 13, verticalAlign: 'top', textAlign: 'right' };
@@ -77,6 +80,12 @@ export default function RetentionPage() {
             {board.autoSend ? 'שליחה אוטומטית פעילה: הסוכן שולח הודעות אישיות לבד, פעם ביום בשעות המותרות.' : `שליחה אוטומטית עדיין כבויה - מחכה לאישור שלך על הנוסחים למטה. ${board.planned.length ? `היום היו מקבלים הודעה: ${board.planned.map((p) => `${p.name} (${KIND_LABEL[p.kind] || p.kind})`).join(', ')}.` : 'היום אף אחד לא היה מקבל הודעה.'}`}
             {board.lastRun && <div style={{ color: ceo.textTertiary, marginTop: 4 }}>ריצה אחרונה {fmtD(board.lastRun.ran_at)}: {board.lastRun.summary}</div>}
           </div>
+          {q && (
+            <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 10, fontSize: 13 }}>
+              <span>מציג רק את: <b>{q}</b></span>
+              <button type="button" onClick={() => { setQ(''); try { window.history.replaceState(null, '', '/admin/retention'); } catch { /* */ } }} style={{ background: 'none', border: `1px solid ${ceo.border}`, borderRadius: 999, padding: '4px 12px', cursor: 'pointer', fontFamily: 'inherit', color: ceo.textSecondary }}>להציג את כולם</button>
+            </div>
+          )}
           <div style={{ background: ceo.surface, border: `1px solid ${ceo.border}`, borderRadius: 14, overflowX: 'auto', marginBottom: 28 }}>
             <table style={{ width: '100%', borderCollapse: 'collapse', minWidth: 760 }}>
               <thead><tr style={{ background: ceo.surfaceRaised }}>
