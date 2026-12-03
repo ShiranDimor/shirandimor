@@ -66,7 +66,7 @@ export async function POST(request: Request) {
       claude_status: 'queued', status: 'new', claude_requested_at: now, updated_at: now,
       claude_note: `${t.claude_note ? `${t.claude_note}\n\n` : ''}${line}`,
     }).eq('id', id);
-    if (t.source_ref?.startsWith('social_requests:')) {
+    if (t.source_ref?.startsWith('social_requests:') && /^\d+$/.test(t.source_ref.split(':')[1] || '')) {
       await supabaseAdmin.from('social_requests').update({ status: 'open', updated_at: now }).eq('id', Number(t.source_ref.split(':')[1]));
     }
     return NextResponse.json({ ok: true });
