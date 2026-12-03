@@ -6,6 +6,7 @@ import { supabase } from '@/lib/supabase';
 import CeoShell from '@/components/admin/ceo/CeoShell';
 import { ceo } from '@/lib/ceoTheme';
 import { DEPTS, type AgentDef } from '@/lib/agents';
+import SocialPanel from '@/components/admin/SocialPanel';
 
 // "הצוות שלי" - כל הסוכנים במקום אחד (שירן 3.12). לחיצה על סוכן: מה הוא עושה, מתי, מה הוא אף פעם
 // לא עושה, הריצות האחרונות - ואפשר לכתוב לו הערה, להוסיף או להוריד משימה, או לבקש להשהות
@@ -121,6 +122,8 @@ export default function AgentsPage() {
                     ))}
                   </div>
                 </div>
+
+                {open.key === 'social' && <SocialPanel />}
 
                 <div style={{ marginTop: 18, paddingTop: 14, borderTop: `1px solid ${ceo.border}` }}>
                   <div style={{ fontWeight: 600, fontSize: 13.5, marginBottom: 8 }}>לכתוב לסוכן</div>
