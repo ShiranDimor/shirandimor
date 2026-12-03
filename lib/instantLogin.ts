@@ -16,6 +16,16 @@ export const supabaseAdmin = createClient(
   { global: { fetch: noStoreFetch } }
 );
 
+// אימות קוד/קישור כניסה צריך client נפרד וחד-פעמי: verifyOtp שומר את ה-session על ה-client שעליו
+// הוא נקרא, ואם זה supabaseAdmin המשותף - שאילתות אחרות באותו שרת היו עלולות לרוץ בהרשאות המשתמש
+// הזה במקום ב-service role
+export function createVerifyClient() {
+  return createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!, {
+    auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
+    global: { fetch: noStoreFetch },
+  });
+}
+
 function generateSixDigitCode(): string {
   return String(Math.floor(100000 + Math.random() * 900000));
 }

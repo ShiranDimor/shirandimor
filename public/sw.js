@@ -43,7 +43,7 @@ self.addEventListener('push', (event) => {
         body: data.body,
         icon: '/icons/icon-192.png',
         badge: '/icons/icon-192.png',
-        data: { url: data.url },
+        data: { url: data.url, logId: data.logId || null },
         requireInteraction: isTrade,
         ...(isTrade ? { vibrate: [250, 100, 250, 100, 250] } : {}),
       }),
@@ -55,6 +55,13 @@ self.addEventListener('push', (event) => {
 self.addEventListener('notificationclick', (event) => {
   event.notification.close();
   const url = event.notification.data?.url || '/';
+  // סוכן השימור: מי באמת פותח את ההתראות (לא רק מקבל). שגיאה כאן לא עוצרת את פתיחת האתר
+  const logId = event.notification.data?.logId;
+  if (logId) {
+    self.registration.pushManager.getSubscription()
+      .then((sub) => sub && fetch('/api/push/click', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ logId, endpoint: sub.endpoint }) }))
+      .catch(() => {});
+  }
   const targetUrl = new URL(url, self.location.origin).href;
 
   event.waitUntil(

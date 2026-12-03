@@ -184,6 +184,7 @@ export default function AdminDashboard() {
       { key: 'marketing_report', name: 'בקרת הסושיאל', maxHours: 28 },
       { key: 'comments', name: 'בדיקת תגובות והודעות', maxHours: 14 },
       { key: 'claude_tasks', name: 'משימות ל-Claude', maxHours: 26 },
+      { key: 'retention', name: 'סוכן השימור', maxHours: 50 },
     ];
     const runs = (agentRunsRes.data || []) as { agent_key: string; status: string; summary: string | null; ran_at: string }[];
     const latestRun = new Map<string, (typeof runs)[number]>();
@@ -194,7 +195,8 @@ export default function AdminDashboard() {
     if (ilDay !== 6) {
       AGENT_EXPECT.forEach((a) => {
         const r = latestRun.get(a.key);
-        if (!r || Date.now() - new Date(r.ran_at).getTime() > a.maxHours * 3600e3) agentIssues.push({ key: a.key, text: `${a.name} לא דיווח/ה בזמן`, at: r?.ran_at || nowIso });
+        // סוכן שעוד לא רץ אף פעם (חדש) - לא תקלה; רק מי שרץ בעבר והפסיק
+        if (r && Date.now() - new Date(r.ran_at).getTime() > a.maxHours * 3600e3) agentIssues.push({ key: a.key, text: `${a.name} לא דיווח/ה בזמן`, at: r?.ran_at || nowIso });
       });
     }
     setStaleAutomationsCount(staleAutomations.length + agentIssues.length);

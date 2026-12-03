@@ -116,7 +116,7 @@ export async function GET(request: Request) {
   (runsRes.data || []).forEach((r: any) => { if (!latest.has(r.agent_key)) latest.set(r.agent_key, r); });
   const AGENTS: [string, string, number][] = [
     ['daily_review', 'סקירה יומית', 50], ['monday_sync', 'סנכרון מאנדיי', 28], ['content', 'תוכן יומי', 74], ['campaigns', 'קמפיינר', 28],
-    ['marketing_report', 'בקרת סושיאל', 28], ['comments', 'תגובות והודעות', 14], ['email_campaigns', 'מיילים', 28], ['lessons', 'לייב ← ספרייה', 9999], ['claude_tasks', 'משימות ל-Claude', 26],
+    ['marketing_report', 'בקרת סושיאל', 28], ['comments', 'תגובות והודעות', 14], ['email_campaigns', 'מיילים', 28], ['lessons', 'לייב ← ספרייה', 9999], ['claude_tasks', 'משימות ל-Claude', 26], ['retention', 'סוכן השימור', 26],
   ];
   const agents = AGENTS.map(([key, name, maxH]) => {
     const r = latest.get(key);

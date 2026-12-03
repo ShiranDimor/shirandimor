@@ -1,15 +1,49 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { supabase } from '@/lib/supabase';
 import CeoShell from '@/components/admin/ceo/CeoShell';
 import { ceo } from '@/lib/ceoTheme';
 import { RETENTION_TEMPLATES, type RetentionKind } from '@/lib/retentionTemplates';
+import { GOAL_LABEL } from '@/lib/memberGoals';
+
+type Row = { id: string; name: string; phone: string | null; dayN: number; goals: string[]; level: 'green' | 'orange' | 'red'; reasons: string[]; daysSinceSeen: number | null; pushOk: boolean; firstChargeDate: string | null; lastMessage: { kind: string; created_at: string; seen_at: string | null; clicked_at: string | null } | null };
+type Board = { autoSend: boolean; lastRun: { summary: string; ran_at: string } | null; planned: { name: string; kind: string }[]; rows: Row[] };
+const LEVEL: Record<string, { label: string; color: string; bg: string }> = {
+  red: { label: 'דורש טיפול', color: ceo.danger, bg: 'rgba(220,38,38,0.10)' },
+  orange: { label: 'לשים לב', color: ceo.warning, bg: 'rgba(180,83,9,0.10)' },
+  green: { label: 'תקין', color: ceo.success, bg: ceo.successBg },
+};
+const KIND_LABEL: Record<string, string> = { after_losses: 'אחרי הפסדים', vanished: 'נעלם מהאתר', feedback: 'שאלה אישית' };
+const fmtD = (iso: string) => { const d = new Date(iso); return `${d.getDate()}.${d.getMonth() + 1}`; };
+function wa(phone: string | null, first: string) {
+  if (!phone) return null;
+  const t = `היי ${first}, זו שירן 🙂 רציתי לבדוק איך את/ה מרגיש/ה בקהילה עד עכשיו? יש משהו שלא ברור או שאני יכולה לעזור בו?`;
+  return `https://wa.me/${phone.replace(/\D/g, '').replace(/^0/, '972')}?text=${encodeURIComponent(t)}`;
+}
 
 // סוכן השימור (3.12) - שלב ראשון: שירן רואה ובודקת על עצמה את ההודעות שמנויים יקבלו
 export default function RetentionPage() {
   const [busy, setBusy] = useState<string | null>(null);
   const [msg, setMsg] = useState('');
+  const [board, setBoard] = useState<Board | null>(null);
+  const [err, setErr] = useState('');
+  const [filter, setFilter] = useState<'all' | 'red' | 'orange' | 'green' | 'new'>('all');
+
+  useEffect(() => {
+    (async () => {
+      const { data: { session } } = await supabase.auth.getSession();
+      const res = await fetch('/api/admin/retention/board', { headers: { Authorization: `Bearer ${session?.access_token}` } });
+      const j = await res.json().catch(() => ({}));
+      if (!res.ok) { setErr(j.error || 'שגיאה בטעינה'); return; }
+      setBoard(j);
+    })();
+  }, []);
+
+  const rows = (board?.rows || []).filter((r) => filter === 'all' || (filter === 'new' ? r.dayN <= 30 : r.level === filter))
+    .sort((a, b) => ({ red: 0, orange: 1, green: 2 }[a.level] - { red: 0, orange: 1, green: 2 }[b.level]) || a.dayN - b.dayN);
+  const count = (l: string) => (board?.rows || []).filter((r) => r.level === l).length;
+  const cell: React.CSSProperties = { padding: '10px 8px', borderBottom: `1px solid ${ceo.borderSoft}`, fontSize: 13, verticalAlign: 'top', textAlign: 'right' };
 
   async function sendTest(kind: RetentionKind) {
     setBusy(kind); setMsg('');
@@ -28,7 +62,49 @@ export default function RetentionPage() {
   }
 
   return (
-    <CeoShell title="סוכן השימור" subtitle="ההודעות האישיות שמנויים יקבלו - אפשר לשלוח ניסיון אלייך ולראות בדיוק איך זה נראה אצלם">
+    <CeoShell title="סוכן השימור" subtitle="כל המנויים הפעילים - מי בסדר, מי צריך תשומת לב ולמה. מתחת: ההודעות האישיות, עם ניסיון שליחה אלייך">
+      {err && <div style={{ color: ceo.danger, marginBottom: 12 }}>{err}</div>}
+      {!board && !err && <div style={{ color: ceo.textTertiary, marginBottom: 16 }}>טוענים את המנויים…</div>}
+      {board && (
+        <>
+          <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', marginBottom: 12 }}>
+            {([['all', `כולם (${board.rows.length})`], ['red', `דורש טיפול (${count('red')})`], ['orange', `לשים לב (${count('orange')})`], ['green', `תקין (${count('green')})`], ['new', `בחודש הראשון (${board.rows.filter((r) => r.dayN <= 30).length})`]] as const).map(([k, label]) => (
+              <button key={k} type="button" onClick={() => setFilter(k)}
+                style={{ border: `1px solid ${filter === k ? ceo.accent : ceo.border}`, background: filter === k ? ceo.accentSoft : ceo.surface, color: ceo.textPrimary, borderRadius: 999, padding: '6px 14px', fontSize: 13, cursor: 'pointer', fontFamily: 'inherit' }}>{label}</button>
+            ))}
+          </div>
+          <div style={{ background: board.autoSend ? ceo.successBg : 'rgba(180,83,9,0.08)', color: board.autoSend ? ceo.success : ceo.warning, borderRadius: 10, padding: '10px 14px', marginBottom: 12, fontSize: 13 }}>
+            {board.autoSend ? 'שליחה אוטומטית פעילה: הסוכן שולח הודעות אישיות לבד, פעם ביום בשעות המותרות.' : `שליחה אוטומטית עדיין כבויה - מחכה לאישור שלך על הנוסחים למטה. ${board.planned.length ? `היום היו מקבלים הודעה: ${board.planned.map((p) => `${p.name} (${KIND_LABEL[p.kind] || p.kind})`).join(', ')}.` : 'היום אף אחד לא היה מקבל הודעה.'}`}
+            {board.lastRun && <div style={{ color: ceo.textTertiary, marginTop: 4 }}>ריצה אחרונה {fmtD(board.lastRun.ran_at)}: {board.lastRun.summary}</div>}
+          </div>
+          <div style={{ background: ceo.surface, border: `1px solid ${ceo.border}`, borderRadius: 14, overflowX: 'auto', marginBottom: 28 }}>
+            <table style={{ width: '100%', borderCollapse: 'collapse', minWidth: 760 }}>
+              <thead><tr style={{ background: ceo.surfaceRaised }}>
+                {['מנוי/ה', 'מצב', 'למה', 'מה חשוב לו/ה', 'נכנס/ה לאתר', 'הודעה אחרונה', ''].map((h) => <th key={h} style={{ ...cell, fontWeight: 600, color: ceo.textSecondary, fontSize: 12 }}>{h}</th>)}
+              </tr></thead>
+              <tbody>
+                {rows.map((r) => {
+                  const L = LEVEL[r.level];
+                  const link = r.level !== 'green' ? wa(r.phone, r.name.trim().split(/\s+/)[0] || '') : null;
+                  return (
+                    <tr key={r.id}>
+                      <td style={cell}><b>{r.name}</b><div style={{ color: ceo.textTertiary, fontSize: 12 }}>{r.dayN <= 30 ? `יום ${r.dayN} בחודש הראשון${r.firstChargeDate ? ` · חיוב ${fmtD(r.firstChargeDate)}` : ''}` : `${Math.round(r.dayN / 30)} חודשים`}</div></td>
+                      <td style={cell}><span style={{ background: L.bg, color: L.color, borderRadius: 999, padding: '3px 10px', fontSize: 12, fontWeight: 600, whiteSpace: 'nowrap' }}>{L.label}</span></td>
+                      <td style={{ ...cell, color: ceo.textSecondary, maxWidth: 260 }}>{r.reasons.length ? r.reasons.join(' · ') : '—'}</td>
+                      <td style={{ ...cell, color: ceo.textSecondary }}>{r.goals.length ? r.goals.map((g) => GOAL_LABEL[g] || g).join(' · ') : <span style={{ color: ceo.textTertiary }}>עוד לא ענה/תה</span>}</td>
+                      <td style={cell}>{r.daysSinceSeen === null ? '—' : r.daysSinceSeen === 0 ? 'היום' : `לפני ${r.daysSinceSeen} ימים`}{!r.pushOk && <div style={{ color: ceo.danger, fontSize: 12 }}>בלי התראות</div>}</td>
+                      <td style={{ ...cell, color: ceo.textSecondary }}>{r.lastMessage ? `${KIND_LABEL[r.lastMessage.kind] || r.lastMessage.kind} · ${fmtD(r.lastMessage.created_at)}${r.lastMessage.clicked_at ? ' · לחץ/ה' : r.lastMessage.seen_at ? ' · ראה/תה' : ''}` : '—'}</td>
+                      <td style={cell}>{link && <a href={link} target="_blank" rel="noopener noreferrer" style={{ color: ceo.accent, fontWeight: 600, textDecoration: 'none', whiteSpace: 'nowrap' }}>לכתוב בווטסאפ</a>}</td>
+                    </tr>
+                  );
+                })}
+                {!rows.length && <tr><td style={{ ...cell, textAlign: 'center', color: ceo.textTertiary }} colSpan={7}>אין עדיין נתונים להצגה</td></tr>}
+              </tbody>
+            </table>
+          </div>
+          <h3 style={{ fontSize: 16, margin: '0 0 10px', color: ceo.textPrimary }}>ההודעות שהסוכן שולח</h3>
+        </>
+      )}
       {msg && <div style={{ background: ceo.successBg, color: ceo.success, borderRadius: 10, padding: '10px 14px', marginBottom: 16, fontSize: 13.5 }}>{msg}</div>}
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(300px, 1fr))', gap: 16 }}>
         {(Object.keys(RETENTION_TEMPLATES) as RetentionKind[]).map((k) => {

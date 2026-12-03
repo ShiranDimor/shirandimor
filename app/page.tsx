@@ -10,6 +10,7 @@ import Reveal from '@/components/Reveal';
 import SiteHeader from '@/components/SiteHeader';
 import OnboardingCard from '@/components/OnboardingCard';
 import MemberMessageCard from '@/components/MemberMessageCard';
+import MemberGoalsCard from '@/components/MemberGoalsCard';
 import CountUp from '@/components/CountUp';
 import MonthlyReturnBubbles from '@/components/MonthlyReturnBubbles';
 import TradeDisclaimer from '@/components/TradeDisclaimer';
@@ -115,6 +116,7 @@ export default function HomePage() {
 
       {/* מסלול החודש הראשון - מוצג רק למנוי ב-30 הימים הראשונים (הכרטיס בודק בעצמו) */}
       <MemberMessageCard />
+      <MemberGoalsCard />
       <OnboardingCard />
 
       <div className="hero-v2">

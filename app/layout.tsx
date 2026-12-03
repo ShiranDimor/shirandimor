@@ -11,6 +11,7 @@ import CookieConsent from '@/components/CookieConsent';
 import BottomNav from '@/components/BottomNav';
 import TermsGate from '@/components/TermsGate';
 import SeenTracker from '@/components/SeenTracker';
+import MemberModeBar from '@/components/MemberModeBar';
 import './globals.css';
 
 export const metadata: Metadata = {
@@ -29,6 +30,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html lang="he" dir="rtl">
       <body>
+        <MemberModeBar />
         {children}
         <SiteDisclaimer />
         <WhatsAppFloatButton />

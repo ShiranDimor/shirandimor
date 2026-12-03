@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { supabaseAdmin } from '@/lib/instantLogin';
+import { supabaseAdmin, createVerifyClient } from '@/lib/instantLogin';
 
 // POST - מאמת קוד כניסה בן 6 ספרות שאנחנו הנפקנו בעצמנו (ר' lib/instantLogin.ts) מול
 // login_codes, ואם תקין ולא נוצל/פג תוקף - מממש בפועל את ה-token_hash השמור מול Supabase
@@ -35,7 +35,7 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: 'הקוד פג תוקף - אפשר לבקש קוד חדש' }, { status: 400 });
   }
 
-  const { data, error } = await supabaseAdmin.auth.verifyOtp({ token_hash: row.token_hash, type: 'email' });
+  const { data, error } = await createVerifyClient().auth.verifyOtp({ token_hash: row.token_hash, type: 'email' });
 
   if (error || !data.session) {
     console.error('verify-login-code: verifyOtp נכשל', error);

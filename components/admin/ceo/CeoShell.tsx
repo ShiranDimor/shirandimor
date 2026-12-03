@@ -4,6 +4,7 @@ import { useState, useEffect, type ReactNode } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { supabase } from '@/lib/supabase';
+import { enterMemberMode } from '@/lib/memberMode';
 import { ceo, CEO_NAV } from '@/lib/ceoTheme';
 
 const ICONS: Record<string, ReactNode> = {
@@ -152,6 +153,16 @@ export default function CeoShell({
           <span style={{ width: 18, textAlign: 'center' }}>✉️</span>
           מיילים לאישור
         </Link>
+        <button type="button" onClick={async () => { const err = await enterMemberMode(false); if (err) window.alert(err); }}
+          style={{ display: 'flex', alignItems: 'center', gap: '10px', padding: '10px 12px', borderRadius: '9px', color: ceo.sidebarTextMuted, fontSize: '12.5px', background: 'none', border: 'none', cursor: 'pointer', fontFamily: 'inherit', width: '100%', textAlign: 'right' }}>
+          <span style={{ width: 18, textAlign: 'center' }}>👤</span>
+          לראות כמנויה
+        </button>
+        <button type="button" onClick={async () => { if (!window.confirm('להיכנס כמנויה חדשה לגמרי (יום 1)? ההתקדמות של חשבון הבדיקה תתאפס.')) return; const err = await enterMemberMode(true); if (err) window.alert(err); }}
+          style={{ display: 'flex', alignItems: 'center', gap: '10px', padding: '10px 12px', borderRadius: '9px', color: ceo.sidebarTextMuted, fontSize: '12.5px', background: 'none', border: 'none', cursor: 'pointer', fontFamily: 'inherit', width: '100%', textAlign: 'right' }}>
+          <span style={{ width: 18, textAlign: 'center' }}>🌱</span>
+          כמנויה חדשה (מאפס)
+        </button>
         <Link href="/admin/retention" style={{ display: 'flex', alignItems: 'center', gap: '10px', padding: '10px 12px', borderRadius: '9px', color: ceo.sidebarTextMuted, fontSize: '12.5px', textDecoration: 'none' }}>
           <span style={{ width: 18, textAlign: 'center' }}>🤝</span>
           סוכן השימור

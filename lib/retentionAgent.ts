@@ -1,0 +1,189 @@
+import { supabaseAdmin } from '@/lib/instantLogin';
+import { sendRetentionMessage, type RetentionKind } from '@/lib/retentionMessages';
+import { isQuietNow } from '@/lib/quietHours';
+import { GOAL_LABEL } from '@/lib/memberGoals';
+
+// סוכן השימור (שירן 3.12): פעם ביום עובר על כל המנויים הפעילים - לא רק החדשים - ומחליט לכל אחד
+// ירוק / כתום / אדום, לפי מה שחשוב לו (השאלה "מה הכי חשוב לך") ולפי מה שהוא עושה בפועל.
+// מה הוא עושה לבד: הודעה אישית באתר + התראה (רק בשעות המותרות, מקסימום אחת בשבוע לאדם).
+// מה הוא משאיר לשירן: משימה "לדבר עם..." בלוח עם נוסח מוכן ולינק wa.me - היא שולחת בעצמה.
+// לעולם לא שולח ווטסאפ ולא קורא ממנו.
+
+const DAY = 864e5;
+// שליחה אוטומטית למנויים - כבויה עד ששירן מאשרת את נוסחי ההודעות (3.12). עד אז הסוכן מחשב,
+// מעדכן את הלוח ופותח משימות, ומראה בלוח למי *היה* שולח
+export const RETENTION_AUTO_SEND = false;
+const TRACKING_START = new Date('2026-12-02T00:00:00+02:00').getTime(); // last_seen נאסף מ-2.12
+
+type Member = {
+  id: string; name: string; firstName: string; phone: string | null;
+  startedAt: number; dayN: number; lastSeen: number | null;
+  goals: string[]; pushOk: boolean; receivedRecently: boolean; clickedRecently: boolean;
+  lesson30: boolean; live30: boolean; journal30: boolean; overdue: number;
+};
+
+export type RetentionRow = { id: string; name: string; phone: string | null; dayN: number; goals: string[]; level: 'green' | 'orange' | 'red'; reasons: string[]; daysSinceSeen: number | null; pushOk: boolean; firstChargeDate: string | null };
+
+function waLink(phone: string | null, text: string) {
+  if (!phone) return '';
+  const digits = phone.replace(/\D/g, '').replace(/^0/, '972');
+  return `https://wa.me/${digits}?text=${encodeURIComponent(text)}`;
+}
+
+async function loadMembers(): Promise<Member[]> {
+  const since30 = new Date(Date.now() - 30 * DAY).toISOString();
+  const since7 = new Date(Date.now() - 7 * DAY).toISOString();
+  const since14 = new Date(Date.now() - 14 * DAY).toISOString();
+  const [profiles, prefs, subs, receipts, acts, journal, onb] = await Promise.all([
+    supabaseAdmin.from('profiles').select('id, full_name, phone, subscription_started_at, last_seen_at')
+      .eq('subscription_status', 'active').neq('role', 'admin').or('excluded_from_subscriber_list.is.null,excluded_from_subscriber_list.eq.false'),
+    supabaseAdmin.from('member_preferences').select('user_id, goals, answered_at'),
+    supabaseAdmin.from('push_subscriptions').select('id, user_id').is('invalid_at', null).not('user_id', 'is', null),
+    supabaseAdmin.from('notification_receipts').select('push_subscription_id, received_at, clicked_at').gte('received_at', since14),
+    supabaseAdmin.from('member_activity').select('user_id, kind').gte('created_at', since30),
+    supabaseAdmin.from('journal_entries').select('user_id').gte('opened_at', since30),
+    supabaseAdmin.from('onboarding_status').select('id, overdue'),
+  ]);
+  const subUser = new Map((subs.data || []).map((s: any) => [s.id, s.user_id]));
+  const pushUsers = new Set((subs.data || []).map((s: any) => s.user_id));
+  const received = new Set<string>(); const clicked = new Set<string>();
+  (receipts.data || []).forEach((r: any) => {
+    const u = subUser.get(r.push_subscription_id); if (!u) return;
+    if (r.received_at >= since7) received.add(u);
+    if (r.clicked_at) clicked.add(u);
+  });
+  const goalsBy = new Map((prefs.data || []).filter((p: any) => p.answered_at).map((p: any) => [p.user_id, p.goals || []]));
+  const actBy = new Map<string, Set<string>>();
+  (acts.data || []).forEach((a: any) => { if (!actBy.has(a.user_id)) actBy.set(a.user_id, new Set()); actBy.get(a.user_id)!.add(a.kind); });
+  const journalUsers = new Set((journal.data || []).map((j: any) => j.user_id));
+  const overdueBy = new Map((onb.data || []).map((o: any) => [o.id, o.overdue]));
+
+  return (profiles.data || []).filter((p: any) => p.subscription_started_at).map((p: any) => {
+    const startedAt = new Date(p.subscription_started_at).getTime();
+    return {
+      id: p.id, name: p.full_name || '', firstName: String(p.full_name || '').trim().split(/\s+/)[0] || '', phone: p.phone,
+      startedAt, dayN: Math.floor((Date.now() - startedAt) / DAY) + 1,
+      lastSeen: p.last_seen_at ? new Date(p.last_seen_at).getTime() : null,
+      goals: goalsBy.get(p.id) || [], pushOk: pushUsers.has(p.id), receivedRecently: received.has(p.id), clickedRecently: clicked.has(p.id),
+      lesson30: !!actBy.get(p.id)?.has('lesson_view'), live30: !!actBy.get(p.id)?.has('live_join'), journal30: journalUsers.has(p.id),
+      overdue: overdueBy.get(p.id) ?? 0,
+    };
+  });
+}
+
+function daysSinceSeen(m: Member): number {
+  const ref = m.lastSeen ?? Math.max(m.startedAt, TRACKING_START);
+  return Math.floor((Date.now() - ref) / DAY);
+}
+
+export function assess(m: Member): { level: 'green' | 'orange' | 'red'; reasons: string[] } {
+  const reasons: string[] = []; let red = false; let orange = false;
+  const seenGap = daysSinceSeen(m);
+  const reachable = m.pushOk && m.receivedRecently;
+  const onlyTrades = m.goals.length > 0 && m.goals.every((g) => g === 'trades');
+
+  if (m.dayN <= 30) {
+    if (m.overdue >= 2) { red = true; reasons.push(`בחודש הראשון ומתעכב ב-${m.overdue} צעדים`); }
+    else if (m.overdue === 1) { orange = true; reasons.push('בחודש הראשון ומתעכב בצעד אחד'); }
+  }
+  if (!m.pushOk) { if (onlyTrades || m.dayN <= 30) red = true; else orange = true; reasons.push('לא מקבל/ת התראות על עסקאות'); }
+  else if (!m.receivedRecently) { orange = true; reasons.push('ההתראות לא מגיעות למכשיר בשבוע האחרון'); }
+  if (seenGap >= 14) {
+    if (!reachable) { red = true; reasons.push(`לא נכנס/ה לאתר ${seenGap} ימים ולא מקבל/ת התראות`); }
+    else if (!onlyTrades) { orange = true; reasons.push(`לא נכנס/ה לאתר ${seenGap} ימים (רק מקבל/ת התראות)`); }
+  }
+  if (m.dayN > 30 && m.goals.includes('learn') && !m.lesson30) { orange = true; reasons.push('בחר/ה "ללמוד" ולא צפה/תה בשיעור בחודש האחרון'); }
+  if (m.dayN > 30 && m.goals.includes('lives') && !m.live30) { orange = true; reasons.push('בחר/ה "לייבים" ולא הגיע/ה ללייב בחודש האחרון'); }
+  return { level: red ? 'red' : orange ? 'orange' : 'green', reasons };
+}
+
+async function lossStreak(): Promise<{ active: boolean; since: number | null }> {
+  // 3 העסקאות האחרונות שנסגרו - כולן בהפסד, והאחרונה בשבוע האחרון
+  const { data } = await supabaseAdmin.from('trades').select('closed_at, realized_pnl_usd').eq('status', 'closed').not('closed_at', 'is', null).order('closed_at', { ascending: false }).limit(3);
+  const rows = data || [];
+  if (rows.length < 3) return { active: false, since: null };
+  const allLoss = rows.every((r: any) => Number(r.realized_pnl_usd) < 0);
+  const recent = Date.now() - new Date(rows[0].closed_at).getTime() < 7 * DAY;
+  return allLoss && recent ? { active: true, since: new Date(rows[2].closed_at).getTime() } : { active: false, since: null };
+}
+
+export async function computeRetention(): Promise<RetentionRow[]> {
+  const members = await loadMembers();
+  return members.map((m) => {
+    const a = assess(m);
+    return { id: m.id, name: m.name, phone: m.phone, dayN: m.dayN, goals: m.goals, level: a.level, reasons: a.reasons, daysSinceSeen: daysSinceSeen(m), pushOk: m.pushOk,
+      firstChargeDate: m.dayN <= 30 ? new Date(m.startedAt + 30 * DAY).toISOString().slice(0, 10) : null };
+  });
+}
+
+export async function runRetentionAgent(opts: { dryRun?: boolean } = {}) {
+  const members = await loadMembers();
+  const streak = await lossStreak();
+  const now = Date.now();
+  const { data: msgs } = await supabaseAdmin.from('member_messages').select('user_id, kind, created_at').eq('is_test', false).gte('created_at', new Date(now - 400 * DAY).toISOString());
+  const lastAny = new Map<string, number>(); const lastKind = new Map<string, number>();
+  (msgs || []).forEach((r: any) => {
+    const t = new Date(r.created_at).getTime();
+    lastAny.set(r.user_id, Math.max(lastAny.get(r.user_id) || 0, t));
+    const k = `${r.user_id}:${r.kind}`; lastKind.set(k, Math.max(lastKind.get(k) || 0, t));
+  });
+  const ago = (uid: string, kind?: RetentionKind) => { const t = kind ? lastKind.get(`${uid}:${kind}`) : lastAny.get(uid); return t ? (now - t) / DAY : Infinity; };
+
+  const statusRows: { user_id: string; level: string; reasons: string[]; computed_at: string }[] = [];
+  const toSend: { m: Member; kind: RetentionKind }[] = [];
+  const reds: { m: Member; reasons: string[] }[] = [];
+
+  for (const m of members) {
+    const a = assess(m);
+    statusRows.push({ user_id: m.id, level: a.level, reasons: a.reasons, computed_at: new Date().toISOString() });
+    if (a.level === 'red') reds.push({ m, reasons: a.reasons });
+    if (ago(m.id) < 7) continue; // לכל היותר הודעה אוטומטית אחת בשבוע לאדם
+    const gap = daysSinceSeen(m);
+    // אחרי תקופת הפסדים: רק למי שלא נכנס/ה מאז שהרצף התחיל, או מנוי/ה חדש/ה (הכי רגישים לזה)
+    if (streak.active && streak.since && ((m.lastSeen ?? 0) < streak.since || m.dayN <= 30) && ago(m.id, 'after_losses') > 14) { toSend.push({ m, kind: 'after_losses' }); continue; }
+    if (gap >= 14 && m.dayN >= 10 && ago(m.id, 'vanished') > 30) { toSend.push({ m, kind: 'vanished' }); continue; }
+    // במקום "יום שנה" (שירן: לא להזכיר כמה זמן משלמים) - שאלה אישית בסביבות 3/6/12 חודשים
+    if ([90, 180, 365].some((d) => m.dayN >= d && m.dayN <= d + 6) && ago(m.id, 'feedback') > 60) toSend.push({ m, kind: 'feedback' });
+  }
+
+  let sent = 0; const sentNames: string[] = [];
+  const quiet = isQuietNow();
+  if (!opts.dryRun && !quiet && RETENTION_AUTO_SEND) {
+    for (const s of toSend) {
+      const r = await sendRetentionMessage(s.m.id, s.kind).catch(() => ({ ok: false }));
+      if ((r as any).ok) { sent++; sentNames.push(`${s.m.name} (${s.kind === 'after_losses' ? 'אחרי הפסדים' : s.kind === 'vanished' ? 'נעלם' : 'שאלה אישית'})`); }
+    }
+  }
+
+  // משימות לשירן - רק לאדומים, בלי כפילויות (אותו אדם ב-14 הימים האחרונים), עד 4 בריצה
+  let tasks = 0;
+  if (!opts.dryRun && reds.length) {
+    const { data: recent } = await supabaseAdmin.from('ceo_tasks').select('title, note').eq('source', 'retention').gte('created_at', new Date(now - 14 * DAY).toISOString());
+    const recentText = (recent || []).map((t: any) => `${t.title} ${t.note || ''}`).join('\n');
+    const ordered = reds.sort((a, b) => (a.m.dayN <= 30 ? 0 : 1) - (b.m.dayN <= 30 ? 0 : 1) || b.m.dayN - a.m.dayN);
+    for (const r of ordered) {
+      if (tasks >= 4) break;
+      if (recentText.includes(r.m.name) || (r.m.phone && recentText.includes(r.m.phone))) continue;
+      const text = `היי ${r.m.firstName}, זו שירן 🙂 רציתי לבדוק איך את/ה מרגיש/ה בקהילה עד עכשיו? יש משהו שלא ברור או שאני יכולה לעזור בו?`;
+      const note = [r.reasons.join(' · '), r.m.phone ? `טלפון: ${r.m.phone}` : '', r.m.phone ? `לשלוח בווטסאפ (נוסח מוכן, את שולחת): ${waLink(r.m.phone, text)}` : ''].filter(Boolean).join('\n');
+      const { error } = await supabaseAdmin.from('ceo_tasks').insert({ title: `לדבר עם ${r.m.name}`, note, dept: 'מנויים', due_date: new Date().toISOString().slice(0, 10), urgent: false, source: 'retention' });
+      if (!error) tasks++;
+    }
+  }
+
+  if (!opts.dryRun) {
+    // מצב עדכני לכל מנוי (לכרטיס בלוח). מי שכבר לא פעיל - נמחק מהטבלה
+    if (statusRows.length) await supabaseAdmin.from('retention_status').upsert(statusRows, { onConflict: 'user_id' });
+    await supabaseAdmin.from('retention_status').delete().not('user_id', 'in', `(${members.map((m) => m.id).join(',') || '00000000-0000-0000-0000-000000000000'})`);
+  }
+
+  const counts = { green: statusRows.filter((r) => r.level === 'green').length, orange: statusRows.filter((r) => r.level === 'orange').length, red: reds.length };
+  const answered = members.filter((m) => m.goals.length).length;
+  const summary = `${members.length} מנויים: ${counts.green} ירוק · ${counts.orange} כתום · ${counts.red} אדום. ${RETENTION_AUTO_SEND ? `נשלחו ${sent} הודעות אישיות${quiet && toSend.length ? ' (שעות שקטות - נדחה)' : ''}` : `${toSend.length} היו מקבלים הודעה (השליחה עוד כבויה)`}, ${tasks} משימות חדשות. ${answered} ענו "מה חשוב לי".`;
+  if (!opts.dryRun) {
+    await supabaseAdmin.from('agent_runs').insert({ agent_key: 'retention', status: 'ok', summary, needs_shiran: tasks > 0 });
+  }
+  return { ok: true, summary, counts, sent, sentNames, tasks, planned: toSend.map((s) => ({ name: s.m.name, kind: s.kind })), lossStreak: streak.active };
+}
+
+export { GOAL_LABEL };
