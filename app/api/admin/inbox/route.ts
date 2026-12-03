@@ -13,8 +13,8 @@ async function requireAdmin(request: Request) {
 // לתור של העוזר הביצועי (tasks, claude_status='queued'), שמנתב אותה לסוכן הנכון. מה שמחכה לה
 // (needs_shiran) ומה שבוצע ועוד לא ראתה - מוצג כאן, עם "מאשרת" / "לתקן" / "ראיתי"
 const COLS = 'id, title, description, claude_status, claude_note, source_ref, updated_at, created_at, attachment_url, shiran_seen_at';
-const MINE = 'source_ref.like.board_request*,source_ref.like.social_requests*,source_ref.like.agent_notes*';
-const label = (ref: string | null) => !ref ? 'משימה' : ref.startsWith('social_requests') ? 'מנהל הסושיאל' : ref.startsWith('agent_notes') ? 'הערה לסוכן' : ref.startsWith('board_request') ? 'בקשה שלך' : 'משימה';
+const MINE = 'source_ref.like.board_request*,source_ref.like.social_requests*,source_ref.like.agent_notes*,source_ref.like.comments*';
+const label = (ref: string | null) => !ref ? 'משימה' : ref.startsWith('social_requests') ? 'מנהל הסושיאל' : ref.startsWith('agent_notes') ? 'הערה לסוכן' : ref.startsWith('board_request') ? 'בקשה שלך' : ref.startsWith('comments') ? 'תגובות ברשתות' : 'משימה';
 
 export async function GET(request: Request) {
   if (!(await requireAdmin(request))) return NextResponse.json({ error: 'אין הרשאת ניהול' }, { status: 403 });
