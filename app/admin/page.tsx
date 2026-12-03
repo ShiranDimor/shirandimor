@@ -140,12 +140,14 @@ export default function AdminDashboard() {
     const { data: { session } } = await supabase.auth.getSession();
     const nowIso = new Date().toISOString();
 
-    const [tasksRes, projectsRes, decisionsRes, areasRes, automationRes] = await Promise.all([
-      supabase.from('tasks').select('id, title, owner_name, status, due_at, business_area_id, project_id, created_at'),
+    const [tasksRes, projectsRes, decisionsRes, areasRes, automationRes, agentRunsRes] = await Promise.all([
+      supabase.from('tasks').select('id, title, owner_name, status, priority, due_at, business_area_id, project_id, created_at'),
       supabase.from('projects').select('id, name, status, progress_pct, due_at, owner_name, business_area_id'),
       supabase.from('decisions').select('id, title, owner_name:requested_by, status, created_at, business_area_id').eq('status', 'pending'),
       supabase.from('business_areas').select('id, name, owner_name, status'),
       supabase.from('automation_rules').select('key, name, enabled, last_run_at').eq('is_sequence_step', false),
+      // דיווחי הסוכנים (כל סוכן רושם שורה בסוף כל ריצה) - 4 הימים האחרונים
+      supabase.from('agent_runs').select('agent_key, status, summary, ran_at').gte('ran_at', new Date(Date.now() - 4 * 864e5).toISOString()).order('ran_at', { ascending: false }),
     ]);
 
     const tasks = tasksRes.data || [];
@@ -169,7 +171,28 @@ export default function AdminDashboard() {
     setPendingDecisionsCount(decisions.length);
 
     const staleAutomations = automations.filter((a) => a.enabled && (!a.last_run_at || Date.now() - new Date(a.last_run_at).getTime() > 8 * 24 * 60 * 60 * 1000));
-    setStaleAutomationsCount(staleAutomations.length);
+    // סוכנים: האחרון שדיווח נכשל, או סוכן קבוע שלא דיווח בזמן
+    const AGENT_EXPECT: { key: string; name: string; maxHours: number }[] = [
+      { key: 'daily_review', name: 'הסקירה היומית', maxHours: 50 },
+      { key: 'monday_sync', name: 'סנכרון מנויים ממאנדיי', maxHours: 28 },
+      { key: 'content', name: 'תוכן יומי לסושיאל', maxHours: 74 },
+      { key: 'campaigns', name: 'הקמפיינר', maxHours: 28 },
+      { key: 'marketing_report', name: 'בקרת הסושיאל', maxHours: 28 },
+      { key: 'comments', name: 'בדיקת תגובות והודעות', maxHours: 14 },
+    ];
+    const runs = (agentRunsRes.data || []) as { agent_key: string; status: string; summary: string | null; ran_at: string }[];
+    const latestRun = new Map<string, (typeof runs)[number]>();
+    runs.forEach((r) => { if (!latestRun.has(r.agent_key)) latestRun.set(r.agent_key, r); });
+    const agentIssues: { key: string; text: string; at: string }[] = [];
+    latestRun.forEach((r) => { if (r.status === 'error') agentIssues.push({ key: r.agent_key, text: `סוכן נכשל: ${r.summary || r.agent_key}`, at: r.ran_at }); });
+    const ilDay = new Date(new Date().toLocaleString('en-US', { timeZone: 'Asia/Jerusalem' })).getDay();
+    if (ilDay !== 6) {
+      AGENT_EXPECT.forEach((a) => {
+        const r = latestRun.get(a.key);
+        if (!r || Date.now() - new Date(r.ran_at).getTime() > a.maxHours * 3600e3) agentIssues.push({ key: a.key, text: `${a.name} לא דיווח/ה בזמן`, at: r?.ran_at || nowIso });
+      });
+    }
+    setStaleAutomationsCount(staleAutomations.length + agentIssues.length);
     setEnabledAutomationsCount(automations.filter((a) => a.enabled).length);
 
     // תחומי עסק "דורשים תשומת לב" - יש להם פרויקט בסיכון/חסום, או משימה באיחור
@@ -213,6 +236,14 @@ export default function AdminDashboard() {
     staleAutomations.forEach((a) => items.push({
       id: `auto-${a.key}`, text: `אוטומציה "${a.name}" לא רצה מעל שבוע`, source: 'בינה מלאכותית ואוטומציות',
       owner: 'שירן דימור', createdAt: a.last_run_at || nowIso, badge: 'דורש בדיקה', badgeColor: ceo.danger, badgeBg: ceo.dangerBg, href: '/admin/automations',
+    }));
+    agentIssues.forEach((a) => items.push({
+      id: `agent-${a.key}`, text: a.text, source: 'בינה מלאכותית ואוטומציות',
+      owner: 'שירן דימור', createdAt: a.at, badge: 'דורש בדיקה', badgeColor: ceo.danger, badgeBg: ceo.dangerBg, href: '/admin/automations',
+    }));
+    openTasks.filter((t: any) => t.priority === 'critical' && !overdueTasks.includes(t)).forEach((t) => items.push({
+      id: `urgent-${t.id}`, text: `דחוף: ${t.title}`, source: 'ביצוע וניהול פרויקטים',
+      owner: t.owner_name, createdAt: t.created_at, badge: 'דחוף', badgeColor: ceo.danger, badgeBg: ceo.dangerBg, href: '/admin/projects',
     }));
     openTasks.filter((t) => !t.owner_name).forEach((t) => items.push({
       id: `noowner-${t.id}`, text: `משימה "${t.title}" ללא אחראי/ת`, source: 'מבנה העסק',

@@ -82,6 +82,9 @@ export default function CeoShell({
   return (
     <div dir="rtl" className="ceoShell" style={{ display: 'flex', minHeight: '100vh', width: '100%', color: ceo.textPrimary, fontSize: '14px', background: ceo.bg, fontFamily: ceo.font }}>
       <style>{`
+        /* כפתורים/שדות בדפדפן לא יורשים צבע טקסט - בלי זה יצא טקסט שחור על רקע כהה */
+        .ceoShell button, .ceoShell input, .ceoShell select, .ceoShell textarea { color: inherit; }
+        .ceoShell input::placeholder, .ceoShell textarea::placeholder { color: ${ceo.textTertiary}; opacity: 1; }
         .ceoShell-mobileToggle { display: none; }
         .ceoShell-overlay { display: none; }
         @media (max-width: 860px) {
