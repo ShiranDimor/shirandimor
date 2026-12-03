@@ -84,18 +84,20 @@ export function assess(m: Member): { level: 'green' | 'orange' | 'red'; reasons:
   const reachable = m.pushOk && m.receivedRecently;
   const onlyTrades = m.goals.length > 0 && m.goals.every((g) => g === 'trades');
 
-  if (m.dayN <= 30) {
+  // חודש ראשון = לפני החיוב הראשון (יום 30 הוא יום החיוב - מי שעבר אותו כבר משלם/ת מלא)
+  const firstMonth = m.dayN < 30;
+  if (firstMonth) {
     if (m.overdue >= 2) { red = true; reasons.push(`בחודש הראשון ומתעכב ב-${m.overdue} צעדים`); }
     else if (m.overdue === 1) { orange = true; reasons.push('בחודש הראשון ומתעכב בצעד אחד'); }
   }
-  if (!m.pushOk) { if (onlyTrades || m.dayN <= 30) red = true; else orange = true; reasons.push('לא מקבל/ת התראות על עסקאות'); }
+  if (!m.pushOk) { if (onlyTrades || firstMonth) red = true; else orange = true; reasons.push('לא מקבל/ת התראות על עסקאות'); }
   else if (!m.receivedRecently) { orange = true; reasons.push('ההתראות לא מגיעות למכשיר בשבוע האחרון'); }
   if (seenGap >= 14) {
     if (!reachable) { red = true; reasons.push(`לא נכנס/ה לאתר ${seenGap} ימים ולא מקבל/ת התראות`); }
     else if (!onlyTrades) { orange = true; reasons.push(`לא נכנס/ה לאתר ${seenGap} ימים (רק מקבל/ת התראות)`); }
   }
-  if (m.dayN > 30 && m.goals.includes('learn') && !m.lesson30) { orange = true; reasons.push('בחר/ה "ללמוד" ולא צפה/תה בשיעור בחודש האחרון'); }
-  if (m.dayN > 30 && m.goals.includes('lives') && !m.live30) { orange = true; reasons.push('בחר/ה "לייבים" ולא הגיע/ה ללייב בחודש האחרון'); }
+  if (!firstMonth && m.goals.includes('learn') && !m.lesson30) { orange = true; reasons.push('בחר/ה "ללמוד" ולא צפה/תה בשיעור בחודש האחרון'); }
+  if (!firstMonth && m.goals.includes('lives') && !m.live30) { orange = true; reasons.push('בחר/ה "לייבים" ולא הגיע/ה ללייב בחודש האחרון'); }
   return { level: red ? 'red' : orange ? 'orange' : 'green', reasons };
 }
 
@@ -114,7 +116,7 @@ export async function computeRetention(): Promise<RetentionRow[]> {
   return members.map((m) => {
     const a = assess(m);
     return { id: m.id, name: m.name, phone: m.phone, dayN: m.dayN, goals: m.goals, level: a.level, reasons: a.reasons, daysSinceSeen: daysSinceSeen(m), pushOk: m.pushOk,
-      firstChargeDate: m.dayN <= 30 ? new Date(m.startedAt + 30 * DAY).toISOString().slice(0, 10) : null };
+      firstChargeDate: m.dayN < 30 ? new Date(m.startedAt + 30 * DAY).toISOString().slice(0, 10) : null };
   });
 }
 
@@ -142,7 +144,7 @@ export async function runRetentionAgent(opts: { dryRun?: boolean } = {}) {
     if (ago(m.id) < 7) continue; // לכל היותר הודעה אוטומטית אחת בשבוע לאדם
     const gap = daysSinceSeen(m);
     // אחרי תקופת הפסדים: רק למי שלא נכנס/ה מאז שהרצף התחיל, או מנוי/ה חדש/ה (הכי רגישים לזה)
-    if (streak.active && streak.since && ((m.lastSeen ?? 0) < streak.since || m.dayN <= 30) && ago(m.id, 'after_losses') > 14) { toSend.push({ m, kind: 'after_losses' }); continue; }
+    if (streak.active && streak.since && ((m.lastSeen ?? 0) < streak.since || m.dayN < 30) && ago(m.id, 'after_losses') > 14) { toSend.push({ m, kind: 'after_losses' }); continue; }
     if (a.level !== 'green' && gap >= 14 && m.dayN >= 10 && ago(m.id, 'vanished') > 30) { toSend.push({ m, kind: 'vanished' }); continue; }
     // במקום "יום שנה" (שירן: לא להזכיר כמה זמן משלמים) - שאלה אישית בסביבות 3/6/12 חודשים
     if ([90, 180, 365].some((d) => m.dayN >= d && m.dayN <= d + 6) && ago(m.id, 'feedback') > 60) toSend.push({ m, kind: 'feedback' });
@@ -162,7 +164,7 @@ export async function runRetentionAgent(opts: { dryRun?: boolean } = {}) {
   if (!opts.dryRun && reds.length) {
     const { data: recent } = await supabaseAdmin.from('ceo_tasks').select('title, note').eq('source', 'retention').gte('created_at', new Date(now - 14 * DAY).toISOString());
     const recentText = (recent || []).map((t: any) => `${t.title} ${t.note || ''}`).join('\n');
-    const ordered = reds.sort((a, b) => (a.m.dayN <= 30 ? 0 : 1) - (b.m.dayN <= 30 ? 0 : 1) || b.m.dayN - a.m.dayN);
+    const ordered = reds.sort((a, b) => (a.m.dayN < 30 ? 0 : 1) - (b.m.dayN < 30 ? 0 : 1) || b.m.dayN - a.m.dayN);
     for (const r of ordered) {
       if (tasks >= 4) break;
       if (recentText.includes(r.m.name) || (r.m.phone && recentText.includes(r.m.phone))) continue;

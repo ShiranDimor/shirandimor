@@ -40,7 +40,7 @@ export default function RetentionPage() {
     })();
   }, []);
 
-  const rows = (board?.rows || []).filter((r) => filter === 'all' || (filter === 'new' ? r.dayN <= 30 : r.level === filter))
+  const rows = (board?.rows || []).filter((r) => filter === 'all' || (filter === 'new' ? r.dayN < 30 : r.level === filter))
     .sort((a, b) => ({ red: 0, orange: 1, green: 2 }[a.level] - { red: 0, orange: 1, green: 2 }[b.level]) || a.dayN - b.dayN);
   const count = (l: string) => (board?.rows || []).filter((r) => r.level === l).length;
   const cell: React.CSSProperties = { padding: '10px 8px', borderBottom: `1px solid ${ceo.borderSoft}`, fontSize: 13, verticalAlign: 'top', textAlign: 'right' };
@@ -68,7 +68,7 @@ export default function RetentionPage() {
       {board && (
         <>
           <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', marginBottom: 12 }}>
-            {([['all', `כולם (${board.rows.length})`], ['red', `דורש טיפול (${count('red')})`], ['orange', `לשים לב (${count('orange')})`], ['green', `תקין (${count('green')})`], ['new', `בחודש הראשון (${board.rows.filter((r) => r.dayN <= 30).length})`]] as const).map(([k, label]) => (
+            {([['all', `כולם (${board.rows.length})`], ['red', `דורש טיפול (${count('red')})`], ['orange', `לשים לב (${count('orange')})`], ['green', `תקין (${count('green')})`], ['new', `בחודש הראשון (${board.rows.filter((r) => r.dayN < 30).length})`]] as const).map(([k, label]) => (
               <button key={k} type="button" onClick={() => setFilter(k)}
                 style={{ border: `1px solid ${filter === k ? ceo.accent : ceo.border}`, background: filter === k ? ceo.accentSoft : ceo.surface, color: ceo.textPrimary, borderRadius: 999, padding: '6px 14px', fontSize: 13, cursor: 'pointer', fontFamily: 'inherit' }}>{label}</button>
             ))}
@@ -88,7 +88,7 @@ export default function RetentionPage() {
                   const link = r.level !== 'green' ? wa(r.phone, r.name.trim().split(/\s+/)[0] || '') : null;
                   return (
                     <tr key={r.id}>
-                      <td style={cell}><b>{r.name}</b><div style={{ color: ceo.textTertiary, fontSize: 12 }}>{r.dayN <= 30 ? `יום ${r.dayN} בחודש הראשון${r.firstChargeDate ? ` · חיוב ${fmtD(r.firstChargeDate)}` : ''}` : `${Math.round(r.dayN / 30)} חודשים`}</div></td>
+                      <td style={cell}><b>{r.name}</b><div style={{ color: ceo.textTertiary, fontSize: 12 }}>{r.dayN < 30 ? `יום ${r.dayN} בחודש הראשון${r.firstChargeDate ? ` · חיוב ${fmtD(r.firstChargeDate)}` : ''}` : `${Math.round(r.dayN / 30)} חודשים`}</div></td>
                       <td style={cell}><span style={{ background: L.bg, color: L.color, borderRadius: 999, padding: '3px 10px', fontSize: 12, fontWeight: 600, whiteSpace: 'nowrap' }}>{L.label}</span></td>
                       <td style={{ ...cell, color: ceo.textSecondary, maxWidth: 260 }}>{r.reasons.length ? r.reasons.join(' · ') : '—'}</td>
                       <td style={{ ...cell, color: ceo.textSecondary }}>{r.goals.length ? r.goals.map((g) => GOAL_LABEL[g] || g).join(' · ') : <span style={{ color: ceo.textTertiary }}>עוד לא ענה/תה</span>}</td>
