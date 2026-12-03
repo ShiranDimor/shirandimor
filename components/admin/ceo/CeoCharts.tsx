@@ -49,9 +49,9 @@ function GoalTile({ g }: { g: Goal }) {
   return (
     <div style={{ background: ceo.surface, border: `1px solid ${ceo.border}`, borderRadius: '14px', padding: '14px 16px' }}>
       <div style={{ fontSize: '12px', color: ceo.textSecondary, fontWeight: 600, marginBottom: '6px' }}>{g.label}</div>
-      <div style={{ display: 'flex', alignItems: 'baseline', gap: '8px' }}>
+      <div style={{ display: 'flex', alignItems: 'baseline', gap: '4px 8px', flexWrap: 'wrap' }}>
         <span style={{ fontSize: '26px', fontWeight: 800, color: ceo.textPrimary, lineHeight: 1 }}>{val}</span>
-        <span style={{ fontSize: '11.5px', color: ceo.textTertiary }}>יעד {g.direction === 'down' ? 'עד ' : ''}{tgt}</span>
+        <span style={{ fontSize: '11.5px', color: ceo.textTertiary, whiteSpace: 'nowrap' }}>יעד {g.direction === 'down' ? 'עד ' : ''}{tgt}</span>
       </div>
       <div title={g.current === null ? 'אין עדיין מקור נתונים' : `${Math.round(s.pct)}% מהיעד`} style={{ height: '7px', background: ceo.surfaceRaised, borderRadius: '4px', marginTop: '10px', overflow: 'hidden' }}>
         <div style={{ width: `${s.pct}%`, height: '100%', background: s.color, borderRadius: '4px' }} />
