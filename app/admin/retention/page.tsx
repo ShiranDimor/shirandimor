@@ -14,7 +14,7 @@ const LEVEL: Record<string, { label: string; color: string; bg: string }> = {
   orange: { label: 'לשים לב', color: ceo.warning, bg: 'rgba(180,83,9,0.10)' },
   green: { label: 'תקין', color: ceo.success, bg: ceo.successBg },
 };
-const KIND_LABEL: Record<string, string> = { after_losses: 'אחרי הפסדים', vanished: 'נעלם מהאתר', feedback: 'שאלה אישית' };
+const KIND_LABEL: Record<string, string> = { after_losses: 'אחרי הפסדים', checkin: 'איך את/ה מרגיש/ה', vanished: 'נעלם מהאתר', feedback: 'שאלה אישית' };
 const fmtD = (iso: string) => { const d = new Date(iso); return `${d.getDate()}.${d.getMonth() + 1}`; };
 function wa(phone: string | null, first: string) {
   if (!phone) return null;

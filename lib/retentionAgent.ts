@@ -10,6 +10,8 @@ import { GOAL_LABEL } from '@/lib/memberGoals';
 // לעולם לא שולח ווטסאפ ולא קורא ממנו.
 
 const DAY = 864e5;
+// יום קבוע בשבוע לכל מנוי (ראשון-שישי) לנגיעה האישית - מפזר את ההודעות לאורך השבוע
+function weekdayBucket(id: string) { let h = 0; for (const ch of id) h = (h * 31 + ch.charCodeAt(0)) >>> 0; return h % 6; }
 // שליחה אוטומטית למנויים - כבויה עד ששירן מאשרת את נוסחי ההודעות (3.12). עד אז הסוכן מחשב,
 // מעדכן את הלוח ופותח משימות, ומראה בלוח למי *היה* שולח
 export const RETENTION_AUTO_SEND = false;
@@ -137,17 +139,24 @@ export async function runRetentionAgent(opts: { dryRun?: boolean } = {}) {
   const toSend: { m: Member; kind: RetentionKind }[] = [];
   const reds: { m: Member; reasons: string[] }[] = [];
 
+  const ilWeekday = new Date(new Date().toLocaleString('en-US', { timeZone: 'Asia/Jerusalem' })).getDay(); // 0=ראשון
   for (const m of members) {
     const a = assess(m);
     statusRows.push({ user_id: m.id, level: a.level, reasons: a.reasons, computed_at: new Date().toISOString() });
     if (a.level === 'red') reds.push({ m, reasons: a.reasons });
-    if (ago(m.id) < 7) continue; // לכל היותר הודעה אוטומטית אחת בשבוע לאדם
-    const gap = daysSinceSeen(m);
-    // אחרי תקופת הפסדים: רק למי שלא נכנס/ה מאז שהרצף התחיל, או מנוי/ה חדש/ה (הכי רגישים לזה)
-    if (streak.active && streak.since && ((m.lastSeen ?? 0) < streak.since || m.dayN < 30) && ago(m.id, 'after_losses') > 14) { toSend.push({ m, kind: 'after_losses' }); continue; }
-    if (a.level !== 'green' && gap >= 14 && m.dayN >= 10 && ago(m.id, 'vanished') > 30) { toSend.push({ m, kind: 'vanished' }); continue; }
-    // במקום "יום שנה" (שירן: לא להזכיר כמה זמן משלמים) - שאלה אישית בסביבות 3/6/12 חודשים
-    if ([90, 180, 365].some((d) => m.dayN >= d && m.dayN <= d + 6) && ago(m.id, 'feedback') > 60) toSend.push({ m, kind: 'feedback' });
+    // שירן 3.12: יחס אישי לכל המנויים, לא רק למי שבסיכון.
+    // אחרי תקופת הפסדים - לכולם (כולם חוו אותה), לא יותר מפעם ב-14 יום, ולא ביום שכבר קיבל/ה הודעה
+    if (streak.active && m.dayN >= 3 && ago(m.id, 'after_losses') > 14 && ago(m.id) >= 2) { toSend.push({ m, kind: 'after_losses' }); continue; }
+    // נגיעה אישית כל שבועיים, לסירוגין: "איך את/ה מרגיש/ה" ואז "מה עזר ומה חסר". מתחילים מיום 14
+    // (בשבועיים הראשונים יש את כרטיס הצעדים). לכל מנוי יום קבוע בשבוע (לפי המזהה) - כדי שלא כולם
+    // יקבלו באותו יום, ושהתשובות אלייך יתפזרו לאורך השבוע. מי שלא נכנס/ה 14 יום - מקבל/ת את נוסח "נעלם"
+    if (m.dayN < 14 || ago(m.id) < 7) continue;
+    if (weekdayBucket(m.id) !== ilWeekday) continue;
+    const lastTouch = Math.min(ago(m.id, 'checkin'), ago(m.id, 'feedback'), ago(m.id, 'vanished'));
+    if (lastTouch < 13) continue;
+    const lastWasCheckin = Math.min(ago(m.id, 'checkin'), ago(m.id, 'vanished')) < ago(m.id, 'feedback');
+    const kind: RetentionKind = lastWasCheckin ? 'feedback' : (daysSinceSeen(m) >= 14 ? 'vanished' : 'checkin');
+    toSend.push({ m, kind });
   }
 
   let sent = 0; const sentNames: string[] = [];
@@ -155,7 +164,7 @@ export async function runRetentionAgent(opts: { dryRun?: boolean } = {}) {
   if (!opts.dryRun && !quiet && RETENTION_AUTO_SEND) {
     for (const s of toSend) {
       const r = await sendRetentionMessage(s.m.id, s.kind).catch(() => ({ ok: false }));
-      if ((r as any).ok) { sent++; sentNames.push(`${s.m.name} (${s.kind === 'after_losses' ? 'אחרי הפסדים' : s.kind === 'vanished' ? 'נעלם' : 'שאלה אישית'})`); }
+      if ((r as any).ok) { sent++; sentNames.push(`${s.m.name} (${{ after_losses: 'אחרי הפסדים', vanished: 'נעלם', feedback: 'שאלה אישית', checkin: 'איך את/ה מרגיש/ה' }[s.kind]})`); }
     }
   }
 
