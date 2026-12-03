@@ -17,7 +17,10 @@ export function captureSourceFromUrl() {
   try {
     const params = new URLSearchParams(window.location.search);
     // src - הקיצור שמופיע בלינקים מהאוטומציות של "בא לי" ובמיילים/התראות (?src=dm וכו')
-    const source = params.get('source') || params.get('utm_source') || params.get('src');
+    // מודעות במטא מסומנות אצלנו ב-src/source שמתחיל ב-meta_ (למשל meta_rt_loss, meta_site_*). מטא מוסיפה
+    // ללינק גם utm_source=fb/ig משלה - בלי העדיפות הזו הוא דרס את הסימון שלנו ולא ידענו מאיזו מודעה הגיע כל אחד
+    const ours = [params.get('src'), params.get('source')].find((v) => v && /^meta_/.test(v));
+    const source = ours || params.get('source') || params.get('utm_source') || params.get('src');
     if (source) {
       // "מקור הצטרפות" - המקור האחרון שהביא את האדם לאתר, נשמר גם בין ביקורים (30 יום) - ר' lib/joinSource.ts
       try { localStorage.setItem(LAST_SOURCE_KEY, JSON.stringify({ s: source, t: Date.now() })); } catch {}
@@ -26,7 +29,7 @@ export function captureSourceFromUrl() {
       sessionStorage.setItem(SOURCE_KEY, source);
       // תנועה מהסושיאל (ביו באינסטגרם, קישור בפוסט בפייסבוק) - נספרת פעם אחת לביקור, כדי
       // שבמשפך יופיע כמה אנשים כל פוסט/ערוץ הביא לאתר, ולא רק כמה מהם לחצו על תשלום
-      if (/^(ig|fb)_/.test(source)) {
+      if (/^(ig|fb|meta)_/.test(source)) {
         fetch('/api/track-event', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
