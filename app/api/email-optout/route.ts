@@ -1,6 +1,6 @@
 import { supabaseAdmin } from '@/lib/instantLogin';
 import { verifyOptout } from '@/lib/deadlineCampaign';
-import { normalizeEmail, sendPushToAdmins } from '@/lib/webPush';
+import { normalizeEmail } from '@/lib/webPush';
 
 async function monday(query: string, variables: Record<string, unknown>) {
   const res = await fetch('https://api.monday.com/v2', {
@@ -34,7 +34,7 @@ async function moveToRemoveGroup(email: string) {
 async function notifyShiran(email: string, names: string[]) {
   const who = names[0] || email;
   await supabaseAdmin.from('board_items').insert({ kind: 'email_optout', title: 'ביקש/ה הסרה מהמיילים', person_name: who, detail: `${email} · הועבר/ה אוטומטית לקבוצת ההסרה במאנדיי ("נרשם ביטל וביקש הסר" אם היה/תה בנרשם וביטל, אחרת "הסר - מדברים עסקאות"). אין צורך לעשות כלום, רק לידיעה.`, priority: 60, source: 'email_optout' }).then(() => {}, () => {});
-  await sendPushToAdmins({ title: '✉️ ביקש/ה הסרה מהמיילים', body: `${who} (${email}) - הועבר/ה ל"הסר" במאנדיי`, url: '/admin' }, 'announcement').catch(() => {});
+  // בלי התראה לטלפון - רק לידיעה, נרשם בלוח (שירן 4.12: יותר מדי הודעות)
 }
 
 // הסרה מרשימת התפוצה של מיילים שיווקיים (לינק חתום בתחתית כל מייל)

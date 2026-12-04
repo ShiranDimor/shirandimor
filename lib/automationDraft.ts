@@ -96,11 +96,7 @@ export async function draftAutomatedAnnouncement(
     } else {
       await sendAnnouncementNotification(inserted.id);
     }
-    // עדיין מודיעים לה - כדי שתדע שזה יצא בלי שהיא נגעה בזה, לא שתצטרך לפעול
-    await sendPushToUsers(
-      (admins || []).map((a) => a.id),
-      { title: '✅ אוטומציה פורסמה אוטומטית', body: title, url: '/admin/announcements' }
-    );
+    // בלי התראה נפרדת אליה - ההודעה עצמה כבר מגיעה אליה כמו לכל המנויים (שירן 4.12: יותר מדי הודעות)
     return { drafted: true, autoPublished: true };
   }
 

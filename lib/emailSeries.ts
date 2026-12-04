@@ -255,7 +255,8 @@ export async function runEmailCampaignsDaily() {
   }
   if (waiting.length) log.push(`מחכה לאישור שלך: ${waiting.map((w) => `"${w.subject.replace('פרסומת | ', '')}" (${w.sendOn.slice(8)}.${w.sendOn.slice(5, 7)})`).join(', ')}`);
 
-  if (log.length) {
+  // התראה רק כשצריך אותה: מייל מחכה לאישור, או תקלה (השאר - בלוח, agent_runs)
+  if (waiting.length || log.some((l) => l.startsWith('⚠️'))) {
     await sendPushToAdmins({ title: '✉️ מיילים: עדכון יומי', body: log.join(' · ').slice(0, 220), url: '/admin/email-campaign' }, 'announcement').catch(() => {});
   }
   await supabaseAdmin.from('agent_runs').insert({ agent_key: 'email_campaigns', status: log.some((l) => l.startsWith('⚠️')) ? 'warn' : 'ok', summary: log.join(' · ') || 'אין מה לשלוח היום', needs_shiran: waiting.length > 0 }).then(() => {}, () => {});

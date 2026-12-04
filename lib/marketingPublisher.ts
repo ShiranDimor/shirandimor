@@ -329,7 +329,12 @@ async function notifyShiran(
     const title = (post.topic || post.hook || 'פוסט').replace(/^שבוע [^·]*·\s*/, '').slice(0, 80);
     const fresh = results.filter((r) => r.ok && !r.skipped && !r.pending).map((r) => r.channel);
     const permalink = typeof merged.ig_permalink === 'string' ? merged.ig_permalink : null;
-    if (fresh.length > 0) {
+    // התראה אחת לכל פוסט (לא בכל סבב - פייסבוק, אחר כך אינסטגרם, אחר כך הסטורי היו שולחים 2-3
+    // התראות על אותו פוסט; שירן 4.12: "מיליון הודעות")
+    const { data: already } = fresh.length > 0
+      ? await supabaseAdmin.from('notification_log').select('id').eq('source_id', post.id).like('title', '✅ עלה:%').limit(1)
+      : { data: [] as { id: string }[] };
+    if (fresh.length > 0 && !(already && already.length)) {
       await sendPushToAdmins({ title: `✅ עלה: ${title}`, body: fresh.join(' · '), url: permalink || '/admin/marketing' }, 'announcement', post.id);
     }
     if (gaveUp) {
