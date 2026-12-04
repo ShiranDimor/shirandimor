@@ -49,6 +49,12 @@ export async function POST(request: Request) {
     return NextResponse.json({ ok: true });
   }
 
+  // "סמני הכל כנראה" - אישורי "בוצע" הם לידיעה בלבד, לא צריך ללחוץ על כל אחד (שירן 4.12: "רעש")
+  if (action === 'seen_all') {
+    await supabaseAdmin.from('tasks').update({ shiran_seen_at: now }).eq('claude_status', 'done').is('shiran_seen_at', null);
+    return NextResponse.json({ ok: true });
+  }
+
   const id = String(body.id || '');
   if (!/^[0-9a-f-]{36}$/i.test(id)) return NextResponse.json({ error: 'משימה לא מוכרת' }, { status: 400 });
   const { data: t } = await supabaseAdmin.from('tasks').select('id, claude_note, source_ref').eq('id', id).maybeSingle();

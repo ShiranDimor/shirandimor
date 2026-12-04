@@ -71,6 +71,38 @@ export default function CommandInbox() {
 
   return (
     <div style={{ display: 'grid', gap: 14, marginBottom: 18 }}>
+      {/* 1. מה שמחכה לה - תמיד ראשון. כשאין כלום: שורה אחת שקטה, בלי רעש (שירן 4.12) */}
+      {d && d.waiting.length === 0 && (
+        <div style={{ ...box, padding: '12px 16px', display: 'flex', alignItems: 'center', gap: 10, borderColor: ceo.borderSoft }}>
+          <span style={{ color: ceo.success, fontWeight: 800 }}>✓</span>
+          <span style={{ fontSize: 14, fontWeight: 600 }}>אין כרגע שום דבר שמחכה לך</span>
+          <span style={{ fontSize: 12.5, color: ceo.textTertiary }}>· כשיהיה, תקבלי התראה לנייד</span>
+        </div>
+      )}
+      {d && d.waiting.length > 0 && (
+        <div style={{ ...box, borderColor: ceo.danger }}>
+          <div style={{ fontWeight: 800, fontSize: 16, marginBottom: 8 }}>מחכה לך <span style={{ color: ceo.danger }}>({d.waiting.length})</span></div>
+          {d.waiting.map((w) => (
+            <div key={w.id} style={{ padding: '10px 0', borderBottom: `1px solid ${ceo.borderSoft}` }}>
+              <div style={{ fontSize: 13.5, fontWeight: 600 }}>{w.title} <span style={{ fontSize: 11.5, fontWeight: 400, color: ceo.textTertiary }}>· {w.from} · {fmt(w.at)}</span></div>
+              {w.note && <div style={{ fontSize: 13, color: ceo.textSecondary, whiteSpace: 'pre-line', lineHeight: 1.55, margin: '4px 0 8px' }}><Linkified text={w.note} /></div>}
+              {fixId === w.id ? (
+                <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+                  <input value={fixText} onChange={(e) => setFixText(e.target.value)} placeholder="מה לתקן / להוסיף?" style={{ flex: 1, minWidth: 200, border: `1px solid ${ceo.border}`, borderRadius: 8, padding: '6px 10px', fontSize: 13, fontFamily: 'inherit', color: ceo.textPrimary, background: ceo.surface }} />
+                  <button type="button" disabled={busy === w.id || !fixText.trim()} onClick={() => act(w.id, 'fix', fixText)} style={btn(true)}>שליחה</button>
+                  <button type="button" onClick={() => setFixId(null)} style={btn(false)}>ביטול</button>
+                </div>
+              ) : (
+                <div style={{ display: 'flex', gap: 8 }}>
+                  <button type="button" disabled={busy === w.id} onClick={() => act(w.id, 'approve')} style={btn(true)}>✓ מאשרת</button>
+                  <button type="button" onClick={() => { setFixId(w.id); setFixText(''); }} style={btn(false)}>✏️ לתקן</button>
+                  <button type="button" disabled={busy === w.id} onClick={() => act(w.id, 'seen')} style={{ ...btn(false), border: 'none', color: ceo.textTertiary }}>לא צריך</button>
+                </div>
+              )}
+            </div>
+          ))}
+        </div>
+      )}
       <div style={{ ...box, borderColor: ceo.accent, background: ceo.accentSoft }}>
         <div style={{ fontWeight: 800, fontSize: 16, marginBottom: 6 }}>מה לעשות?</div>
         <textarea value={text} onChange={(e) => setText(e.target.value)} rows={2}
@@ -96,29 +128,11 @@ export default function CommandInbox() {
         )}
       </div>
 
-      {d && (d.waiting.length > 0 || d.done.length > 0) && (
-        <div style={box}>
-          <div style={{ fontWeight: 800, fontSize: 16, marginBottom: 8 }}>מחכה לך {d.waiting.length ? <span style={{ color: ceo.danger }}>({d.waiting.length})</span> : null}</div>
-          {d.waiting.map((w) => (
-            <div key={w.id} style={{ padding: '10px 0', borderBottom: `1px solid ${ceo.borderSoft}` }}>
-              <div style={{ fontSize: 13.5, fontWeight: 600 }}>{w.title} <span style={{ fontSize: 11.5, fontWeight: 400, color: ceo.textTertiary }}>· {w.from} · {fmt(w.at)}</span></div>
-              {w.note && <div style={{ fontSize: 13, color: ceo.textSecondary, whiteSpace: 'pre-line', lineHeight: 1.55, margin: '4px 0 8px' }}><Linkified text={w.note} /></div>}
-              {fixId === w.id ? (
-                <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-                  <input value={fixText} onChange={(e) => setFixText(e.target.value)} placeholder="מה לתקן / להוסיף?" style={{ flex: 1, minWidth: 200, border: `1px solid ${ceo.border}`, borderRadius: 8, padding: '6px 10px', fontSize: 13, fontFamily: 'inherit', color: ceo.textPrimary, background: ceo.surface }} />
-                  <button type="button" disabled={busy === w.id || !fixText.trim()} onClick={() => act(w.id, 'fix', fixText)} style={btn(true)}>שליחה</button>
-                  <button type="button" onClick={() => setFixId(null)} style={btn(false)}>ביטול</button>
-                </div>
-              ) : (
-                <div style={{ display: 'flex', gap: 8 }}>
-                  <button type="button" disabled={busy === w.id} onClick={() => act(w.id, 'approve')} style={btn(true)}>✓ מאשרת</button>
-                  <button type="button" onClick={() => { setFixId(w.id); setFixText(''); }} style={btn(false)}>✏️ לתקן</button>
-                  <button type="button" disabled={busy === w.id} onClick={() => act(w.id, 'seen')} style={{ ...btn(false), border: 'none', color: ceo.textTertiary }}>לא צריך</button>
-                </div>
-              )}
-            </div>
-          ))}
-          {d.done.length > 0 && <div style={{ fontWeight: 600, fontSize: 13, color: ceo.textSecondary, margin: '12px 0 4px' }}>בוצע</div>}
+      {/* 3. מה שבוצע - לידיעה בלבד, מקופל. בלי לחייב "ראיתי" על כל שורה */}
+      {d && d.done.length > 0 && (
+        <details style={{ ...box, padding: '10px 16px' }}>
+          <summary style={{ cursor: 'pointer', fontSize: 13.5, fontWeight: 600, color: ceo.textSecondary }}>הצוות סיים {d.done.length} דברים לאחרונה · לפירוט</summary>
+          <div style={{ marginTop: 6 }}>
           {d.done.map((w) => (
             <div key={w.id} style={{ display: 'flex', gap: 10, alignItems: 'flex-start', padding: '8px 0', borderBottom: `1px solid ${ceo.borderSoft}` }}>
               <div style={{ flex: 1, fontSize: 13 }}>
@@ -128,7 +142,9 @@ export default function CommandInbox() {
               <button type="button" disabled={busy === w.id} onClick={() => act(w.id, 'seen')} style={btn(false)}>ראיתי</button>
             </div>
           ))}
-        </div>
+          </div>
+          <button type="button" disabled={busy === 'מסמנים…'} onClick={async () => { setBusy('מסמנים…'); await post({ action: 'seen_all' }); setBusy(''); load(); }} style={{ ...btn(false), marginTop: 10 }}>ראיתי הכל</button>
+        </details>
       )}
     </div>
   );

@@ -312,14 +312,11 @@ export default function AdminDashboard() {
 
   return (
     <CeoShell
-      title="שלום שירן, הנה תמונת המצב של העסק"
+      title="שלום שירן"
       subtitle={loadedAt ? `${loadedAt.toLocaleDateString('he-IL', { weekday: 'long', day: 'numeric', month: 'numeric', year: 'numeric', timeZone: 'Asia/Jerusalem' })} · ${loadedAt.toLocaleTimeString('he-IL', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Jerusalem' })} · עודכן עכשיו` : 'טוענים...'}
       headerActions={
         <>
           <GlobalSearch />
-          <button onClick={() => setShowQuickCreate(true)} style={{ display: 'flex', alignItems: 'center', gap: '7px', background: ceo.surface, border: `1px solid ${ceo.border}`, borderRadius: '9px', padding: '9px 16px', fontSize: '12.5px', fontWeight: 700, color: ceo.textPrimary, cursor: 'pointer' }}>
-            + יצירה מהירה
-          </button>
           <Link href="/admin/ceo-assistant" style={{ display: 'flex', alignItems: 'center', gap: '7px', background: ceo.accent, border: 'none', borderRadius: '9px', padding: '9px 16px', fontSize: '12.5px', fontWeight: 700, color: '#fff', textDecoration: 'none' }}>
             שאלי את העוזרת
           </Link>
@@ -329,7 +326,7 @@ export default function AdminDashboard() {
       <CommandInbox />
 
       {/* ההחלטה של היום - שורה אחת מהסקירה של הבוקר */}
-      {review?.decision && (
+      {review?.decision && review.review_date === new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Jerusalem' }) && !/^(טופל|אין)/.test(review.decision.trim()) && (
         <div style={{ background: ceo.accentSoft, border: `1px solid ${ceo.border}`, borderRadius: '12px', padding: '12px 16px', marginBottom: '16px', fontSize: '14px', lineHeight: 1.6 }}>
           <b>🎯 ההחלטה של היום: </b>{review.decision}
         </div>
@@ -338,13 +335,14 @@ export default function AdminDashboard() {
       {/* יעדים וגרפים */}
       <CeoCharts />
 
-      {/* כרטיסי מדדים */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(220px, 260px))', gap: '14px', marginBottom: '22px' }}>
-        {card('משימות פתוחות', openTasksCount, overdueTasksCount > 0 ? `מתוכן ${overdueTasksCount} באיחור` : 'הכל בזמן', overdueTasksCount > 0 ? ceo.danger : undefined, '/admin/projects')}
-        {pendingDecisionsCount > 0 && card('ממתין לאישור שלי', pendingDecisionsCount, 'החלטות', ceo.warning, '/admin/projects')}
-        {activeProjectsCount > 0 && card('פרויקטים פעילים', activeProjectsCount, atRiskProjectsCount > 0 ? `${atRiskProjectsCount} בסיכון` : 'הכל מתקדם', undefined, '/admin/projects')}
-      </div>
-
+      {/* כל השאר - מקופל. העמוד הראשי = מה שמחכה לך, מה לעשות, והמספרים. השאר למי שרוצה להעמיק
+          (שירן 4.12: "המון רעש ומידע שלא תמיד נחוץ") - שום דבר לא נמחק, רק לא צועק */}
+      <details style={{ background: ceo.surface, border: `1px solid ${ceo.border}`, borderRadius: '14px', padding: '12px 18px' }}>
+        <summary style={{ cursor: 'pointer', fontSize: '13.5px', fontWeight: 600, color: ceo.textSecondary }}>
+          עוד: הסקירה של הבוקר, מצב תחומי העסק, קיצורי דרך וכלים
+          {staleAutomationsCount > 0 && <span style={{ color: ceo.warning }}> · {staleAutomationsCount} דברים טכניים לבדיקה</span>}
+        </summary>
+        <div style={{ marginTop: '16px' }}>
       {/* הסקירה של הבוקר - בקצרה; המלל המלא מקופל */}
       {review && (
         <details style={{ background: ceo.surface, border: `1px solid ${ceo.border}`, borderRadius: '14px', padding: '14px 18px', marginBottom: '22px' }}>
@@ -496,6 +494,12 @@ export default function AdminDashboard() {
         </button>
         {pushReminderMessage && <p style={{ fontSize: '12px', color: pushReminderMessage.startsWith('שגיאה') ? ceo.danger : ceo.success, marginTop: '10px' }}>{pushReminderMessage}</p>}
       </div>
+
+        <button onClick={() => setShowQuickCreate(true)} style={{ marginTop: '18px', background: ceo.surface, border: `1px solid ${ceo.border}`, borderRadius: '9px', padding: '9px 16px', fontSize: '12.5px', fontWeight: 700, color: ceo.textPrimary, cursor: 'pointer' }}>
+          + יצירה מהירה (משימה / פרויקט)
+        </button>
+        </div>
+      </details>
 
       {showQuickCreate && <QuickCreateModal onClose={() => { setShowQuickCreate(false); loadAll(); }} />}
     </CeoShell>

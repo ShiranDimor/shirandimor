@@ -205,6 +205,9 @@ export default function CeoCharts() {
         </div>
       )}
 
+      {/* הגרפים - מקופלים כברירת מחדל: היעדים למעלה הם תמונת המצב, הגרפים למי שרוצה להעמיק (שירן 4.12: פחות רעש) */}
+      <details>
+        <summary style={{ cursor: 'pointer', fontSize: '13px', fontWeight: 600, color: ceo.textSecondary, padding: '4px 2px 10px' }}>גרפים ומגמות · הכנסה, מנויים, לידים, משפך והצוות</summary>
       <div className="ceoCharts">
         <Card title="הכנסה חודשית" sub={m.kpi.mrr !== null ? undefined : 'אין נתונים'}>
           <div style={{ fontSize: '12px', marginBottom: '4px' }}><Delta now={m.kpi.mrr} prev={m.kpi.mrrPrev} suffix=" ₪ מהחודש הקודם" /></div>
@@ -242,6 +245,7 @@ export default function CeoCharts() {
           </div>
         </Card>
       </div>
+      </details>
     </div>
   );
 }
