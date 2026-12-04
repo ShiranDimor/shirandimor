@@ -11,6 +11,7 @@ import { GOAL_LABEL } from '@/lib/memberGoals';
 // לעולם לא שולח ווטסאפ ולא קורא ממנו.
 
 const DAY = 864e5;
+const KIND_LABEL: Record<RetentionKind, string> = { after_losses: 'אחרי הפסדים', vanished: 'נעלם', feedback: 'שאלה אישית', checkin: 'איך את/ה מרגיש/ה' };
 // יום קבוע בשבוע לכל מנוי (ראשון-שישי) לנגיעה האישית - מפזר את ההודעות לאורך השבוע
 function weekdayBucket(id: string) { let h = 0; for (const ch of id) h = (h * 31 + ch.charCodeAt(0)) >>> 0; return h % 6; }
 // שליחה אוטומטית למנויים - כבויה עד ששירן מאשרת את נוסחי ההודעות (3.12). עד אז הסוכן מחשב,
@@ -160,12 +161,22 @@ export async function runRetentionAgent(opts: { dryRun?: boolean } = {}) {
     toSend.push({ m, kind });
   }
 
-  let sent = 0; const sentNames: string[] = [];
+  let sent = 0; const sentNames: string[] = []; const sentKinds = new Set<RetentionKind>();
   const quiet = isQuietNow();
   if (!opts.dryRun && !quiet && RETENTION_AUTO_SEND) {
     for (const s of toSend) {
       const r = await sendRetentionMessage(s.m.id, s.kind).catch(() => ({ ok: false }));
-      if ((r as any).ok) { sent++; sentNames.push(`${s.m.name} (${{ after_losses: 'אחרי הפסדים', vanished: 'נעלם', feedback: 'שאלה אישית', checkin: 'איך את/ה מרגיש/ה' }[s.kind]})`); }
+      if ((r as any).ok) { sent++; sentNames.push(`${s.m.name} (${KIND_LABEL[s.kind]})`); sentKinds.add(s.kind); }
+    }
+    // עותק בדיקה לשירן - פעם אחת לכל נוסח שיצא בפועל בריצה הזו (לא פעם לכל נמען), כדי שתוכל
+    // לראות בדיוק מה נשלח בלי לחכות שמנוי/ה ישתף אותה
+    if (sentKinds.size) {
+      const { data: admins } = await supabaseAdmin.from('profiles').select('id').eq('role', 'admin');
+      for (const admin of admins || []) {
+        for (const kind of sentKinds) {
+          await sendRetentionMessage(admin.id, kind, { test: true }).catch(() => null);
+        }
+      }
     }
   }
 
@@ -193,7 +204,8 @@ export async function runRetentionAgent(opts: { dryRun?: boolean } = {}) {
 
   const counts = { green: statusRows.filter((r) => r.level === 'green').length, orange: statusRows.filter((r) => r.level === 'orange').length, red: reds.length };
   const answered = members.filter((m) => m.goals.length).length;
-  const summary = `${members.length} מנויים: ${counts.green} ירוק · ${counts.orange} כתום · ${counts.red} אדום. ${RETENTION_AUTO_SEND ? `נשלחו ${sent} הודעות אישיות${quiet && toSend.length ? ' (שעות שקטות - נדחה)' : ''}` : `${toSend.length} היו מקבלים הודעה (השליחה עוד כבויה)`}, ${tasks} משימות חדשות. ${answered} ענו "מה חשוב לי".`;
+  const sentDetail = sent > 0 ? ` - ${sentNames.join(', ')}` : '';
+  const summary = `${members.length} מנויים: ${counts.green} ירוק · ${counts.orange} כתום · ${counts.red} אדום. ${RETENTION_AUTO_SEND ? `נשלחו ${sent} הודעות אישיות${sentDetail}${quiet && toSend.length ? ' (שעות שקטות - נדחה)' : ''}` : `${toSend.length} היו מקבלים הודעה (השליחה עוד כבויה)`}, ${tasks} משימות חדשות. ${answered} ענו "מה חשוב לי".`;
   if (!opts.dryRun) {
     await supabaseAdmin.from('agent_runs').insert({ agent_key: 'retention', status: 'ok', summary, needs_shiran: tasks > 0 });
   }
