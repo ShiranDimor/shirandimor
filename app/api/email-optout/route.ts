@@ -33,7 +33,7 @@ async function moveToRemoveGroup(email: string) {
 // שירן 2.12.2026: רוצה לדעת על כל מי שמבקש/ת הסר - התראה + שורה ב"היום שלך" בלוח הבקרה
 async function notifyShiran(email: string, names: string[]) {
   const who = names[0] || email;
-  await supabaseAdmin.from('board_items').insert({ kind: 'email_optout', title: 'ביקש/ה הסרה מהמיילים', person_name: who, detail: `${email} · הועבר/ה אוטומטית לקבוצת ההסרה במאנדיי ("נרשם ביטל וביקש הסר" אם היה/תה בנרשם וביטל, אחרת "הסר - מדברים עסקאות"). אין צורך לעשות כלום, רק לידיעה.`, priority: 60, source: 'email_optout' }).then(() => {}, () => {});
+  await supabaseAdmin.from('board_items').insert({ resolved_at: new Date().toISOString(), kind: 'email_optout', title: 'ביקש/ה הסרה מהמיילים', person_name: who, detail: `${email} · הועבר/ה אוטומטית לקבוצת ההסרה במאנדיי ("נרשם ביטל וביקש הסר" אם היה/תה בנרשם וביטל, אחרת "הסר - מדברים עסקאות"). אין צורך לעשות כלום, רק לידיעה.`, priority: 60, source: 'email_optout' }).then(() => {}, () => {});
   // בלי התראה לטלפון - רק לידיעה, נרשם בלוח (שירן 4.12: יותר מדי הודעות)
 }
 
