@@ -37,13 +37,13 @@ export const ceo = {
 } as const;
 
 export const CEO_NAV = [
+  // שירן 4.12: תפריט קצר - רק מה שבשימוש. "סביבת העבודה שלי" כפולה ל"מחכה לך" ולמשימות (הוסרה מהתפריט),
+  // "מבנה העסק" נמצא בלוח תחת "עוד" (העמוד עצמו קיים)
   { href: '/admin', label: 'לוח המנכ"לית', icon: 'dashboard' },
+  { href: '/admin/projects', label: 'משימות', icon: 'projects' },
   { href: '/admin/agents', label: 'הצוות שלי (הסוכנים)', icon: 'team' },
-  { href: '/admin/my-workspace', label: 'סביבת העבודה שלי', icon: 'workspace' },
-  { href: '/admin/business-areas', label: 'מבנה העסק', icon: 'areas' },
-  { href: '/admin/projects', label: 'ביצוע וניהול פרויקטים', icon: 'projects' },
-  { href: '/admin/automations', label: 'בינה מלאכותית ואוטומציות', icon: 'automations' },
-  { href: '/admin/goals', label: 'יעדים, ביצועים ופיתוח עסקי', icon: 'goals' },
+  { href: '/admin/goals', label: 'יעדים', icon: 'goals' },
+  { href: '/admin/automations', label: 'אוטומציות והודעות לאתר', icon: 'automations' },
   { href: '/admin/ceo-assistant', label: 'עוזרת המנכ"לית', icon: 'assistant' },
 ] as const;
 
