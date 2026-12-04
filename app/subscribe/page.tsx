@@ -29,7 +29,11 @@ export default function SubscribePage() {
   const [leadName, setLeadName] = useState('');
   const [leadPhone, setLeadPhone] = useState('');
   const [sending, setSending] = useState(false);
-  const phoneOk = leadPhone.replace(/\D/g, '').length >= 9;
+  // נייד ישראלי מלא: 05X + 7 ספרות (או עם 972 בהתחלה). קודם הספיק "9 ספרות" - ב-3.12 ליד
+  // הקליד 050781867 (חסרה ספרה) ושילם חצי דרך, ולא היה איך לחזור אליו
+  const phoneDigits = (() => { const d = leadPhone.replace(/\D/g, ''); return d.startsWith('972') ? '0' + d.slice(3).replace(/^0/, '') : d; })();
+  const phoneOk = /^05\d{8}$/.test(phoneDigits) || /^0[2-489]\d{7}$/.test(phoneDigits);
+  const phoneLooksWrong = leadPhone.replace(/\D/g, '').length >= 9 && !phoneOk;
   // מי שהגיע/ה מטופס הלידים בפייסבוק (src=fb_form) כבר נתן/ה שם ונייד שם, והם כבר במאנדיי -
   // לא מבקשים שוב (שלוש פעמים פרטים: פייסבוק, כאן, Grow = נקודת נטישה, 29.11). עובר/ת ישר ל-Grow,
   // והתשלום מזוהה לפי הנייד שמגיע מ-Grow. התראת נטישה מזהה אותו/ה לפי הליד האחרון (lib/paymentAbandon.ts)
@@ -245,6 +249,7 @@ export default function SubscribePage() {
             <input style={{ flex: 1, minWidth: 0, background: 'var(--bg-surface)', border: '1px solid var(--border-hairline-strong)', borderRadius: '8px', padding: '11px 12px', color: 'var(--text-primary)', fontFamily: 'var(--font-body)', fontSize: '16px' }} placeholder="שם" value={leadName} onChange={(e) => setLeadName(e.target.value)} autoComplete="name" />
             <input style={{ flex: 1, minWidth: 0, background: 'var(--bg-surface)', border: '1px solid var(--border-hairline-strong)', borderRadius: '8px', padding: '11px 12px', color: 'var(--text-primary)', fontFamily: 'var(--font-body)', fontSize: '16px' }} placeholder="נייד" inputMode="tel" dir="ltr" value={leadPhone} onChange={(e) => setLeadPhone(e.target.value)} autoComplete="tel" />
           </div>
+          {phoneLooksWrong && <p role="alert" style={{ fontSize: '12.5px', color: 'var(--text-danger, #d9534f)', marginTop: '6px' }}>נראה שחסרה ספרה בנייד - צריך 10 ספרות, למשל 0501234567</p>}
         </div>}
 
         {showRepeatNotice ? (
