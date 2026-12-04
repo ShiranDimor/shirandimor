@@ -323,7 +323,7 @@ export default function AdminDashboard() {
         </>
       }
     >
-      <CommandInbox />
+      <CommandInbox extras={mentoringPending > 0 ? [{ text: `ליווי אישי: ${mentoringPending} ${mentoringPending === 1 ? 'פריט מחכה' : 'פריטים מחכים'} לניתוח שלך`, href: '/admin/mentoring' }] : []} />
 
       {/* ההחלטה של היום - שורה אחת מהסקירה של הבוקר */}
       {review?.decision && review.review_date === new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Jerusalem' }) && !/^(טופל|אין)/.test(review.decision.trim()) && (

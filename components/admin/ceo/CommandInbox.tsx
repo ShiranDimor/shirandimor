@@ -17,7 +17,8 @@ function Linkified({ text }: { text: string }) {
     : <span key={i}>{p}</span>)}</>;
 }
 
-export default function CommandInbox() {
+// extras: דברים שמחכים לה ושלא עוברים דרך התור (למשל עסקאות של תלמידי ליווי שמחכות לניתוח) - לינק בלבד
+export default function CommandInbox({ extras = [] }: { extras?: { text: string; href: string }[] }) {
   const [d, setD] = useState<Data | null>(null);
   const [text, setText] = useState('');
   const [file, setFile] = useState<File | null>(null);
@@ -72,16 +73,21 @@ export default function CommandInbox() {
   return (
     <div style={{ display: 'grid', gap: 14, marginBottom: 18 }}>
       {/* 1. מה שמחכה לה - תמיד ראשון. כשאין כלום: שורה אחת שקטה, בלי רעש (שירן 4.12) */}
-      {d && d.waiting.length === 0 && (
+      {d && d.waiting.length === 0 && extras.length === 0 && (
         <div style={{ ...box, padding: '12px 16px', display: 'flex', alignItems: 'center', gap: 10, borderColor: ceo.borderSoft }}>
           <span style={{ color: ceo.success, fontWeight: 800 }}>✓</span>
           <span style={{ fontSize: 14, fontWeight: 600 }}>אין כרגע שום דבר שמחכה לך</span>
           <span style={{ fontSize: 12.5, color: ceo.textTertiary }}>· כשיהיה, תקבלי התראה לנייד</span>
         </div>
       )}
-      {d && d.waiting.length > 0 && (
+      {d && (d.waiting.length > 0 || extras.length > 0) && (
         <div style={{ ...box, borderColor: ceo.danger }}>
-          <div style={{ fontWeight: 800, fontSize: 16, marginBottom: 8 }}>מחכה לך <span style={{ color: ceo.danger }}>({d.waiting.length})</span></div>
+          <div style={{ fontWeight: 800, fontSize: 16, marginBottom: 8 }}>מחכה לך <span style={{ color: ceo.danger }}>({d.waiting.length + extras.length})</span></div>
+          {extras.map((x) => (
+            <a key={x.href + x.text} href={x.href} style={{ display: 'block', padding: '10px 0', borderBottom: `1px solid ${ceo.borderSoft}`, fontSize: 13.5, fontWeight: 600, color: ceo.textPrimary, textDecoration: 'none' }}>
+              {x.text} <span style={{ color: ceo.accent, fontWeight: 600 }}>← לפתוח</span>
+            </a>
+          ))}
           {d.waiting.map((w) => (
             <div key={w.id} style={{ padding: '10px 0', borderBottom: `1px solid ${ceo.borderSoft}` }}>
               <div style={{ fontSize: 13.5, fontWeight: 600 }}>{w.title} <span style={{ fontSize: 11.5, fontWeight: 400, color: ceo.textTertiary }}>· {w.from} · {fmt(w.at)}</span></div>
