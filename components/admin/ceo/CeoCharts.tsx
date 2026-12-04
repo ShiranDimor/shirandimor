@@ -197,7 +197,7 @@ export default function CeoCharts() {
       {open && m.lists?.[open] && (
         <div style={{ background: ceo.surface, border: `1px solid ${ceo.accent}`, borderRadius: '14px', padding: '14px 16px', marginBottom: '14px' }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
-            <strong style={{ fontSize: '13px' }}>{goals.find((g) => g.key === open)?.label}</strong>
+            <strong style={{ fontSize: '13px' }}>{open === 'paying' ? 'מנויים בחודש ₪1 - ומתי החיוב הראשון' : goals.find((g) => g.key === open)?.label}</strong>
             <button type="button" onClick={() => setOpen(null)} style={{ background: 'none', border: 'none', color: ceo.textTertiary, cursor: 'pointer', fontSize: '12px' }}>סגירה</button>
           </div>
           {m.lists[open].length === 0
