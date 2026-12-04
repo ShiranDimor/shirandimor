@@ -112,7 +112,7 @@ function ProjectsTab({ projects, areas, areaName, reload }: { projects: Project[
             <option value="">תחום עסק</option>
             {areas.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}
           </select>
-          <input placeholder="מנהל/ת" value={owner} onChange={(e) => setOwner(e.target.value)} style={inputStyle} />
+          <input placeholder="מנהל" value={owner} onChange={(e) => setOwner(e.target.value)} style={inputStyle} />
           <input type="date" value={dueAt} onChange={(e) => setDueAt(e.target.value)} style={inputStyle} />
           <button onClick={create} disabled={saving || !name.trim()} style={{ gridColumn: 'span 1', padding: '9px', borderRadius: '8px', border: 'none', background: ceo.accent, color: '#fff', fontWeight: 700, fontSize: '12.5px', cursor: 'pointer' }}>{saving ? 'שומרים...' : 'יצירה'}</button>
         </div>
@@ -131,7 +131,7 @@ function ProjectsTab({ projects, areas, areaName, reload }: { projects: Project[
                 </select>
               </div>
               <div style={{ fontSize: '11.5px', color: ceo.textTertiary, marginBottom: '8px' }}>
-                {areaName(p.business_area_id)} · מנהל/ת: {p.owner_name}{p.due_at ? ` · יעד: ${formatHeDate(p.due_at)}` : ''}
+                {areaName(p.business_area_id)} · מנהל: {p.owner_name}{p.due_at ? ` · יעד: ${formatHeDate(p.due_at)}` : ''}
               </div>
               <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
                 <div style={{ flex: 1, height: '6px', background: ceo.borderSoft, borderRadius: '4px', overflow: 'hidden' }}>
@@ -220,7 +220,7 @@ function TasksTab({ tasks, areas, projects, areaName, reload }: { tasks: Task[];
             <option value="">פרויקט (לא חובה)</option>
             {projects.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
           </select>
-          <input placeholder="אחראי/ת" value={owner} onChange={(e) => setOwner(e.target.value)} style={inputStyle} />
+          <input placeholder="אחראי" value={owner} onChange={(e) => setOwner(e.target.value)} style={inputStyle} />
           <select value={priority} onChange={(e) => setPriority(e.target.value)} style={inputStyle}>
             {['critical', 'high', 'medium', 'low'].map((p) => <option key={p} value={p}>{priorityBadge(p).label}</option>)}
           </select>
@@ -240,7 +240,7 @@ function TasksTab({ tasks, areas, projects, areaName, reload }: { tasks: Task[];
               <div style={{ flex: 1, minWidth: 0, cursor: 'pointer' }} onClick={() => setOpenTask(openTask === t.id ? null : t.id)} title="לחיצה - פרטים">
                 <div style={{ fontSize: '13px', fontWeight: 600 }}>{t.title} <span style={{ color: ceo.textTertiary, fontWeight: 400, fontSize: '11px' }}>{openTask === t.id ? '⌃' : '⌄'}</span></div>
                 <div style={{ fontSize: '11px', color: overdue ? ceo.danger : ceo.textTertiary, fontWeight: overdue ? 700 : 400, marginTop: '2px' }}>
-                  {areaName(t.business_area_id)} · {t.owner_name || 'ללא אחראי/ת'}{t.due_at ? ` · יעד: ${formatHeDate(t.due_at)}${overdue ? ' (באיחור)' : ''}` : ''}
+                  {areaName(t.business_area_id)} · {t.owner_name || 'ללא אחראי'}{t.due_at ? ` · יעד: ${formatHeDate(t.due_at)}${overdue ? ' (באיחור)' : ''}` : ''}
                 </div>
                 {t.claude_status && (
                   <div style={{ fontSize: '11.5px', marginTop: '4px', color: t.claude_status === 'needs_shiran' ? ceo.warning : t.claude_status === 'done' ? ceo.success : ceo.info, fontWeight: 600 }}>
@@ -338,7 +338,7 @@ function ProcessesTab({ processes, steps, runs, areas, areaName, reload }: { pro
   return (
     <div>
       <p style={{ fontSize: '11.5px', color: ceo.textTertiary, margin: '0 0 14px' }}>
-        תהליך עסקי = פעולה חוזרת עם רשימת שלבים קבועה (למשל "סגירת חודש" או "קליטת מנוי/ה חדש/ה") - בנפרד מפרויקטים/משימות חד-פעמיות.
+        תהליך עסקי = פעולה חוזרת עם רשימת שלבים קבועה (למשל "סגירת חודש" או "קליטת מנוי חדש") - בנפרד מפרויקטים/משימות חד-פעמיות.
       </p>
       <button onClick={() => setShowForm((v) => !v)} style={{ marginBottom: '14px', padding: '8px 16px', borderRadius: '8px', border: 'none', background: ceo.accent, color: '#fff', fontWeight: 700, fontSize: '12.5px', cursor: 'pointer' }}>+ תהליך חדש</button>
       {showForm && (
@@ -437,7 +437,7 @@ function DecisionsTab({ decisions, reload }: { decisions: Decision[]; reload: ()
             </div>
             {d.description && <p style={{ fontSize: '12.5px', color: ceo.textSecondary, margin: '0 0 8px' }}>{d.description}</p>}
             <div style={{ fontSize: '11.5px', color: ceo.textTertiary, marginBottom: d.status === 'pending' ? '10px' : 0 }}>
-              {d.requested_by ? `מבקש/ת: ${d.requested_by} · ` : ''}{formatHeDate(d.created_at)}
+              {d.requested_by ? `מבקש: ${d.requested_by} · ` : ''}{formatHeDate(d.created_at)}
             </div>
             {d.status === 'pending' && (
               <div style={{ display: 'flex', gap: '8px' }}>

@@ -52,7 +52,7 @@ export async function POST(request: Request, { params }: { params: { id: string 
   } else {
     const subsResult = await sendPushToActiveSubscribers(linkPayload, 'live', params.id);
     const nonSubsResult = await sendPushToNonSubscribers(
-      { title: `🎥 יש לייב - "${live.title}"`, body: `היום ב-${timeLabel} · פתוח למנויים בלבד - מוזמנ/ת להצטרף, חודש ראשון ב-1 ש"ח ←`, url: '/subscribe' },
+      { title: `🎥 יש לייב - "${live.title}"`, body: `היום ב-${timeLabel} · פתוח למנויים בלבד - מוזמן להצטרף, חודש ראשון ב-1 ש"ח ←`, url: '/subscribe' },
       'live',
       params.id
     );

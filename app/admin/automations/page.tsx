@@ -18,9 +18,9 @@ type AutomationRule = {
 };
 
 const SEQUENCE_NAMES: Record<string, string> = {
-  'welcome-subscriber': 'רצף קליטה - מנוי/ה חדש/ה',
-  'nurture-push-no-sub': 'רצף טיפוח - הפעיל/ה התראות בלי מנוי',
-  'winback-ex-member': 'רצף החזרה - מנוי/ה שעזב/ה',
+  'welcome-subscriber': 'רצף קליטה - מנוי חדש',
+  'nurture-push-no-sub': 'רצף טיפוח - הפעיל התראות בלי מנוי',
+  'winback-ex-member': 'רצף החזרה - מנוי שעזב',
 };
 
 type AutomationDetail = {
@@ -373,7 +373,7 @@ export default function AdminAutomationsPage() {
               )}
               <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px' }}>
                 <button className="btn-primary" style={{ padding: '6px 14px', fontSize: '12.5px' }} onClick={() => saveTemplate(rule.key)} disabled={busy === `${rule.key}:save` || !editTitle.trim() || !editContent.trim()}>
-                  {busy === `${rule.key}:save` ? 'שומר...' : '💾 שמירה'}
+                  {busy === `${rule.key}:save` ? 'שומרת...' : '💾 שמירה'}
                 </button>
                 <button className="btn-outline" style={{ padding: '6px 12px', fontSize: '12.5px' }} onClick={() => setEditingKey('')}>ביטול</button>
               </div>
@@ -410,7 +410,7 @@ export default function AdminAutomationsPage() {
             <h2>רצפי קליטה/טיפוח</h2>
           </div>
           <p style={{ fontSize: '12.5px', color: 'var(--text-tertiary)', marginBottom: '18px', lineHeight: 1.6 }}>
-            אלו לא טיוטות - כל צעד נשלח ישירות ומיידית לאדם הספציפי שמגיע לו/ה (מצטרף/ת חדש/ה, או מי שהפעיל/ה התראות בלי מנוי), בזמן האמיתי. אפשר לערוך נוסח/לבדוק לעצמי לכל צעד בנפרד, ולכבות צעד בודד או את כל הרצף.
+            אלו לא טיוטות - כל צעד נשלח ישירות ומיידית לאדם הספציפי שמגיע לו (מצטרף חדש, או מי שהפעיל התראות בלי מנוי), בזמן האמיתי. אפשר לערוך נוסח/לבדוק לעצמי לכל צעד בנפרד, ולכבות צעד בודד או את כל הרצף.
           </p>
           {sequenceGroups.map(([sequenceKey, steps]) => (
             <details key={sequenceKey} className="section-collapse">

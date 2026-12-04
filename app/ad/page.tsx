@@ -118,19 +118,19 @@ export default function AdLandingPage() {
       <div className="faq-list" style={{ marginBottom: '30px' }}>
         <details className="faq-item" style={{ borderRightColor: 'var(--teal)' }}>
           <summary>זה עוד עוקץ?</summary>
-          <p>אני מראה לך תיק מסחר אמיתי עם מספרים אמיתיים, כולל חודשים מפסידים - אפשר לבדוק את זה בעצמך לפני שאת/ה משלם/ת שקל (<Link href="/portfolio" style={{ color: 'var(--lavender)' }}>תיק המסחר המלא</Link>).</p>
+          <p>אני מראה לך תיק מסחר אמיתי עם מספרים אמיתיים, כולל חודשים מפסידים - אפשר לבדוק את זה בעצמך לפני שמשלמים שקל (<Link href="/portfolio" style={{ color: 'var(--lavender)' }}>תיק המסחר המלא</Link>).</p>
         </details>
         <details className="faq-item" style={{ borderRightColor: 'var(--profit)' }}>
-          <summary>מה אם אני מפסיד/ה כסף?</summary>
-          <p>זה שוק ההון, לא פיקדון - יש סיכון אמיתי. אני מלמדת ניהול סיכון, לא מבטיחה רווח. מי שמבטיח לך רווח - תברח/י.</p>
+          <summary>מה אם מפסידים כסף?</summary>
+          <p>זה שוק ההון, לא פיקדון - יש סיכון אמיתי. אני מלמדת ניהול סיכון, לא מבטיחה רווח. מי שמבטיח לך רווח - כדאי לברוח.</p>
         </details>
         <details className="faq-item" style={{ borderRightColor: 'var(--orange)' }}>
           <summary>אין לי זמן לזה</summary>
           <p>זה נבנה בדיוק בשביל אנשים עם עבודה וחיים - כמה דקות כל כמה ימים, לא עוד משרה.</p>
         </details>
         <details className="faq-item" style={{ borderRightColor: 'var(--lavender)' }}>
-          <summary>אני לא מבין/ה כלום במסחר</summary>
-          <p>זה בדיוק למי שמתחיל/ה מאפס. מתחילים מהבסיס, ביחד, בלי קורס מקדים.</p>
+          <summary>אין לי שום ידע במסחר</summary>
+          <p>זה בדיוק למי שמתחיל מאפס. מתחילים מהבסיס, ביחד, בלי קורס מקדים.</p>
         </details>
         <details className="faq-item" style={{ borderRightColor: 'var(--teal)' }}>
           <summary>מה קורה אחרי החודש ב-₪1?</summary>

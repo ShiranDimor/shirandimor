@@ -76,11 +76,11 @@ export function signedAgreementHtml(opts: {
   return `<div dir="rtl" style="font-family:Arial,Helvetica,sans-serif;color:#1a1a1a;background:#ffffff;line-height:1.6;max-width:720px;padding:8px">
 <h2 style="margin:0 0 4px">${esc(opts.agreement.title)}</h2>
 <p style="color:#666;margin:0 0 12px">נחתם דיגיטלית ב-${esc(opts.signedAt)} · גרסת נוסח ${esc(opts.agreement.version)}</p>
-<h3 style="margin:18px 0 6px">פרטי החותם/ת</h3>
+<h3 style="margin:18px 0 6px">פרטי החותם</h3>
 ${rows([['שם מלא', s.fullName], ['ת.ז', s.idNumber], ['טלפון', s.phone], ['מייל', s.email], ['כתובת', s.address]])}
 ${body}
 <h3 style="margin:18px 0 6px">אישור וחתימה</h3>
-<p style="margin:4px 0">החותם/ת אישר/ה שקרא/ה את ההסכם והוא מקובל עליו/ה, וחתם/ה בשמו/ה המלא: <strong>${esc(s.typedName)}</strong>. החתימה ביד מצורפת כקובץ (signature.png).</p>
+<p style="margin:4px 0">החותם אישר שקרא את ההסכם והוא מקובל עליו, וחתם בשמו המלא: <strong>${esc(s.typedName)}</strong>. החתימה ביד מצורפת כקובץ (signature.png).</p>
 <p style="color:#888;font-size:12px;margin-top:16px">תיעוד: ${esc(opts.audit)}</p>
 </div>`;
 }

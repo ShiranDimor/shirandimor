@@ -20,7 +20,7 @@ export default function PathPage() {
       <SiteHeader />
       <div style={{ margin: '18px 0 22px' }}>
         <h1 style={{ fontSize: 32, fontWeight: 800, margin: '0 0 6px', letterSpacing: '-0.5px' }}>מסלול הסוחר שלי</h1>
-        <p style={{ color: 'var(--text-secondary)', fontSize: 15, lineHeight: 1.6, margin: 0 }}>איך אני בוחרת עסקאות, מנהלת סיכון ויוצאת מהן - תחנה אחרי תחנה. מתחילים מהבסיס, ומי שכבר סוחר/ת עובר/ת ישר לשאלות ומתקדם/ת מהר. כל תחנה כמה דקות, בקצב שלך.</p>
+        <p style={{ color: 'var(--text-secondary)', fontSize: 15, lineHeight: 1.6, margin: 0 }}>איך אני בוחרת עסקאות, מנהלת סיכון ויוצאת מהן - תחנה אחרי תחנה. מתחילים מהבסיס, ומי שכבר סוחר עובר ישר לשאלות ומתקדם מהר. כל תחנה כמה דקות, בקצב שלך.</p>
         {acc?.allowed && (
           <div style={{ marginTop: 14 }}>
             <div style={{ display: 'flex', gap: 4 }}>

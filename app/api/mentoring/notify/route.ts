@@ -9,10 +9,10 @@ import type { MentoringEvent } from '@/lib/mentoring';
 // הכתיבה עצמה לטבלאות קורית בצד הלקוח (עם RLS) - הנתיב הזה רק מודיע, ותמיד best-effort.
 
 const STUDENT_MESSAGES: Record<string, { title: string; body: string; subject: string }> = {
-  trade_reviewed: { title: 'שירן הגיבה על עסקה ביומן 📝', body: 'יש לך הערה חדשה על עסקה - כנס/י לראות', subject: 'הערה חדשה משירן על עסקה ביומן' },
+  trade_reviewed: { title: 'שירן הגיבה על עסקה ביומן 📝', body: 'יש לך הערה חדשה על עסקה ביומן', subject: 'הערה חדשה משירן על עסקה ביומן' },
   session_added: { title: 'ההקלטה של השיעור עלתה 🎬', body: 'ההקלטה והסיכום מחכים לך באזור הליווי', subject: 'הקלטת השיעור שלך עלתה' },
   task_added: { title: 'משימה חדשה משירן ✅', body: 'נוספה לך משימה באזור הליווי', subject: 'משימה חדשה בליווי האישי' },
-  task_reviewed: { title: 'שירן עברה על המשימה שלך', body: 'יש משוב חדש על משימה - כנס/י לראות', subject: 'משוב על משימה בליווי האישי' },
+  task_reviewed: { title: 'שירן עברה על המשימה שלך', body: 'יש לך משוב חדש על משימה', subject: 'משוב על משימה בליווי האישי' },
 };
 
 async function sendEmail(to: string, subject: string, text: string, replyTo?: string) {
@@ -35,7 +35,7 @@ async function sendEmail(to: string, subject: string, text: string, replyTo?: st
 export async function POST(request: Request) {
   const token = (request.headers.get('Authorization') || '').replace('Bearer ', '');
   const { data: { user } } = await supabaseAdmin.auth.getUser(token);
-  if (!user) return NextResponse.json({ error: 'לא מחובר/ת' }, { status: 401 });
+  if (!user) return NextResponse.json({ error: 'צריך להתחבר' }, { status: 401 });
 
   const { event, studentId, detail, title, message, channels } = (await request.json().catch(() => ({}))) as {
     event?: MentoringEvent; studentId?: string; detail?: string;
@@ -50,7 +50,7 @@ export async function POST(request: Request) {
   // הודעה חופשית משירן לתלמיד/ה - פוש לנייד (נרשם גם בפעמון באתר) ו/או מייל
   if (isAdmin && event === 'custom') {
     const text = (message || '').trim();
-    if (!studentId || !text) return NextResponse.json({ error: 'חסר תלמיד/ה או תוכן' }, { status: 400 });
+    if (!studentId || !text) return NextResponse.json({ error: 'חסר תלמיד או תוכן' }, { status: 400 });
     const heading = (title || '').trim() || 'הודעה משירן';
     const wantPush = channels?.push !== false;
     const wantEmail = channels?.email !== false;
@@ -68,7 +68,7 @@ export async function POST(request: Request) {
   }
 
   if (isAdmin && STUDENT_MESSAGES[event]) {
-    if (!studentId) return NextResponse.json({ error: 'חסר תלמיד/ה' }, { status: 400 });
+    if (!studentId) return NextResponse.json({ error: 'חסר תלמיד' }, { status: 400 });
     const msg = STUDENT_MESSAGES[event];
     const { data: student } = await supabaseAdmin.from('profiles').select('full_name, email').eq('id', studentId).single();
     const firstName = (student?.full_name || '').trim().split(' ')[0];
@@ -90,8 +90,8 @@ export async function POST(request: Request) {
     const { data: enrolled } = await supabaseAdmin.from('mentoring_students').select('user_id').eq('user_id', user.id).eq('active', true).maybeSingle();
     if (!enrolled) return NextResponse.json({ error: 'אין גישה' }, { status: 403 });
 
-    const name = caller?.full_name || caller?.email || 'תלמיד/ה';
-    const title = event === 'trade_submitted' ? `📓 ${name} הוסיף/ה עסקה ליומן` : `✅ ${name} סימן/ה משימה כבוצעה`;
+    const name = caller?.full_name || caller?.email || 'תלמיד';
+    const title = event === 'trade_submitted' ? `📓 ${name} הוסיף עסקה ליומן` : `✅ ${name} סימן משימה כבוצעה`;
     const body = detail || 'מחכה לניתוח שלך';
     await Promise.all([
       sendPushToAdmins({ title, body, url: `/admin/mentoring?student=${user.id}` }, 'announcement').catch(() => null),

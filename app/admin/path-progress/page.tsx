@@ -78,17 +78,17 @@ export default function PathProgressPage() {
             </div>
             <div style={{ overflowX: 'auto' }}>
               <table style={{ width: '100%', borderCollapse: 'collapse', minWidth: 560, fontSize: 13 }}>
-                <thead><tr>{['מנוי/ה', 'עבר/ה', 'התחנה הבאה', 'פעילות אחרונה', ''].map((h) => <th key={h} style={{ textAlign: 'right', padding: '8px', color: ceo.textSecondary, fontSize: 12, borderBottom: `1px solid ${ceo.border}` }}>{h}</th>)}</tr></thead>
+                <thead><tr>{['מנוי', 'עבר', 'התחנה הבאה', 'פעילות אחרונה', ''].map((h) => <th key={h} style={{ textAlign: 'right', padding: '8px', color: ceo.textSecondary, fontSize: 12, borderBottom: `1px solid ${ceo.border}` }}>{h}</th>)}</tr></thead>
                 <tbody>
                   {people.map((p) => (
                     <tr key={p.id}>
                       <td style={{ padding: 8, borderBottom: `1px solid ${ceo.borderSoft}` }}><b>{p.name}</b></td>
                       <td style={{ padding: 8, borderBottom: `1px solid ${ceo.borderSoft}` }}>{p.passed} / 10</td>
                       <td style={{ padding: 8, borderBottom: `1px solid ${ceo.borderSoft}`, color: ceo.textSecondary }}>
-                        {p.next ? `${p.nextN}. ${p.next}` : 'סיים/ה הכל 🎯'}
-                        {p.stuckAttempts > 1 && <div style={{ color: ceo.danger, fontSize: 12 }}>ניסה/תה את השאלות {p.stuckAttempts} פעמים</div>}
+                        {p.next ? `${p.nextN}. ${p.next}` : 'סיים הכל 🎯'}
+                        {p.stuckAttempts > 1 && <div style={{ color: ceo.danger, fontSize: 12 }}>ניסה את השאלות {p.stuckAttempts} פעמים</div>}
                       </td>
-                      <td style={{ padding: 8, borderBottom: `1px solid ${ceo.borderSoft}`, color: ceo.textSecondary }}>{p.lastAt ? ago(p.lastAt) : 'עוד לא התחיל/ה'}</td>
+                      <td style={{ padding: 8, borderBottom: `1px solid ${ceo.borderSoft}`, color: ceo.textSecondary }}>{p.lastAt ? ago(p.lastAt) : 'עוד לא התחיל'}</td>
                       <td style={{ padding: 8, borderBottom: `1px solid ${ceo.borderSoft}` }}><a href={`/admin/retention?q=${encodeURIComponent(p.name)}`} style={{ color: ceo.accent, fontSize: 12, textDecoration: 'none', fontWeight: 600 }}>לכרטיס</a></td>
                     </tr>
                   ))}

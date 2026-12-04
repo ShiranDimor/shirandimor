@@ -17,7 +17,7 @@ async function requireAdmin(request: Request) {
 
 const USER_TYPE_LABELS: Record<string, string> = {
   admin_test: 'בדיקה פנימית (אדמין)',
-  member_active: 'מנוי/ה פעיל/ה',
+  member_active: 'מנוי פעיל',
   updates_group: 'קבוצת עדכונים',
   lead_new: 'ליד חדש',
   unknown: 'לא ידוע',

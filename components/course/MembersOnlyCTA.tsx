@@ -12,7 +12,7 @@ export default function MembersOnlyCTA({ loggedIn, what = '"מסלול הסוח�
         הצטרפות עכשיו פותחת הכל: מסלול הסוחר שלי, המילון, ההסבר לכל עסקה בתיק, ההתראות בזמן אמת והלייבים. <b style={{ color: 'var(--text-primary)' }}>החודש הראשון ב-₪1 (עד 31.12).</b>
       </p>
       <Link href="/subscribe?src=path" className="btn-primary" style={{ display: 'block', textAlign: 'center', textDecoration: 'none' }}>להצטרפות - חודש ראשון ב-₪1</Link>
-      {!loggedIn && <Link href="/login" style={{ display: 'block', textAlign: 'center', marginTop: 10, fontSize: 13, color: 'var(--text-tertiary)' }}>כבר מנוי/ה? כניסה</Link>}
+      {!loggedIn && <Link href="/login" style={{ display: 'block', textAlign: 'center', marginTop: 10, fontSize: 13, color: 'var(--text-tertiary)' }}>כבר במנוי? כניסה</Link>}
     </div>
   );
 }

@@ -44,10 +44,10 @@ async function gatherRealContext() {
   const lines: string[] = [];
   lines.push(`זמן הנתונים: ${now.toLocaleString('he-IL', { timeZone: 'Asia/Jerusalem' })}`);
   lines.push('');
-  lines.push(`תחומי העסק (${areas.length}): ${areas.map((a) => `${a.name} (אחראי/ת: ${a.owner_name}, סטטוס: ${a.status})`).join('; ') || 'אין עדיין'}`);
+  lines.push(`תחומי העסק (${areas.length}): ${areas.map((a) => `${a.name} (אחראי: ${a.owner_name}, סטטוס: ${a.status})`).join('; ') || 'אין עדיין'}`);
   lines.push('');
-  lines.push(`משימות פתוחות: ${openTasks.length}, מתוכן ${overdueTasks.length} באיחור, ${noOwnerTasks.length} ללא אחראי/ת.`);
-  if (overdueTasks.length) lines.push(`משימות באיחור: ${overdueTasks.map((t) => `"${t.title}" (${areaNameById.get(t.business_area_id || '') || 'ללא תחום'}, יעד: ${t.due_at ? new Date(t.due_at).toLocaleDateString('he-IL') : '—'}, אחראי/ת: ${t.owner_name || 'אין'})`).join('; ')}`);
+  lines.push(`משימות פתוחות: ${openTasks.length}, מתוכן ${overdueTasks.length} באיחור, ${noOwnerTasks.length} ללא אחראי.`);
+  if (overdueTasks.length) lines.push(`משימות באיחור: ${overdueTasks.map((t) => `"${t.title}" (${areaNameById.get(t.business_area_id || '') || 'ללא תחום'}, יעד: ${t.due_at ? new Date(t.due_at).toLocaleDateString('he-IL') : '—'}, אחראי: ${t.owner_name || 'אין'})`).join('; ')}`);
   lines.push('');
   lines.push(`פרויקטים: ${projects.length} סה"כ, ${atRiskProjects.length} בסיכון/חסומים.`);
   if (atRiskProjects.length) lines.push(`פרויקטים בסיכון: ${atRiskProjects.map((p) => `"${p.name}" (${p.status}, ${p.progress_pct}% הושלם)`).join('; ')}`);
@@ -66,7 +66,7 @@ async function gatherRealContext() {
   return lines.join('\n');
 }
 
-const SYSTEM_PROMPT = `את/ה "העוזרת הניהולית" של שירן דימור - עוזרת חכמה שמחוברת לנתוני העסק האמיתיים שלה ("חדר הבקרה של שירן"), בתוך אזור הניהול של האתר shirandimor.com.
+const SYSTEM_PROMPT = `את "העוזרת הניהולית" של שירן דימור - עוזרת חכמה שמחוברת לנתוני העסק האמיתיים שלה ("חדר הבקרה של שירן"), בתוך אזור הניהול של האתר shirandimor.com.
 
 כללי ברזל:
 1. כל התשובות שלך תמיד בעברית מלאה, ברורה ומקצועית.
@@ -88,7 +88,7 @@ const TOOLS = [
         title: { type: 'string', description: 'שם/כותרת הרשומה' },
         description: { type: 'string', description: 'תיאור קצר, לא חובה' },
         business_area_name: { type: 'string', description: 'שם מדויק של תחום עסק קיים מהרשימה שסופקה, אם רלוונטי - לא חובה' },
-        owner_name: { type: 'string', description: 'אחראי/ת מוצע/ת, לא חובה' },
+        owner_name: { type: 'string', description: 'אחראי מוצע, לא חובה' },
         priority: { type: 'string', enum: ['critical', 'high', 'medium', 'low'], description: 'רלוונטי רק אם kind הוא task' },
         due_at: { type: 'string', description: 'תאריך יעד מוצע בפורמט YYYY-MM-DD, לא חובה' },
       },

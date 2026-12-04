@@ -121,7 +121,7 @@ export function pointValue(instrument: string): number {
 }
 
 export const SETUP_OPTIONS = ['פריצה', 'פולבק', 'היפוך', 'פתיחת מסחר', 'טווח / VWAP', 'אחר'];
-export const EMOTION_OPTIONS = ['רגוע/ה', 'ממוקד/ת', 'לחוץ/ה', 'FOMO', 'נקמה', 'משועמם/ת', 'בטוח/ה מדי'];
+export const EMOTION_OPTIONS = ['רוגע', 'מיקוד', 'לחץ', 'FOMO', 'נקמה', 'שעמום', 'ביטחון יתר'];
 
 export const VERDICT_META: Record<Verdict, { label: string; icon: string; color: string }> = {
   great: { label: 'מעולה', icon: '🔥', color: 'var(--profit)' },

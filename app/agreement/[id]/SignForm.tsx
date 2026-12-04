@@ -153,7 +153,7 @@ export default function SignForm({ agreementId, token, defaultName, choices = []
 
       <label className="mt-check">
         <input type="checkbox" checked={agree} onChange={(e) => setAgree(e.target.checked)} />
-        <span>קראתי את ההסכם במלואו, הוא מקובל עליי, ואני מאשר/ת אותו.</span>
+        <span>קראתי את ההסכם במלואו, הוא מקובל עליי, ואני מאשר אותו בחתימתי.</span>
       </label>
 
       <div className="field" style={{ marginTop: 16 }}>

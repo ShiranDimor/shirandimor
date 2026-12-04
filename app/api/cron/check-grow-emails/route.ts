@@ -90,7 +90,7 @@ export async function GET(request: Request) {
       });
       await alertAdmins(
         '🛟 תשלום שהוחמץ שוחזר דרך המייל',
-        `${payment.name} (${payment.phone}) - ה-webhook של Grow לא טיפל בתשלום הזה, אבל המייל תפס אותו ועכשיו יש לו/ה גישה מלאה.`
+        `${payment.name} (${payment.phone}) - ה-webhook של Grow לא טיפל בתשלום הזה, אבל המייל תפס אותו ועכשיו יש לו גישה מלאה.`
       );
     } catch (e) {
       failed++;

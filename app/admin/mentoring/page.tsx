@@ -89,11 +89,11 @@ function MessageBox({ studentId, firstName }: { studentId: string; firstName: st
   }
 
   if (!open) {
-    return <button className="mt-add" style={{ marginBottom: 16 }} onClick={() => setOpen(true)}>🔔 שליחת הודעה ל{firstName || 'תלמיד/ה'}{history.length ? <span className="mj-sub" style={{ fontWeight: 400 }}> · {history.length} נשלחו</span> : null}</button>;
+    return <button className="mt-add" style={{ marginBottom: 16 }} onClick={() => setOpen(true)}>🔔 שליחת הודעה ל{firstName || 'תלמיד'}{history.length ? <span className="mj-sub" style={{ fontWeight: 400 }}> · {history.length} נשלחו</span> : null}</button>;
   }
   return (
     <div className="mt-form">
-      <h3>הודעה ל{firstName || 'תלמיד/ה'}</h3>
+      <h3>הודעה ל{firstName || 'תלמיד'}</h3>
       <input className="mt-input" value={title} onChange={(e) => setTitle(e.target.value)} placeholder="כותרת (לא חובה) · ברירת מחדל: הודעה משירן" maxLength={80} />
       <textarea className="mt-textarea" style={{ marginTop: 8, minHeight: message.length > 300 ? 320 : 90 }} value={message} onChange={(e) => setMessage(e.target.value)} placeholder="מה רוצה להגיד לו?" />
       <div className="mt-pills" style={{ marginTop: 10 }}>
@@ -160,9 +160,9 @@ function TaskEditor({ task, onSaved, onCancel }: { task: MentoringTask; onSaved:
         </div>
       </div>
       <label className="mt-label">המשוב שלי</label>
-      <textarea className="mt-textarea" style={{ minHeight: 56 }} value={note} onChange={(e) => setNote(e.target.value)} placeholder="משוב לתלמיד/ה (לא חובה)" />
+      <textarea className="mt-textarea" style={{ minHeight: 56 }} value={note} onChange={(e) => setNote(e.target.value)} placeholder="משוב לתלמיד (לא חובה)" />
       <label style={{ display: 'flex', gap: 8, alignItems: 'center', marginTop: 10, fontSize: 13 }}>
-        <input type="checkbox" checked={notifyStudent} onChange={(e) => setNotifyStudent(e.target.checked)} /> לשלוח לתלמיד/ה התראה על העדכון
+        <input type="checkbox" checked={notifyStudent} onChange={(e) => setNotifyStudent(e.target.checked)} /> לשלוח לתלמיד התראה על העדכון
       </label>
       <div className="mt-actions">
         <button className="mt-btn-small" onClick={save} disabled={saving || !title.trim()}>{saving ? 'שומרת...' : 'שמירה'}</button>
@@ -273,7 +273,7 @@ function SessionForm({ studentId, nextNumber, initial, onSaved, onCancel }: {
       <input className="mt-input" value={title} onChange={(e) => setTitle(e.target.value)} placeholder="למשל: ניהול סיכון וגודל פוזיציה ב-MNQ" />
       <label className="mt-label">לינק להקלטה (YouTube לא-רשום, כמו בספריית השיעורים)</label>
       <input className="mt-input" style={{ direction: 'ltr' }} value={video} onChange={(e) => setVideo(e.target.value)} placeholder="https://youtu.be/..." />
-      <div className="mt-sub" style={{ marginTop: 6, lineHeight: 1.5 }}>ביוטיוב: להעלות כ&quot;לא רשום&quot; (Unlisted) - הסרטון מוטמע רק באזור הפרטי שלו/ה. לינק דרייב עובד רק אם הקובץ משותף, ובנייד לא תמיד נטען.</div>
+      <div className="mt-sub" style={{ marginTop: 6, lineHeight: 1.5 }}>ביוטיוב: להעלות כ&quot;לא רשום&quot; (Unlisted) - הסרטון מוטמע רק באזור הפרטי שלו. לינק דרייב עובד רק אם הקובץ משותף, ובנייד לא תמיד נטען.</div>
       <label className="mt-label">מצגת השיעור</label>
       {slidesIsFile ? (
         <div className="mt-sizer" style={{ marginTop: 0 }}>
@@ -299,7 +299,7 @@ function SessionForm({ studentId, nextNumber, initial, onSaved, onCancel }: {
       <label className="mt-label">נקודות מפתח (שורה לכל נקודה)</label>
       <textarea className="mt-textarea" value={points} onChange={(e) => setPoints(e.target.value)} placeholder={'סטופ נקבע לפני הכניסה, לא אחריה\nמקסימום 2 עסקאות ביום\n...'} />
       <label style={{ display: 'flex', gap: 8, alignItems: 'center', marginTop: 12, fontSize: 13 }}>
-        <input type="checkbox" checked={notifyStudent} onChange={(e) => setNotifyStudent(e.target.checked)} /> לשלוח לתלמיד/ה התראה + מייל
+        <input type="checkbox" checked={notifyStudent} onChange={(e) => setNotifyStudent(e.target.checked)} /> לשלוח לתלמיד התראה + מייל
       </label>
       {error && <p style={{ color: 'var(--loss)', fontSize: 13, marginTop: 10 }}>{error}</p>}
       <div className="mt-actions">
@@ -339,7 +339,7 @@ function TaskForm({ studentId, sessions, onSaved }: { studentId: string; session
           {sessions.map((s) => <option key={s.id} value={s.id}>שיעור {s.lesson_number}</option>)}
         </select>
       </div>
-      <div className="mt-actions"><button className="mt-btn-small" onClick={save} disabled={saving || !title.trim()}>{saving ? 'שומרת...' : 'הוספה + התראה לתלמיד/ה'}</button></div>
+      <div className="mt-actions"><button className="mt-btn-small" onClick={save} disabled={saving || !title.trim()}>{saving ? 'שומרת...' : 'הוספה + התראה לתלמיד'}</button></div>
     </div>
   );
 }
@@ -420,13 +420,13 @@ export default function AdminMentoringPage() {
     const email = newEmail.trim().toLowerCase();
     if (!email) return;
     const { data: prof } = await supabase.from('profiles').select('id, full_name').ilike('email', email).maybeSingle();
-    if (!prof) { setAddMsg('לא נמצא חשבון עם המייל הזה - התלמיד/ה צריך/ה להתחבר לאתר פעם אחת קודם'); return; }
+    if (!prof) { setAddMsg('לא נמצא חשבון עם המייל הזה - התלמיד צריך להתחבר לאתר פעם אחת קודם'); return; }
     const start = new Date();
     const end = new Date(start); end.setMonth(end.getMonth() + 4);
     const { error } = await supabase.from('mentoring_students').insert({
       user_id: prof.id, started_at: start.toISOString().slice(0, 10), ends_at: end.toISOString().slice(0, 10),
     });
-    if (error) { setAddMsg(error.code === '23505' ? 'כבר רשום/ה בליווי' : 'שגיאה בהוספה'); return; }
+    if (error) { setAddMsg(error.code === '23505' ? 'כבר רשום בליווי' : 'שגיאה בהוספה'); return; }
     setNewEmail('');
     await loadStudents();
     selectStudent(prof.id);
@@ -514,7 +514,7 @@ export default function AdminMentoringPage() {
               <p>{student.track_label} · שיעור {sessions.length}/{student.total_sessions}{daysLeft(student.ends_at) != null ? ` · עוד ${daysLeft(student.ends_at)} ימים` : ''}</p>
               <p className="mt-sub">{stats.count} עסקאות · {stats.winRate ?? '—'}% הצלחה · {fmtUsd(stats.net)} · ממוצע {fmtR(stats.avgR)} · {stats.planPct ?? '—'}% לפי תוכנית</p>
             </div>
-            <Link href={`/my-mentoring?student=${student.user_id}`} className="mt-btn-ghost" style={{ textDecoration: 'none', whiteSpace: 'nowrap' }}>👁 איך זה נראה לו/ה</Link>
+            <Link href={`/my-mentoring?student=${student.user_id}`} className="mt-btn-ghost" style={{ textDecoration: 'none', whiteSpace: 'nowrap' }}>👁 איך זה נראה לו</Link>
           </div>
 
           <MessageBox studentId={student.user_id} firstName={(student.full_name || '').trim().split(' ')[0]} />
@@ -698,7 +698,7 @@ export default function AdminMentoringPage() {
                 <div><label className="mt-label">סיום</label><input className="mt-input" type="date" defaultValue={student.ends_at || ''} onBlur={(e) => updateStudent({ ends_at: e.target.value || null })} /></div>
                 <div><label className="mt-label">מס׳ שיעורים</label><input className="mt-input" type="number" defaultValue={student.total_sessions} onBlur={(e) => updateStudent({ total_sessions: parseInt(e.target.value, 10) || 6 })} /></div>
               </div>
-              <div style={{ borderTop: '1px solid var(--border-hairline)', margin: '16px 0 4px', paddingTop: 12 }}><b style={{ fontSize: 14 }}>נקודת הפתיחה (מוצג לתלמיד/ה)</b></div>
+              <div style={{ borderTop: '1px solid var(--border-hairline)', margin: '16px 0 4px', paddingTop: 12 }}><b style={{ fontSize: 14 }}>נקודת הפתיחה (מוצג לתלמיד)</b></div>
               <div className="mt-row">
                 <div><label className="mt-label">ברוקר היום</label><input className="mt-input" defaultValue={student.broker || ''} placeholder="מיטב" onBlur={(e) => updateStudent({ broker: e.target.value.trim() || null })} /></div>
                 <div><label className="mt-label">ברוקר שעוברים אליו</label><input className="mt-input" defaultValue={student.planned_broker || ''} placeholder="קולמקס" onBlur={(e) => updateStudent({ planned_broker: e.target.value.trim() || null })} /></div>
@@ -710,7 +710,7 @@ export default function AdminMentoringPage() {
               </div>
               <label className="mt-label">על מה עובדים (חששות / קשיים)</label>
               <textarea className="mt-textarea" style={{ minHeight: 56 }} defaultValue={student.concerns || ''} onBlur={(e) => updateStudent({ concerns: e.target.value.trim() || null })} />
-              <label className="mt-label">מטרה מרכזית (מוצגת לתלמיד/ה)</label>
+              <label className="mt-label">מטרה מרכזית (מוצגת לתלמיד)</label>
               <input className="mt-input" defaultValue={student.goal || ''} placeholder="למשל: 20 עסקאות רצופות לפי התוכנית" onBlur={(e) => updateStudent({ goal: e.target.value.trim() || null })} />
               <label className="mt-label">סגנון ברירת מחדל ביומן</label>
               <select className="mt-select" defaultValue={student.default_style || 'swing'} onChange={(e) => updateStudent({ default_style: e.target.value as 'swing' | 'intraday' })}>
@@ -723,11 +723,11 @@ export default function AdminMentoringPage() {
               </select>
               <label style={{ display: 'flex', gap: 8, alignItems: 'center', marginTop: 14, fontSize: 13 }}>
                 <input type="checkbox" checked={student.active} onChange={(e) => updateStudent({ active: e.target.checked })} />
-                ליווי פעיל (כבוי = התלמיד/ה רואה הכל אבל לא יכול/ה להוסיף עסקאות)
+                ליווי פעיל (כבוי = התלמיד רואה הכל אבל לא יכול להוסיף עסקאות)
               </label>
 
               <div style={{ borderTop: '1px solid var(--border-hairline)', marginTop: 18, paddingTop: 14 }}>
-                <h3>הוספת תלמיד/ת ליווי</h3>
+                <h3>הוספת תלמיד ליווי</h3>
                 <div className="mt-row"><input className="mt-input" style={{ direction: 'ltr' }} value={newEmail} onChange={(e) => setNewEmail(e.target.value)} placeholder="email@example.com" /><button className="mt-btn-small" onClick={addStudent}>הוספה</button></div>
                 {addMsg && <p className="mt-sub" style={{ marginTop: 8 }}>{addMsg}</p>}
               </div>

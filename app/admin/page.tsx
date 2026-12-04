@@ -202,7 +202,7 @@ export default function AdminDashboard() {
       AGENT_EXPECT.forEach((a) => {
         const r = latestRun.get(a.key);
         // סוכן שעוד לא רץ אף פעם (חדש) - לא תקלה; רק מי שרץ בעבר והפסיק
-        if (r && Date.now() - new Date(r.ran_at).getTime() > a.maxHours * 3600e3) agentIssues.push({ key: a.key, text: `${a.name} לא דיווח/ה בזמן`, at: r?.ran_at || nowIso });
+        if (r && Date.now() - new Date(r.ran_at).getTime() > a.maxHours * 3600e3) agentIssues.push({ key: a.key, text: `${a.name} לא דיווח בזמן`, at: r?.ran_at || nowIso });
       });
     }
     setStaleAutomationsCount(staleAutomations.length + agentIssues.length);
@@ -259,7 +259,7 @@ export default function AdminDashboard() {
       owner: t.owner_name, createdAt: t.created_at, badge: 'דחוף', badgeColor: ceo.danger, badgeBg: ceo.dangerBg, href: '/admin/projects',
     }));
     openTasks.filter((t) => !t.owner_name).forEach((t) => items.push({
-      id: `noowner-${t.id}`, text: `משימה "${t.title}" ללא אחראי/ת`, source: 'מבנה העסק',
+      id: `noowner-${t.id}`, text: `משימה "${t.title}" ללא אחראי`, source: 'מבנה העסק',
       owner: null, createdAt: t.created_at, badge: 'חסר אחראי', badgeColor: ceo.neutral, badgeBg: ceo.neutralBg, href: '/admin/projects',
     }));
     items.sort((a, b) => new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime());
@@ -371,7 +371,7 @@ export default function AdminDashboard() {
               <div style={{ flex: 1, minWidth: 0 }}>
                 <div style={{ fontSize: '13px', fontWeight: 600 }}>{item.text}</div>
                 <div style={{ fontSize: '11.5px', color: ceo.textTertiary, marginTop: '2px' }}>
-                  מקור: {item.source} · אחראי/ת: {item.owner || 'לא משויך/ת'} · {formatHeDateTime(item.createdAt)}
+                  מקור: {item.source} · אחראי: {item.owner || 'לא משויך'} · {formatHeDateTime(item.createdAt)}
                 </div>
               </div>
               <span style={{ fontSize: '11px', fontWeight: 700, color: item.badgeColor, background: item.badgeBg, padding: '4px 10px', borderRadius: '6px', flexShrink: 0 }}>{item.badge}</span>

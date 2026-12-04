@@ -70,7 +70,7 @@ export default function TradeForm({
     setError('');
     if (num(entry) == null) { setError('חסר מחיר כניסה'); return; }
     if (!entryReason.trim()) { setError('כתוב/כתבי במשפט אחד למה נכנסת - זה הדבר הכי חשוב לניתוח'); return; }
-    if (followedPlan == null) { setError('סמן/י האם עמדת בתוכנית'); return; }
+    if (followedPlan == null) { setError('נשאר לסמן אם עמדת בתוכנית'); return; }
     if (existingCharts.length + files.length > 3) { setError('עד 3 צילומי גרף לעסקה'); return; }
 
     setSaving(true);
@@ -80,7 +80,7 @@ export default function TradeForm({
       const ext = (f.name.split('.').pop() || 'png').toLowerCase();
       const path = `${userId}/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`;
       const { error: upErr } = await supabase.storage.from('mentoring').upload(path, f, { contentType: f.type, upsert: false });
-      if (upErr) { setSaving(false); setError('העלאת התמונה נכשלה - נסה/י תמונה קטנה יותר (עד 8MB)'); return; }
+      if (upErr) { setSaving(false); setError('העלאת התמונה נכשלה - אפשר לנסות תמונה קטנה יותר (עד 8MB)'); return; }
       uploaded.push(path);
     }
 
@@ -115,7 +115,7 @@ export default function TradeForm({
     const { data, error: dbErr } = await query;
     setSaving(false);
 
-    if (dbErr || !data) { setError('השמירה נכשלה, נסה/י שוב'); return; }
+    if (dbErr || !data) { setError('השמירה נכשלה, אפשר לנסות שוב'); return; }
     onSaved(data as MentoringTrade, !initial);
   }
 
@@ -200,7 +200,7 @@ export default function TradeForm({
       <label className="mt-label">למה נכנסתי? *</label>
       <textarea className="mt-textarea" value={entryReason} onChange={(e) => setEntryReason(e.target.value)} placeholder="מה ראיתי בגרף שגרם לי להיכנס" />
 
-      <label className="mt-label">{tradeStyle === 'swing' && num(exit) == null ? 'איך אני מנהל/ת את העסקה? (סטופ נגרר, יעדים)' : 'למה יצאתי?'}</label>
+      <label className="mt-label">{tradeStyle === 'swing' && num(exit) == null ? 'איך מנהלים את העסקה? (סטופ נגרר, יעדים)' : 'למה יצאתי?'}</label>
       <textarea className="mt-textarea" style={{ minHeight: 56 }} value={exitReason} onChange={(e) => setExitReason(e.target.value)} placeholder="סטופ / יעד / יציאה ידנית - ולמה" />
 
       <label className="mt-label">עמדתי בתוכנית? *</label>

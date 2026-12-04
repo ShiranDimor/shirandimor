@@ -50,7 +50,7 @@ export default function TradeExplainer({ symbol, direction, entry, stop, target,
           <p style={p}>זה הקיצור של המניה בבורסה. מקלידים אותו בחיפוש בפלטפורמה שלך כדי למצוא את המניה.</p>
 
           <div style={h}>הכיוון: {isLong ? 'LONG - קנייה' : 'SHORT - מכירה בחסר'}</div>
-          <p style={p}>{isLong ? 'קונים את המניה ומרוויחים אם המחיר עולה.' : 'מוכרים מניה ששאולה מהברוקר ומרוויחים אם המחיר יורד. שורט מתאים למי שכבר מכיר/ה את זה - אפשר גם פשוט לעקוב.'}</p>
+          <p style={p}>{isLong ? 'קונים את המניה ומרוויחים אם המחיר עולה.' : 'מוכרים מניה ששאולה מהברוקר ומרוויחים אם המחיר יורד. שורט מתאים למי שכבר מכיר את התחום - אפשר גם פשוט לעקוב.'}</p>
 
           <div style={h}>הפקודות</div>
           <p style={p}>
@@ -60,7 +60,7 @@ export default function TradeExplainer({ symbol, direction, entry, stop, target,
           </p>
 
           <div style={h}>כמה מניות?</div>
-          <p style={p}>הכמות נקבעת לפי הסיכון הכספי שלך לעסקה - כמה כסף את/ה מוכן/ה להפסיד אם הסטופ נתפס. הסכום הזה אישי ושונה מסוחר לסוחר.</p>
+          <p style={p}>הכמות נקבעת לפי הסיכון הכספי שלך לעסקה - כמה כסף מוכנים להפסיד אם הסטופ נתפס. הסכום הזה אישי ושונה מסוחר לסוחר.</p>
           <label style={{ display: 'block', fontSize: '11px', color: 'var(--text-tertiary)', margin: '8px 0' }}>הסיכון שלי לעסקה ($)
             <input style={inp} inputMode="decimal" value={riskUsd} onChange={(e) => setRiskUsd(e.target.value)} />
           </label>
@@ -74,7 +74,7 @@ export default function TradeExplainer({ symbol, direction, entry, stop, target,
           )}
 
           <p style={{ fontSize: '10.5px', color: 'var(--text-tertiary)', lineHeight: 1.5, marginTop: '10px' }}>
-            זה הסבר כללי, לא המלצה אישית ולא הוראה לביצוע. כל אחד/ת מחליט/ה ואחראי/ת על המסחר שלו/ה, ובודק/ת את הפקודה בפלטפורמה לפני ששולחים.
+            זה הסבר כללי, לא המלצה אישית ולא הוראה לביצוע. ההחלטה והאחריות על המסחר הן אישיות, ותמיד כדאי לבדוק את הפקודה בפלטפורמה לפני ששולחים.
           </p>
         </div>
       )}

@@ -101,7 +101,7 @@ export async function GET(request: Request) {
   const joinsMonthList = people
     .filter((p) => { const s = started(p); return s !== null && s >= monthStart && Number(p.monthly_price) <= 1; })
     .sort((a, b) => (started(b) || 0) - (started(a) || 0))
-    .map((p) => ({ id: String(p.id), name: String(p.full_name || 'ללא שם'), sub: `${short(ilDate(new Date(started(p) as number)))}${p.subscription_status === 'active' ? '' : ' · כבר לא פעיל/ה'}` }));
+    .map((p) => ({ id: String(p.id), name: String(p.full_name || 'ללא שם'), sub: `${short(ilDate(new Date(started(p) as number)))}${p.subscription_status === 'active' ? '' : ' · כבר לא פעיל'}` }));
   const joinsMonth = joinsMonthList.length;
   // מנויים בחודש ₪1 (פעילים) - גם הם מנויים לכל דבר (שירן 4.12). בלחיצה על כרטיס המנויים: מי ומתי החיוב הראשון
   const trialList = active
@@ -111,7 +111,7 @@ export async function GET(request: Request) {
   const left30List = people
     .filter((p) => { const c = cancelled(p); return c !== null && c >= since30; })
     .sort((a, b) => (cancelled(b) || 0) - (cancelled(a) || 0))
-    .map((p) => ({ id: String(p.id), name: String(p.full_name || 'ללא שם'), sub: `עזב/ה ב-${short(ilDate(new Date(cancelled(p) as number)))}` }));
+    .map((p) => ({ id: String(p.id), name: String(p.full_name || 'ללא שם'), sub: `עזב ב-${short(ilDate(new Date(cancelled(p) as number)))}` }));
   const pushUsers = new Set((pushRes.data || []).map((r: any) => r.user_id));
   const reachPct = active.length ? Math.round((active.filter((p) => pushUsers.has(p.id)).length / active.length) * 100) : null;
 

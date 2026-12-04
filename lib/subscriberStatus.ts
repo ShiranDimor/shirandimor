@@ -96,7 +96,7 @@ async function alertRepeatTrialAbuse(userId: string, fullName: string): Promise<
     const { data: admins } = await supabaseAdmin.from('profiles').select('id').eq('role', 'admin');
     await sendPushToUsers((admins || []).map((a) => a.id), {
       title: '⚠️ ניסיון ניצול חוזר של הטבת 1 ש״ח',
-      body: `${fullName} כבר ניצל/ה את ההטבה בעבר ועכשיו שילם/ה 1 ש"ח שוב - צריך לבדוק ידנית`,
+      body: `${fullName} כבר ניצל את ההטבה בעבר ועכשיו שילם 1 ש"ח שוב - צריך לבדוק ידנית`,
       url: `/admin/subscribers/${userId}`,
     });
   } catch (e) {

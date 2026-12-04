@@ -528,7 +528,7 @@ export default function AdminTradingPlanAbandonedPage() {
               <div><span style={{ color: 'var(--text-tertiary)' }}>אל: </span><span dir="ltr">{emailPreview.to}</span></div>
               <div><span style={{ color: 'var(--text-tertiary)' }}>נושא: </span><strong>{emailPreview.subject}</strong></div>
               <div style={{ color: 'var(--text-tertiary)', fontSize: '11.5px' }}>נשלח בשמך, ותשובה למייל מגיעה ל-shiran@shirandimor.com</div>
-              {emailPreview.sentAt && <div style={{ color: '#E8A33D', fontSize: '12px' }}>שימי לב: כבר נשלח לו/ה מייל כזה {timeAgo(emailPreview.sentAt)}</div>}
+              {emailPreview.sentAt && <div style={{ color: '#E8A33D', fontSize: '12px' }}>שימי לב: כבר נשלח לו מייל כזה {timeAgo(emailPreview.sentAt)}</div>}
             </div>
             <iframe title="תצוגה מקדימה" srcDoc={emailPreview.html} style={{ border: 0, width: '100%', flex: 1, minHeight: '55vh', background: '#121013' }} />
             <div style={{ padding: '12px 16px', borderTop: '1px solid #332E35', display: 'flex', gap: '8px', alignItems: 'center' }}>

@@ -154,7 +154,7 @@ export async function createTrialBillingReminders(subscriberName: string, joinDa
 
   const [today, nextMonthOk] = await Promise.all([
     createAllDayReminder(`💳 לשנות הו"ק בגרואו ל-400 ש"ח - ${subscriberName}`, joinDate),
-    createAllDayReminder(`💳 לוודא שחויב/ה ב-400 ש"ח - ${subscriberName}`, nextMonth),
+    createAllDayReminder(`💳 לוודא שחויב ב-400 ש"ח - ${subscriberName}`, nextMonth),
   ]);
 
   return { today, nextMonth: nextMonthOk };

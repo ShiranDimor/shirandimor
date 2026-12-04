@@ -45,11 +45,11 @@ export async function recordReferralLead(src: string | null | undefined, friend:
       await supabaseAdmin.from('referrals').insert({
         referrer_user_id: referrer.id, referrer_name: referrer.full_name, referrer_email: referrer.email,
         recommended_name: friend.name || null, recommended_phone: p9, recommended_email: friend.email || null,
-        referral_code: m[1], notes: 'השאיר/ה פרטים דרך הלינק האישי', contacted: false, is_completed: false,
+        referral_code: m[1], notes: 'השאיר פרטים דרך הלינק האישי', contacted: false, is_completed: false,
       });
     }
   }
-  return { name: referrer.full_name || 'מנוי/ה', phone: referrer.phone || null };
+  return { name: referrer.full_name || 'מנוי', phone: referrer.phone || null };
 }
 
 // נקרא מה-webhook של Grow על כל תשלום. ₪1 = הצטרפות (רושמים חבר אם הגיע מלינק של חבר).
@@ -72,7 +72,7 @@ export async function handleReferralPayment(payment: { phone?: string | null; em
       const { data: existing } = await supabaseAdmin.from('referrals').select('id, joined_at').eq('recommended_phone', p9).not('referral_code', 'is', null).limit(1);
       if (existing?.length) {
         // כבר נרשם/ה כליד של חבר - עכשיו הצטרף/ה בפועל
-        if (!existing[0].joined_at) await supabaseAdmin.from('referrals').update({ joined_at: new Date().toISOString(), notes: 'הצטרף/ה ב-₪1 דרך הלינק האישי', recommended_name: payment.fullName || undefined }).eq('id', existing[0].id);
+        if (!existing[0].joined_at) await supabaseAdmin.from('referrals').update({ joined_at: new Date().toISOString(), notes: 'הצטרף ב-₪1 דרך הלינק האישי', recommended_name: payment.fullName || undefined }).eq('id', existing[0].id);
         return;
       }
     }
@@ -85,7 +85,7 @@ export async function handleReferralPayment(payment: { phone?: string | null; em
       recommended_email: payment.email || null,
       referral_code: m[1],
       joined_at: new Date().toISOString(),
-      notes: 'הצטרף/ה ב-₪1 דרך הלינק האישי',
+      notes: 'הצטרף ב-₪1 דרך הלינק האישי',
       contacted: true,
       is_completed: false,
     });
@@ -109,7 +109,7 @@ async function completeReferral(match: { phone9?: string; id?: number }) {
       title: 'מגיע חודש חינם (חבר מביא חבר)',
       person_name: r.referrer_name,
       person_phone: ref?.phone || null,
-      detail: `${r.recommended_name || 'החבר/ה'} שילם/ה חיוב ראשון של ₪400. לתת ל${r.referrer_name || 'ממליץ/ה'} חודש חינם ב-Grow`,
+      detail: `${r.recommended_name || 'החבר'} שילם חיוב ראשון של ₪400. לתת ל${r.referrer_name || 'ממליץ'} חודש חינם ב-Grow`,
       link: '/admin/subscribers',
       priority: 25,
       source: 'referral_program',
@@ -133,7 +133,7 @@ export async function referralSummaryForUser(userId: string) {
   const code = await ensureReferralCode(userId);
   const { data: rows } = await supabaseAdmin.from('referrals').select('recommended_name, joined_at, is_completed, reward_given_at').eq('referrer_user_id', userId).not('referral_code', 'is', null).order('joined_at', { ascending: false });
   const friends = (rows || []).map((r) => ({
-    name: (r.recommended_name || 'חבר/ה').split(' ')[0],
+    name: (r.recommended_name || 'חבר').split(' ')[0],
     status: r.reward_given_at ? 'reward_given' : r.is_completed ? 'reward_due' : r.joined_at ? 'trial' : 'lead',
   }));
   return { code, link: code ? referralLink(code) : null, friends, monthsEarned: friends.filter((f) => f.status === 'reward_due' || f.status === 'reward_given').length };
@@ -143,5 +143,5 @@ export async function referrerLabel(src: string): Promise<string | null> {
   const m = src.match(/^ref_([a-z0-9]{4,12})$/);
   if (!m) return null;
   const { data } = await supabaseAdmin.from('profiles').select('full_name, phone').eq('referral_code', m[1]).maybeSingle();
-  return data ? `חבר מביא חבר - הומלץ ע"י ${data.full_name || 'מנוי/ה'}${data.phone ? ` (${data.phone})` : ''}` : null;
+  return data ? `חבר מביא חבר - הומלץ ע"י ${data.full_name || 'מנוי'}${data.phone ? ` (${data.phone})` : ''}` : null;
 }

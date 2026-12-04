@@ -29,7 +29,7 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: 'חסרים פרטים או תשובות בשאלון' }, { status: 400 });
   }
 
-  const details = mentoringLeadDetails(lead, ['מילא/ה שאלון לשיחת התאמה (עדיין לא נקבע זמן ביומן)']);
+  const details = mentoringLeadDetails(lead, ['מילא שאלון לשיחת התאמה (עדיין לא נקבע זמן ביומן)']);
   const [monday, email] = await Promise.all([
     sendToMonday(lead as unknown as Record<string, string>, details, {
       groupNames: [MENTORING_GROUP_NAME],
@@ -39,7 +39,7 @@ export async function POST(request: Request) {
       console.error('שגיאה בשליחת ליד ליווי אישי ל-Monday.com', e);
       return false as const;
     }),
-    notifyShiran(lead as unknown as Record<string, string>, details, `ליד חדש לליווי אישי: ${lead.name}`, 'מישהו/י מילא/ה את השאלון לשיחת התאמה בעמוד הליווי האישי.').catch((e) => {
+    notifyShiran(lead as unknown as Record<string, string>, details, `ליד חדש לליווי אישי: ${lead.name}`, 'מישהו מילא את השאלון לשיחת התאמה בעמוד הליווי האישי.').catch((e) => {
       console.error('שגיאה בשליחת מייל התראה על ליד ליווי אישי', e);
       return false;
     }),

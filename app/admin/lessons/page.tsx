@@ -326,7 +326,7 @@ export default function AdminLessonsPage() {
 
         <div style={{ display: 'flex', gap: '10px' }}>
           <button type="button" className="btn-primary" style={{ flex: 1 }} onClick={handleSubmit} disabled={saving}>
-            {saving ? 'שומר...' : editingId ? 'שמירת שינויים' : 'הוספת שיעור'}
+            {saving ? 'שומרת...' : editingId ? 'שמירת שינויים' : 'הוספת שיעור'}
           </button>
           {editingId && <button type="button" className="btn-outline" onClick={cancelEdit}>ביטול</button>}
         </div>

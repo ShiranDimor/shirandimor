@@ -425,7 +425,7 @@ export default function AdminAnnouncementsPage() {
 
         {draftError && <p style={{ color: 'var(--loss)', fontSize: '12px', marginBottom: '8px' }}>{draftError}</p>}
         <button className="btn-outline" onClick={handleDraft} disabled={drafting || !brief.trim()}>
-          {drafting ? 'מנסח/ת...' : '✍️ ניסוח'}
+          {drafting ? 'מנסחת...' : '✍️ ניסוח'}
         </button>
       </div>
 
@@ -437,7 +437,7 @@ export default function AdminAnnouncementsPage() {
           טיפ: *מילה או משפט בין כוכביות* יוצג <strong>מודגש</strong> (כמו בוואטסאפ) · קישור (https://...) הופך ללחיץ אוטומטית · אימוג׳ים - מהמקלדת של הטלפון/המחשב כרגיל
         </p>
         {error && <p style={{ color: 'var(--loss)', fontSize: '13px', marginBottom: '10px' }}>{error}</p>}
-        <button className="btn-primary" style={{ width: 'auto', padding: '10px 20px', fontSize: '13.5px' }} onClick={handlePublish} disabled={saving}>{saving ? 'שומר...' : '📌 שמירת הודעה'}</button>
+        <button className="btn-primary" style={{ width: 'auto', padding: '10px 20px', fontSize: '13.5px' }} onClick={handlePublish} disabled={saving}>{saving ? 'שומרת...' : '📌 שמירת הודעה'}</button>
       </div>
 
       {loading && <p style={{ fontSize: '13px', color: 'var(--text-tertiary)' }}>טוענים...</p>}
@@ -570,7 +570,7 @@ export default function AdminAnnouncementsPage() {
               {editError && <p style={{ color: 'var(--loss)', fontSize: '12.5px', marginBottom: '8px' }}>{editError}</p>}
               <div style={{ display: 'flex', gap: '6px' }}>
                 <button className="btn-primary" style={{ padding: '8px 14px', fontSize: '12.5px' }} onClick={() => saveAnnouncementEdit(a.id)} disabled={editSaving}>
-                  {editSaving ? 'שומר/ת...' : '💾 שמירה'}
+                  {editSaving ? 'שומרת...' : '💾 שמירה'}
                 </button>
                 <button className="btn-outline" style={{ padding: '8px 14px', fontSize: '12.5px' }} onClick={() => { setEditingId(''); setEditImageUrl(''); setEditImageError(''); }}>ביטול</button>
               </div>

@@ -419,7 +419,7 @@ function MyPlanProgressPageInner() {
                 textAlign: 'center',
               }}
             >
-              <div style={{ fontSize: '13.5px', color: 'var(--text-primary)', fontWeight: 600 }}>כבר מנוי/ה ב&quot;מדברים עסקאות&quot; 💜</div>
+              <div style={{ fontSize: '13.5px', color: 'var(--text-primary)', fontWeight: 600 }}>יש לך כבר מנוי ב&quot;מדברים עסקאות&quot; 💜</div>
               <p style={{ fontSize: '12.5px', color: 'var(--text-tertiary)', lineHeight: 1.6, marginTop: '6px' }}>
                 המעקב האישי הזה הוא רק תוספת קטנה למה שכבר יש לך. אז פשוט להמשיך ככה.
               </p>

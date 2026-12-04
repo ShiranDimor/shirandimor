@@ -15,7 +15,7 @@ const LEVEL: Record<string, { label: string; color: string; bg: string }> = {
   orange: { label: 'לשים לב', color: ceo.warning, bg: 'rgba(180,83,9,0.10)' },
   green: { label: 'תקין', color: ceo.success, bg: ceo.successBg },
 };
-const KIND_LABEL: Record<string, string> = { after_losses: 'אחרי הפסדים', checkin: 'איך את/ה מרגיש/ה', vanished: 'נעלם מהאתר', feedback: 'שאלה אישית' };
+const KIND_LABEL: Record<string, string> = { after_losses: 'אחרי הפסדים', checkin: 'איך מרגיש לך', vanished: 'נעלם מהאתר', feedback: 'שאלה אישית' };
 const fmtD = (iso: string) => { const d = new Date(iso); return `${d.getDate()}.${d.getMonth() + 1}`; };
 
 // סוכן השימור (3.12) - שלב ראשון: שירן רואה ובודקת על עצמה את ההודעות שמנויים יקבלו
@@ -85,7 +85,7 @@ export default function RetentionPage() {
           <div style={{ background: ceo.surface, border: `1px solid ${ceo.border}`, borderRadius: 14, overflowX: 'auto', marginBottom: 28 }}>
             <table style={{ width: '100%', borderCollapse: 'collapse', minWidth: 760 }}>
               <thead><tr style={{ background: ceo.surfaceRaised }}>
-                {['מנוי/ה', 'מצב', 'למה', 'מה חשוב לו/ה', 'נכנס/ה לאתר', 'הודעה אחרונה', ''].map((h) => <th key={h} style={{ ...cell, fontWeight: 600, color: ceo.textSecondary, fontSize: 12 }}>{h}</th>)}
+                {['מנוי', 'מצב', 'למה', 'מה חשוב לו', 'נכנס לאתר', 'הודעה אחרונה', ''].map((h) => <th key={h} style={{ ...cell, fontWeight: 600, color: ceo.textSecondary, fontSize: 12 }}>{h}</th>)}
               </tr></thead>
               <tbody>
                 {rows.map((r) => {
@@ -96,9 +96,9 @@ export default function RetentionPage() {
                       <td style={cell}><b>{r.name}</b><div style={{ color: ceo.textTertiary, fontSize: 12 }}>{r.dayN < 30 ? `יום ${r.dayN} בחודש הראשון${r.firstChargeDate ? ` · חיוב ${fmtD(r.firstChargeDate)}` : ''}` : `${Math.round(r.dayN / 30)} חודשים`}</div></td>
                       <td style={cell}><span style={{ background: L.bg, color: L.color, borderRadius: 999, padding: '3px 10px', fontSize: 12, fontWeight: 600, whiteSpace: 'nowrap' }}>{L.label}</span></td>
                       <td style={{ ...cell, color: ceo.textSecondary, maxWidth: 260 }}>{r.reasons.length ? r.reasons.join(' · ') : '—'}</td>
-                      <td style={{ ...cell, color: ceo.textSecondary }}>{r.goals.length ? r.goals.map((g) => GOAL_LABEL[g] || g).join(' · ') : <span style={{ color: ceo.textTertiary }}>עוד לא ענה/תה</span>}</td>
+                      <td style={{ ...cell, color: ceo.textSecondary }}>{r.goals.length ? r.goals.map((g) => GOAL_LABEL[g] || g).join(' · ') : <span style={{ color: ceo.textTertiary }}>עוד לא ענה</span>}</td>
                       <td style={cell}>{r.daysSinceSeen === null ? '—' : r.daysSinceSeen === 0 ? 'היום' : r.daysSinceSeen === 1 ? 'אתמול' : `לפני ${r.daysSinceSeen} ימים`}{!r.pushOk && <div style={{ color: ceo.danger, fontSize: 12 }}>בלי התראות</div>}</td>
-                      <td style={{ ...cell, color: ceo.textSecondary }}>{r.lastMessage ? `${KIND_LABEL[r.lastMessage.kind] || r.lastMessage.kind} · ${fmtD(r.lastMessage.created_at)}${r.lastMessage.clicked_at ? ' · לחץ/ה' : r.lastMessage.seen_at ? ' · ראה/תה' : ''}` : '—'}</td>
+                      <td style={{ ...cell, color: ceo.textSecondary }}>{r.lastMessage ? `${KIND_LABEL[r.lastMessage.kind] || r.lastMessage.kind} · ${fmtD(r.lastMessage.created_at)}${r.lastMessage.clicked_at ? ' · לחץ' : r.lastMessage.seen_at ? ' · ראה' : ''}` : '—'}</td>
                       <td style={cell}>{link && <a href={link} target="_blank" rel="noopener noreferrer" style={{ color: ceo.accent, fontWeight: 600, textDecoration: 'none', whiteSpace: 'nowrap' }}>לכתוב בווטסאפ</a>}</td>
                     </tr>
                   );

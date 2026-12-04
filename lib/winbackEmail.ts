@@ -97,7 +97,7 @@ export async function winbackRecipients(opts: { ignoreWinbackSent?: boolean } = 
     const inRemove = removeEmails.has(e) || removeEmails.has(raw) || (ph && removePhones.has(ph));
     if (/הסר/.test(it.status) || (inRemove && it.group !== 'קבוצת עדכונים')) {
       skipped.removeStatus++;
-      removedList.push({ name: it.name, email: e, group: it.group, why: /הסר/.test(it.status) ? 'סטטוס "הסר" על הכרטיס' : 'מופיע/ה גם בקבוצת "הסר"' });
+      removedList.push({ name: it.name, email: e, group: it.group, why: /הסר/.test(it.status) ? 'סטטוס "הסר" על הכרטיס' : 'מופיע גם בקבוצת "הסר"' });
       continue;
     }
     if (subEmails.has(e) || (ph && subPhones.has(ph))) { skipped.activeSubscriber++; continue; }

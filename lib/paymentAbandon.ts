@@ -88,7 +88,7 @@ async function markInMonday(phone9: string, name: string | null, source: string 
   const other = hits.find((h) => h.group !== NEW_LEADS_GROUP);
   const cv: Record<string, unknown> = { [statusCol]: { label: ABANDON_COLUMN_TITLE } };
   if (dateCol) cv[dateCol] = { date: at.toLocaleDateString('en-CA', { timeZone: 'Asia/Jerusalem' }) };
-  const note = `💳 נכנס/ה לתשלום ב-Grow (${at.toLocaleString('he-IL', { timeZone: 'Asia/Jerusalem' })}${source ? `, מקור: ${source}` : ''}) ואחרי שעה עדיין לא שילם/ה. כדאי לפנות.`;
+  const note = `💳 נכנס לתשלום ב-Grow (${at.toLocaleString('he-IL', { timeZone: 'Asia/Jerusalem' })}${source ? `, מקור: ${source}` : ''}) ואחרי שעה עדיין לא שילם. כדאי לפנות.`;
   if (inNewLeads) {
     await monday(
       `mutation ($b: ID!, $i: ID!, $cv: JSON!) { change_multiple_column_values(board_id: $b, item_id: $i, column_values: $cv, create_labels_if_missing: true) { id } }`,
@@ -104,9 +104,9 @@ async function markInMonday(phone9: string, name: string | null, source: string 
     { b: boardId, g: leadGroup || null, n: name || other?.name || `0${phone9}`, cv: JSON.stringify(cv) }
   );
   const itemId = created?.data?.create_item?.id;
-  if (itemId) await monday(`mutation ($i: ID!, $body: String!) { create_update(item_id: $i, body: $body) { id } }`, { i: itemId, body: note + (other ? `\nכבר יש לו/ה כרטיס במאנדיי: "${other.name}" בקבוצה "${other.group}".` : '') });
+  if (itemId) await monday(`mutation ($i: ID!, $body: String!) { create_update(item_id: $i, body: $body) { id } }`, { i: itemId, body: note + (other ? `\nכבר יש לו כרטיס במאנדיי: "${other.name}" בקבוצה "${other.group}".` : '') });
   if (other) {
-    await monday(`mutation ($i: ID!, $body: String!) { create_update(item_id: $i, body: $body) { id } }`, { i: other.id, body: `💳 התחיל/ה תשלום ולא שילם/ה - נפתח ליד חדש ב"לידים חדשים".` }).catch(() => {});
+    await monday(`mutation ($i: ID!, $body: String!) { create_update(item_id: $i, body: $body) { id } }`, { i: other.id, body: `💳 התחיל תשלום ולא שילם - נפתח ליד חדש ב"לידים חדשים".` }).catch(() => {});
   }
 }
 
@@ -160,11 +160,11 @@ export async function runPaymentAbandonCheck() {
     else if (phone9 && (await isPaid(phone9, name, a.created_at))) outcome = 'paid';
     else if (phone9 && (notifiedPhones.has(phone9) || (await notifiedRecently(phone9)))) outcome = 'duplicate';
     else {
-      const who = name || (a.source === 'fb_form' ? 'ליד מטופס הפייסבוק' : 'מישהו/י');
+      const who = name || (a.source === 'fb_form' ? 'ליד מטופס הפייסבוק' : 'מישהו');
       const phoneLine = phone9 ? ` · 0${phone9}` : '';
       const from = a.source === 'fb_form' ? ' (מטופס הלידים בפייסבוק)' : '';
       await sendPushToAdmins(
-        { title: `💳 ${who} התחיל/ה תשלום ולא סיים/ה`, body: `לחץ/ה על "המשך לתשלום" לפני שעה${from} ולא השלים/ה ב-Grow${phoneLine}.${phone9 ? ' הכרטיס שלו/ה ב"לידים חדשים" מסומן "התחיל תשלום ולא שילם".' : ' לא הצלחתי לזהות מי - כדאי להציץ בלידים האחרונים מהטופס במאנדיי.'}`, url: '/admin' },
+        { title: `💳 ${who} התחיל תשלום ולא סיים`, body: `לחץ על "המשך לתשלום" לפני שעה${from} ולא השלים ב-Grow${phoneLine}.${phone9 ? ' הכרטיס שלו ב"לידים חדשים" מסומן "התחיל תשלום ולא שילם".' : ' לא הצלחתי לזהות מי - כדאי להציץ בלידים האחרונים מהטופס במאנדיי.'}`, url: '/admin' },
         'announcement',
         `abandon-${a.id}`
       );

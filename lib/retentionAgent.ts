@@ -11,7 +11,7 @@ import { GOAL_LABEL } from '@/lib/memberGoals';
 // לעולם לא שולח ווטסאפ ולא קורא ממנו.
 
 const DAY = 864e5;
-const KIND_LABEL: Record<RetentionKind, string> = { after_losses: 'אחרי הפסדים', vanished: 'נעלם', feedback: 'שאלה אישית', checkin: 'איך את/ה מרגיש/ה' };
+const KIND_LABEL: Record<RetentionKind, string> = { after_losses: 'אחרי הפסדים', vanished: 'נעלם', feedback: 'שאלה אישית', checkin: 'איך מרגיש לך' };
 // יום קבוע בשבוע לכל מנוי (ראשון-שישי) לנגיעה האישית - מפזר את ההודעות לאורך השבוע
 function weekdayBucket(id: string) { let h = 0; for (const ch of id) h = (h * 31 + ch.charCodeAt(0)) >>> 0; return h % 6; }
 // שליחה אוטומטית למנויים - כבויה עד ששירן מאשרת את נוסחי ההודעות (3.12). עד אז הסוכן מחשב,
@@ -94,14 +94,14 @@ export function assess(m: Member): { level: 'green' | 'orange' | 'red'; reasons:
     if (m.overdue >= 2) { red = true; reasons.push(`בחודש הראשון ומתעכב ב-${m.overdue} צעדים`); }
     else if (m.overdue === 1) { orange = true; reasons.push('בחודש הראשון ומתעכב בצעד אחד'); }
   }
-  if (!m.pushOk) { if (onlyTrades || firstMonth) red = true; else orange = true; reasons.push('לא מקבל/ת התראות על עסקאות'); }
+  if (!m.pushOk) { if (onlyTrades || firstMonth) red = true; else orange = true; reasons.push('לא מקבל התראות על עסקאות'); }
   else if (!m.receivedRecently) { orange = true; reasons.push('ההתראות לא מגיעות למכשיר בשבוע האחרון'); }
   if (seenGap >= 14) {
-    if (!reachable) { red = true; reasons.push(`לא נכנס/ה לאתר ${seenGap} ימים ולא מקבל/ת התראות`); }
-    else if (!onlyTrades) { orange = true; reasons.push(`לא נכנס/ה לאתר ${seenGap} ימים (רק מקבל/ת התראות)`); }
+    if (!reachable) { red = true; reasons.push(`לא נכנס לאתר ${seenGap} ימים ולא מקבל התראות`); }
+    else if (!onlyTrades) { orange = true; reasons.push(`לא נכנס לאתר ${seenGap} ימים (רק מקבל התראות)`); }
   }
-  if (!firstMonth && m.goals.includes('learn') && !m.lesson30) { orange = true; reasons.push('בחר/ה "ללמוד" ולא צפה/תה בשיעור בחודש האחרון'); }
-  if (!firstMonth && m.goals.includes('lives') && !m.live30) { orange = true; reasons.push('בחר/ה "לייבים" ולא הגיע/ה ללייב בחודש האחרון'); }
+  if (!firstMonth && m.goals.includes('learn') && !m.lesson30) { orange = true; reasons.push('בחר "ללמוד" ולא צפה בשיעור בחודש האחרון'); }
+  if (!firstMonth && m.goals.includes('lives') && !m.live30) { orange = true; reasons.push('בחר "לייבים" ולא הגיע ללייב בחודש האחרון'); }
   return { level: red ? 'red' : orange ? 'orange' : 'green', reasons };
 }
 

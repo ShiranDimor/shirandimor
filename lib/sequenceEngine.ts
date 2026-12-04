@@ -32,7 +32,7 @@ async function alertPushInvalid(sequenceKey: SequenceKey, row: ProgressRow) {
     const { data: admins } = await supabaseAdmin.from('profiles').select('id').eq('role', 'admin');
     await sendPushToUsers((admins || []).map((a) => a.id), {
       title: '⚠️ רצף נעצר - אין התראות פעילות',
-      body: `${name} - "${seqName}" נעצר כי אין מכשיר תקף לשלוח אליו/ה`,
+      body: `${name} - "${seqName}" נעצר כי אין מכשיר תקף לשלוח אליו`,
       url: '/admin/sequences',
     });
   } catch (e) {
@@ -49,7 +49,7 @@ async function alertPushRecovered(sequenceKey: SequenceKey, row: ProgressRow) {
     const { data: admins } = await supabaseAdmin.from('profiles').select('id').eq('role', 'admin');
     await sendPushToUsers((admins || []).map((a) => a.id), {
       title: '✅ רצף התחדש לבד',
-      body: `${name} הפעיל/ה התראות - "${seqName}" ממשיך מאיפה שנעצר, בלי שצריך לעשות כלום`,
+      body: `${name} הפעיל התראות - "${seqName}" ממשיך מאיפה שנעצר, בלי שצריך לעשות כלום`,
       url: '/admin/sequences',
     });
   } catch (e) {

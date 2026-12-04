@@ -209,7 +209,7 @@ export default function MyMentoringPage() {
   else if (returnedTasks.length) nextStep = { text: <><b>משימה חזרה לתיקון</b> - {returnedTasks[0].title}</>, tab: 'tasks' };
   else if (unseenSessions) nextStep = { text: <><b>הקלטת השיעור עלתה</b> - יחד עם סיכום ונקודות מפתח</>, tab: 'lessons' };
   else if (activeTasks.length) nextStep = { text: <><b>המשימה הבאה שלך:</b> {activeTasks[activeTasks.length - 1].title}{activeTasks[activeTasks.length - 1].due_date ? ` (עד ${fmtDate(activeTasks[activeTasks.length - 1].due_date)})` : ''}</>, tab: 'tasks' };
-  else if (!trades.some((t) => !t.is_example)) nextStep = { text: <><b>התחלה טובה:</b> הוסף/י את העסקה הראשונה ליומן - כל עסקה שנכנסת, אני עוברת עליה</>, tab: 'journal' };
+  else if (!trades.some((t) => !t.is_example)) nextStep = { text: <><b>התחלה טובה:</b> אפשר להוסיף את העסקה הראשונה ליומן - כל עסקה שנכנסת, אני עוברת עליה</>, tab: 'journal' };
 
   return (
     <div className="wrap mt-page">
@@ -218,7 +218,7 @@ export default function MyMentoringPage() {
         <Link href={readOnly ? `/admin/mentoring?student=${userId}` : '/account'} className="nav-link">{readOnly ? '← חזרה לניהול' : '← האזור האישי'}</Link>
       </header>
 
-      {readOnly && <div className="mt-chip warm" style={{ marginBottom: 10 }}>👁 תצוגת תלמיד/ה - צפייה בלבד</div>}
+      {readOnly && <div className="mt-chip warm" style={{ marginBottom: 10 }}>👁 תצוגת התלמיד - צפייה בלבד</div>}
 
       <div className="mt-hero">
         <ProgressRing done={sessions.length} total={student.total_sessions} />
@@ -288,7 +288,7 @@ export default function MyMentoringPage() {
               onOpenTrade={(t) => markTradeSeen(t)}
               top={!(showForm || editing) ? (
                 readOnly
-                  ? <button className="mt-add" disabled style={{ opacity: 0.6, cursor: 'default', marginBottom: 0 }}>＋ הוספת עסקה ליומן · כאן מתחיל/ה התלמיד/ה</button>
+                  ? <button className="mt-add" disabled style={{ opacity: 0.6, cursor: 'default', marginBottom: 0 }}>＋ הוספת עסקה ליומן · כאן מתחילים</button>
                   : <button className="mt-add" style={{ marginBottom: 0 }} onClick={() => setShowForm(true)}>＋ הוספת עסקה ליומן</button>
               ) : null}
               renderFooter={(t, close) => (!readOnly && !t.is_example && (!t.reviewed_at || t.exit_price == null) ? (

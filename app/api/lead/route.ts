@@ -131,7 +131,7 @@ export async function POST(request: Request) {
         const { data: admins } = await supabaseAdmin.from('profiles').select('id').eq('role', 'admin');
         await sendPushToUsers((admins || []).map((a) => a.id), {
           title: '🎁 ליד חדש מחבר מביא חבר',
-          body: `${name || phone} השאיר/ה פרטים בהמלצת ${referrer.name}`,
+          body: `${name || phone} השאיר פרטים בהמלצת ${referrer.name}`,
           url: '/admin',
         });
       } catch { /* ההתראה לא חוסמת */ }

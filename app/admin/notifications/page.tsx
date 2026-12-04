@@ -140,7 +140,7 @@ export default function AdminNotificationsPage() {
 
       <div className="section-label"><h2>היסטוריית התראות</h2><span className="count">{rows.length}</span></div>
       <p style={{ fontSize: '12.5px', color: 'var(--text-tertiary)', marginBottom: '18px', lineHeight: 1.6 }}>
-        &quot;נשלח&quot; = שירות הפוש (גוגל/אפל) הסכים לקבל את הבקשה. &quot;אושר&quot; = המכשיר בפועל הציג את ההתראה - אישור אמיתי, לא רק שליחה. פער בין השניים לא תמיד תקלה (יכול להיות מכשיר כבוי/בלי רשת כרגע), אבל פער חוזר אצל אותו מנוי/ה לאורך כמה התראות שווה בדיקה.
+        &quot;נשלח&quot; = שירות הפוש (גוגל/אפל) הסכים לקבל את הבקשה. &quot;אושר&quot; = המכשיר בפועל הציג את ההתראה - אישור אמיתי, לא רק שליחה. פער בין השניים לא תמיד תקלה (יכול להיות מכשיר כבוי/בלי רשת כרגע), אבל פער חוזר אצל אותו מנוי לאורך כמה התראות שווה בדיקה.
       </p>
 
       {loading && <p style={{ fontSize: '13px', color: 'var(--text-tertiary)' }}>טוענים...</p>}

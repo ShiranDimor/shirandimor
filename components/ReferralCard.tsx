@@ -7,7 +7,7 @@ import { supabase } from '@/lib/supabase';
 // על כל חבר/ה שממשיך/ה אחרי החודש הראשון - חודש חינם (רק לממליץ/ה). ר' lib/referrals.ts
 type Data = { eligible: boolean; link?: string | null; friends?: { name: string; status: 'lead' | 'trial' | 'reward_due' | 'reward_given' }[]; monthsEarned?: number };
 
-const STATUS_LABEL = { lead: 'השאיר/ה פרטים', trial: 'בחודש הראשון', reward_due: 'הרווחת חודש חינם 🎁', reward_given: 'חודש חינם ניתן ✓' };
+const STATUS_LABEL = { lead: 'השאירו פרטים', trial: 'בחודש הראשון', reward_due: 'הרווחת חודש חינם 🎁', reward_given: 'חודש חינם ניתן ✓' };
 
 export default function ReferralCard() {
   const [data, setData] = useState<Data | null>(null);
@@ -24,7 +24,7 @@ export default function ReferralCard() {
 
   if (!data?.eligible || !data.link) return null;
   const link = data.link;
-  const text = `מצטרף/ת לקהילה של שירן דימור? דרך הלינק שלי: ${link}`;
+  const text = `רוצה להצטרף לקהילה של שירן דימור? הנה הלינק שלי: ${link}`;
 
   async function share() {
     try {
@@ -41,11 +41,11 @@ export default function ReferralCard() {
       <div className="ref-top">
         <div>
           <div className="ref-kicker">🎁 חבר מביא חבר</div>
-          <div className="ref-title">על כל חבר/ה שמצטרף/ת וממשיך/ה - חודש חינם בשבילך</div>
+          <div className="ref-title">על כל חבר שמצטרף דרכך וממשיך - חודש חינם בשבילך</div>
         </div>
         {(data.monthsEarned || 0) > 0 && <div className="ref-earned"><b>{data.monthsEarned}</b><span>חודשים חינם</span></div>}
       </div>
-      <p className="ref-sub">החבר/ה מצטרף/ת דרך הלינק שלך עם החודש הראשון ב-₪1. כשהוא/היא ממשיך/ה לחודש השני - את/ה מקבל/ת חודש חינם. בלי הגבלה.</p>
+      <p className="ref-sub">ההצטרפות דרך הלינק שלך מתחילה בחודש ראשון ב-₪1. כשממשיכים לחודש השני - מגיע לך חודש חינם. בלי הגבלה.</p>
       <div className="ref-link">
         <span dir="ltr">{link.replace('https://', '')}</span>
         <button onClick={copy}>{copied ? '✓ הועתק' : 'העתקה'}</button>

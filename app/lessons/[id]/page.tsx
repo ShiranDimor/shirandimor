@@ -206,7 +206,7 @@ export default function LessonDetailPage() {
             <div className="tp-question-card">
               <div className="tp-question-title">כבר יש לך גישה מלאה 🎉</div>
               <div className="tp-step-intro" style={{ marginBottom: '14px' }}>
-                את/ה כבר מנוי/ה ב&quot;מדברים עסקאות&quot; - אין צורך להשאיר שום פרטים, הכל כבר פתוח לך.
+                יש לך כבר מנוי ב&quot;מדברים עסקאות&quot; - אין צורך להשאיר שום פרטים, הכל כבר פתוח לך.
               </div>
               <button type="button" className="btn-primary" onClick={continueToLesson}>צפייה בשיעור</button>
             </div>

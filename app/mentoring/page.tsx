@@ -206,7 +206,7 @@ export default function MentoringPage() {
       <Reveal>
         <section className="mt-section">
           <h2 className="mt-h2">ומה קורה <em>בין המפגשים?</em></h2>
-          <p className="mt-lead">כאן הידע הופך לשיטת עבודה. בין המפגשים את/ה:</p>
+          <p className="mt-lead">כאן הידע הופך לשיטת עבודה. בין המפגשים:</p>
           <div className="tag-row mt-tags">{BETWEEN_SESSIONS.map((t) => <span key={t} className="tag-chip">{t}</span>)}</div>
 
           <div className="mt-review">
@@ -223,7 +223,7 @@ export default function MentoringPage() {
       {/* 8. קבוצת הסוחרים */}
       <Reveal>
         <section className="mt-section">
-          <h2 className="mt-h2">ובזמן הזה את/ה גם <em>בתוך השוק איתנו.</em></h2>
+          <h2 className="mt-h2">ובזמן הזה גם נמצאים <em>בתוך השוק איתנו.</em></h2>
           <p className="mt-lead">הליווי כולל כניסה מלאה לקבוצת הסוחרים &quot;מדברים עסקאות&quot; לאורך כל תקופת המסלול. מה שלומדים אחד על אחד, רואים גם מיושם בתוך שוק אמיתי.</p>
           <div className="mt-group">
             <div className="mt-group-values">
@@ -251,7 +251,7 @@ export default function MentoringPage() {
               <p>אני שירן דימור, ואני בשוק ההון כבר כ-14 שנה.</p>
               <p>עם השנים הבנתי שהבעיה של רוב האנשים היא לא שאין מספיק מידע. יש יותר מדי. יותר מדי אינדיקטורים, יותר מדי דעות, יותר מדי סרטונים - ויותר מדי אנשים שאומרים מה לקנות.</p>
               <p>בליווי האישי אנחנו עושים בדיוק את ההפך: מורידים רעש, בונים דרך עבודה ברורה, מבינים למה נכנסים לעסקה ולומדים לנהל סיכון.</p>
-              <p><strong>והמטרה היא שבסוף התהליך תוכל/י להמשיך גם בלעדיי.</strong></p>
+              <p><strong>והמטרה היא שבסוף התהליך אפשר יהיה להמשיך גם בלעדיי.</strong></p>
             </div>
           </div>
         </section>
@@ -261,7 +261,7 @@ export default function MentoringPage() {
       <Reveal>
         <section className="mt-section">
           <h2 className="mt-h2">ומה אמור <em>לקרות בסוף?</em></h2>
-          <p className="mt-lead">אין כאן הבטחת רווח. יש יכולת שאליה אנחנו שואפים להגיע. בסוף התהליך המטרה היא שתדע/י:</p>
+          <p className="mt-lead">אין כאן הבטחת רווח. יש יכולת שאליה אנחנו שואפים להגיע. בסוף התהליך המטרה היא לדעת:</p>
           <ul className="mt-outcomes">{OUTCOMES.map((o) => <li key={o}>{o}</li>)}</ul>
           <div className="quote-block mt-quote">
             <span className="qmark" aria-hidden="true">&quot;</span>
@@ -345,7 +345,7 @@ export default function MentoringPage() {
       {/* 14-15. שיחת התאמה: שאלון + יומן */}
       <section className="mt-section mt-fitcall" id="fit-call">
         <h2 className="mt-h2">בואו נבדוק אם זה <em>באמת מתאים.</em></h2>
-        <p className="mt-lead">בשיחה קצרה נבין איפה את/ה נמצא/ת היום, מה רמת הניסיון, מה היית רוצה להשיג, מה עוצר אותך - ואיזה מסלול מתאים, אם בכלל. <strong>השיחה אינה התחייבות להצטרף.</strong></p>
+        <p className="mt-lead">בשיחה קצרה נבין איפה הדברים עומדים אצלך היום, מה רמת הניסיון, מה היית רוצה להשיג, מה עוצר אותך - ואיזה מסלול מתאים, אם בכלל. <strong>השיחה אינה התחייבות להצטרף.</strong></p>
         <FitCallFlow whatsappUrl={WHATSAPP_URL} />
       </section>
 

@@ -284,7 +284,7 @@ export default function JournalView({
                         {t.setup && <span>{t.setup}</span>}
                         {t.followed_plan === false && <span className="bad">מחוץ לתוכנית</span>}
                         {isOverRisk(t, riskLimit) && <span className="risk">סיכון חורג</span>}
-                        {t.emotion && ['FOMO', 'נקמה', 'לחוץ/ה', 'בטוח/ה מדי'].includes(t.emotion) && <span className="warn">{t.emotion}</span>}
+                        {t.emotion && ['FOMO', 'נקמה', 'לחוץ/ה', 'בטוח/ה מדי', 'לחץ', 'ביטחון יתר'].includes(t.emotion) && <span className="warn">{t.emotion}</span>}
                         {t.is_example && <span className="lv">דוגמה</span>}
                       </span>
                     </span>

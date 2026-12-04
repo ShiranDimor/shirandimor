@@ -68,7 +68,7 @@ export default function BusinessAreasPage() {
   return (
     <CeoShell
       title="מבנה העסק"
-      subtitle="תחומי האחריות בעסק, מי אחראי/ת על כל תחום, ומה המצב שלו"
+      subtitle="תחומי האחריות בעסק, מי אחראי על כל תחום, ומה המצב שלו"
       headerActions={
         <button onClick={() => setShowForm((v) => !v)} style={{ display: 'flex', alignItems: 'center', gap: '7px', background: ceo.accent, border: 'none', borderRadius: '9px', padding: '9px 16px', fontSize: '12.5px', fontWeight: 700, color: '#fff', cursor: 'pointer' }}>
           + תחום עסק חדש
@@ -79,7 +79,7 @@ export default function BusinessAreasPage() {
         <div style={{ background: ceo.surface, border: `1px solid ${ceo.border}`, borderRadius: '14px', padding: '18px 20px', marginBottom: '20px' }}>
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px', marginBottom: '10px' }}>
             <input placeholder="שם התחום" value={name} onChange={(e) => setName(e.target.value)} style={inputStyle} />
-            <input placeholder="אחראי/ת" value={ownerName} onChange={(e) => setOwnerName(e.target.value)} style={inputStyle} />
+            <input placeholder="אחראי" value={ownerName} onChange={(e) => setOwnerName(e.target.value)} style={inputStyle} />
           </div>
           <textarea placeholder="תיאור (לא חובה)" value={description} onChange={(e) => setDescription(e.target.value)} style={{ ...inputStyle, width: '100%', minHeight: '70px', marginBottom: '10px', resize: 'vertical' }} />
           <button onClick={createArea} disabled={saving || !name.trim()} style={{ padding: '9px 18px', borderRadius: '8px', border: 'none', background: ceo.accent, color: '#fff', fontWeight: 700, fontSize: '12.5px', cursor: 'pointer' }}>
@@ -103,7 +103,7 @@ export default function BusinessAreasPage() {
                 </span>
               </div>
               {a.description && <p style={{ fontSize: '12.5px', color: ceo.textSecondary, margin: '0 0 12px', lineHeight: 1.6 }}>{a.description}</p>}
-              <div style={{ fontSize: '12px', color: ceo.textTertiary, marginBottom: '12px' }}>אחראי/ת: {a.owner_name}</div>
+              <div style={{ fontSize: '12px', color: ceo.textTertiary, marginBottom: '12px' }}>אחראי: {a.owner_name}</div>
               <div style={{ display: 'flex', gap: '16px', fontSize: '12px', marginBottom: '14px' }}>
                 <div><span style={{ fontWeight: 700 }}>{a.openTasks}</span> משימות פתוחות</div>
                 <div style={{ color: atRisk ? ceo.danger : ceo.textTertiary, fontWeight: atRisk ? 700 : 400 }}>{a.overdueTasks} באיחור</div>

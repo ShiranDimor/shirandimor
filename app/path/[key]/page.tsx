@@ -69,7 +69,7 @@ export default function StationPage() {
           </button>
           {!acc.passed.has(st.key) && (
             <button type="button" onClick={() => setStage('quiz')} style={{ display: 'block', margin: '14px auto 0', background: 'none', border: 'none', color: 'var(--text-tertiary)', fontSize: 13, cursor: 'pointer', fontFamily: 'inherit' }}>
-              את זה אני כבר יודע/ת - ישר לשאלות
+              את זה כבר ידוע לי - ישר לשאלות
             </button>
           )}
         </div>

@@ -57,7 +57,7 @@ export async function POST(request: Request) {
   if (expectedKey) {
     if (payment.webhookKey !== expectedKey && headerKey !== expectedKey) {
       console.error('Grow webhook: מפתח אימות שגוי או חסר', { bodyKey: payment.webhookKey, headerKey });
-      await alertAdmins('⚠️ Grow webhook נדחה - מפתח אימות שגוי', `${payment.fullName || payment.phone || payment.email || 'מישהו/י'} - תשלום אפשרי לא טופל. בדקי שה-webhook ב-Grow מוגדר עם המפתח הנכון`);
+      await alertAdmins('⚠️ Grow webhook נדחה - מפתח אימות שגוי', `${payment.fullName || payment.phone || payment.email || 'מישהו'} - תשלום אפשרי לא טופל. בדקי שה-webhook ב-Grow מוגדר עם המפתח הנכון`);
       return NextResponse.json({ ok: false, error: 'unauthorized' }, { status: 401 });
     }
   } else {
@@ -79,7 +79,7 @@ export async function POST(request: Request) {
   await handleReferralPayment(payment).catch((e) => console.error('Grow webhook: חבר מביא חבר נכשל', e));
   if (!mondayResult.ok) {
     console.error('Grow webhook: סנכרון מאנדיי נכשל', mondayResult.reason);
-    await alertAdmins('⚠️ תשלום התקבל, סנכרון מאנדיי נכשל', `${payment.fullName || payment.phone || payment.email || 'מנוי/ה'} - ${mondayResult.reason}`);
+    await alertAdmins('⚠️ תשלום התקבל, סנכרון מאנדיי נכשל', `${payment.fullName || payment.phone || payment.email || 'מנוי'} - ${mondayResult.reason}`);
   }
 
   // תמיד מפעילים את החשבון, גם אם Grow לא העביר מייל בתשלום הזה (קרה בפועל - תשלום שהתקבל
@@ -110,7 +110,7 @@ export async function POST(request: Request) {
       await startSequence('welcome-subscriber', { userId }).catch((e) => console.error('Grow webhook: נכשלה התחלת רצף הקליטה', e));
       // שתי תזכורות ביומן של שירן - היום (לשנות הו"ק בגרואו ל-400 ש"ח) ובעוד חודש (לוודא שהחיוב
       // יצא) - ר' בקשה מפורשת של שירן, 19.11
-      await createTrialBillingReminders(payment.fullName || payment.email || payment.phone || 'מנוי/ה חדש/ה', new Date())
+      await createTrialBillingReminders(payment.fullName || payment.email || payment.phone || 'מנוי חדש', new Date())
         .catch((e) => console.error('Grow webhook: נכשלה יצירת תזכורות חיוב ביומן', e));
       // מייל "ברוכים הבאים" עם הסבר על כניסה והדלקת עדכונים בפעמון - ר' lib/welcomeEmail.ts (אושר 28.11)
       if (payment.email) await sendWelcomeEmail(payment.email, payment.fullName || '').catch((e) => console.error('Grow webhook: נכשל מייל ברוכים הבאים', e));
@@ -123,7 +123,7 @@ export async function POST(request: Request) {
   } catch (e) {
     console.error('Grow webhook: נכשל אישור המנוי באתר', e);
     siteAccount = 'error';
-    await alertAdmins('⚠️ תשלום התקבל, החשבון באתר נכשל', `${payment.fullName || payment.phone || payment.email || 'מנוי/ה'} שילם/ה אבל לא קיבל/ה גישה פעילה באתר - צריך לטפל ידנית`);
+    await alertAdmins('⚠️ תשלום התקבל, החשבון באתר נכשל', `${payment.fullName || payment.phone || payment.email || 'מנוי'} שילם אבל לא קיבל גישה פעילה באתר - צריך לטפל ידנית`);
   }
 
   return NextResponse.json({ ok: true, monday: mondayResult.ok, siteAccount });

@@ -184,7 +184,7 @@ export default function AdminSubscribersPage() {
     setGranting(false);
 
     if (res.ok) {
-      setGrantMessage(`${grantName} נוסף/ה כמנוי/ה בהצלחה${payment ? (data?.mondaySynced ? ' וסונכרן/ה למאנדיי' : ' (⚠️ סנכרון מאנדיי נכשל - צריך להעביר ידנית ל"קבוצת סוחרים")') : ''}`);
+      setGrantMessage(`${grantName} נוסף כמנוי בהצלחה${payment ? (data?.mondaySynced ? ' וסונכרן למאנדיי' : ' (⚠️ סנכרון מאנדיי נכשל - צריך להעביר ידנית ל"קבוצת סוחרים")') : ''}`);
       setGrantName('');
       setGrantPhone('');
       setGrantEmail('');
@@ -215,7 +215,7 @@ export default function AdminSubscribersPage() {
   async function handleBulkRecover() {
     const contacts = parseBulkContacts();
     if (contacts.length === 0) return;
-    if (!window.confirm(`לעבד ${contacts.length} אנשי קשר - ליצור חשבון למי שחסר, לשלוח מייל כניסה, להתחיל רצף קליטה ולסנכרן למאנדיי? מי שכבר מנוי/ה פעיל/ה ידולג אוטומטית.`)) return;
+    if (!window.confirm(`לעבד ${contacts.length} אנשי קשר - ליצור חשבון למי שחסר, לשלוח מייל כניסה, להתחיל רצף קליטה ולסנכרן למאנדיי? מי שכבר מנוי פעיל ידולג אוטומטית.`)) return;
 
     setBulkRecovering(true);
     setBulkResult(null);
@@ -358,7 +358,7 @@ export default function AdminSubscribersPage() {
     setTestPushing(null);
     if (!res.ok) { window.alert(`השליחה נכשלה: ${data.error || 'שגיאה'}`); return; }
     if (data.configured === false) { window.alert('התראות פוש לא מוגדרות בשרת'); return; }
-    if (data.attempted === 0) { window.alert('אין למנוי/ה הזה שום מכשיר רשום להתראות - לא נשלח כלום'); return; }
+    if (data.attempted === 0) { window.alert('אין למנוי הזה שום מכשיר רשום להתראות - לא נשלח כלום'); return; }
     window.alert(`נשלח בפועל ל-${data.sent} מתוך ${data.attempted} מכשירים${data.failed ? ` (${data.failed} נכשלו)` : ''}${data.removedStale ? ` · ${data.removedStale} הרשמות לא-תקפות הוסרו` : ''}`);
   }
 
@@ -541,7 +541,7 @@ export default function AdminSubscribersPage() {
       )}
 
       {/* מי שעדיין אין לו/ה "עלות חודשית" שמורה מהסנכרון היומי מול מאנדיי (חשבון חדש שעוד לא
-          עבר סנכרון, או שהעמודה ריקה במאנדיי) - נספר/ת כרגע לפי מחיר ברירת המחדל (400) */}
+          עבר סנכרון, או שהעמודה ריקה במאנדיי) - נספר כרגע לפי מחיר ברירת המחדל (400) */}
       {revenueMissingCost.length > 0 && (
         <div style={{ fontSize: '12px', color: 'var(--text-tertiary)', marginBottom: '20px', marginTop: '-10px' }}>
           <p>⚠️ בלי "עלות חודשית" שמורה עדיין (נספרו כ-400 בינתיים): {revenueMissingCost.join(', ')}</p>
@@ -578,7 +578,7 @@ export default function AdminSubscribersPage() {
 
       <details style={{ marginBottom: '20px' }} open={showGrantForm}>
         <summary style={{ cursor: 'pointer', fontSize: '13px', color: 'var(--text-secondary)' }} onClick={(e) => { e.preventDefault(); setShowGrantForm((v) => !v); }}>
-          ➕ הוספת מנוי/ה ידנית (לא דרך מאנדיי - למשל לניסיון)
+          ➕ הוספת מנוי ידנית (לא דרך מאנדיי - למשל לניסיון)
         </summary>
         <div className="journal-form" style={{ marginTop: '10px' }}>
           <div className="field"><label>שם מלא</label><ClearableInput type="text" value={grantName} onChange={(e) => setGrantName(e.target.value)} onClear={() => setGrantName('')} placeholder="גיל דיקסטרו" /></div>
@@ -605,7 +605,7 @@ export default function AdminSubscribersPage() {
             </>
           )}
 
-          <button className="btn-primary" onClick={handleGrantSubscriber} disabled={granting}>{granting ? 'מוסיפים...' : 'הוספה כמנוי/ה'}</button>
+          <button className="btn-primary" onClick={handleGrantSubscriber} disabled={granting}>{granting ? 'מוסיפים...' : 'הוספה כמנוי'}</button>
           {grantMessage && <p style={{ marginTop: '10px', fontSize: '13px', color: grantMessage.startsWith('שגיאה') ? 'var(--loss)' : 'var(--profit)' }}>{grantMessage}</p>}
         </div>
       </details>
@@ -616,7 +616,7 @@ export default function AdminSubscribersPage() {
         </summary>
         <div className="journal-form" style={{ marginTop: '10px' }}>
           <p style={{ fontSize: '12px', color: 'var(--text-tertiary)', marginBottom: '8px', lineHeight: 1.6 }}>
-            שורה לכל איש קשר: <code dir="ltr">שם, טלפון, מייל</code> (הטלפון אופציונלי). מי שכבר מנוי/ה פעיל/ה אצלנו ידולג אוטומטית - לא יקבל/תקבל שוב מייל כניסה. כל מי שחסר יקבל חשבון, מייל כניסה, רצף קליטה, וסנכרון למאנדיי בהטבת &quot;חודש ראשון ב-1 ש&quot;ח&quot;.
+            שורה לכל איש קשר: <code dir="ltr">שם, טלפון, מייל</code> (הטלפון אופציונלי). מי שכבר מנוי פעיל אצלנו ידולג אוטומטית - לא יקבל/תקבל שוב מייל כניסה. כל מי שחסר יקבל חשבון, מייל כניסה, רצף קליטה, וסנכרון למאנדיי בהטבת &quot;חודש ראשון ב-1 ש&quot;ח&quot;.
           </p>
           <textarea
             className="tp-text-input"
@@ -637,8 +637,8 @@ export default function AdminSubscribersPage() {
               <div style={{ fontSize: '12px', color: 'var(--text-tertiary)', lineHeight: 1.8 }}>
                 {bulkResult.results.map((r, i) => (
                   <div key={i}>
-                    {r.status === 'recovered' && `✅ ${r.name} - שוחזר/ה${r.mondaySynced === false ? ' (⚠️ סנכרון מאנדיי נכשל)' : ''}`}
-                    {r.status === 'already_active' && `➖ ${r.name} - כבר היה/הייתה מנוי/ה פעיל/ה, דולג`}
+                    {r.status === 'recovered' && `✅ ${r.name} - שוחזר${r.mondaySynced === false ? ' (⚠️ סנכרון מאנדיי נכשל)' : ''}`}
+                    {r.status === 'already_active' && `➖ ${r.name} - כבר היה/הייתה מנוי פעיל, דולג`}
                     {r.status === 'error' && `❌ ${r.name} - שגיאה: ${r.error}`}
                   </div>
                 ))}
@@ -719,7 +719,7 @@ export default function AdminSubscribersPage() {
                   {sub.hasPushSub ? '🔔' : '🔕'}
                 </span>{' '}
                 <span
-                  title={sub.terms_accepted_at ? `אישר/ה את התקנון ב-${new Date(sub.terms_accepted_at).toLocaleDateString('he-IL')}` : 'עדיין לא אישר/ה את התקנון'}
+                  title={sub.terms_accepted_at ? `אישר את התקנון ב-${new Date(sub.terms_accepted_at).toLocaleDateString('he-IL')}` : 'עדיין לא אישר את התקנון'}
                   style={{ fontSize: '11px', color: sub.terms_accepted_at ? 'var(--profit)' : 'var(--orange)' }}
                 >
                   {sub.terms_accepted_at ? '📝' : '⏳'}
@@ -728,7 +728,7 @@ export default function AdminSubscribersPage() {
                   <>
                     {' '}
                     <span
-                      title={`ניסה/תה לנצל שוב את הטבת 1 ש"ח ב-${new Date(sub.trial_abuse_detected_at).toLocaleDateString('he-IL')} - כבר השתמש/ה בה בעבר`}
+                      title={`ניסה לנצל שוב את הטבת 1 ש"ח ב-${new Date(sub.trial_abuse_detected_at).toLocaleDateString('he-IL')} - כבר השתמש בה בעבר`}
                       style={{ fontSize: '11px', color: 'var(--loss)' }}
                     >
                       🚩
@@ -742,13 +742,13 @@ export default function AdminSubscribersPage() {
                 תאריך הצטרפות: {sub.subscription_started_at ? new Date(sub.subscription_started_at).toLocaleDateString('he-IL') : '—'}
               </div>
               <div className="email" style={{ marginTop: '2px', color: daysSinceLogin(sub.lastLogin) === null || daysSinceLogin(sub.lastLogin)! >= 14 ? 'var(--loss)' : undefined }}>
-                כניסה אחרונה: {sub.lastLogin ? new Date(sub.lastLogin).toLocaleDateString('he-IL') : 'מעולם לא נכנס/ה'}
+                כניסה אחרונה: {sub.lastLogin ? new Date(sub.lastLogin).toLocaleDateString('he-IL') : 'מעולם לא נכנס'}
               </div>
             </div>
             <div style={{ textAlign: 'left', flexShrink: 0 }}>
               {sub.subscription_status === 'cancelling' ? (
                 <div style={{ fontSize: '11px', color: 'var(--loss)', fontWeight: 700 }}>
-                  מבטל/ת - גישה עד {sub.subscription_paid_until ? new Date(sub.subscription_paid_until).toLocaleDateString('he-IL') : '—'}
+                  מבטל - גישה עד {sub.subscription_paid_until ? new Date(sub.subscription_paid_until).toLocaleDateString('he-IL') : '—'}
                 </div>
               ) : (
                 <div style={{ fontSize: '11px', color: 'var(--profit)', fontWeight: 700 }}>{sub.subscription_status === 'active' ? 'פעיל' : sub.subscription_status}</div>
@@ -781,7 +781,7 @@ export default function AdminSubscribersPage() {
               style={{ padding: '5px 10px', fontSize: '11px', whiteSpace: 'nowrap' }}
               onClick={() => sendTestPush(sub)}
               disabled={testPushing === sub.id}
-              title="שליחת התראת בדיקה אמיתית רק למנוי/ה הזה - לא מתפרסם בלוח המודעות"
+              title="שליחת התראת בדיקה אמיתית רק למנוי הזה - לא מתפרסם בלוח המודעות"
             >
               {testPushing === sub.id ? '…' : '📤 בדיקה'}
             </button>

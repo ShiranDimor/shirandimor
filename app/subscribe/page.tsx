@@ -82,7 +82,7 @@ export default function SubscribePage() {
           body: JSON.stringify({
             name: leadName.trim(),
             phone: leadPhone.trim(),
-            source: usedBefore ? 'דף ₪1 - זוהה/תה כמי שכבר ניצל/ה את ההטבה בעבר' : 'דף ₪1 - בדרך לתשלום',
+            source: usedBefore ? 'דף ₪1 - כבר ניצל את ההטבה בעבר' : 'דף ₪1 - בדרך לתשלום',
             // "מקור הצטרפות" - נכתב למאנדיי כשהתשלום מגיע (ר' lib/joinSource.ts)
             joinSrc: getJoinSource() || 'direct',
           }),
@@ -133,7 +133,7 @@ export default function SubscribePage() {
             name: profile.full_name || user.email,
             phone: profile.phone || '',
             email: profile.email || user.email || '',
-            source: 'חזר/ה ל-/subscribe אחרי שכבר ניצל/ה בעבר את הטבת 1 ש״ח',
+            source: 'חזרה ל-/subscribe אחרי שכבר נוצלה בעבר הטבת 1 ש״ח',
           }),
         }).catch(() => {});
       } else {
@@ -158,7 +158,7 @@ export default function SubscribePage() {
         </header>
         <div className="form-title">כבר יש לך גישה מלאה 🎉</div>
         <p style={{ fontSize: '13px', color: 'var(--text-secondary)', textAlign: 'center', lineHeight: 1.6, marginBottom: '20px' }}>
-          את/ה כבר מנוי/ה פעיל/ה ב&quot;מדברים עסקאות&quot; - אין צורך להירשם שוב.
+          יש לך כבר מנוי פעיל ב&quot;מדברים עסקאות&quot; - אין צורך להירשם שוב.
         </p>
         <Link href="/portfolio" className="btn-primary" style={{ display: 'block', textAlign: 'center', textDecoration: 'none' }}>לתיק המסחר שלי ←</Link>
       </div>
@@ -174,7 +174,7 @@ export default function SubscribePage() {
         </header>
         <div className="form-title">ברוכים השבים! 🙌</div>
         <p style={{ fontSize: '13px', color: 'var(--text-secondary)', textAlign: 'center', lineHeight: 1.6, marginBottom: '20px' }}>
-          כבר הכרתם אותנו - מוזמנים לחזור ישירות, בדיוק באותם תנאים כמו כל מנוי/ה: ₪400 לחודש, ללא התחייבות, ביטול בהודעה אחת בכל רגע.
+          כבר הכרתם אותנו - מוזמנים לחזור ישירות, בדיוק באותם תנאים כמו כל המנויים: ₪400 לחודש, ללא התחייבות, ביטול בהודעה אחת בכל רגע.
         </p>
         <a
           href={GROW_LINK_FULL_PRICE}

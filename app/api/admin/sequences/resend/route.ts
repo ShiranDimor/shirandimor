@@ -14,7 +14,7 @@ async function requireAdmin(request: Request) {
 const ERROR_LABELS: Record<string, string> = {
   not_found: 'לא נמצאה רשומה כזו',
   invalid_step: 'הצעד הזה לא קיים ברצף',
-  no_valid_device: 'אין מכשיר תקף לשלוח אליו/ה - ההתראות נשברו',
+  no_valid_device: 'אין מכשיר תקף לשלוח אליו - ההתראות נשברו',
 };
 
 // POST - שליחה חוזרת ידנית של צעד ספציפי (ברירת מחדל: הצעד האחרון שנשלח) - לשימוש מעמוד הניהול

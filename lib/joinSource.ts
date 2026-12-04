@@ -15,8 +15,8 @@ function digits9(raw: string | null | undefined) {
 export function joinSourceLabel(src: string | null | undefined): string {
   const s = (src || '').trim();
   if (!s || s === 'direct') return DIRECT_LABEL;
-  if (s.startsWith('ref_')) return 'חבר מביא חבר (לינק אישי של מנוי/ה)';
-  if (s === 'dm' || s === 'dm_btn') return 'כתב/ה "בא לי" בהודעה ← לינק אוטומטי';
+  if (s.startsWith('ref_')) return 'חבר מביא חבר (לינק אישי של מנוי)';
+  if (s === 'dm' || s === 'dm_btn') return 'כתב "בא לי" בהודעה ← לינק אוטומטי';
   if (s === 'comment_dm') return 'תגובת "בא לי" בפוסט ← לינק בפרטי';
   if (s === 'ig_dm' || s === 'fb_dm') return `"בא לי" בהודעה (${s.startsWith('ig') ? 'אינסטגרם' : 'פייסבוק'})`;
   let m = s.match(/^deadline_email_(d\d)$/);
@@ -26,7 +26,7 @@ export function joinSourceLabel(src: string | null | undefined): string {
   if (s.startsWith('ig_')) return `אינסטגרם - ${s.slice(3)}`;
   if (s.startsWith('fb_')) return `פייסבוק - ${s.slice(3)}`;
   if (/^(facebook|fb|meta|instagram|ig)$/i.test(s)) return 'קמפיין ממומן במטא';
-  if (s === 'lead_msg') return 'ליד שקיבל/ה לינק בהודעה ממך';
+  if (s === 'lead_msg') return 'ליד שקיבל לינק בהודעה ממך';
   return s;
 }
 

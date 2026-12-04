@@ -222,7 +222,7 @@ export default function AdminLivesPage() {
   async function handleNotifyEveryone(live: Live) {
     if (!live.join_info) { window.alert('קודם צריך להוסיף קישור הצטרפות (גוגל מיט) בעריכה'); return; }
     const confirmText = live.open_to_all
-      ? `לשלוח את לינק ההצטרפות האמיתי לכל מי שהפעיל/ה התראות באתר (מנויים ולא-מנויים כאחד)?`
+      ? `לשלוח את לינק ההצטרפות האמיתי לכל מי שהפעיל התראות באתר (מנויים ולא-מנויים כאחד)?`
       : `לשלוח את לינק ההצטרפות האמיתי לכל המנויים, ולכל מי שאינו מנוי הודעה שיש לייב עם הזמנה להצטרף (חודש ראשון ב-1 ש"ח)?`;
     if (!window.confirm(confirmText)) return;
 
@@ -447,7 +447,7 @@ export default function AdminLivesPage() {
 
         <div style={{ display: 'flex', gap: '10px' }}>
           <button type="button" className="btn-primary" style={{ flex: 1 }} onClick={handleSubmit} disabled={saving}>
-            {saving ? 'שומר...' : editingId ? 'שמירת שינויים' : 'הוספת מפגש'}
+            {saving ? 'שומרת...' : editingId ? 'שמירת שינויים' : 'הוספת מפגש'}
           </button>
           {editingId && <button type="button" className="btn-outline" onClick={cancelEdit}>ביטול</button>}
         </div>

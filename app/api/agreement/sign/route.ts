@@ -126,7 +126,7 @@ export async function POST(request: Request) {
         }),
       }).then((r) => r.ok);
     const [toOwner, toSigner] = await Promise.all([
-      send(OWNER_EMAIL, signer.email, `נחתם: ${agreement.title} - ${signer.fullName}`, `${signer.fullName} חתם/ה על ההסכם. העותק החתום מצורף.`).catch(() => false),
+      send(OWNER_EMAIL, signer.email, `נחתם: ${agreement.title} - ${signer.fullName}`, `${signer.fullName} חתם על ההסכם. העותק החתום מצורף.`).catch(() => false),
       send(signer.email, OWNER_EMAIL, `העותק החתום שלך: ${agreement.title}`, `היי ${signer.fullName.split(' ')[0]}, תודה! זה העותק החתום של ההסכם, לשמירה.`).catch(() => false),
     ]);
     emailed = toOwner || toSigner;

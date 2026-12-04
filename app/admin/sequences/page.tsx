@@ -115,7 +115,7 @@ export default function AdminSequencesPage() {
         <span className="count">{filtered.length}</span>
       </div>
       <p style={{ fontSize: '12.5px', color: 'var(--text-tertiary)', marginBottom: '14px', lineHeight: 1.6 }}>
-        כל איש קשר שנמצא (או נמצא בעבר) ברצף "ברוכים הבאים" (מנויים חדשים) או "טיפוח" (הפעיל/ה התראות בלי מנוי) - באיזה צעד הוא/היא, מתי נשלחה ההודעה האחרונה, ואם הרצף נעצר - למה. אפשר לשלוח שוב את ההודעה האחרונה שנשלחה.
+        כל איש קשר שנמצא (או נמצא בעבר) ברצף "ברוכים הבאים" (מנויים חדשים) או "טיפוח" (הפעיל התראות בלי מנוי) - באיזה צעד הוא/היא, מתי נשלחה ההודעה האחרונה, ואם הרצף נעצר - למה. אפשר לשלוח שוב את ההודעה האחרונה שנשלחה.
       </p>
 
       <div style={{ display: 'flex', gap: '6px', marginBottom: '14px' }}>
@@ -145,7 +145,7 @@ export default function AdminSequencesPage() {
           <div style={{ marginTop: '10px', fontSize: '12.5px', color: 'var(--text-secondary)', lineHeight: 1.8 }}>
             <div><strong>{row.sequenceName}</strong> - צעד {row.lastStepSent} מתוך {row.totalSteps}</div>
             {row.currentStepTitle && <div>הודעה אחרונה שנשלחה: &quot;{row.currentStepTitle}&quot;</div>}
-            <div>התחיל/ה: {formatDateTime(row.startedAt)} · נשלח לאחרונה: {formatDateTime(row.lastSentAt)}</div>
+            <div>התחיל: {formatDateTime(row.startedAt)} · נשלח לאחרונה: {formatDateTime(row.lastSentAt)}</div>
           </div>
 
           <div style={{ marginTop: '10px', display: 'flex', gap: '6px', flexWrap: 'wrap' }}>

@@ -84,7 +84,7 @@ export default function FitCallFlow({ whatsappUrl }: { whatsappUrl: string }) {
     if (!lead.email.includes('@')) return setError('צריך מייל - אליו יישלח הזימון ליומן');
     if (!lead.experience) return setError('נשאר לבחור רמת ניסיון');
     if (lead.goal.length === 0) return setError('נשאר לבחור לפחות דבר אחד שהיית רוצה לדעת לעשות טוב יותר');
-    if (!lead.track) return setError('נשאר לבחור מסלול (אפשר גם "עדיין לא בטוח/ה")');
+    if (!lead.track) return setError('נשאר לבחור מסלול (אפשר גם "עדיין מתלבטים")');
     if (!lead.readDetails) return setError('נשאר לסמן שעברת על פרטי הליווי והמחירים');
 
     setError('');
@@ -270,7 +270,7 @@ export default function FitCallFlow({ whatsappUrl }: { whatsappUrl: string }) {
               משהו השתנה? <a className="mt-inline-link" href={booked.manageUrl}>לשנות מועד או לבטל את השיחה</a> (הקישור נמצא גם בזימון במייל).
             </p>
           )}
-          <p>עד אז, אפשר לחשוב על שאלה אחת: מה הדבר שהכי מפריע לך היום כשאת/ה פותח/ת גרף?</p>
+          <p>עד אז, אפשר לחשוב על שאלה אחת: מה הדבר שהכי מפריע לך היום כשנפתח מולך גרף?</p>
         </div>
       )}
 

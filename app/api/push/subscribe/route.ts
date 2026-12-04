@@ -80,7 +80,7 @@ export async function POST(request: Request) {
       // לא מנוי/ה (markAppDownloadOnMonday עצמה כבר בדקה את זה) - זו בדיוק ההפעלה-ללא-מנוי
       // שרצף הטיפוח (lib/sequenceEngine.ts) מיועד לה
       if (mondayResult.ok && !mondayResult.skippedFullAccess) {
-        await startSequence('nurture-push-no-sub', { userId }).catch((e) => console.error('push/subscribe: נכשלה התחלת רצף הטיפוח (מחובר/ת)', e));
+        await startSequence('nurture-push-no-sub', { userId }).catch((e) => console.error('push/subscribe: נכשלה התחלת רצף הטיפוח (מחובר)', e));
       }
     }
 

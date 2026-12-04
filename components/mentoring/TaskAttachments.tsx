@@ -42,7 +42,7 @@ export default function TaskAttachments({
 
   async function save(next: string[]) {
     const { error: dbErr } = await supabase.from('mentoring_tasks').update({ attachment_paths: next }).eq('id', taskId);
-    if (dbErr) { setError('השמירה נכשלה, נסה/י שוב'); return false; }
+    if (dbErr) { setError('השמירה נכשלה, אפשר לנסות שוב'); return false; }
     onChange?.(next);
     return true;
   }
@@ -59,7 +59,7 @@ export default function TaskAttachments({
       const ext = (f.name.split('.').pop() || 'png').toLowerCase();
       const path = `${ownerId}/tasks/${taskId}-${Date.now()}-${Math.random().toString(36).slice(2, 7)}.${ext}`;
       const { error: upErr } = await supabase.storage.from('mentoring').upload(path, f, { contentType: f.type });
-      if (upErr) { setError('העלאה נכשלה - נסה/י תמונה קטנה יותר (עד 8MB)'); continue; }
+      if (upErr) { setError('העלאה נכשלה - אפשר לנסות תמונה קטנה יותר (עד 8MB)'); continue; }
       added.push(path);
     }
     if (added.length) await save([...paths, ...added]);
@@ -192,7 +192,7 @@ export function Gallery({
               className="mt-textarea"
               value={draft}
               onChange={(e) => { setDraft(e.target.value); setState(''); }}
-              placeholder="הערה לתמונה הזו (התלמיד/ה יראה/תראה אותה)"
+              placeholder="הערה לתמונה הזו (גלויה לתלמיד בליווי)"
             />
             <div className="mt-actions" style={{ marginTop: 8 }}>
               <button type="button" className="mt-btn-small" onClick={save} disabled={state === 'saving' || draft.trim() === (notes[path] || '')}>

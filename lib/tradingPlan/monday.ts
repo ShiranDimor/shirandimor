@@ -852,7 +852,7 @@ export async function markPushDisabledOnMonday(params: { phone?: string | null; 
     await mondayRequest(
       token,
       `mutation ($itemId: ID!, $body: String!) { create_update (item_id: $itemId, body: $body) { id } }`,
-      { itemId: existing.id, body: 'כיבה/תה את ההתראות באתר' }
+      { itemId: existing.id, body: 'כיבה את ההתראות באתר' }
     ).catch((e) => console.error('Monday.com: נכשל הוספת הערה (כיבוי התראות)', e));
 
     return { ok: true, updated: true };
@@ -1101,7 +1101,7 @@ export async function moveContactToSubscribersGroupOnMonday(params: { name?: str
     await mondayRequest(
       token,
       `mutation ($itemId: ID!, $body: String!) { create_update (item_id: $itemId, body: $body) { id } }`,
-      { itemId, body: 'אושר/ה כמנוי/ה ידנית מעמוד ניהול ההתראות באתר' }
+      { itemId, body: 'אושר כמנוי ידנית מעמוד ניהול ההתראות באתר' }
     ).catch((e) => console.error('Monday.com: נכשל הוספת הערה (אישור מנוי)', e));
 
     return { ok: true, matched: Boolean(existing) };

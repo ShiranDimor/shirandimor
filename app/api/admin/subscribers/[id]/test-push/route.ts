@@ -22,7 +22,7 @@ export async function POST(request: Request, { params }: { params: { id: string 
   if (!admin) return NextResponse.json({ error: 'אין הרשאת ניהול' }, { status: 403 });
 
   const { data: target } = await supabaseAdmin.from('profiles').select('id, full_name').eq('id', params.id).maybeSingle();
-  if (!target) return NextResponse.json({ error: 'המנוי/ה לא נמצא/ה' }, { status: 404 });
+  if (!target) return NextResponse.json({ error: 'המנוי לא נמצא' }, { status: 404 });
 
   const body = await request.json().catch(() => ({}));
   const text = typeof body.text === 'string' && body.text.trim() ? body.text.trim() : 'זוהי הודעת בדיקה מהמערכת';

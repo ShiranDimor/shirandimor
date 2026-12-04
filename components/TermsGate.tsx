@@ -69,7 +69,7 @@ export default function TermsGate() {
         <label style={{ display: 'flex', alignItems: 'flex-start', gap: '10px', fontSize: '13px', lineHeight: 1.6, marginBottom: '20px', cursor: 'pointer' }}>
           <input type="checkbox" checked={checked} onChange={(e) => setChecked(e.target.checked)} style={{ marginTop: '3px', width: '17px', height: '17px', flexShrink: 0 }} />
           <span>
-            קראתי ואני מאשר/ת את{' '}
+            קראתי ואישרתי את{' '}
             <a href="/terms" target="_blank" rel="noopener noreferrer" style={{ color: 'var(--teal)' }}>תקנון השימוש</a>
           </span>
         </label>
@@ -77,7 +77,7 @@ export default function TermsGate() {
         {error && <p style={{ fontSize: '12.5px', color: 'var(--loss)', marginBottom: '12px' }}>{error}</p>}
 
         <button className="btn-primary" onClick={handleConfirm} disabled={!checked || saving}>
-          {saving ? '...' : 'מאשר/ת'}
+          {saving ? '...' : 'אישור'}
         </button>
       </div>
     </div>

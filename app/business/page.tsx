@@ -215,7 +215,7 @@ export default function BusinessPage() {
               <span className="biz-track-label">מסלול 3</span>
               <h3>מהבנה לפעולה</h3>
               <span className="biz-track-meta">5 מפגשים, 90 דקות כל אחד</span>
-              <span className="biz-track-for">מתאים ל: תוכנית הדרכה מלאה לכל הארגון, עם תוצר אישי לכל עובד/ת בסוף - תוכנית פעולה פיננסית ל-30 יום</span>
+              <span className="biz-track-for">מתאים ל: תוכנית הדרכה מלאה לכל הארגון, עם תוצר אישי לכל משתתף בסוף - תוכנית פעולה פיננסית ל-30 יום</span>
               <ol>
                 <li>הכסף שלי היום ולמה הוא נשחק</li>
                 <li>תיק לטווח ארוך: איך בונים, כמה זמן זה לוקח בחודש</li>

@@ -61,7 +61,7 @@ export function mentoringLeadDetails(lead: MentoringLead, extraLines: string[] =
     `רמת ניסיון: ${lead.experience || 'לא צוין'}`,
     `מסלול שמרגיש מתאים: ${lead.track || 'לא צוין'}`,
     lead.goal && `מה היה רוצה לדעת לעשות טוב יותר בעוד כמה חודשים: ${lead.goal}`,
-    `עבר/ה על פרטי הליווי והמחירים: ${lead.readDetails ? 'כן' : 'לא סומן'}`,
+    `עבר על פרטי הליווי והמחירים: ${lead.readDetails ? 'כן' : 'לא סומן'}`,
     `מקור: ${MENTORING_SOURCE_LABEL}`,
   ]
     .filter(Boolean)
@@ -76,7 +76,7 @@ export function mentoringInviteDescription(name: string, phone: string, manageLi
     `זו שיחת התאמה ואפיון (כ-${MENTORING_CALL_MINUTES} דקות) עם שירן דימור לגבי הליווי האישי 1:1.`,
     `שירן תתקשר אלייך למספר ${phone}.`,
     '',
-    'בשיחה נבין איפה את/ה נמצא/ת היום, מה היית רוצה ללמוד, ואיזה מסלול מתאים - אם בכלל. השיחה אינה התחייבות להצטרף.',
+    'בשיחה נבין איפה הדברים עומדים אצלך היום, מה היית רוצה ללמוד, ואיזה מסלול מתאים - אם בכלל. השיחה אינה התחייבות להצטרף.',
     '',
     'רוצה לעבור שוב על הפרטים, הסילבוס והמחירים לפני השיחה?',
     MENTORING_PAGE_URL,
