@@ -162,6 +162,7 @@ export async function publishMarketingPost(
     }
   }
 
+  let reelStoryGaveUp = false;
   if (isReel && videoUrl) {
     if (wantsFacebook) {
       await attempt('פייסבוק - רילס', Boolean(post.external_post_id), async () => {
@@ -210,8 +211,13 @@ export async function publishMarketingPost(
           results.push({ channel: 'אינסטגרם - סטורי', ok: true, pending: true });
         }
       } catch (e) {
+        // עותק הסטורי של רילס הוא תוספת - אם נכשל (למשל רילס ארוך מ-60 שניות, שאינסטגרם לא מקבל
+        // כסטורי), הרילס עצמו כבר באוויר. לא נחשב כישלון ולא שולח ⚠️ (4.12: "סיור באתר", 68 שניות,
+        // שלח "לא עלה" פעמיים למרות שהרילס עלה בשתי הרשתות)
         updates.ig_story_container_id = null;
-        results.push({ channel: 'אינסטגרם - סטורי', ok: false, error: e instanceof Error ? e.message : 'שגיאה לא ידועה' });
+        reelStoryGaveUp = true;
+        console.error('marketingPublisher: עותק הסטורי של הרילס באינסטגרם נכשל - מדלגים', postId, e);
+        results.push({ channel: 'אינסטגרם - סטורי', ok: true, skipped: true });
       }
     } else if (wantsInstagram && reelOnInstagram) {
       results.push({ channel: 'אינסטגרם - סטורי', ok: true, skipped: true });
@@ -298,7 +304,7 @@ export async function publishMarketingPost(
   const fullInstagram = post.platform === 'instagram' || post.platform === 'both';
   const everyChannelDone =
     (!fullFacebook || ((isStoryPost || Boolean(merged.external_post_id)) && (!storyImage || Boolean(merged.story_published_at)))) &&
-    (!fullInstagram || ((isStoryPost || Boolean(merged.ig_post_id)) && (!(storyImage || isReel) || Boolean(merged.ig_story_published_at))));
+    (!fullInstagram || ((isStoryPost || Boolean(merged.ig_post_id)) && (!(storyImage || isReel) || Boolean(merged.ig_story_published_at) || reelStoryGaveUp)));
 
   const anyPending = results.some((r) => r.pending);
   if (allDone && everyChannelDone && !anyPending) {
@@ -337,7 +343,11 @@ async function notifyShiran(
     if (fresh.length > 0 && !(already && already.length)) {
       await sendPushToAdmins({ title: `✅ עלה: ${title}`, body: fresh.join(' · '), url: permalink || '/admin/marketing' }, 'announcement', post.id);
     }
-    if (gaveUp) {
+    // גם התראת כישלון - פעם אחת לפוסט (ניסיון חוזר מהבקרה הלילית לא שולח שוב)
+    const { data: failedBefore } = gaveUp
+      ? await supabaseAdmin.from('notification_log').select('id').eq('source_id', post.id).like('title', '⚠️ לא עלה:%').limit(1)
+      : { data: [] as { id: string }[] };
+    if (gaveUp && !(failedBefore && failedBefore.length)) {
       const failed = results.filter((r) => !r.ok).map((r) => r.channel);
       await sendPushToAdmins({ title: `⚠️ לא עלה: ${title}`, body: `${failed.join(' · ')} - אחרי ${MAX_PUBLISH_ATTEMPTS} ניסיונות. פרטים בסטודיו`, url: '/admin/marketing' }, 'announcement', post.id);
     }
