@@ -52,15 +52,22 @@ export async function draftAutomatedAnnouncement(
   // מגן כפילות - אם כבר נוצרה טיוטה לאוטומציה הזו היום (קרון שרץ פעמיים בטעות, או קרון+הרצה
   // ידנית מ-/admin/automations על אותו מפתח), לא יוצרים עוד אחת זהה. זה בדיוק מה שקרה בפועל
   // עם "הלייבים שלנו השבוע" - שתי טיוטות כמעט זהות אושרו ופורסמו בנפרד באותו יום
-  const { data: existingToday } = await supabaseAdmin
-    .from('announcements')
-    .select('id, created_at')
-    .eq('source_automation_key', ruleKey)
-    .order('created_at', { ascending: false })
-    .limit(1)
-    .maybeSingle();
-  if (existingToday && israelDateKey(new Date(existingToday.created_at)) === israelDateKey(new Date())) {
-    return { drafted: false, reason: 'already_today' };
+  // חריג: "שיעור חדש" - כל שיעור מקבל הודעה משלו, גם אם עלו שניים באותו יום. בודקים כפילות לפי
+  // הכותרת (שכוללת את שם השיעור), לא לפי היום - ב-3.12 עלו שני שיעורים והשני לא קיבל הודעה בכלל
+  if (ruleKey === 'new-lesson-announcement') {
+    const { data: same } = await supabaseAdmin.from('announcements').select('id').eq('source_automation_key', ruleKey).eq('title', title).limit(1).maybeSingle();
+    if (same) return { drafted: false, reason: 'already_announced' };
+  } else {
+    const { data: existingToday } = await supabaseAdmin
+      .from('announcements')
+      .select('id, created_at')
+      .eq('source_automation_key', ruleKey)
+      .order('created_at', { ascending: false })
+      .limit(1)
+      .maybeSingle();
+    if (existingToday && israelDateKey(new Date(existingToday.created_at)) === israelDateKey(new Date())) {
+      return { drafted: false, reason: 'already_today' };
+    }
   }
 
   // auto_publish (כבוי כברירת מחדל, ר' /admin/automations) - שירן ביקשה "ניסיון" לדלג על
