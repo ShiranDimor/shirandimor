@@ -43,18 +43,21 @@ function goalState(g: Goal) {
   return { pct, color: ok ? C.green : pct >= 60 ? C.orange : C.pink, ok };
 }
 
-function GoalTile({ g, onClick, active }: { g: Goal; onClick?: () => void; active?: boolean }) {
+function GoalTile({ g, onClick, active, trials }: { g: Goal; onClick?: () => void; active?: boolean; trials?: number | null }) {
   const s = goalState(g);
-  const val = g.current === null ? '—' : `${g.unit === '₪' ? '₪' : ''}${fmt(g.current)}${g.unit === '%' ? '%' : ''}`;
+  // כרטיס המנויים: כל המנויים (גם בחודש ₪1 - שירן 4.12: "מבחינתי הוא גם מנוי"), והפס מול היעד לפי המשלמים המלאים
+  const isSubs = g.key === 'paying' && g.current !== null && trials != null;
+  const val = isSubs ? fmt((g.current as number) + (trials as number)) : g.current === null ? '—' : `${g.unit === '₪' ? '₪' : ''}${fmt(g.current)}${g.unit === '%' ? '%' : ''}`;
   const tgt = `${g.unit === '₪' ? '₪' : ''}${fmt(g.target)}${g.unit === '%' ? '%' : ''}`;
   return (
     <div onClick={onClick} role={onClick ? 'button' : undefined} title={onClick ? 'לחיצה - לראות את השמות' : undefined}
       style={{ background: ceo.surface, border: `1px solid ${active ? ceo.accent : ceo.border}`, borderRadius: '14px', padding: '14px 16px', cursor: onClick ? 'pointer' : 'default' }}>
-      <div style={{ fontSize: '12px', color: ceo.textSecondary, fontWeight: 600, marginBottom: '6px' }}>{g.label}{onClick ? <span style={{ color: ceo.textTertiary, fontWeight: 400 }}> · שמות</span> : null}</div>
+      <div style={{ fontSize: '12px', color: ceo.textSecondary, fontWeight: 600, marginBottom: '6px' }}>{isSubs ? 'מנויים' : g.label}{onClick ? <span style={{ color: ceo.textTertiary, fontWeight: 400 }}> · שמות</span> : null}</div>
       <div style={{ display: 'flex', alignItems: 'baseline', gap: '4px 8px', flexWrap: 'wrap' }}>
         <span style={{ fontSize: '26px', fontWeight: 800, color: ceo.textPrimary, lineHeight: 1 }}>{val}</span>
-        <span style={{ fontSize: '11.5px', color: ceo.textTertiary, whiteSpace: 'nowrap' }}>יעד {g.direction === 'down' ? 'עד ' : ''}{tgt}</span>
+        <span style={{ fontSize: '11.5px', color: ceo.textTertiary, whiteSpace: 'nowrap' }}>{isSubs ? `יעד ${tgt} משלמים` : `יעד ${g.direction === 'down' ? 'עד ' : ''}${tgt}`}</span>
       </div>
+      {isSubs && <div style={{ fontSize: '11.5px', color: ceo.textSecondary, marginTop: '4px' }}>{fmt(g.current as number)} משלמים ₪400 · {fmt(trials as number)} בחודש ₪1</div>}
       <div title={g.current === null ? 'אין עדיין מקור נתונים' : `${Math.round(s.pct)}% מהיעד`} style={{ height: '7px', background: ceo.surfaceRaised, borderRadius: '4px', marginTop: '10px', overflow: 'hidden' }}>
         <div style={{ width: `${s.pct}%`, height: '100%', background: s.color, borderRadius: '4px' }} />
       </div>
@@ -190,7 +193,7 @@ export default function CeoCharts() {
         @media (max-width: 700px) { .ceoGoals { grid-template-columns: repeat(2, 1fr); } .ceoCharts { grid-template-columns: 1fr; } .ceoChartCard { grid-column: span 1 !important; } }
       `}</style>
 
-      <div className="ceoGoals">{goals.map((g) => <GoalTile key={g.key} g={g} active={open === g.key} onClick={m.lists?.[g.key] ? () => setOpen(open === g.key ? null : g.key) : undefined} />)}</div>
+      <div className="ceoGoals">{goals.map((g) => <GoalTile key={g.key} g={g} trials={m.kpi.trials} active={open === g.key} onClick={m.lists?.[g.key] ? () => setOpen(open === g.key ? null : g.key) : undefined} />)}</div>
       {open && m.lists?.[open] && (
         <div style={{ background: ceo.surface, border: `1px solid ${ceo.accent}`, borderRadius: '14px', padding: '14px 16px', marginBottom: '14px' }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
