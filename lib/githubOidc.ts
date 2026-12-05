@@ -1,6 +1,7 @@
 // אימות שבקשה מגיעה באמת מ-GitHub Actions של הריפו שלנו (OIDC), בלי סוד משותף: GitHub חותם JWT
 // לכל ריצה, ואנחנו בודקים את החתימה מול המפתחות הציבוריים של GitHub ואת הריפו/הענף שבתוכו.
 // משמש את תהליך העלאת הקלטות הלייבים לספריית השיעורים (.github/workflows/lesson-upload.yml)
+// ואת בקר האיכות (.github/workflows/site-audit.yml) - כל קריאה מאשרת רק את קובץ ה-workflow שלה
 import { createPublicKey, verify, type JsonWebKey } from 'crypto';
 
 const ISSUER = 'https://token.actions.githubusercontent.com';
@@ -19,7 +20,7 @@ async function jwks() {
 
 const b64 = (s: string) => Buffer.from(s.replace(/-/g, '+').replace(/_/g, '/'), 'base64');
 
-export async function verifyGithubOidc(request: Request): Promise<{ ok: true; ref: string; workflow: string } | { ok: false; reason: string }> {
+export async function verifyGithubOidc(request: Request, workflowFile = 'lesson-upload.yml'): Promise<{ ok: true; ref: string; workflow: string } | { ok: false; reason: string }> {
   const token = (request.headers.get('Authorization') || '').replace(/^Bearer\s+/i, '');
   const parts = token.split('.');
   if (parts.length !== 3) return { ok: false, reason: 'no_token' };
@@ -41,6 +42,6 @@ export async function verifyGithubOidc(request: Request): Promise<{ ok: true; re
   if (typeof claims.exp !== 'number' || claims.exp < now) return { ok: false, reason: 'exp' };
   if (claims.repository !== REPO) return { ok: false, reason: 'repo' };
   const workflow = String(claims.workflow_ref || '');
-  if (!workflow.startsWith(`${REPO}/.github/workflows/lesson-upload.yml@`)) return { ok: false, reason: 'workflow' };
+  if (!workflow.startsWith(`${REPO}/.github/workflows/${workflowFile}@`)) return { ok: false, reason: 'workflow' };
   return { ok: true, ref: String(claims.ref || ''), workflow };
 }
