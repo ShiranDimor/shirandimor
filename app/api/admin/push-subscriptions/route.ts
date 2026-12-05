@@ -30,8 +30,8 @@ export async function GET(request: Request) {
 
   const userIds = Array.from(new Set((subs || []).map((s) => s.user_id).filter(Boolean))) as string[];
   const { data: profiles } = userIds.length
-    ? await supabaseAdmin.from('profiles').select('id, full_name, email, role, subscription_status, subscription_paid_until').in('id', userIds)
-    : { data: [] as { id: string; full_name: string | null; email: string | null; role: string; subscription_status: string; subscription_paid_until: string | null }[] };
+    ? await supabaseAdmin.from('profiles').select('id, full_name, email, role, subscription_status, subscription_paid_until, excluded_from_subscriber_list').in('id', userIds)
+    : { data: [] as { id: string; full_name: string | null; email: string | null; role: string; subscription_status: string; subscription_paid_until: string | null; excluded_from_subscriber_list: boolean | null }[] };
 
   const profileById = new Map((profiles || []).map((p) => [p.id, p]));
 
@@ -40,11 +40,16 @@ export async function GET(request: Request) {
     const isSubscriber = hasActiveEntitlement(profile);
     // role נשאר "subscriber" גם אחרי ביטול (ר' lib/entitlement.ts) - כך אפשר להבדיל בין מי
     // שמעולם לא היה מנוי לבין מנוי לשעבר, גם כשלשניהם אין כרגע גישה פעילה
-    const isFormerSubscriber = !isSubscriber && profile?.role === 'subscriber';
+    // צוות ובדיקות (האדמין, חשבונות בדיקה, משפחה) - מופרדים, כדי שהספירה של "מנויים" תהיה זהה
+    // לספירה בלוח הבקרה (שירן 5.12: "שיהיה מסונכרן")
+    const isStaff = !!profile && (profile.role === 'admin' || profile.excluded_from_subscriber_list === true);
+    // מנוי שעזב: הסנכרון מול מאנדיי מחזיר אותו ל-role 'lead' עם status 'cancelled'
+    const isFormerSubscriber = !isSubscriber && (profile?.role === 'subscriber' || profile?.subscription_status === 'cancelled');
     return {
       id: s.id,
       createdAt: s.created_at,
-      isSubscriber,
+      isSubscriber: isSubscriber && !isStaff,
+      isStaff,
       isFormerSubscriber,
       name: profile?.full_name || s.name || null,
       email: profile?.email || s.email || null,
@@ -72,6 +77,7 @@ export async function GET(request: Request) {
       deviceCount: members.length,
       createdAt: latest.createdAt,
       isSubscriber: latest.isSubscriber,
+      isStaff: latest.isStaff,
       isFormerSubscriber: latest.isFormerSubscriber,
       name: members.find((m) => m.name)?.name || null,
       email: members.find((m) => m.email)?.email || null,
@@ -82,10 +88,27 @@ export async function GET(request: Request) {
     };
   }).sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
 
+  // מנויים פעילים (אותה הגדרה כמו בלוח הבקרה) שאין להם אף מכשיר עם התראות - הם לא מקבלים עסקאות
+  // ועדכונים לנייד, אז זו רשימת עבודה: לבקש מהם להפעיל את הפעמון
+  const withPush = new Set((subs || []).map((s) => s.user_id).filter(Boolean));
+  const { data: activeProfiles } = await supabaseAdmin
+    .from('profiles')
+    .select('id, full_name, monthly_price')
+    .eq('role', 'subscriber')
+    .eq('subscription_status', 'active')
+    .not('excluded_from_subscriber_list', 'is', true);
+  const missing = (activeProfiles || [])
+    .filter((p) => !withPush.has(p.id))
+    .map((p) => ({ id: p.id, name: p.full_name || 'ללא שם', trial: Number(p.monthly_price) <= 1 }))
+    .sort((a, b) => a.name.localeCompare(b.name, 'he'));
+
   return NextResponse.json({
     rows,
     subscriberCount: rows.filter((r) => r.isSubscriber).length,
-    leadCount: rows.filter((r) => !r.isSubscriber).length,
+    leadCount: rows.filter((r) => !r.isSubscriber && !r.isStaff).length,
+    staffCount: rows.filter((r) => r.isStaff).length,
+    activeTotal: (activeProfiles || []).length,
+    missing,
   });
 }
 

@@ -11,6 +11,7 @@ type Row = {
   createdAt: string;
   isSubscriber: boolean;
   isFormerSubscriber: boolean;
+  isStaff?: boolean;
   name: string | null;
   email: string | null;
   phone: string | null;
@@ -29,6 +30,8 @@ export default function AdminPushSubscriptionsPage() {
   const [rows, setRows] = useState<Row[]>([]);
   const [subscriberCount, setSubscriberCount] = useState(0);
   const [leadCount, setLeadCount] = useState(0);
+  const [activeTotal, setActiveTotal] = useState(0);
+  const [missing, setMissing] = useState<{ id: string; name: string; trial: boolean }[]>([]);
   const [loading, setLoading] = useState(false);
   const [deletingId, setDeletingId] = useState('');
   const [approvingId, setApprovingId] = useState('');
@@ -64,6 +67,8 @@ export default function AdminPushSubscriptionsPage() {
       setRows(data.rows || []);
       setSubscriberCount(data.subscriberCount || 0);
       setLeadCount(data.leadCount || 0);
+      setActiveTotal(data.activeTotal || 0);
+      setMissing(data.missing || []);
     }
     setLoading(false);
   }
@@ -151,7 +156,8 @@ export default function AdminPushSubscriptionsPage() {
   }
 
   const subscriberRows = rows.filter((r) => r.isSubscriber);
-  const leadRows = rows.filter((r) => !r.isSubscriber);
+  const leadRows = rows.filter((r) => !r.isSubscriber && !r.isStaff);
+  const staffRows = rows.filter((r) => r.isStaff);
 
   function renderRow(r: Row) {
     return (
@@ -172,7 +178,7 @@ export default function AdminPushSubscriptionsPage() {
           )}
         </div>
         <div style={{ display: 'flex', gap: '8px', flexShrink: 0 }}>
-          {!r.isSubscriber && (
+          {!r.isSubscriber && !r.isStaff && (
             <button onClick={() => handleApprove(r)} disabled={approvingId === r.id || !(r.email || r.phone)} className="btn-outline" style={{ padding: '6px 12px', fontSize: '12.5px', borderColor: 'var(--teal)', color: 'var(--teal)' }}>
               {approvingId === r.id ? 'מאשר…' : '✔ אישור כמנוי'}
             </button>
@@ -206,7 +212,7 @@ export default function AdminPushSubscriptionsPage() {
         )}
       </div>
       <p style={{ fontSize: '12.5px', color: 'var(--text-tertiary)', marginBottom: '18px', lineHeight: 1.6 }}>
-        כל מי שהפעיל התראות באתר - מנויים (מקבלים פרטים מלאים) ולידים שהגיעו דרך שער ההרשמה (מקבלים גרסה מטושטשת, גם נוצר להם ליד במאנדיי). מחיקה כאן מפסיקה לשלוח להם התראות, אבל לא מוחקת אותם ממאנדיי. ⚠️ ליד/מנוי עם שגיאת סנכרון מאנדיי כן מקבל התראות כרגיל, אבל הכרטיס שלו במאנדיי לא התעדכן - אפשר לנסות "🔄 סנכרון מחדש למאנדיי" למטה.
+        כל מי שהפעיל התראות באתר - מנויים (מקבלים פרטים מלאים) ולידים שהגיעו דרך שער ההרשמה (מקבלים גרסה מטושטשת, גם נוצר להם ליד במאנדיי). מחיקה כאן מפסיקה לשלוח להם התראות, אבל לא מוחקת אותם ממאנדיי. ⚠️ ליד או מנוי עם שגיאת סנכרון מאנדיי כן מקבל התראות כרגיל, אבל הכרטיס שלו במאנדיי לא התעדכן - אפשר לנסות "🔄 סנכרון מחדש למאנדיי" למטה.
       </p>
 
       <button onClick={handleResyncMonday} disabled={resyncing} className="btn-outline" style={{ marginBottom: '8px' }}>
@@ -222,7 +228,7 @@ export default function AdminPushSubscriptionsPage() {
         <>
           <details className="section-collapse">
             <summary>
-              <h2>מנויים</h2>
+              <h2>מנויים עם התראות{activeTotal ? ` · ${subscriberCount} מתוך ${activeTotal}` : ''}</h2>
               <div className="summary-right">
                 <span className="count">{subscriberCount}</span>
                 <span className="collapse-chevron">▾</span>
@@ -233,6 +239,26 @@ export default function AdminPushSubscriptionsPage() {
               {subscriberRows.map(renderRow)}
             </div>
           </details>
+
+          {missing.length > 0 && (
+            <details className="section-collapse" style={{ marginTop: '14px' }} open>
+              <summary>
+                <h2>מנויים בלי התראות - לא מקבלים עסקאות לנייד</h2>
+                <div className="summary-right">
+                  <span className="count" style={{ color: 'var(--loss)' }}>{missing.length}</span>
+                  <span className="collapse-chevron">▾</span>
+                </div>
+              </summary>
+              <p style={{ fontSize: '12.5px', color: 'var(--text-tertiary)', margin: '8px 0' }}>לבקש מהם להיכנס לאתר וללחוץ על הפעמון. לחיצה על שם פותחת את כרטיס המנוי.</p>
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', marginTop: '6px' }}>
+                {missing.map((m) => (
+                  <Link key={m.id} href={`/admin/subscribers/${m.id}`} style={{ background: 'var(--bg-surface)', border: '1px solid var(--border-hairline)', borderRadius: '10px', padding: '8px 12px', fontSize: '13px', fontWeight: 700, color: 'var(--text-primary)', textDecoration: 'none' }}>
+                    {m.name}{m.trial && <span style={{ fontWeight: 400, color: 'var(--text-tertiary)' }}> · חודש ₪1</span>}
+                  </Link>
+                ))}
+              </div>
+            </details>
+          )}
 
           <details className="section-collapse" style={{ marginTop: '14px' }}>
             <summary>
@@ -247,6 +273,19 @@ export default function AdminPushSubscriptionsPage() {
               {leadRows.map(renderRow)}
             </div>
           </details>
+
+          {staffRows.length > 0 && (
+            <details className="section-collapse" style={{ marginTop: '14px' }}>
+              <summary>
+                <h2>צוות ובדיקות (לא נספרים)</h2>
+                <div className="summary-right">
+                  <span className="count">{staffRows.length}</span>
+                  <span className="collapse-chevron">▾</span>
+                </div>
+              </summary>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', marginTop: '10px' }}>{staffRows.map(renderRow)}</div>
+            </details>
+          )}
         </>
       )}
     </div>
