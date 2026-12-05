@@ -325,6 +325,39 @@ export default function AdminDashboard() {
     >
       <CommandInbox extras={mentoringPending > 0 ? [{ text: `ליווי אישי: ${mentoringPending} ${mentoringPending === 1 ? 'פריט מחכה' : 'פריטים מחכים'} לניתוח שלך`, href: '/admin/mentoring' }] : []} />
 
+
+      {/* תמונת הבוקר - "מה קורה" במבט אחד: כותרת, המספרים מול אתמול והיומן של היום פתוחים; מה הצוות
+          עשה, סושיאל וסיכום שבוע - בלחיצה (שירן 5.12: "איפה אני רואה מה קורה ומה צריך לעשות") */}
+      {review && (
+        <div style={{ background: ceo.surface, border: `1px solid ${ceo.border}`, borderRadius: '14px', padding: '16px 18px', marginBottom: '16px' }}>
+          <div style={{ fontSize: '12px', color: ceo.textTertiary, fontWeight: 600, marginBottom: '4px' }}>
+            תמונת הבוקר · {formatHeDate(review.review_date)}{review.review_date !== new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Jerusalem' }) ? ' · הסקירה האחרונה (בשבת אין סקירה)' : ''}
+          </div>
+          <div style={{ fontSize: '15px', fontWeight: 700, lineHeight: 1.55, marginBottom: '10px' }}>{review.headline}</div>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: '12px' }}>
+            {([['המספרים מול אתמול', review.numbers], ['ביומן היום', review.review_date === new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Jerusalem' }) ? review.calendar : null]] as [string, string | null][]).filter(([, v]) => v && v.trim()).map(([label, v]) => (
+              <div key={label} style={{ background: ceo.surfaceRaised, borderRadius: '10px', padding: '12px 14px' }}>
+                <div style={{ fontSize: '11.5px', fontWeight: 700, color: ceo.textSecondary, marginBottom: '6px' }}>{label}</div>
+                <div style={{ fontSize: '13px', lineHeight: 1.65, whiteSpace: 'pre-line' }}>{v}</div>
+              </div>
+            ))}
+          </div>
+          {([['מה הצוות עשה', review.agents_did], ['סושיאל וקמפיין', review.social_ads], ['סיכום השבוע', review.weekly]] as [string, string | null][]).some(([, v]) => v && v.trim()) && (
+            <details style={{ marginTop: '10px' }}>
+              <summary style={{ cursor: 'pointer', fontSize: '12.5px', fontWeight: 600, color: ceo.textSecondary }}>מה הצוות עשה, סושיאל וקמפיין{review.weekly ? ', סיכום השבוע' : ''}</summary>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: '12px', marginTop: '10px' }}>
+                {([['מה הצוות עשה', review.agents_did], ['סושיאל וקמפיין', review.social_ads], ['סיכום השבוע', review.weekly]] as [string, string | null][]).filter(([, v]) => v && v.trim()).map(([label, v]) => (
+                  <div key={label} style={{ background: ceo.surfaceRaised, borderRadius: '10px', padding: '12px 14px' }}>
+                    <div style={{ fontSize: '11.5px', fontWeight: 700, color: ceo.textSecondary, marginBottom: '6px' }}>{label}</div>
+                    <div style={{ fontSize: '13px', lineHeight: 1.65, whiteSpace: 'pre-line' }}>{v}</div>
+                  </div>
+                ))}
+              </div>
+            </details>
+          )}
+        </div>
+      )}
+
       {/* ההחלטה של היום - שורה אחת מהסקירה של הבוקר */}
       {review?.decision && review.review_date === new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Jerusalem' }) && !/^(טופל|אין)/.test(review.decision.trim()) && (
         <div style={{ background: ceo.accentSoft, border: `1px solid ${ceo.border}`, borderRadius: '12px', padding: '12px 16px', marginBottom: '16px', fontSize: '14px', lineHeight: 1.6 }}>
@@ -339,28 +372,10 @@ export default function AdminDashboard() {
           (שירן 4.12: "המון רעש ומידע שלא תמיד נחוץ") - שום דבר לא נמחק, רק לא צועק */}
       <details style={{ background: ceo.surface, border: `1px solid ${ceo.border}`, borderRadius: '14px', padding: '12px 18px' }}>
         <summary style={{ cursor: 'pointer', fontSize: '13.5px', fontWeight: 600, color: ceo.textSecondary }}>
-          עוד: הסקירה של הבוקר, מצב תחומי העסק, קיצורי דרך וכלים
+          עוד: מצב תחומי העסק, קיצורי דרך וכלים
           {staleAutomationsCount > 0 && <span style={{ color: ceo.warning }}> · {staleAutomationsCount} דברים טכניים לבדיקה</span>}
         </summary>
         <div style={{ marginTop: '16px' }}>
-      {/* הסקירה של הבוקר - בקצרה; המלל המלא מקופל */}
-      {review && (
-        <details style={{ background: ceo.surface, border: `1px solid ${ceo.border}`, borderRadius: '14px', padding: '14px 18px', marginBottom: '22px' }}>
-          <summary style={{ cursor: 'pointer', fontSize: '13.5px', lineHeight: 1.6 }}>
-            <b>הסקירה של הבוקר ({formatHeDate(review.review_date)}): </b>{review.headline}
-            <span style={{ color: ceo.textTertiary, fontSize: '12px' }}> · לפירוט המלא</span>
-          </summary>
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: '12px', marginTop: '12px' }}>
-            {([['במספרים', review.numbers], ['ביומן היום', review.calendar], ['מה הצוות עשה', review.agents_did], ['סושיאל וקמפיין', review.social_ads], ['סיכום השבוע', review.weekly]] as [string, string | null][]).filter(([, v]) => v && v.trim()).map(([label, v]) => (
-              <div key={label} style={{ background: ceo.surfaceRaised, borderRadius: '10px', padding: '12px 14px' }}>
-                <div style={{ fontSize: '11.5px', fontWeight: 700, color: ceo.textSecondary, marginBottom: '6px' }}>{label}</div>
-                <div style={{ fontSize: '13px', lineHeight: 1.65, whiteSpace: 'pre-line' }}>{v}</div>
-              </div>
-            ))}
-          </div>
-        </details>
-      )}
-
       {/* מה דורש תשומת לב - רק כשיש משהו */}
       {attentionItems.length > 0 && <div style={{ background: ceo.surface, border: `1px solid ${ceo.border}`, borderRadius: '14px', padding: '20px 22px', marginBottom: '22px' }}>
         <h2 style={{ margin: '0 0 14px', fontSize: '15.5px', fontWeight: 700 }}>מה דורש את תשומת הלב שלי?</h2>
