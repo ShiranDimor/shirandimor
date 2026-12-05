@@ -39,6 +39,8 @@ type Profile = {
   full_name: string | null;
   email: string;
   phone: string | null;
+  terms_accepted_at?: string | null;
+  terms_source?: 'site' | 'google_form' | null;
 };
 
 function formatDate(iso: string | null) {
@@ -154,7 +156,7 @@ export default function AdminViewSubscriberJournal() {
 
   async function loadData() {
     const [{ data: sub }, { data: journalEntries }] = await Promise.all([
-      supabase.from('profiles').select('full_name, email, phone').eq('id', subscriberId).single(),
+      supabase.from('profiles').select('full_name, email, phone, terms_accepted_at, terms_source').eq('id', subscriberId).single(),
       supabase.from('journal_entries').select('*').eq('user_id', subscriberId).order('opened_at', { ascending: false }),
     ]);
 
@@ -653,6 +655,15 @@ export default function AdminViewSubscriberJournal() {
         )}
       </div>
       <p style={{ fontSize: '12px', color: 'var(--text-tertiary)', marginBottom: '10px', fontFamily: 'var(--font-mono)' }}>{subscriber?.email}</p>
+      {subscriber && (
+        <p style={{ fontSize: '12.5px', fontWeight: 600, marginBottom: '14px', color: subscriber.terms_accepted_at ? 'var(--profit)' : 'var(--orange)' }}>
+          {!subscriber.terms_accepted_at
+            ? '⏳ עוד לא אישר את ההסכם - יופיע לו לאישור בכניסה הבאה לאתר'
+            : subscriber.terms_source === 'google_form'
+              ? '✓ חתם על ההסכם בגוגל פורם (לפני שהאישור עבר לאתר)'
+              : `✓ אישר את ההסכם באתר ב-${new Date(subscriber.terms_accepted_at).toLocaleString('he-IL', { day: 'numeric', month: 'numeric', year: 'numeric', hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Jerusalem' })}`}
+        </p>
+      )}
 
       {tradingPlanId === null && (
         <p style={{ fontSize: '12px', color: 'var(--text-tertiary)', marginBottom: '20px' }}>עדיין אין תוכנית מסחר</p>

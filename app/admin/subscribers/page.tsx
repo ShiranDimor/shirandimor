@@ -15,6 +15,7 @@ type ApprovedSub = {
   subscription_paid_until: string | null;
   hasPushSub: boolean;
   terms_accepted_at: string | null;
+  terms_source: 'site' | 'google_form' | null;
   trial_abuse_detected_at: string | null;
   lastLogin: string | null;
 };
@@ -46,6 +47,11 @@ export default function AdminSubscribersPage() {
   const [sortBy, setSortBy] = useState<'date' | 'name' | 'notifications'>('date');
   const [sortDir, setSortDir] = useState<'asc' | 'desc'>('desc');
   const [phoneSearch, setPhoneSearch] = useState('');
+  // סינון "לא אישרו את ההסכם" (שירן 5.12: לעבוד מהלוח בלבד במקום משימה ביומן) - נפתח גם מהלינק ב"מחכה לך"
+  const [termsMissingOnly, setTermsMissingOnly] = useState(false);
+  useEffect(() => {
+    if (typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('terms') === 'missing') setTermsMissingOnly(true);
+  }, []);
 
   const [syncing, setSyncing] = useState(false);
   const [syncMessage, setSyncMessage] = useState('');
@@ -379,7 +385,7 @@ export default function AdminSubscribersPage() {
   async function loadApprovedSubs() {
     const { data } = await supabase
       .from('profiles')
-      .select('id, email, phone, full_name, subscription_status, subscription_started_at, subscription_paid_until, terms_accepted_at, trial_abuse_detected_at')
+      .select('id, email, phone, full_name, subscription_status, subscription_started_at, subscription_paid_until, terms_accepted_at, terms_source, trial_abuse_detected_at')
       .eq('role', 'subscriber')
       .neq('subscription_status', 'cancelled') // מי שכבר בוטל סופית (role נשאר subscriber בכוונה, ר' lib/entitlement.ts) לא שייך לרשימת המנויים הפעילים
       .eq('excluded_from_subscriber_list', false) // מנויים שהוענקו ידנית מחוץ למאנדיי (למשל בני משפחה) - לא נספרים כאן כדי שהמספר יישאר תואם לקבוצת הסוחרים במאנדיי, אבל נשארים מנויים מלאים בכל מקום אחר
@@ -443,9 +449,12 @@ export default function AdminSubscribersPage() {
   }
 
   const phoneSearchDigits = phoneSearch.replace(/\D/g, '');
-  const filteredSubs = phoneSearchDigits
+  const filteredSubs = (phoneSearchDigits
     ? approvedSubs.filter((sub) => normalizePhoneLocal(sub.phone).includes(phoneSearchDigits))
-    : approvedSubs;
+    : approvedSubs).filter((sub) => !termsMissingOnly || !sub.terms_accepted_at);
+  const termsSite = approvedSubs.filter((s) => s.terms_accepted_at && s.terms_source !== 'google_form').length;
+  const termsForm = approvedSubs.filter((s) => s.terms_accepted_at && s.terms_source === 'google_form').length;
+  const termsMissing = approvedSubs.filter((s) => !s.terms_accepted_at).length;
 
   const sortedSubs = [...filteredSubs].sort((a, b) => {
     const dir = sortDir === 'asc' ? 1 : -1;
@@ -555,6 +564,15 @@ export default function AdminSubscribersPage() {
           <span style={{ fontSize: '11.5px', color: 'var(--loss)', fontWeight: 700, marginRight: '8px' }}>
             🔕 {approvedSubs.filter((s) => !s.hasPushSub).length} לא הפעילו
           </span>
+        )}
+        <span title="איפה כל מנוי אישר את ההסכם" style={{ fontSize: '11.5px', color: 'var(--text-tertiary)', marginRight: '8px' }}>
+          הסכם: {termsSite} באתר · {termsForm} בגוגל פורם
+        </span>
+        {termsMissing > 0 && (
+          <button type="button" onClick={() => setTermsMissingOnly(!termsMissingOnly)}
+            style={{ fontSize: '11.5px', color: 'var(--orange)', fontWeight: 700, marginRight: '8px', background: termsMissingOnly ? 'rgba(255,140,0,0.12)' : 'none', border: '1px solid var(--orange)', borderRadius: 999, padding: '2px 10px', cursor: 'pointer', fontFamily: 'inherit' }}>
+            ⏳ {termsMissing} לא אישרו הסכם {termsMissingOnly ? '· להציג את כולם' : '· להציג רק אותם'}
+          </button>
         )}
         <button
           type="button"
@@ -719,10 +737,13 @@ export default function AdminSubscribersPage() {
                   {sub.hasPushSub ? '🔔' : '🔕'}
                 </span>{' '}
                 <span
-                  title={sub.terms_accepted_at ? `אישר את התקנון ב-${new Date(sub.terms_accepted_at).toLocaleDateString('he-IL')}` : 'עדיין לא אישר את התקנון'}
-                  style={{ fontSize: '11px', color: sub.terms_accepted_at ? 'var(--profit)' : 'var(--orange)' }}
+                  style={{ fontSize: '11px', fontWeight: 600, color: sub.terms_accepted_at ? 'var(--profit)' : 'var(--orange)', whiteSpace: 'nowrap' }}
                 >
-                  {sub.terms_accepted_at ? '📝' : '⏳'}
+                  {!sub.terms_accepted_at
+                    ? '⏳ עוד לא אישר הסכם'
+                    : sub.terms_source === 'google_form'
+                      ? '✓ הסכם (גוגל פורם)'
+                      : `✓ הסכם באתר ${new Date(sub.terms_accepted_at).toLocaleDateString('he-IL', { day: 'numeric', month: 'numeric', timeZone: 'Asia/Jerusalem' })}`}
                 </span>
                 {sub.trial_abuse_detected_at && (
                   <>

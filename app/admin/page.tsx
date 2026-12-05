@@ -51,6 +51,9 @@ export default function AdminDashboard() {
   const [liveRegistrationsTotal, setLiveRegistrationsTotal] = useState(0);
   const [revenueTotal, setRevenueTotal] = useState(0);
   const [mentoringPending, setMentoringPending] = useState(0);
+  // מנויים פעילים שעוד לא אישרו את ההסכם (שירן 5.12: במקום משימה ביומן - הלוח מזכיר לבד).
+  // רק מי שהצטרף לפני יותר מיומיים - קודם לזה סביר שעוד לא נכנס לאתר בכלל
+  const [termsMissing, setTermsMissing] = useState(0);
   const [enabledAutomationsCount, setEnabledAutomationsCount] = useState(0);
 
   const [sendingSummary, setSendingSummary] = useState(false);
@@ -296,6 +299,11 @@ export default function AdminDashboard() {
     ]);
     setMentoringPending((mTrades.count || 0) + (mTasks.count || 0));
 
+    const { count: tm } = await supabase.from('profiles').select('id', { count: 'exact', head: true })
+      .eq('role', 'subscriber').eq('subscription_status', 'active').eq('excluded_from_subscriber_list', false)
+      .is('terms_accepted_at', null).lt('subscription_started_at', new Date(Date.now() - 2 * 86400000).toISOString());
+    setTermsMissing(tm || 0);
+
     setLoadedAt(new Date());
   }
 
@@ -323,7 +331,10 @@ export default function AdminDashboard() {
         </>
       }
     >
-      <CommandInbox extras={mentoringPending > 0 ? [{ text: `ליווי אישי: ${mentoringPending} ${mentoringPending === 1 ? 'פריט מחכה' : 'פריטים מחכים'} לניתוח שלך`, href: '/admin/mentoring' }] : []} />
+      <CommandInbox extras={[
+        ...(mentoringPending > 0 ? [{ text: `ליווי אישי: ${mentoringPending} ${mentoringPending === 1 ? 'פריט מחכה' : 'פריטים מחכים'} לניתוח שלך`, href: '/admin/mentoring' }] : []),
+        ...(termsMissing > 0 ? [{ text: `הסכם: ${termsMissing === 1 ? 'מנוי אחד עוד לא אישר' : `${termsMissing} מנויים עוד לא אישרו`} (נכנסים לאתר ומאשרים בכניסה הראשונה)`, href: '/admin/subscribers?terms=missing' }] : []),
+      ]} />
 
 
       {/* תמונת הבוקר - "מה קורה" במבט אחד: כותרת, המספרים מול אתמול והיומן של היום פתוחים; מה הצוות

@@ -12,7 +12,7 @@ export async function POST(request: Request) {
   if (!user) return NextResponse.json({ error: 'צריך להתחבר קודם' }, { status: 401 });
 
   const acceptedAt = new Date().toISOString();
-  const { error } = await supabaseAdmin.from('profiles').update({ terms_accepted_at: acceptedAt }).eq('id', user.id);
+  const { error } = await supabaseAdmin.from('profiles').update({ terms_accepted_at: acceptedAt, terms_source: 'site' }).eq('id', user.id);
 
   if (error) {
     console.error('accept-terms: נכשל עדכון terms_accepted_at', user.id, error);
