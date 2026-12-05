@@ -56,7 +56,10 @@ async function crawl(browser, persona) {
     const page = await ctx.newPage();
     const errors = [];
     const failed = [];
-    page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text().slice(0, 300)); });
+    // "Failed to load resource" של הדפדפן לא אומר איזה קובץ - במקומו רושמים את הבקשה שנכשלה עם הכתובת,
+    // חוץ ממה שהבדיקה עצמה חסמה (פיקסלים ומעקב) - אחרת כל עמוד נראה שבור
+    page.on('console', (m) => { if (m.type() === 'error' && !/^Failed to load resource/.test(m.text())) errors.push(m.text().slice(0, 300)); });
+    page.on('requestfailed', (r) => { const u = r.url(); if (!BLOCK.test(u)) failed.push(`failed ${u.replace(/\?.*/, '')} (${r.failure()?.errorText || ''})`.slice(0, 200)); });
     page.on('pageerror', (e) => errors.push(('uncaught: ' + (e.message || e)).slice(0, 300)));
     page.on('response', (r) => {
       const u = r.url();
