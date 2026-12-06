@@ -117,9 +117,9 @@ export default function AlertsSignup() {
 
   const value = (
     <ul style={{ margin: '0 0 14px', paddingInlineStart: 18, fontSize: 15, lineHeight: 1.8, color: 'var(--text-secondary)' }}>
-      <li><b style={{ color: 'var(--text-primary)' }}>ברגע שאני פותחת עסקה חדשה</b> - התראה ישר לטלפון</li>
+      <li><b style={{ color: 'var(--text-primary)' }}>ברגע שאני פותחת עסקה חדשה</b> - התראה ישר לטלפון (במנוי - עם כל הפרטים)</li>
       <li>תזכורת לפני כל לייב, ועדכונים חשובים מהשוק</li>
-      <li>כל <b style={{ color: 'var(--text-primary)' }}>מסלול הסוחר</b> נפתח בחינם - 10 תחנות קצרות</li>
+      <li>כל <b style={{ color: 'var(--text-primary)' }}>מסלול הסוחר</b> פתוח - 10 תחנות קצרות</li>
     </ul>
   );
 
@@ -127,7 +127,7 @@ export default function AlertsSignup() {
     <>
       <div style={{ margin: '18px 0 20px' }}>
         <h1 style={{ fontSize: 30, fontWeight: 800, margin: '0 0 8px', letterSpacing: '-0.5px', lineHeight: 1.25 }}>התראות ממני, ישר לטלפון 🔔</h1>
-        <p style={{ color: 'var(--text-secondary)', fontSize: 15.5, lineHeight: 1.6, margin: 0 }}>בחינם, בלי מנוי ובלי אפליקציה להוריד. חצי דקה וזה מוכן.</p>
+        <p style={{ color: 'var(--text-secondary)', fontSize: 15.5, lineHeight: 1.6, margin: 0 }}>בלי אפליקציה להוריד. חצי דקה, פעם אחת, וזה מוכן.</p>
       </div>
 
       {env === 'done' ? (
