@@ -21,7 +21,7 @@ export async function GET(request: Request) {
   const since60 = new Date(now - 60 * DAY).toISOString();
   const since14 = new Date(now - 14 * DAY).toISOString();
 
-  const [profilesRes, snapsRes, goalsRes, funnelRes, attemptsRes, pushRes, livesRes, runsRes] = await Promise.all([
+  const [profilesRes, snapsRes, goalsRes, funnelRes, attemptsRes, pushRes, livesRes, runsRes, allPushRes] = await Promise.all([
     supabaseAdmin.from('profiles').select('id, full_name, role, subscription_status, subscription_started_at, subscription_cancelled_at, monthly_price, excluded_from_subscriber_list'),
     supabaseAdmin.from('monthly_revenue_snapshots').select('month, data').order('month', { ascending: true }),
     supabaseAdmin.from('business_goals').select('key, label, target, unit, direction, sort').order('sort'),
@@ -30,6 +30,7 @@ export async function GET(request: Request) {
     supabaseAdmin.from('push_subscriptions').select('user_id').is('invalid_at', null).not('user_id', 'is', null),
     supabaseAdmin.from('live_registrations').select('created_at, is_subscriber').gte('created_at', since14),
     supabaseAdmin.from('agent_runs').select('agent_key, status, summary, ran_at').gte('ran_at', new Date(now - 4 * DAY).toISOString()).order('ran_at', { ascending: false }),
+    supabaseAdmin.from('push_subscriptions').select('user_id, endpoint').is('invalid_at', null),
   ]);
 
   const people = (profilesRes.data || []).filter((p) => p.role !== 'admin' && !p.excluded_from_subscriber_list);
@@ -115,7 +116,13 @@ export async function GET(request: Request) {
   const pushUsers = new Set((pushRes.data || []).map((r: any) => r.user_id));
   const reachPct = active.length ? Math.round((active.filter((p) => pushUsers.has(p.id)).length / active.length) * 100) : null;
 
+  // מי שמקבל התראות ולא מנוי (שירן 6.12: "נתון מאוד חשוב") - לידים שאפשר להגיע אליהם בלחיצה.
+  // לפי מכשיר/משתמש ייחודי; לא נספרים מנויים פעילים, אדמין וחשבונות בדיקה
+  const notLead = new Set((profilesRes.data || []).filter((p: any) => p.role === 'admin' || p.excluded_from_subscriber_list || p.subscription_status === 'active').map((p: any) => p.id));
+  const leadPush = new Set((allPushRes.data || []).filter((r: any) => !r.user_id || !notLead.has(r.user_id)).map((r: any) => r.user_id || r.endpoint)).size;
+
   const current: Record<string, number | null> = {
+    lead_push: leadPush,
     mrr: cur ? cur.mrr : null,
     paying,
     trials_month: joinsMonth,

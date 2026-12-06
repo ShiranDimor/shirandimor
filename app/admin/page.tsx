@@ -339,7 +339,7 @@ export default function AdminDashboard() {
 
 
       {/* "היום שלך" (שירן 6.12, אחרי 11 שאלות): הדבר הכי חשוב היום, 4 מספרים בלבד (מנויים, כסף, לידים),
-          ומה לעשות היום - עם ווטסאפ מוכן. כל השאר מקופל ב"עוד" למטה */}
+          ומה לעשות היום - עם ווטסאפ מוכן (בלי היומן - שירן 6.12: "לא צריך את היומן שלי בבורד"). כל השאר מקופל ב"עוד" למטה */}
       <div style={{ background: ceo.surface, border: `1px solid ${ceo.border}`, borderRadius: '14px', padding: '16px 18px', marginBottom: '16px' }}>
         <div style={{ fontSize: '12px', color: ceo.textTertiary, fontWeight: 600, marginBottom: '4px' }}>
           היום שלך · {new Date().toLocaleDateString('he-IL', { weekday: 'long', day: 'numeric', month: 'numeric', timeZone: 'Asia/Jerusalem' })}
@@ -347,15 +347,9 @@ export default function AdminDashboard() {
         {review && review.review_date === new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Jerusalem' }) && (
           <div style={{ fontSize: '15px', fontWeight: 700, lineHeight: 1.55, marginBottom: '12px' }}>{review.headline}</div>
         )}
-        <CeoCharts only={['paying', 'mrr', 'leads_week', 'trials_month']} tilesOnly />
+        <CeoCharts only={['paying', 'mrr', 'leads_week', 'lead_push', 'trials_month']} tilesOnly />
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: '14px', marginTop: '6px' }}>
           <div style={{ flex: '2 1 320px', minWidth: 0 }}><TodayTasks /></div>
-          {review?.calendar && review.review_date === new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Jerusalem' }) && (
-            <div style={{ flex: '1 1 220px', minWidth: 0 }}>
-              <div style={{ fontSize: '12px', fontWeight: 700, color: ceo.textSecondary, marginBottom: '8px' }}>ביומן היום</div>
-              <div style={{ fontSize: '13px', lineHeight: 1.7, whiteSpace: 'pre-line', background: ceo.surfaceRaised, borderRadius: '10px', padding: '10px 12px' }}>{review.calendar}</div>
-            </div>
-          )}
         </div>
       </div>
 
@@ -376,7 +370,7 @@ export default function AdminDashboard() {
           </div>
           <div style={{ fontSize: '15px', fontWeight: 700, lineHeight: 1.55, marginBottom: '10px' }}>{review.headline}</div>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: '12px' }}>
-            {([['המספרים מול אתמול', review.numbers], ['ביומן היום', review.review_date === new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Jerusalem' }) ? review.calendar : null]] as [string, string | null][]).filter(([, v]) => v && v.trim()).map(([label, v]) => (
+            {([['המספרים מול אתמול', review.numbers]] as [string, string | null][]).filter(([, v]) => v && v.trim()).map(([label, v]) => (
               <div key={label} style={{ background: ceo.surfaceRaised, borderRadius: '10px', padding: '12px 14px' }}>
                 <div style={{ fontSize: '11.5px', fontWeight: 700, color: ceo.textSecondary, marginBottom: '6px' }}>{label}</div>
                 <div style={{ fontSize: '13px', lineHeight: 1.65, whiteSpace: 'pre-line' }}>{v}</div>

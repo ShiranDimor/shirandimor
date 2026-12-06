@@ -23,7 +23,7 @@ const TASK_STATUSES = ['new', 'planned', 'in_progress', 'waiting', 'blocked', 'r
 const FREQUENCY_LABELS: Record<string, string> = { one_time: 'חד-פעמי', weekly: 'שבועי', monthly: 'חודשי', quarterly: 'רבעוני', as_needed: 'לפי צורך' };
 
 export default function ProjectsPage() {
-  const [tab, setTab] = useState<'projects' | 'tasks' | 'decisions' | 'processes'>('projects');
+  const [tab, setTab] = useState<'projects' | 'tasks' | 'decisions' | 'processes'>('tasks');
   const [areas, setAreas] = useState<Area[]>([]);
   const [projects, setProjects] = useState<Project[]>([]);
   const [tasks, setTasks] = useState<Task[]>([]);
@@ -61,9 +61,9 @@ export default function ProjectsPage() {
   return (
     <CeoShell title="ביצוע וניהול פרויקטים" subtitle="פרויקטים, משימות, תהליכים עסקיים והחלטות שממתינות לאישור">
       <div style={{ display: 'flex', gap: '8px', marginBottom: '20px', flexWrap: 'wrap' }}>
-        {(['projects', 'tasks', 'processes', 'decisions'] as const).map((t) => (
+        {(['tasks', 'projects', 'processes', 'decisions'] as const).map((t) => (
           <button key={t} onClick={() => setTab(t)} style={{ padding: '8px 16px', borderRadius: '8px', border: `1px solid ${tab === t ? ceo.accent : ceo.border}`, background: tab === t ? ceo.accentSoft : ceo.surface, fontSize: '12.5px', fontWeight: 600, cursor: 'pointer' }}>
-            {t === 'projects' ? `פרויקטים (${projects.length})` : t === 'tasks' ? `משימות (${tasks.length})` : t === 'processes' ? `תהליכים עסקיים (${processes.length})` : `החלטות (${decisions.filter((d) => d.status === 'pending').length} ממתינות)`}
+            {t === 'projects' ? `פרויקטים (${projects.length})` : t === 'tasks' ? `משימות פתוחות (${tasks.filter((x) => !['done', 'cancelled'].includes(x.status)).length})` : t === 'processes' ? `תהליכים עסקיים (${processes.length})` : `החלטות (${decisions.filter((d) => d.status === 'pending').length} ממתינות)`}
           </button>
         ))}
       </div>
