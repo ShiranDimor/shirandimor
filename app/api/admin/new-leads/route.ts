@@ -30,10 +30,11 @@ export async function POST(request: Request) {
   if (!(await isAdmin(request))) return NextResponse.json({ error: 'אין הרשאה' }, { status: 401 });
   const body = await request.json().catch(() => ({}));
   const itemId = String(body.itemId || '');
-  const action = body.action as 'sent' | 'replied' | 'remove';
-  if (!/^\d+$/.test(itemId) || !['sent', 'replied', 'remove'].includes(action)) return NextResponse.json({ error: 'בקשה לא תקינה' }, { status: 400 });
+  const action = body.action as 'sent' | 'replied' | 'remove' | 'to_updates';
+  const step = Number(body.step) || undefined;
+  if (!/^\d+$/.test(itemId) || !['sent', 'replied', 'remove', 'to_updates'].includes(action)) return NextResponse.json({ error: 'בקשה לא תקינה' }, { status: 400 });
   try {
-    await markLeadSent(itemId, action);
+    await markLeadSent(itemId, action, step);
     return NextResponse.json({ ok: true });
   } catch (e) {
     console.error('new-leads mark failed', e);

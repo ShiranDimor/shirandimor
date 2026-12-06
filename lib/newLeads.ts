@@ -27,7 +27,12 @@ const DONE_STATUSES = new Set(['הסר', 'ליד כפול', 'רשום- שילם'
 const HOUR = 3600 * 1000;
 // כמה לחכות אחרי ההודעה ה-N עד הבאה (בשעות). אחרי 20 שעות ולא 24 - כדי שאפשר יהיה לשלוח בבוקר שאחרי
 const WAIT_AFTER_TOUCH = [0, 20, 44, 68, 116];
-export type Step = 1 | 2 | 3 | 4 | 5;
+// 1-5 = הסדרה הרגילה; 6 = "נתקעת בתשלום?" (קופץ מיד כשהליד התחיל לשלם ולא סיים, בכל שלב);
+// 9 = "להחליט": 8 הודעות בלי תשובה (בערך חודש) - מפסיקים לכתוב, ושירן מחליטה אם להעביר לקבוצת עדכונים
+export type Step = 1 | 2 | 3 | 4 | 5 | 6 | 9;
+const PAY_COL = 'date_mm9jt3k7';
+const UPDATES_GROUP = 'group_mkt2qgws';
+const MAX_TOUCHES = 8;
 
 export type LeadKind = 'has_portfolio' | 'starting' | 'improving' | 'abandoned_payment' | 'generic';
 export type NewLead = {
@@ -96,7 +101,7 @@ export async function listNewLeads(): Promise<NewLead[]> {
   const boardId = process.env.MONDAY_BOARD_ID;
   if (!boardId) return [];
   const [items, removed, members] = await Promise.all([
-    groupItems(boardId, [NEW_LEADS_GROUP], ['contact_phone', STATUS_COL, SENT_COL, KNOW_COL, CAMPAIGN_COL]),
+    groupItems(boardId, [NEW_LEADS_GROUP], ['contact_phone', STATUS_COL, SENT_COL, KNOW_COL, CAMPAIGN_COL, PAY_COL]),
     groupItems(boardId, REMOVE_GROUPS, ['contact_phone', STATUS_COL]),
     supabaseAdmin.from('profiles').select('phone, role, subscription_status').or('role.eq.admin,subscription_status.in.(active,trial,cancelling)'),
   ]);
@@ -113,8 +118,8 @@ export async function listNewLeads(): Promise<NewLead[]> {
   for (const r of pushRows || []) { const d = digits9((r as { phone: string | null }).phone); if (d) onPush.add(d); }
   onPushCount = 0;
 
-  const { data: touchRows } = await supabaseAdmin.from('new_lead_touches').select('monday_item_id, touches, last_sent_at, replied_at');
-  const touchMap = new Map((touchRows || []).map((r) => [String(r.monday_item_id), r as { touches: number; last_sent_at: string | null; replied_at: string | null }]));
+  const { data: touchRows } = await supabaseAdmin.from('new_lead_touches').select('monday_item_id, touches, last_sent_at, replied_at, pay_help_at');
+  const touchMap = new Map((touchRows || []).map((r) => [String(r.monday_item_id), r as { touches: number; last_sent_at: string | null; replied_at: string | null; pay_help_at: string | null }]));
 
   const now = Date.now();
   const seen = new Set<string>();
@@ -138,11 +143,23 @@ export async function listNewLeads(): Promise<NewLead[]> {
       else if (status === STATUS_FOLLOWUP_SENT) touches = 2;
       else if (status === STATUS_FIRST_SENT || sentDate) touches = 1;
     }
-    let lastTouch: string | null = null;
-    if (touches > 0) {
-      lastTouch = t?.last_sent_at || sentDate || it.updated_at;
-      const wait = WAIT_AFTER_TOUCH[Math.min(touches, WAIT_AFTER_TOUCH.length - 1)] * HOUR;
-      if (now - new Date(lastTouch).getTime() < wait) continue; // עוד מוקדם להודעה הבאה
+    let lastTouch: string | null = touches > 0 ? (t?.last_sent_at || sentDate || it.updated_at) : null;
+    const payCol = col(it, PAY_COL);
+    const payDate = /^\d{4}-\d{2}-\d{2}/.test(payCol) ? payCol.slice(0, 10) : null;
+    let step: Step;
+    if (payDate && !t?.pay_help_at && (!lastTouch || payDate >= lastTouch.slice(0, 10))) {
+      // התחיל תשלום ולא סיים אחרי ההודעה האחרונה - הכי חם שיש: עוזרים לו לסיים, מיד, בלי לחכות לתור
+      step = 6;
+    } else if (touches >= MAX_TOUCHES) {
+      step = 9;
+    } else {
+      if (touches > 0 && lastTouch) {
+        const wait = WAIT_AFTER_TOUCH[Math.min(touches, WAIT_AFTER_TOUCH.length - 1)] * HOUR;
+        if (now - new Date(lastTouch).getTime() < wait) continue; // עוד מוקדם להודעה הבאה
+      }
+      step = Math.min(touches + 1, 5) as Step;
+      // ליד שהגיע מ"התחיל תשלום ולא שילם" ועוד לא קיבל כלום - ההודעה הראשונה שלו היא עזרה בתשלום
+      if (touches === 0 && (payDate || kindOf(col(it, KNOW_COL), col(it, CAMPAIGN_COL), status) === 'abandoned_payment')) step = 6;
     }
     seen.add(p9);
     const answer = col(it, KNOW_COL).replace(/_/g, ' ');
@@ -150,7 +167,7 @@ export async function listNewLeads(): Promise<NewLead[]> {
     const name = it.name.replace(/\(.*?\)/g, '').trim();
     leads.push({
       id: it.id, name, firstName: name.split(/\s+/)[0] || '', phone: '972' + p9, createdAt: it.created_at,
-      status, answer, campaign, step: Math.min(touches + 1, 5) as Step, touches, kind: kindOf(answer, campaign, status), lastTouch,
+      status, answer, campaign, step, touches, kind: kindOf(answer, campaign, status), lastTouch,
     });
   }
   // ההודעה הראשונה קודם (הכי חשוב לתפוס בשעות הראשונות), ובתוך כל שלב - החדשים קודם
@@ -158,12 +175,17 @@ export async function listNewLeads(): Promise<NewLead[]> {
   return leads;
 }
 
-export async function markLeadSent(itemId: string, action: 'sent' | 'replied' | 'remove'): Promise<void> {
+export async function markLeadSent(itemId: string, action: 'sent' | 'replied' | 'remove' | 'to_updates', step?: number): Promise<void> {
   const boardId = process.env.MONDAY_BOARD_ID;
   if (!boardId) throw new Error('no board');
   const today = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Jerusalem' });
   const { data: row } = await supabaseAdmin.from('new_lead_touches').select('touches').eq('monday_item_id', itemId).maybeSingle();
   let values: Record<string, unknown>;
+  if (action === 'to_updates') {
+    // שירן לחצה בעצמה "להעביר לקבוצת עדכונים" - ההחלטה שלה, הלוח רק מבצע את הלחיצה
+    await monday(`mutation ($item: ID!, $group: String!) { move_item_to_group (item_id: $item, group_id: $group) { id } }`, { item: itemId, group: UPDATES_GROUP });
+    return;
+  }
   if (action === 'remove') {
     values = { [STATUS_COL]: { label: 'הסר' } };
   } else if (action === 'replied') {
@@ -182,7 +204,7 @@ export async function markLeadSent(itemId: string, action: 'sent' | 'replied' | 
       prev = st === STATUS_MANY_SENT ? 3 : st === STATUS_FOLLOWUP_SENT ? 2 : st === STATUS_FIRST_SENT || /^\d{4}-/.test(sd) ? 1 : 0;
     }
     const touches = prev + 1;
-    await supabaseAdmin.from('new_lead_touches').upsert({ monday_item_id: itemId, touches, last_sent_at: new Date().toISOString(), updated_at: new Date().toISOString() });
+    await supabaseAdmin.from('new_lead_touches').upsert({ monday_item_id: itemId, touches, last_sent_at: new Date().toISOString(), updated_at: new Date().toISOString(), ...(step === 6 ? { pay_help_at: new Date().toISOString() } : {}) });
     const label = touches === 1 ? STATUS_FIRST_SENT : touches === 2 ? STATUS_FOLLOWUP_SENT : STATUS_MANY_SENT;
     values = { [STATUS_COL]: { label }, [SENT_COL]: { date: today } };
   }

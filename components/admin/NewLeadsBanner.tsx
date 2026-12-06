@@ -15,7 +15,7 @@ export default function NewLeadsBanner() {
       const j = res?.ok ? await res.json().catch(() => null) : null;
       if (!j?.leads) return;
       const leads = j.leads as { step: number }[];
-      setN({ first: leads.filter((l) => l.step === 1).length, follow: leads.filter((l) => l.step !== 1).length });
+      setN({ first: leads.filter((l) => l.step === 1 || l.step === 6).length, follow: leads.filter((l) => l.step !== 1 && l.step !== 6).length });
     })();
   }, []);
   if (!n || n.first + n.follow === 0) return null;

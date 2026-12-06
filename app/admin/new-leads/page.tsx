@@ -15,7 +15,7 @@ import { ceo } from '@/lib/ceoTheme';
 type Kind = 'has_portfolio' | 'starting' | 'improving' | 'abandoned_payment' | 'generic';
 type Lead = {
   id: string; name: string; firstName: string; phone: string; createdAt: string; status: string;
-  answer: string; campaign: string; step: 1 | 2 | 3 | 4 | 5; touches: number; kind: Kind; lastTouch: string | null;
+  answer: string; campaign: string; step: 1 | 2 | 3 | 4 | 5 | 6 | 9; touches: number; kind: Kind; lastTouch: string | null;
 };
 
 const SITE = 'https://shirandimor.com';
@@ -35,16 +35,17 @@ const QUESTION: Record<Kind, string> = {
 function message(l: Lead): string {
   const hi = l.firstName ? `היי ${l.firstName} 🙂` : 'היי 🙂';
   switch (l.step) {
-    case 1:
-      if (l.kind === 'abandoned_payment') {
-        return `${hi}
-כאן שירן דימור. ראיתי שהתחלת להירשם וזה לא הסתיים - נתקעת במשהו?
+    case 6:
+      return `${hi}
+${l.touches === 0 ? 'כאן שירן דימור. ' : ''}ראיתי שהתחלת להירשם וזה לא הסתיים - נתקעת במשהו?
 
 אם זה ה"הוראת קבע" שכתובה בדף התשלום: זה פשוט המנוי החודשי, ואפשר לבטל בהודעה אחת לפני החיוב הבא.
 
 הקישור להשלמה${OFFER_ON ? ' (חודש ראשון ב-₪1, עד 31.12)' : ''}:
 ${SITE}/subscribe?src=wa_lead_pay`;
-      }
+    case 9:
+      return '';
+    case 1:
       return `${hi}
 כאן שירן דימור, ראיתי שהשארת פרטים.
 ${QUESTION[l.kind]}
@@ -86,7 +87,11 @@ const STEP_TITLE: Record<number, string> = {
   3: 'הודעה 3, יומיים אחרי - חודש ב-₪1',
   4: 'הודעה 4, 3 ימים אחרי - התיק השקוף',
   5: 'בדיקה שבועית - עדיין רלוונטי?',
+  6: '🔥 התחילו לשלם ולא סיימו - הכי חמים, לשלוח עכשיו',
+  9: 'חודש בלי תשובה - להחליט: להעביר לקבוצת עדכונים או להסיר',
 };
+// הסדר בעמוד: קודם מי שנתקע בתשלום, אחר כך הודעה ראשונה, וכן הלאה; "להחליט" בסוף
+const STEP_ORDER = [6, 1, 2, 3, 4, 5, 9];
 
 function ago(iso: string) {
   const h = Math.max(0, Math.round((Date.now() - new Date(iso).getTime()) / 3600e3));
@@ -125,11 +130,11 @@ export default function NewLeadsPage() {
   }
   useEffect(() => { load(); }, []);
 
-  async function act(l: Lead, action: 'sent' | 'replied' | 'remove') {
+  async function act(l: Lead, action: 'sent' | 'replied' | 'remove' | 'to_updates') {
     setBusy(l.id);
     const res = await fetch('/api/admin/new-leads', {
       method: 'POST', headers: { Authorization: `Bearer ${await token()}`, 'Content-Type': 'application/json' },
-      body: JSON.stringify({ itemId: l.id, action }),
+      body: JSON.stringify({ itemId: l.id, action, step: l.step }),
     }).catch(() => null);
     setBusy(null);
     setConfirmRemove(null);
@@ -140,6 +145,29 @@ export default function NewLeadsPage() {
   const btn = (bg: string, color: string, border?: string): React.CSSProperties => ({ background: bg, color, border: border ? `1px solid ${border}` : 'none', borderRadius: 10, padding: '10px 14px', fontSize: 14, fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit', textDecoration: 'none', display: 'inline-block' });
 
   function card(l: Lead) {
+    if (l.step === 9) {
+      return (
+        <div key={l.id} style={{ background: ceo.surface, border: `1px solid ${ceo.border}`, borderRadius: 14, padding: '14px 18px', marginBottom: 10 }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', gap: 10, flexWrap: 'wrap', alignItems: 'baseline' }}>
+            <div style={{ fontSize: 16, fontWeight: 800 }}>{l.name}</div>
+            <div style={{ fontSize: 12.5, color: ceo.textTertiary }}>{l.touches} הודעות בלי תשובה · השאיר פרטים {ago(l.createdAt)}</div>
+          </div>
+          <div style={{ fontSize: 13, color: ceo.textSecondary, margin: '6px 0 10px' }}>כאן מפסיקים לכתוב בפרטי. בקבוצת עדכונים הליד ממשיך לקבל את המיילים ואת מה שבקבוצה, בלי הודעות אישיות.</div>
+          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+            <button disabled={busy === l.id} onClick={() => act(l, 'to_updates')} style={btn(ceo.accent, '#fff')}>{busy === l.id ? 'מעביר…' : 'להעביר לקבוצת עדכונים'}</button>
+            <button disabled={busy === l.id} onClick={() => act(l, 'replied')} style={btn('transparent', ceo.success, ceo.success)}>💬 ענה לי</button>
+            {confirmRemove === l.id ? (
+              <>
+                <button onClick={() => act(l, 'remove')} style={btn(ceo.dangerBg, ceo.danger)}>כן, להעביר להסר</button>
+                <button onClick={() => setConfirmRemove(null)} style={btn('transparent', ceo.textTertiary)}>ביטול</button>
+              </>
+            ) : (
+              <button onClick={() => setConfirmRemove(l.id)} style={btn('transparent', ceo.textTertiary)}>🚫 לא לפנות שוב</button>
+            )}
+          </div>
+        </div>
+      );
+    }
     const txt = edits[l.id] ?? message(l);
     const wa = `https://wa.me/${l.phone}?text=${encodeURIComponent(txt)}`;
     const meta = l.touches > 0
@@ -175,7 +203,7 @@ export default function NewLeadsPage() {
     );
   }
 
-  const steps = [1, 2, 3, 4, 5].map((s) => ({ s, list: (leads || []).filter((l) => l.step === s) })).filter((x) => x.list.length);
+  const steps = STEP_ORDER.map((s) => ({ s, list: (leads || []).filter((l) => l.step === s) })).filter((x) => x.list.length);
 
   return (
     <CeoShell title="📲 לידים חדשים" subtitle="ליד שמתקרר קשה להזיז - רוב מי שמשלם מחליט ב-1-3 הימים הראשונים">
@@ -183,7 +211,8 @@ export default function NewLeadsPage() {
         &quot;💬 לפתוח ווטסאפ&quot; - הצ&apos;אט נפתח עם ההודעה כבר כתובה, ושולחים. אחר כך &quot;✓ נשלח&quot;, והליד חוזר לכאן כשמגיע זמן ההודעה הבאה:
         יום אחרי, יומיים אחרי, 3 ימים אחרי, ואז כל 5 ימים - כל עוד הוא בקבוצת &quot;לידים חדשים&quot;.
         ענה לך? &quot;💬 ענה לי&quot; מוציא אותו מהסדרה, וממשיכים איתו בשיחה רגילה. הלוח לא מעביר קבוצות במאנדיי - רק את.
-        <br />מי שהפעיל התראות באתר יוצא מכאן לבד - הוא כבר מקבל את רצף ההתראות ואת ההתראה על כל עסקה, בלי עבודה ממך.
+        <br />מי שהפעיל התראות באתר יוצא מכאן לבד - הוא כבר מקבל את רצף ההתראות ואת ההתראה על כל עסקה, בלי עבודה ממך. מי שנרשם ל-₪1 יוצא לבד ועובר לרצף של המנויים.
+        <br />מי שהתחיל לשלם ולא סיים קופץ לראש הרשימה מיד, בכל שלב. אחרי 8 הודעות בלי תשובה (בערך חודש) מפסיקים לכתוב, ואת מחליטה מה הלאה.
       </div>
       {onPush > 0 && <div style={{ background: ceo.successBg, color: ceo.success, borderRadius: 10, padding: '10px 14px', marginBottom: 12, fontSize: 14, fontWeight: 600 }}>🔔 {onPush === 1 ? 'ליד אחד' : `${onPush} לידים`} מהקבוצה כבר מקבלים התראות באתר - הם ממשיכים לבד</div>}
       {err && <div style={{ background: ceo.dangerBg, color: ceo.danger, borderRadius: 10, padding: '10px 14px', marginBottom: 12, fontSize: 14 }}>{err} <button onClick={load} style={{ background: 'none', border: 'none', color: 'inherit', textDecoration: 'underline', cursor: 'pointer', fontFamily: 'inherit' }}>לנסות שוב</button></div>}
