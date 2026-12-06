@@ -2,7 +2,7 @@
   "name": "שירן דימור - מסחר אחראי במניות",
   "short_name": "שירן דימור",
   "description": "קהילת המסחר של שירן דימור",
-  "start_url": "/",
+  "start_url": "/alerts?from=app",
   "display": "standalone",
   "background_color": "#1A181C",
   "theme_color": "#1A181C",
