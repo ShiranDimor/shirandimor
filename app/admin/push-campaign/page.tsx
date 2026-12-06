@@ -1,0 +1,188 @@
+'use client';
+
+// משימת העל של שבוע 6.12 (שירן): "איך גורמים ל-50 לפחות להפעיל התראות בלי מנוי". בקבוצת הווטסאפ ~120 שאינם מנויים, 17 הפעילו.
+// התוכנית: 5 הודעות לקבוצה לאורך השבוע (טקסט + תמונה/סרטון), כולן מובילות לעמוד ההפעלה /alerts.
+// ווטסאפ: שירן שולחת בעצמה. הכפתור רק מעתיק את הטקסט (או משתף תמונה+טקסט מהטלפון) ופותח את הקבוצה.
+// "✓ נשלח" נשמר ב-admin_dismissals (pushkit-<מזהה>) כדי שתראה מה כבר יצא.
+import { useEffect, useState } from 'react';
+import Link from 'next/link';
+import CeoShell from '@/components/admin/ceo/CeoShell';
+import { supabase } from '@/lib/supabase';
+import { ceo } from '@/lib/ceoTheme';
+
+const GROUP_URL = 'https://chat.whatsapp.com/KTeIptI2rAY0gyBEGpwVrh';
+const LINK = (src: string) => `https://www.shirandimor.com/alerts?source=${src}`;
+const GOAL = 50;
+
+type Msg = { id: string; day: string; when: string; why: string; media?: { url: string; type: 'image' | 'video'; name: string }; text: (n: number | null) => string };
+
+const MSGS: Msg[] = [
+  {
+    id: 'm1', day: 'היום / מחר בבוקר', when: 'ראשון-שני, 09:00-10:00',
+    why: 'ההצעה עצמה, עם תמונה שמראה בדיוק מה מקבלים - התראה על עסקה חדשה בטלפון.',
+    media: { url: '/push-kit/alerts-offer.png', type: 'image', name: 'התראות-ממני.png' },
+    text: () => `היי לכולם 🙂
+מהיום כשאני פותחת עסקה חדשה בתיק - אפשר לדעת על זה ברגע שזה קורה, ישר לטלפון 🔔
+
+בחינם, בלי מנוי ובלי להוריד אפליקציה. חצי דקה:
+
+${LINK('wa_group')}
+
+מי שמפעיל מקבל גם תזכורת לפני לייבים, וכל "מסלול הסוחר" נפתח (10 תחנות קצרות).
+משהו לא עובד? תכתבו לי כאן 🙏`,
+  },
+  {
+    id: 'm2', day: 'יום אחרי', when: 'שלישי, 12:00-13:00',
+    why: 'סרטון ההסבר שכבר הכנו ("כל הקהילה שלי בכיס שלך") - מראה מה מקבלים, כולל ההתראות בזמן אמת.',
+    media: { url: 'https://vpkujbccfqevylsdpbyh.supabase.co/storage/v1/object/public/marketing-media/reels/e752697f-d8d6-4250-8c4e-e685648ef29f.mp4', type: 'video', name: 'כל-הקהילה-בכיס.mp4' },
+    text: () => `ככה זה נראה מבפנים 👆
+כל עסקה שאני פותחת - מגיעה כהתראה ישר לטלפון, ברגע שזה קורה.
+
+את ההתראות אפשר להפעיל בחינם, גם בלי מנוי:
+
+${LINK('wa_group2')}`,
+  },
+  {
+    id: 'm3', day: 'יומיים אחרי', when: 'רביעי, 12:00-13:00',
+    why: 'סרטון של 20 שניות שמראה את 3 הלחיצות - מוריד את התחושה ש"זה מסובך".',
+    media: { url: '/push-kit/alerts-howto.mp4', type: 'video', name: 'איך-מפעילים-התראות.mp4' },
+    text: () => `הנה בדיוק איך מפעילים את ההתראות 👆 (20 שניות)
+
+באנדרואיד: פותחים את הקישור בכרום ולוחצים "להפעיל התראות"
+באייפון: פותחים בספארי ← שיתוף ← "הוספה למסך הבית" ← ומשם מפעילים
+
+${LINK('wa_group3')}`,
+  },
+  {
+    id: 'm4', day: 'חמישי', when: 'חמישי, 12:00-13:00',
+    why: 'רוב מי שנתקע - באייפון. תמונה עם 3 צעדים, ביחד עם המספר האמיתי של מי שכבר הפעיל (מתעדכן לבד).',
+    media: { url: '/push-kit/alerts-iphone.png', type: 'image', name: 'אייפון-3-צעדים.png' },
+    text: (n) => `כבר ${n ?? '__'} מהקבוצה מקבלים ממני התראות 🔔 היעד שלי השבוע: ${GOAL}
+
+למי שיש אייפון ונתקע - הנה בתמונה 👆
+אפל מאפשרת התראות רק מהמסך הבית. עושים פעם אחת וזהו:
+1. פותחים את הקישור בספארי (לא בתוך ווטסאפ)
+2. שיתוף ← "הוספה למסך הבית"
+3. פותחים מהאייקון ← "להפעיל התראות"
+
+${LINK('wa_group4')}`,
+  },
+  {
+    id: 'm5', day: 'שישי בבוקר', when: 'שישי, 09:00-10:00',
+    why: 'מי שניסה ונתקע - הזמנה לכתוב, ועזרה אישית. סוגר את השבוע.',
+    text: () => `שאלה קטנה 🙂
+מי שניסה להפעיל התראות ומשהו לא עבד - תכתבו לי כאן מה ראיתם, אני עוזרת לכל אחד.
+
+ומי שעוד לא ניסה:
+
+${LINK('wa_group5')}`,
+  },
+];
+
+export default function PushCampaignPage() {
+  const [count, setCount] = useState<number | null>(null);
+  const [sent, setSent] = useState<Record<string, string>>({});
+  const [flash, setFlash] = useState('');
+
+  useEffect(() => {
+    (async () => {
+      const { data: { session } } = await supabase.auth.getSession();
+      const res = await fetch('/api/admin/ceo-metrics', { headers: { Authorization: `Bearer ${session?.access_token}` } }).catch(() => null);
+      const j = res && res.ok ? await res.json().catch(() => null) : null;
+      if (j?.current && typeof j.current.lead_push === 'number') setCount(j.current.lead_push);
+      const { data } = await supabase.from('admin_dismissals').select('item_id, dismissed_at').like('item_id', 'pushkit-%');
+      setSent(Object.fromEntries((data || []).map((d: any) => [d.item_id.replace('pushkit-', ''), d.dismissed_at])));
+    })();
+  }, []);
+
+  function say(t: string) { setFlash(t); setTimeout(() => setFlash(''), 4000); }
+
+  async function copyAndOpen(m: Msg) {
+    try { await navigator.clipboard.writeText(m.text(count)); } catch { /* חלק מהדפדפנים חוסמים - הטקסט מוצג על המסך */ }
+    say('הטקסט הועתק - בקבוצה לוחצים "הדבקה" ושולחים');
+    window.open(GROUP_URL, '_blank');
+  }
+
+  // בטלפון: משתף תמונה/סרטון + טקסט יחד ישר לווטסאפ (בוחרים את הקבוצה ברשימה)
+  async function shareWithMedia(m: Msg) {
+    if (!m.media) return;
+    try {
+      const blob = await (await fetch(m.media.url)).blob();
+      const file = new File([blob], m.media.name, { type: blob.type });
+      const nav = navigator as Navigator & { canShare?: (d: unknown) => boolean };
+      if (nav.share && nav.canShare?.({ files: [file] })) {
+        try { await navigator.clipboard.writeText(m.text(count)); } catch { /* */ }
+        await nav.share({ files: [file], text: m.text(count) });
+        return;
+      }
+    } catch { /* ביטול שיתוף או לא נתמך */ return; }
+    say('השיתוף הישיר עובד מהטלפון. מהמחשב: מורידים את הקובץ, ואז "להעתיק ולפתוח את הקבוצה"');
+  }
+
+  async function markSent(id: string) {
+    const at = new Date().toISOString();
+    setSent((s) => ({ ...s, [id]: at }));
+    await supabase.from('admin_dismissals').upsert({ item_id: `pushkit-${id}`, dismissed_at: at });
+  }
+
+  const pct = count === null ? 0 : Math.min(100, Math.round((count / GOAL) * 100));
+
+  return (
+    <CeoShell title="משימת העל של השבוע: 50 מקבלים התראות" subtitle="מי שלא מנוי ומפעיל התראות - שומע ממך על כל עסקה חדשה, והוא הכי קרוב להצטרף">
+      <div style={{ background: ceo.surface, border: `1px solid ${ceo.border}`, borderRadius: 14, padding: '18px 22px', marginBottom: 18 }}>
+        <div style={{ display: 'flex', alignItems: 'baseline', gap: 10, flexWrap: 'wrap' }}>
+          <div style={{ fontSize: 34, fontWeight: 800 }}>{count ?? '…'}<span style={{ fontSize: 18, color: ceo.textTertiary, fontWeight: 600 }}> / {GOAL}</span></div>
+          <div style={{ fontSize: 14, color: ceo.textSecondary }}>מקבלים התראות בלי מנוי (מתעדכן לבד)</div>
+        </div>
+        <div style={{ height: 8, background: ceo.borderSoft, borderRadius: 8, marginTop: 10, overflow: 'hidden' }}><div style={{ width: `${pct}%`, height: '100%', background: ceo.accent }} /></div>
+        <div style={{ fontSize: 13, color: ceo.textSecondary, marginTop: 12, lineHeight: 1.7 }}>
+          <b>מה כבר מוכן באתר:</b> עמוד הפעלה אחד פשוט (<a href="/alerts" target="_blank" rel="noreferrer" style={{ color: ceo.accent }}>shirandimor.com/alerts</a>) - שם, נייד וכפתור.
+          הוא מזהה לבד מי שפתח את הקישור בתוך ווטסאפ (שם התראות לא עובדות) ומי שבאייפון בלי &quot;הוספה למסך הבית&quot;, ומסביר בדיוק מה ללחוץ.
+          האפליקציה שמוסיפים למסך הבית נפתחת ישר בכפתור ההפעלה. כל שלב נמדד, אז נראה איפה אנשים נתקעים ונתקן תוך כדי.
+        </div>
+      </div>
+
+      <div style={{ fontSize: 14, color: ceo.textSecondary, margin: '0 2px 10px' }}>5 הודעות לקבוצה לאורך השבוע. בכל אחת: מעתיקים ופותחים את הקבוצה, מדביקים ושולחים, ואז מסמנים &quot;✓ נשלח&quot;.</div>
+
+      {MSGS.map((m, i) => (
+        <div key={m.id} style={{ background: ceo.surface, border: `1px solid ${sent[m.id] ? ceo.border : ceo.accent}`, borderRadius: 14, padding: '16px 20px', marginBottom: 14, opacity: sent[m.id] ? 0.7 : 1 }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', gap: 10, flexWrap: 'wrap', alignItems: 'baseline' }}>
+            <div style={{ fontSize: 16, fontWeight: 800 }}>הודעה {i + 1} · {m.day}</div>
+            <div style={{ fontSize: 12.5, color: ceo.textTertiary }}>מתי כדאי: {m.when}</div>
+          </div>
+          <div style={{ fontSize: 13, color: ceo.textSecondary, margin: '4px 0 12px' }}>{m.why}</div>
+          <div style={{ display: 'flex', gap: 16, flexWrap: 'wrap', alignItems: 'flex-start' }}>
+            {m.media && (
+              <div style={{ flex: '0 0 auto' }}>
+                {m.media.type === 'image'
+                  ? <img src={m.media.url} alt="" style={{ width: 180, borderRadius: 10, border: `1px solid ${ceo.border}`, display: 'block' }} />
+                  : <video src={m.media.url} controls muted playsInline style={{ width: 150, borderRadius: 10, border: `1px solid ${ceo.border}`, display: 'block' }} />}
+                <a href={m.media.url} download={m.media.name} style={{ display: 'block', fontSize: 12.5, color: ceo.accent, marginTop: 6, textAlign: 'center' }}>⬇️ להוריד</a>
+              </div>
+            )}
+            <pre style={{ flex: '1 1 260px', margin: 0, whiteSpace: 'pre-wrap', fontFamily: 'inherit', fontSize: 14, lineHeight: 1.65, background: ceo.bg || '#fafafa', border: `1px solid ${ceo.borderSoft}`, borderRadius: 10, padding: '12px 14px', direction: 'rtl' }}>{m.text(count)}</pre>
+          </div>
+          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: 12 }}>
+            {m.media && <button onClick={() => shareWithMedia(m)} style={btn('#25D366', '#fff')}>📲 לשתף לקבוצה עם ה{m.media.type === 'image' ? 'תמונה' : 'סרטון'} (מהטלפון)</button>}
+            <button onClick={() => copyAndOpen(m)} style={btn('#25D366', '#fff')}>📋 להעתיק ולפתוח את הקבוצה</button>
+            <button onClick={() => markSent(m.id)} style={btn('transparent', ceo.textSecondary, ceo.border)}>{sent[m.id] ? `✓ נשלח ${new Date(sent[m.id]).toLocaleDateString('he-IL', { day: 'numeric', month: 'numeric' })}` : '✓ נשלח'}</button>
+          </div>
+        </div>
+      ))}
+
+      <div style={{ background: ceo.surface, border: `1px solid ${ceo.border}`, borderRadius: 14, padding: '16px 20px', marginBottom: 18, fontSize: 13.5, color: ceo.textSecondary, lineHeight: 1.8 }}>
+        <b style={{ color: 'inherit' }}>עוד שני דברים קטנים שעוזרים (לבחירתך):</b><br />
+        • לנעוץ את הודעה 1 בקבוצה, כדי שכל מי שנכנס יראה אותה.<br />
+        • להוסיף לתיאור הקבוצה שורה: &quot;🔔 התראות ממני ישר לטלפון, בחינם: shirandimor.com/alerts&quot;.<br />
+        בינתיים מהצד שלנו: דור (העוזרת באתר) שולחת לעמוד הזה כל מי ששואל על התראות, וכל מי שנכנס דרך הקישורים נמדד - אם רואים שאנשים נתקעים בשלב מסוים, מתקנים אותו באמצע השבוע.
+        {' '}<Link href="/admin/push-subscriptions" style={{ color: ceo.accent }}>לרשימת מי שהפעיל</Link>
+      </div>
+
+      {flash && <div style={{ position: 'fixed', bottom: 70, left: '50%', transform: 'translateX(-50%)', background: '#1f1f1f', color: '#fff', padding: '10px 16px', borderRadius: 10, fontSize: 14, zIndex: 70 }}>{flash}</div>}
+    </CeoShell>
+  );
+}
+
+function btn(bg: string, color: string, border?: string): React.CSSProperties {
+  return { background: bg, color, border: border ? `1px solid ${border}` : 'none', borderRadius: 10, padding: '9px 14px', fontSize: 13.5, fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit' };
+}

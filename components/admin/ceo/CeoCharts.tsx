@@ -165,7 +165,7 @@ function Delta({ now, prev, suffix = '' }: { now: number | null; prev: number | 
 }
 
 // כרטיס בלי רשימת שמות - לחיצה מובילה לעמוד שבו רואים את הפירוט (שירן 4.12: "להגיע לאן שצריך")
-const TILE_LINKS: Record<string, string> = { mrr: '/admin/subscribers', reach: '/admin/push-subscriptions', lead_push: '/admin/push-subscriptions', leads_week: 'https://shirandimor-company.monday.com/boards/1815901970' };
+const TILE_LINKS: Record<string, string> = { mrr: '/admin/subscribers', reach: '/admin/push-subscriptions', lead_push: '/admin/push-campaign', leads_week: 'https://shirandimor-company.monday.com/boards/1815901970' };
 
 // only = אילו יעדים להציג (בסדר הזה); tilesOnly = בלי הגרפים (כרטיס "היום שלך" בראש הלוח, שירן 6.12: 3-4 מספרים בלבד)
 export default function CeoCharts({ only, tilesOnly = false }: { only?: string[]; tilesOnly?: boolean } = {}) {
