@@ -1,0 +1,1 @@
+{"file": "/home/runner/work/shirandimor/shirandimor/reels-out/r2910_futures23h.mp4", "pass": false, "fails": ["נגמר באמצע דיבור - לסיים בסוף משפט + 0.4-0.6 שנ' שקט/fade", "קפיצה/קיפאון ב-3 השניות הראשונות"], "duration": 59.0, "fps": 24.0, "lead_in": 0.6, "tail_quiet": false, "freeze_runs": [[1.08, 2]], "dup_per_sec": 0.05, "graphic": false}
