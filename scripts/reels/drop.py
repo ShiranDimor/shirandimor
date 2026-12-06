@@ -1,4 +1,6 @@
-# drop isolated camera-band duplicate frames from a 25fps reel and re-time to 24fps (audio untouched)
+# drop isolated camera-band duplicate frames from a 25fps reel and re-time to 24fps (audio untouched).
+# מקור שכבר ב-24fps (הקלטות Meet): אין מה להוריד - במקום זה כל פריים כפול בודד מוחלף בממוצע של השכן שלפניו ושאחריו,
+# כך שהתנועה ממשיכה בלי "קפיצה" והאורך והסנכרון עם הקול לא משתנים.
 import sys, subprocess, numpy as np, json
 src, out = sys.argv[1], sys.argv[2]
 w,h=270,480
@@ -24,6 +26,23 @@ for i in cand:
     if len(S)>=target: break
     if all(abs(i-j)>=10 for j in S): S.add(i)
 W,H=1080,1920; FS=W*H*3//2
+if target<=0:
+    blend=set(dup)
+    dec=subprocess.Popen(['ffmpeg','-v','error','-i',src,'-f','rawvideo','-pix_fmt','yuv420p','-'],stdout=subprocess.PIPE)
+    enc=subprocess.Popen(['ffmpeg','-v','error','-y','-f','rawvideo','-pix_fmt','yuv420p','-s',f'{W}x{H}','-r','24','-i','-','-i',src,'-map','0:v','-map','1:a',
+      '-c:v','libx264','-preset','medium','-profile:v','high','-level','4.1','-crf','17','-maxrate','9M','-bufsize','12M','-g','24','-keyint_min','24','-sc_threshold','0','-bf','0','-pix_fmt','yuv420p','-c:a','copy','-shortest','-movflags','+faststart',out],stdin=subprocess.PIPE)
+    prev=dec.stdout.read(FS); cur=dec.stdout.read(FS); i=1
+    enc.stdin.write(prev)
+    while len(cur)==FS:
+        nxt=dec.stdout.read(FS)
+        if i in blend and len(nxt)==FS:
+            enc.stdin.write(((np.frombuffer(prev,np.uint8).astype(np.uint16)+np.frombuffer(nxt,np.uint8))//2).astype(np.uint8).tobytes())
+        else:
+            enc.stdin.write(cur)
+        prev,cur=cur,nxt; i+=1
+    enc.stdin.close(); enc.wait()
+    print(out,'frames',n,'blended',len(blend))
+    sys.exit(0)
 dec=subprocess.Popen(['ffmpeg','-v','error','-i',src,'-f','rawvideo','-pix_fmt','yuv420p','-'],stdout=subprocess.PIPE)
 enc=subprocess.Popen(['ffmpeg','-v','error','-y','-f','rawvideo','-pix_fmt','yuv420p','-s',f'{W}x{H}','-r','24','-i','-','-i',src,'-map','0:v','-map','1:a',
   '-c:v','libx264','-preset','medium','-profile:v','high','-level','4.1','-crf','17','-maxrate','9M','-bufsize','12M','-g','24','-keyint_min','24','-sc_threshold','0','-bf','0','-pix_fmt','yuv420p','-c:a','copy','-shortest','-movflags','+faststart',out],stdin=subprocess.PIPE)
