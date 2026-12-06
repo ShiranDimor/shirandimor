@@ -146,6 +146,12 @@ async function stopReasonFor(sequenceKey: SequenceKey, row: ProgressRow): Promis
   if (sequenceKey === 'nurture-push-no-sub') {
     // הליד הפך למנוי/ת - זו בדיוק ה"המרה" שהרצף הזה נועד לקדם. מפסיקים לטפח מי שכבר הצטרף/ה,
     // כדי לא לשלוח "הנה מה יש במנוי" למי שכבר בפנים
+    // מנוי/ה מחובר/ת: שורת הרצף נשמרת עם user_id בלי טלפון/מייל, כך שהבדיקה לפי טלפון/מייל לא תפסה אותם
+    // (6.12: 33 מנויים פעילים קיבלו את כל 5 התראות הליד "הנה מה יש במנוי") - בודקים קודם לפי הפרופיל
+    if (row.user_id) {
+      const { data: profile } = await supabaseAdmin.from('profiles').select('subscription_status, role').eq('id', row.user_id).maybeSingle();
+      if (profile && (profile.subscription_status === 'active' || profile.role === 'admin')) return 'converted';
+    }
     const isFullAccess = await hasFullAccessContact(row.phone, row.email).catch(() => false);
     if (isFullAccess) return 'converted';
   }
