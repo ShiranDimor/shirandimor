@@ -12,7 +12,6 @@ import { ceo } from '@/lib/ceoTheme';
 
 const GROUP_URL = 'https://chat.whatsapp.com/KTeIptI2rAY0gyBEGpwVrh';
 const LINK = (src: string) => `https://www.shirandimor.com/alerts?source=${src}`;
-const SUB = 'https://www.shirandimor.com/subscribe?source=';
 const GOAL = 50;
 
 type Msg = { id: string; day: string; when: string; why: string; media?: { url: string; type: 'image' | 'video'; name: string }; text: (n: number | null) => string };
@@ -33,18 +32,14 @@ ${LINK('wa_group')}
   },
   {
     id: 'm2', day: 'יום אחרי', when: 'שלישי, 12:00-13:00',
-    why: 'סרטון ההסבר "כל הקהילה שלי בכיס שלך" - בגרסה בלי סוף ה-₪1 (כי בקבוצה יש גם מנויים שמשלמים). הזמנה רכה להצטרף.',
+    why: 'סרטון ההסבר "כל הקהילה שלי בכיס שלך" - בגרסה בלי סוף ה-₪1 (כי בקבוצה יש גם מנויים שמשלמים).',
     media: { url: '/push-kit/community-explainer.mp4', type: 'video', name: 'כל-הקהילה-בכיס.mp4' },
     text: () => `ככה זה נראה מבפנים 👆
 העסקאות בזמן אמת, הלייבים, ספריית השיעורים ומסלול הסוחר - הכול באתר, ומגיע גם כהתראה לטלפון.
 
-מי שעוד לא הפעיל התראות - חצי דקה:
+כדי לא לפספס כלום - מפעילים התראות מהאתר, חצי דקה:
 
-${LINK('wa_group2')}
-
-ומי שעוד לא איתנו במנוי ורוצה לראות את העסקאות מבפנים - מוזמנים להצטרף 🙂
-
-${SUB}wa_group2`,
+${LINK('wa_group2')}`,
   },
   {
     id: 'm3', day: 'יומיים אחרי', when: 'רביעי, 12:00-13:00',
@@ -72,16 +67,12 @@ ${LINK('wa_group4')}`,
   },
   {
     id: 'm5', day: 'שישי בבוקר', when: 'שישי, 09:00-10:00',
-    why: 'עזרה אישית למי שנתקע, והזמנה רכה להצטרף. סוגר את השבוע.',
+    why: 'עזרה אישית למי שנתקע. סוגר את השבוע.',
     text: () => `מי שניסה להפעיל התראות ומשהו לא עבד - תכתבו לי כאן מה ראיתם, ואני עוזרת 🙏
 
 ומי שעוד לא הספיק, חצי דקה:
 
-${LINK('wa_group5')}
-
-ומי שמרגיש שזה הזמן להיות איתנו בפנים - לראות כל עסקה עם כניסה, סטופ והסבר למה - אנחנו מחכים לכם 🙂
-
-${SUB}wa_group5`,
+${LINK('wa_group5')}`,
   },
 ];
 
@@ -151,7 +142,7 @@ export default function PushCampaignPage() {
         </div>
         <div style={{ height: 8, background: ceo.borderSoft, borderRadius: 8, marginTop: 10, overflow: 'hidden' }}><div style={{ width: `${pct}%`, height: '100%', background: ceo.accent }} /></div>
         <div style={{ fontSize: 13, color: ceo.textSecondary, marginTop: 12, lineHeight: 1.7 }}>
-          <b>מה כבר מוכן באתר:</b> עמוד הפעלה אחד פשוט (<a href="/alerts" target="_blank" rel="noreferrer" style={{ color: ceo.accent }}>shirandimor.com/alerts</a>) - שם, נייד וכפתור.
+          <b>למה זה המטרה:</b> מי שמפעיל התראות ולא מנוי מקבל התראה על כל עסקה חדשה עם הסימבול מטושטש - וזה מה שמחמם אותו לחודש ב-₪1. לכן כל ההודעות מובילות לדבר אחד בלבד: להפעיל התראות.<br /><b>מה כבר מוכן באתר:</b> עמוד הפעלה אחד פשוט (<a href="/alerts" target="_blank" rel="noreferrer" style={{ color: ceo.accent }}>shirandimor.com/alerts</a>) - שם, נייד וכפתור.
           הוא מזהה לבד מי שפתח את הקישור בתוך ווטסאפ (שם התראות לא עובדות) ומי שבאייפון בלי &quot;הוספה למסך הבית&quot;, ומסביר בדיוק מה ללחוץ.
           האפליקציה שמוסיפים למסך הבית נפתחת ישר בכפתור ההפעלה. כל שלב נמדד, אז נראה איפה אנשים נתקעים ונתקן תוך כדי.
         </div>
