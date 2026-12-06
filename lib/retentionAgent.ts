@@ -218,3 +218,13 @@ export async function runRetentionAgent(opts: { dryRun?: boolean } = {}) {
 }
 
 export { GOAL_LABEL };
+
+// רענון ידני מכפתור "לרענן נתונים" באדמין (שירן 6.12: "אפשרות לרענן ידנית בכל מקום של נתונים, לא במקום הבדיקה"):
+// מחשב מחדש רק את מצב כל מנוי (ירוק/כתום/אדום והסיבות) - בלי לשלוח הודעות, בלי לפתוח משימות ובלי לדווח כריצה של הסוכן
+export async function refreshRetentionStatus(): Promise<{ members: number; red: number; orange: number }> {
+  const rows = await computeRetention();
+  const at = new Date().toISOString();
+  if (rows.length) await supabaseAdmin.from('retention_status').upsert(rows.map((r) => ({ user_id: r.id, level: r.level, reasons: r.reasons, computed_at: at })), { onConflict: 'user_id' });
+  await supabaseAdmin.from('retention_status').delete().not('user_id', 'in', `(${rows.map((r) => r.id).join(',') || '00000000-0000-0000-0000-000000000000'})`);
+  return { members: rows.length, red: rows.filter((r) => r.level === 'red').length, orange: rows.filter((r) => r.level === 'orange').length };
+}
