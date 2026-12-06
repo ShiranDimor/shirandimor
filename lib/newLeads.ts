@@ -1,9 +1,13 @@
 // "לידים חדשים" בלוח הבקרה (שירן 6.12): כל ליד בקבוצת "לידים חדשים" במאנדיי מופיע בלוח עם הודעת ווטסאפ
-// מוכנה לפי מה שענה בטופס. לחיצה פותחת את הצ'אט שלו (wa.me) עם ההודעה - שירן שולחת בעצמה. שום דבר לא
-// מחובר לווטסאפ. "✓ נשלח" מעדכן במאנדיי את הסטטוס ואת "שלחתי ווטסאפ" כדי שהליד יירד מהרשימה.
-// למה: בניתוח ההרשמות של נובמבר-דצמבר רוב מי ששילם החליט ב-1-3 הימים הראשונים אחרי שהשאיר פרטים.
-// שלבים: "ראשונה" (עוד לא קיבל הודעה) ← "המשך" (קיבל לפני 48 שעות ועוד לא שילם) ← יורד מהרשימה.
-// לעולם לא: מי שמסומן "הסר" או נמצא בקבוצות ההסר, מנויים פעילים, לידים כפולים, כרטיסי ניסיון.
+// מוכנה. לחיצה פותחת את הצ'אט שלו (wa.me) עם ההודעה - שירן שולחת בעצמה. שום דבר לא מחובר לווטסאפ.
+// למה: בניתוח ההרשמות של נובמבר-דצמבר רוב מי ששילם החליט ב-1-3 הימים הראשונים. ליד שמתקרר קשה להזיז
+// (שירן), לכן הסדרה צפופה, וכל הודעה מבקשת דבר אחד:
+//   1. מיד: שיענו (שאלה לפי התשובה בטופס) + הקבוצה החינמית    2. אחרי יום: התראות בחינם (/alerts)
+//   3. אחרי עוד יומיים: ₪1 עם תאריך הסיום                       4. אחרי עוד 3 ימים: התיק השקוף (/portfolio)
+//   5+. כל 5 ימים: "עדיין רלוונטי?" עם אפשרות לבקש שאפסיק
+// הליד נשאר בסדרה כל עוד הוא בקבוצת "לידים חדשים" ולא סומן "ענה לי" (הלוח לא קורא ווטסאפ - שירן מסמנת).
+// הלוח אף פעם לא מעביר קבוצות; ה"✓ נשלח" מעדכן סטטוס + "שלחתי ווטסאפ" במאנדיי ואת new_lead_touches.
+// לעולם לא: "הסר" או קבוצות ההסר, מנויים, לידים כפולים, כרטיסי ניסיון, חסומים.
 import { supabaseAdmin } from '@/lib/instantLogin';
 
 export const NEW_LEADS_GROUP = 'group_mkyp6tm7';
@@ -20,9 +24,10 @@ export const STATUS_FIRST_SENT = 'נשלח ברוכים הבאים';
 export const STATUS_FOLLOWUP_SENT = 'יצרתי קשר פעם 2';
 export const STATUS_MANY_SENT = 'לא ענה כמה פעמים';
 const DONE_STATUSES = new Set(['הסר', 'ליד כפול', 'רשום- שילם', 'היה מנוי בעבר', '1 ש"ח לחודש הראשון']);
-const DAY = 24 * 3600 * 1000;
-const WAIT_AFTER: Record<string, number> = { [STATUS_FIRST_SENT]: 2 * DAY, [STATUS_FOLLOWUP_SENT]: 3 * DAY, [STATUS_MANY_SENT]: 7 * DAY };
-type Stage = 'first' | 'followup' | 'reminder' | 'weekly';
+const HOUR = 3600 * 1000;
+// כמה לחכות אחרי ההודעה ה-N עד הבאה (בשעות). אחרי 20 שעות ולא 24 - כדי שאפשר יהיה לשלוח בבוקר שאחרי
+const WAIT_AFTER_TOUCH = [0, 20, 44, 68, 116];
+export type Step = 1 | 2 | 3 | 4 | 5;
 
 export type LeadKind = 'has_portfolio' | 'starting' | 'improving' | 'abandoned_payment' | 'generic';
 export type NewLead = {
@@ -34,8 +39,8 @@ export type NewLead = {
   status: string;
   answer: string;
   campaign: string;
-  stage: Stage;
-  touches: number;
+  step: Step; // איזו הודעה עכשיו (1 = ראשונה, 5 = שבועית)
+  touches: number; // כמה כבר נשלחו
   kind: LeadKind;
   lastTouch: string | null;
 };
@@ -98,6 +103,9 @@ export async function listNewLeads(): Promise<NewLead[]> {
   const { data: blockedContacts } = await supabaseAdmin.from('blocked_contacts').select('phone_normalized');
   for (const b of blockedContacts || []) { const d = digits9((b as { phone_normalized: string | null }).phone_normalized); if (d) blocked.add(d); }
 
+  const { data: touchRows } = await supabaseAdmin.from('new_lead_touches').select('monday_item_id, touches, last_sent_at, replied_at');
+  const touchMap = new Map((touchRows || []).map((r) => [String(r.monday_item_id), r as { touches: number; last_sent_at: string | null; replied_at: string | null }]));
+
   const now = Date.now();
   const seen = new Set<string>();
   const leads: NewLead[] = [];
@@ -108,20 +116,22 @@ export async function listNewLeads(): Promise<NewLead[]> {
     if (blocked.has(p9) || seen.has(p9)) continue;
     const status = col(it, STATUS_COL);
     if (DONE_STATUSES.has(status)) continue;
+    const t = touchMap.get(it.id);
+    if (t?.replied_at) continue; // ענה - שירן ממשיכה איתו בשיחה רגילה
     const sent = col(it, SENT_COL);
     const sentDate = /^\d{4}-\d{2}-\d{2}/.test(sent) ? sent.slice(0, 10) : null;
-    // כמה הודעות כבר יצאו - לפי הסטטוס; "שלחתי ווטסאפ" מלא בסטטוס אחר (למשל "התחיל תשלום ולא שילם") = אחת
-    let touches = 0;
-    if (status === STATUS_MANY_SENT) touches = 3;
-    else if (status === STATUS_FOLLOWUP_SENT) touches = 2;
-    else if (status === STATUS_FIRST_SENT || sentDate) touches = 1;
-    let stage: Stage = 'first';
+    // כמה הודעות כבר יצאו: מהטבלה שלנו; לפני שהלוח קיים - לפי הסטטוס במאנדיי
+    let touches = t?.touches ?? 0;
+    if (!t) {
+      if (status === STATUS_MANY_SENT) touches = 3;
+      else if (status === STATUS_FOLLOWUP_SENT) touches = 2;
+      else if (status === STATUS_FIRST_SENT || sentDate) touches = 1;
+    }
     let lastTouch: string | null = null;
     if (touches > 0) {
-      lastTouch = sentDate || it.updated_at;
-      const wait = WAIT_AFTER[status] ?? 2 * DAY;
+      lastTouch = t?.last_sent_at || sentDate || it.updated_at;
+      const wait = WAIT_AFTER_TOUCH[Math.min(touches, WAIT_AFTER_TOUCH.length - 1)] * HOUR;
       if (now - new Date(lastTouch).getTime() < wait) continue; // עוד מוקדם להודעה הבאה
-      stage = touches === 1 ? 'followup' : touches === 2 ? 'reminder' : 'weekly';
     }
     seen.add(p9);
     const answer = col(it, KNOW_COL).replace(/_/g, ' ');
@@ -129,20 +139,42 @@ export async function listNewLeads(): Promise<NewLead[]> {
     const name = it.name.replace(/\(.*?\)/g, '').trim();
     leads.push({
       id: it.id, name, firstName: name.split(/\s+/)[0] || '', phone: '972' + p9, createdAt: it.created_at,
-      status, answer, campaign, stage, touches, kind: kindOf(answer, campaign, status), lastTouch,
+      status, answer, campaign, step: Math.min(touches + 1, 5) as Step, touches, kind: kindOf(answer, campaign, status), lastTouch,
     });
   }
-  // חדשים קודם - הכי חשוב לתפוס בשעות הראשונות
-  leads.sort((a, b) => (a.touches === b.touches ? b.createdAt.localeCompare(a.createdAt) : a.touches - b.touches));
+  // ההודעה הראשונה קודם (הכי חשוב לתפוס בשעות הראשונות), ובתוך כל שלב - החדשים קודם
+  leads.sort((a, b) => (a.step === b.step ? b.createdAt.localeCompare(a.createdAt) : a.step - b.step));
   return leads;
 }
 
-export async function markLeadSent(itemId: string, stage: Stage | 'remove'): Promise<void> {
+export async function markLeadSent(itemId: string, action: 'sent' | 'replied' | 'remove'): Promise<void> {
   const boardId = process.env.MONDAY_BOARD_ID;
   if (!boardId) throw new Error('no board');
   const today = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Jerusalem' });
-  const label = stage === 'remove' ? 'הסר' : stage === 'first' ? STATUS_FIRST_SENT : stage === 'followup' ? STATUS_FOLLOWUP_SENT : STATUS_MANY_SENT;
-  const values: Record<string, unknown> = stage === 'remove' ? { [STATUS_COL]: { label } } : { [STATUS_COL]: { label }, [SENT_COL]: { date: today } };
+  const { data: row } = await supabaseAdmin.from('new_lead_touches').select('touches').eq('monday_item_id', itemId).maybeSingle();
+  let values: Record<string, unknown>;
+  if (action === 'remove') {
+    values = { [STATUS_COL]: { label: 'הסר' } };
+  } else if (action === 'replied') {
+    await supabaseAdmin.from('new_lead_touches').upsert({ monday_item_id: itemId, touches: row?.touches ?? 0, replied_at: new Date().toISOString(), updated_at: new Date().toISOString() });
+    await monday(`mutation ($item: ID!, $body: String!) { create_update (item_id: $item, body: $body) { id } }`, { item: itemId, body: 'ענה/ענתה בווטסאפ - סומן מלוח הבקרה, יצא/ה מסדרת ההודעות האוטומטית' });
+    return;
+  } else {
+    // לפני שהלוח קיים אין שורה בטבלה - ממשיכים מהסטטוס הקיים במאנדיי
+    let prev = row?.touches;
+    if (prev === undefined) {
+      const d = await monday<{ items: { column_values: { id: string; text: string | null }[] }[] }>(
+        `query ($ids: [ID!]) { items (ids: $ids) { column_values (ids: ["status", "date_mm0c2z84"]) { id text } } }`, { ids: [itemId] });
+      const cv = d?.items?.[0]?.column_values || [];
+      const st = cv.find((c) => c.id === 'status')?.text || '';
+      const sd = cv.find((c) => c.id === 'date_mm0c2z84')?.text || '';
+      prev = st === STATUS_MANY_SENT ? 3 : st === STATUS_FOLLOWUP_SENT ? 2 : st === STATUS_FIRST_SENT || /^\d{4}-/.test(sd) ? 1 : 0;
+    }
+    const touches = prev + 1;
+    await supabaseAdmin.from('new_lead_touches').upsert({ monday_item_id: itemId, touches, last_sent_at: new Date().toISOString(), updated_at: new Date().toISOString() });
+    const label = touches === 1 ? STATUS_FIRST_SENT : touches === 2 ? STATUS_FOLLOWUP_SENT : STATUS_MANY_SENT;
+    values = { [STATUS_COL]: { label }, [SENT_COL]: { date: today } };
+  }
   await monday(
     `mutation ($board: ID!, $item: ID!, $vals: JSON!) { change_multiple_column_values (board_id: $board, item_id: $item, column_values: $vals) { id } }`,
     { board: boardId, item: itemId, vals: JSON.stringify(values) },

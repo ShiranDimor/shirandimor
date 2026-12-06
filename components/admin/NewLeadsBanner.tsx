@@ -14,8 +14,8 @@ export default function NewLeadsBanner() {
       const res = await fetch('/api/admin/new-leads', { headers: { Authorization: `Bearer ${session?.access_token}` }, cache: 'no-store' }).catch(() => null);
       const j = res?.ok ? await res.json().catch(() => null) : null;
       if (!j?.leads) return;
-      const leads = j.leads as { stage: string }[];
-      setN({ first: leads.filter((l) => l.stage === 'first').length, follow: leads.filter((l) => l.stage !== 'first').length });
+      const leads = j.leads as { step: number }[];
+      setN({ first: leads.filter((l) => l.step === 1).length, follow: leads.filter((l) => l.step !== 1).length });
     })();
   }, []);
   if (!n || n.first + n.follow === 0) return null;
