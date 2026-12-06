@@ -1,6 +1,6 @@
 import { supabaseAdmin } from '@/lib/instantLogin';
 import { getEffectiveTemplate } from '@/lib/automations';
-import { SEQUENCES, SequenceKey } from '@/lib/sequences';
+import { SEQUENCES, SequenceKey, StepSkip } from '@/lib/sequences';
 import { sendPushToContact, sendPushToUsers, normalizePhone, normalizeEmail } from '@/lib/webPush';
 import { hasFullAccessContact } from '@/lib/subscriberStatus';
 
@@ -107,9 +107,29 @@ function contactKey(contact: Contact): string {
   return `c:${normalizePhone(contact.phone)}|${normalizeEmail(contact.email)}`;
 }
 
+// {next_live} בתוכן צעד = הלייב הקרוב מתוך לוח הלייבים (יום, תאריך, שעה וכותרת)
+async function nextLiveText(): Promise<string> {
+  const { data } = await supabaseAdmin.from('lives').select('title, scheduled_at').eq('published', true).gt('scheduled_at', new Date().toISOString()).order('scheduled_at', { ascending: true }).limit(1).maybeSingle();
+  if (!data) return 'מתפרסם בקרוב בלוח הלייבים';
+  const d = new Date(data.scheduled_at);
+  const day = d.toLocaleDateString('he-IL', { weekday: 'long', day: 'numeric', month: 'numeric', timeZone: 'Asia/Jerusalem' });
+  const time = d.toLocaleTimeString('he-IL', { hour: '2-digit', minute: '2-digit', hour12: false, timeZone: 'Asia/Jerusalem' });
+  return `${day} ב-${time} - ${data.title}`;
+}
+
+// צעד עם skipIf - מדלגים עליו אם המנוי/ה כבר עשו את הדבר (onboarding_status)
+async function alreadyDone(skip: StepSkip, userId: string | null): Promise<boolean> {
+  if (!userId) return false;
+  const { data } = await supabaseAdmin.from('onboarding_status').select('lesson_done, live_done, live_registered, portfolio_done').eq('id', userId).maybeSingle();
+  if (!data) return false;
+  if (skip === 'live') return Boolean(data.live_done || data.live_registered);
+  return Boolean((data as Record<string, unknown>)[skip]);
+}
+
 async function sendStep(stepKey: string, contact: Contact) {
-  const tpl = await getEffectiveTemplate(stepKey);
-  if (!tpl) throw new Error(`צעד רצף לא מוכר: ${stepKey}`);
+  const raw = await getEffectiveTemplate(stepKey);
+  if (!raw) throw new Error(`צעד רצף לא מוכר: ${stepKey}`);
+  const tpl = raw.content.includes('{next_live}') ? { ...raw, content: raw.content.replace(/\{next_live\}/g, await nextLiveText()) } : raw;
   // לחיצה על ההתראה מובילה לאותו עמוד שההודעה עצמה מפנה אליו (הלינק הראשון לאתר בתוכן), ולא סתם
   // לעמוד הבית - אחרת "מה יש במנוי" עם לינק ל-/subscribe פותחת את דף הבית (שירן, 1.12)
   const link = tpl.content.match(/https?:\/\/(?:www\.)?shirandimor\.com(\/[^\s)]*)?/);
@@ -192,7 +212,8 @@ async function processDueStep(sequenceKey: SequenceKey, steps: StepRule[], total
     // של יום - ר' בקשה מפורשת של שירן
     if (step.day_offset === 0 && Date.now() - new Date(row.started_at).getTime() < FIRST_STEP_MIN_DELAY_MS) break;
 
-    if (!step.enabled) {
+    const def = SEQUENCES[sequenceKey].steps.find((d) => d.key === step.key);
+    if (!step.enabled || (def?.skipIf && await alreadyDone(def.skipIf, row.user_id).catch(() => false))) {
       newLastSent = nextIndex;
       nextIndex++;
       continue;

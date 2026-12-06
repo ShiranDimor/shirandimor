@@ -185,7 +185,7 @@ export async function runRetentionAgent(opts: { dryRun?: boolean } = {}) {
     }
   }
 
-  // משימות לשירן - רק לאדומים, בלי כפילויות (אותו אדם ב-14 הימים האחרונים), עד 4 בריצה
+  // משימות לשירן - רק לאדומים שהאתר לא מגיע אליהם בהתראות, בלי כפילויות (אותו אדם ב-14 הימים האחרונים), עד 4 בריצה
   let tasks = 0;
   if (!opts.dryRun && reds.length) {
     const { data: recent } = await supabaseAdmin.from('ceo_tasks').select('title, note').eq('source', 'retention').gte('created_at', new Date(now - 14 * DAY).toISOString());
@@ -193,6 +193,9 @@ export async function runRetentionAgent(opts: { dryRun?: boolean } = {}) {
     const ordered = reds.sort((a, b) => (a.m.dayN < 30 ? 0 : 1) - (b.m.dayN < 30 ? 0 : 1) || b.m.dayN - a.m.dayN);
     for (const r of ordered) {
       if (tasks >= 4) break;
+      // שירן 6.12: מי שהפעילו התראות ומקבלים אותן - האתר שולח להם את התזכורות (רצף הקליטה לפי הצעדים והודעות השימור).
+      // משימת "לדבר עם..." בווטסאפ רק למי שהאתר לא יכול להגיע אליו
+      if (r.m.pushOk && r.m.receivedRecently) continue;
       if (recentText.includes(r.m.name) || (r.m.phone && recentText.includes(r.m.phone))) continue;
       const text = personalWaText({ firstName: r.m.firstName, pushOk: r.m.pushOk, daysSinceSeen: r.m.lastSeen !== null ? daysSinceSeen(r.m) : null });
       const note = [r.reasons.join(' · '), r.m.phone ? `טלפון: ${r.m.phone}` : '', r.m.phone ? `לשלוח בווטסאפ (נוסח מוכן, את שולחת): ${waLink(r.m.phone, text)}` : ''].filter(Boolean).join('\n');

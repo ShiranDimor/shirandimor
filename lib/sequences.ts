@@ -4,11 +4,15 @@
 // בדיוק כמו כל אוטומציה אחרת, בלי מנגנון נפרד
 export type SequenceKey = 'welcome-subscriber' | 'nurture-push-no-sub' | 'winback-ex-member';
 
+// skipIf: צעד שמדלגים עליו בשקט אם המנוי/ה כבר עשו את הדבר (לפי onboarding_status) - שירן 6.12: ההתראות
+// למנויים חדשים הולכות לפי מה שעשו בפועל, ומי שהפעילו התראות מקבלים את התזכורות מהאתר ולא בווטסאפ.
+export type StepSkip = 'lesson_done' | 'live' | 'portfolio_done';
 export type SequenceStepDef = {
   key: string;
   dayOffset: number;
   title: string;
   content: string;
+  skipIf?: StepSkip;
 };
 
 export const SEQUENCES: Record<SequenceKey, { name: string; steps: SequenceStepDef[] }> = {
@@ -36,6 +40,16 @@ https://www.shirandimor.com/portfolio
 אין סדר מחייב, מתחילים מאיפה שבא לך. ואם משהו לא ברור - אני כאן 🤍`,
       },
       {
+        key: 'welcome-subscriber-lesson1',
+        dayOffset: 2,
+        skipIf: 'lesson_done',
+        title: 'השיעור הראשון שלך מחכה 🎓',
+        content: `היי, עוד לא יצא לך להיכנס לשיעורים - אז הנה המקום הכי טוב להתחיל, שיעור שבנוי בדיוק בשביל ההתחלה:
+https://www.shirandimor.com/lessons/ebcaa892-63af-4f7a-ae56-4e08347ad6a1
+
+אחרי השיעור הזה העסקאות בתיק המסחר שלי נהיות הרבה יותר ברורות 🤍`,
+      },
+      {
         key: 'welcome-subscriber-2',
         dayOffset: 3,
         title: 'איך קוראים עסקה בתיק המסחר שלי',
@@ -47,6 +61,18 @@ https://www.shirandimor.com/portfolio
 https://www.shirandimor.com/portfolio
 
 ואם משהו לא ברור - אני כאן 🤍`,
+      },
+      {
+        key: 'welcome-subscriber-live1',
+        dayOffset: 5,
+        skipIf: 'live',
+        title: 'בואו ללייב הקרוב 🎥',
+        content: `היי, הלייב הקרוב: {next_live}.
+
+שם רואים איך אני מנתחת את השוק בזמן אמת, ואפשר לשאול כל שאלה - גם שאלות של התחלה.
+
+הקישור לכניסה מחכה כאן:
+https://www.shirandimor.com/lives`,
       },
       {
         key: 'welcome-subscriber-3',
@@ -68,10 +94,25 @@ https://www.shirandimor.com/portfolio
 https://www.shirandimor.com/trading-plan`,
       },
       {
+        key: 'welcome-subscriber-lesson2',
+        dayOffset: 16,
+        skipIf: 'lesson_done',
+        title: 'השיעורים מחכים לך 📚',
+        content: `היי, עוד לא יצא לך לצפות באף שיעור בספרייה.
+
+השיעורים הם מה שמסביר למה אני נכנסת לכל עסקה - ולא רק מראים את המספרים. אפשר להתחיל מכאן, בקצב שלך:
+https://www.shirandimor.com/lessons/ebcaa892-63af-4f7a-ae56-4e08347ad6a1
+
+ואם משהו מפריע או לא ברור - פשוט לכתוב לי 🤍`,
+      },
+      {
         key: 'welcome-subscriber-5',
-        dayOffset: 25,
+        dayOffset: 23,
+        skipIf: 'live',
         title: 'יש לייבים מחכים לך',
         content: `היי, אם עוד לא הגעת ללייב - זו ההזדמנות. אנחנו עוברים שם יחד על השוק והמניות שמעניינות אותנו, בזמן אמת.
+
+הלייב הקרוב: {next_live}.
 
 לוח הזמנים המלא:
 https://www.shirandimor.com/lives
