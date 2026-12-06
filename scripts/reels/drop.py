@@ -1,5 +1,5 @@
 # drop isolated camera-band duplicate frames from a 25fps reel and re-time to 24fps (audio untouched).
-# מקור שכבר ב-24fps (הקלטות Meet): אין מה להוריד - במקום זה כל פריים כפול בודד מוחלף בממוצע של השכן שלפניו ושאחריו,
+# מקור שכבר ב-24fps (הקלטות Meet): אין מה להוריד - במקום זה רצף קפוא קצר (1-3 פריימים) מוחלף במעבר הדרגתי בין הפריים שלפניו לזה שאחריו,
 # כך שהתנועה ממשיכה בלי "קפיצה" והאורך והסנכרון עם הקול לא משתנים.
 import sys, subprocess, numpy as np, json
 src, out = sys.argv[1], sys.argv[2]
@@ -27,21 +27,46 @@ for i in cand:
     if all(abs(i-j)>=10 for j in S): S.add(i)
 W,H=1080,1920; FS=W*H*3//2
 if target<=0:
-    blend=set(dup)
+    # רצפי קיפאון קצרים (1-3 פריימים זהים, ואחריהם תנועה) - ממלאים במעבר הדרגתי בין הפריים שלפני לפריים שאחרי
+    frozen=d<0.25
+    runs={}  # start -> end
+    i=1
+    while i<n-1:
+        if frozen[i]:
+            j=i
+            while j+1<n and frozen[j+1]: j+=1
+            if j-i+1<=3 and j+1<n and d[j+1]>0.6: runs[i]=j
+            i=j+1
+        else:
+            i+=1
     dec=subprocess.Popen(['ffmpeg','-v','error','-i',src,'-f','rawvideo','-pix_fmt','yuv420p','-'],stdout=subprocess.PIPE)
     enc=subprocess.Popen(['ffmpeg','-v','error','-y','-f','rawvideo','-pix_fmt','yuv420p','-s',f'{W}x{H}','-r','24','-i','-','-i',src,'-map','0:v','-map','1:a',
       '-c:v','libx264','-preset','medium','-profile:v','high','-level','4.1','-crf','17','-maxrate','9M','-bufsize','12M','-g','24','-keyint_min','24','-sc_threshold','0','-bf','0','-pix_fmt','yuv420p','-c:a','copy','-shortest','-movflags','+faststart',out],stdin=subprocess.PIPE)
-    prev=dec.stdout.read(FS); cur=dec.stdout.read(FS); i=1
-    enc.stdin.write(prev)
+    frames=[]  # read all lazily via index
+    def rd(): return dec.stdout.read(FS)
+    i=0; prev=None; fixed=0
+    cur=rd()
     while len(cur)==FS:
-        nxt=dec.stdout.read(FS)
-        if i in blend and len(nxt)==FS:
-            enc.stdin.write(((np.frombuffer(prev,np.uint8).astype(np.uint16)+np.frombuffer(nxt,np.uint8))//2).astype(np.uint8).tobytes())
-        else:
-            enc.stdin.write(cur)
-        prev,cur=cur,nxt; i+=1
+        if i in runs:
+            L=runs[i]-i+1
+            for _ in range(L-1): rd()  # שאר הפריימים הקפואים ברצף
+            nxt=rd()
+            if len(nxt)==FS and prev is not None:
+                pa=np.frombuffer(prev,np.uint8).astype(np.float32); na=np.frombuffer(nxt,np.uint8).astype(np.float32)
+                for k in range(L):
+                    t=(k+1)/(L+1)
+                    enc.stdin.write((pa*(1-t)+na*t).round().astype(np.uint8).tobytes())
+                fixed+=L
+            else:
+                for _ in range(L): enc.stdin.write(cur)
+            i+=L
+            if len(nxt)!=FS: break
+            enc.stdin.write(nxt); prev=nxt; i+=1
+            cur=rd(); continue
+        enc.stdin.write(cur); prev=cur; i+=1
+        cur=rd()
     enc.stdin.close(); enc.wait()
-    print(out,'frames',n,'blended',len(blend))
+    print(out,'frames',n,'runs',len(runs),'interpolated',fixed)
     sys.exit(0)
 dec=subprocess.Popen(['ffmpeg','-v','error','-i',src,'-f','rawvideo','-pix_fmt','yuv420p','-'],stdout=subprocess.PIPE)
 enc=subprocess.Popen(['ffmpeg','-v','error','-y','-f','rawvideo','-pix_fmt','yuv420p','-s',f'{W}x{H}','-r','24','-i','-','-i',src,'-map','0:v','-map','1:a',

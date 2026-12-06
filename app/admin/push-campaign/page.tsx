@@ -109,7 +109,7 @@ export default function PushCampaignPage() {
   function copyAndOpen(m: Msg) {
     navigator.clipboard?.writeText(m.text(count)).catch(() => {});
     window.open(GROUP_URL, '_blank');
-    say('הטקסט הועתק - בקבוצה לוחצים לחיצה ארוכה ← "הדבקה" ושולחים');
+    say('הטקסט הועתק. ווטסאפ לא מאפשר למלא טקסט בקבוצה מקישור - בתיבת ההודעה בקבוצה לוחצים Ctrl+V (בטלפון: לחיצה ארוכה ← הדבקה) ושולחים');
   }
 
   // בטלפון: משתף תמונה/סרטון + טקסט יחד ישר לווטסאפ (בוחרים את הקבוצה ברשימה)
@@ -148,7 +148,7 @@ export default function PushCampaignPage() {
         </div>
       </div>
 
-      <div style={{ fontSize: 14, color: ceo.textSecondary, margin: '0 2px 10px', lineHeight: 1.7 }}>5 הודעות לקבוצה לאורך השבוע. בכל אחת: מעתיקים ופותחים את הקבוצה, מדביקים ושולחים, ואז מסמנים &quot;✓ נשלח&quot;.<br />לבדיקה קודם: &quot;📤 לשלוח לעצמי&quot; פותח את ווטסאפ עם הטקסט - בוחרים בשיחה &quot;אני (את עצמך)&quot;. עם תמונה או סרטון: &quot;לשתף&quot; מהטלפון ובוחרים את עצמך.</div>
+      <div style={{ fontSize: 14, color: ceo.textSecondary, margin: '0 2px 10px', lineHeight: 1.7 }}>5 הודעות לקבוצה לאורך השבוע. בכל אחת: מעתיקים ופותחים את הקבוצה, מדביקים ושולחים, ואז מסמנים &quot;✓ נשלח&quot;.<br />ווטסאפ לא מאפשר לפתוח קבוצה עם טקסט מוכן, לכן הכפתור מעתיק את הטקסט ופותח את הקבוצה - שם מדביקים (Ctrl+V במחשב, לחיצה ארוכה ← הדבקה בטלפון).<br />תמונה או סרטון: במחשב - &quot;⬇️ להוריד&quot; ומצרפים בקבוצה עם הסיכה 📎; בטלפון - &quot;לשתף&quot; ובוחרים את הקבוצה (הטקסט נכנס יחד).<br />לבדיקה קודם: &quot;📤 לשלוח לעצמי&quot; פותח את ווטסאפ עם הטקסט כבר כתוב - בוחרים בשיחה &quot;אני (את עצמך)&quot;.</div>
 
       {MSGS.map((m, i) => (
         <div key={m.id} style={{ background: ceo.surface, border: `1px solid ${sent[m.id] ? ceo.border : ceo.accent}`, borderRadius: 14, padding: '16px 20px', marginBottom: 14, opacity: sent[m.id] ? 0.7 : 1 }}>
@@ -169,8 +169,8 @@ export default function PushCampaignPage() {
             <pre style={{ flex: '1 1 260px', margin: 0, whiteSpace: 'pre-wrap', fontFamily: 'inherit', fontSize: 14, lineHeight: 1.65, background: ceo.bg || '#fafafa', border: `1px solid ${ceo.borderSoft}`, borderRadius: 10, padding: '12px 14px', direction: 'rtl' }}>{m.text(count)}</pre>
           </div>
           <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: 12 }}>
-            {m.media && <button onClick={() => shareWithMedia(m)} style={btn('#25D366', '#fff')}>📲 לשתף לקבוצה עם ה{m.media.type === 'image' ? 'תמונה' : 'סרטון'} (מהטלפון)</button>}
-            <button onClick={() => copyAndOpen(m)} style={btn('#25D366', '#fff')}>📋 להעתיק ולפתוח את הקבוצה</button>
+            {m.media && <button onClick={() => shareWithMedia(m)} style={btn('#25D366', '#fff')}>📲 לשתף עם ה{m.media.type === 'image' ? 'תמונה' : 'סרטון'} (בטלפון)</button>}
+            <button onClick={() => copyAndOpen(m)} style={btn('#25D366', '#fff')}>📋 להעתיק ולפתוח את הקבוצה ← שם להדביק (Ctrl+V)</button>
             <a href={`https://wa.me/?text=${encodeURIComponent(m.text(count))}`} target="_blank" rel="noreferrer" style={{ ...btn('transparent', ceo.textSecondary, ceo.border), textDecoration: 'none' }}>📤 לשלוח לעצמי לבדיקה</a>
             <button onClick={() => markSent(m.id)} style={btn('transparent', ceo.textSecondary, ceo.border)}>{sent[m.id] ? `✓ נשלח ${new Date(sent[m.id]).toLocaleDateString('he-IL', { day: 'numeric', month: 'numeric' })}` : '✓ נשלח'}</button>
           </div>
