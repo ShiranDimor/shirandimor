@@ -22,7 +22,7 @@ function urlBase64ToUint8Array(base64String: string) {
 }
 
 const card: React.CSSProperties = { background: 'radial-gradient(120% 140% at 100% 0%, rgba(255,45,120,0.16), transparent 60%), var(--bg-surface)', border: '1px solid rgba(255,45,120,0.35)', borderRadius: 16, padding: 18, margin: '0 0 18px' };
-const input: React.CSSProperties = { width: '100%', padding: '11px 12px', borderRadius: 10, border: '1px solid var(--border-hairline-strong)', background: 'var(--bg-base, #fff)', color: 'var(--text-primary)', fontSize: 15, fontFamily: 'inherit', marginBottom: 8 };
+const input: React.CSSProperties = { width: '100%', padding: '11px 12px', borderRadius: 8, border: '1px solid var(--border-hairline-strong)', background: 'var(--bg-surface)', color: 'var(--text-primary)', fontSize: 16, fontFamily: 'var(--font-body)', marginBottom: 8 };
 
 export default function PathFreeGate({ tier, onChange, compact = false }: { tier: Tier; onChange: () => void; compact?: boolean }) {
   const [name, setName] = useState('');
