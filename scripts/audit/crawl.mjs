@@ -10,7 +10,7 @@ const SITE = process.env.SITE || 'https://www.shirandimor.com';
 const RUN_ID = process.env.GITHUB_RUN_ID || String(Date.now());
 const MAX_PAGES = Number(process.env.MAX_PAGES || 45);
 const SEEDS = ['/', '/subscribe', '/lessons', '/lives', '/portfolio', '/path', '/trading-plan', '/announcements', '/business',
-  '/mentoring', '/trial', '/ad', '/account', '/journal', '/my-mentoring', '/login', '/terms', '/privacy', '/accessibility'];
+  '/mentoring', '/alerts', '/trial', '/ad', '/account', '/journal', '/my-mentoring', '/login', '/terms', '/privacy', '/accessibility'];
 const SKIP = /^\/(admin|api|auth)(\/|$)|logout|signout/i;
 const BLOCK = /facebook\.(net|com)\/tr|connect\.facebook|googletagmanager|google-analytics|clarity\.ms|\/_vercel\/insights|\/api\/track-event|doubleclick/i;
 
