@@ -1,5 +1,6 @@
 'use client';
 
+import { rememberAlertsLead } from '@/components/AlertsSignup';
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { supabase } from '@/lib/supabase';
@@ -167,6 +168,7 @@ export default function LivesPage() {
         try { localStorage.setItem(`live_access_${liveId}`, JSON.stringify({ joinInfo: data.joinInfo ?? null })); } catch (e) {}
       } else {
         trackFunnelEvent('live_registration_lead', { phone, email });
+        rememberAlertsLead(name, phone);
         setConfirmedLeadIds((prev) => new Set(prev).add(liveId));
         try { localStorage.setItem(`live_lead_${liveId}`, '1'); } catch (e) {}
       }

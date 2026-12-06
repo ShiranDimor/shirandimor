@@ -116,7 +116,7 @@ export default function NotificationBell() {
                 אנשים לא תמיד שמים לב שיש גלילה בתוך תיבה קטנה בתוך הדף, ולא מגיעים לכפתור
                 שם - זה גרם בפועל למנויים "לפספס" אותו לגמרי */}
             <div className="notif-bell-settings">
-              <PushNotificationButton />
+              <PushNotificationButton leadsCard={false} />
             </div>
             <div className="notif-bell-list">
               {items.length === 0 && <p className="notif-bell-empty">אין עדיין עדכונים</p>}

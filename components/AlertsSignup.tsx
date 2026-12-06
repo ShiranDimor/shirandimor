@@ -35,6 +35,16 @@ const box: React.CSSProperties = { fontSize: 14.5, lineHeight: 1.75, background:
 
 const LS_KEY = 'sd_alerts_lead';
 
+// טפסים אחרים באתר (שער הספרייה, הרשמה ללייב, מסלול הסוחר) שומרים כאן שם ונייד, כדי שכרטיס ההתראות
+// לא יבקש אותם שוב - לחיצה אחת ומפעילים
+export function rememberAlertsLead(name: string, phone: string) {
+  try {
+    const prev = JSON.parse(localStorage.getItem(LS_KEY) || 'null') || {};
+    const digits = (phone || '').replace(/\D/g, '');
+    localStorage.setItem(LS_KEY, JSON.stringify({ name: (name || '').trim() || prev.name || '', phone: digits || prev.phone || '' }));
+  } catch { /* לא קריטי */ }
+}
+
 export default function AlertsSignup({ compact = false }: { compact?: boolean }) {
   const [env, setEnv] = useState<Env>('checking');
   const [name, setName] = useState('');

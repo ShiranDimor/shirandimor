@@ -1,5 +1,6 @@
 'use client';
 
+import { rememberAlertsLead } from '@/components/AlertsSignup';
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { getJoinSource } from '@/lib/attribution';
@@ -52,6 +53,7 @@ export default function PathFreeGate({ tier, onChange, compact = false }: { tier
       body: JSON.stringify({ name: name.trim(), phone: digits, source: 'מסלול הסוחר - חינם', refSrc: getJoinSource() }),
     }).catch(() => {});
     setPathLead({ name: name.trim(), phone: digits, at: new Date().toISOString() });
+    rememberAlertsLead(name.trim(), digits);
     trackFunnelEvent('path_lead', { phone: digits });
     setBusy(false);
     onChange();

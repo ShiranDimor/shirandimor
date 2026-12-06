@@ -1,5 +1,6 @@
 'use client';
 
+import { rememberAlertsLead } from '@/components/AlertsSignup';
 import { getJoinSource } from '@/lib/attribution';
 import { useEffect, useState, type CSSProperties } from 'react';
 import Link from 'next/link';
@@ -129,6 +130,7 @@ export default function LessonsLibraryPage() {
 
     setEntering(false);
 
+    rememberAlertsLead(name, phone);
     if (matched === 'subscriber' || matched === 'updates') {
       setEnterResult(matched as 'subscriber' | 'updates');
       return;

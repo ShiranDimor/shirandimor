@@ -16,6 +16,7 @@ import CountUp from '@/components/CountUp';
 import MonthlyReturnBubbles from '@/components/MonthlyReturnBubbles';
 import TradeDisclaimer from '@/components/TradeDisclaimer';
 import { buildMonthlyPortfolioReturns, type MonthlyReturn } from '@/lib/portfolioStats';
+import { hasPushSubscription } from '@/lib/course/progress';
 
 type Trade = {
   id: string;
@@ -37,10 +38,13 @@ export default function HomePage() {
   // המכירה למנוי/ה - accessChecked; ואם הבדיקה נתקעת (רשת), אחרי 2.5 שניות מציגים כמבקר/ת
   const [accessChecked, setAccessChecked] = useState(false);
   const [firstName, setFirstName] = useState('');
+  // ליד שכבר מקבל/ת התראות - הכפתור הצף מזמין לשלב הבא (₪1) במקום "להפעיל התראות" שכבר פעילות
+  const [pushOn, setPushOn] = useState(false);
   const [monthlyReturns, setMonthlyReturns] = useState<MonthlyReturn[]>([]);
   useEffect(() => {
     captureSourceFromUrl();
     loadTrades();
+    hasPushSubscription().then(setPushOn).catch(() => {});
     const t = window.setTimeout(() => setAccessChecked(true), 2500);
     return () => window.clearTimeout(t);
   }, []);
@@ -333,11 +337,15 @@ export default function HomePage() {
       </>
       )}
 
-      {showStickyCta && !hasFullAccess && (
+      {showStickyCta && !hasFullAccess && accessChecked && (
         <div className="sticky-cta">
-          <button onClick={scrollToHeroNotify}>
-            הפעלת עדכונים בזמן אמת - ללא עלות
-          </button>
+          {pushOn ? (
+            <Link href="/subscribe" style={{ display: 'block', textAlign: 'center', textDecoration: 'none' }} className="sticky-cta-link">מדברים עסקאות - חודש ראשון ב-₪1 ←</Link>
+          ) : (
+            <button onClick={scrollToHeroNotify}>
+              הפעלת עדכונים בזמן אמת - ללא עלות
+            </button>
+          )}
         </div>
       )}
     </div>

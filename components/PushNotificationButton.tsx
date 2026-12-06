@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import AlertsSignup from '@/components/AlertsSignup';
 import { getJoinSource } from '@/lib/attribution';
 import { useEffect, useState } from 'react';
 import { supabase } from '@/lib/supabase';
@@ -27,12 +28,15 @@ type Props = {
   // כשמגיעים מקישור עם ?join=1 (מעמודים אחרים שמפנים לכאן) - פותח ישר את שער ההרשמה בלי
   // ללחוץ קודם על הכפתור, בדיוק כמו ההתנהגות הישנה של showLeadForm=true מה-URL
   autoOpenLeadForm?: boolean;
+  // 6.12: מי שאינו מנוי/ה רואה בעמודים את כרטיס ההתראות האחיד (AlertsSignup) - עובד בכל טלפון ובתוך
+  // אפליקציות, וממלא מראש שם ונייד שכבר נמסרו בטופס אחר באתר. false - רק בפעמון (חלון קטן)
+  leadsCard?: boolean;
 };
 
 // כפתור הפעלת התראות פוש - לדפדפן שתומך (Chrome/Edge/Firefox בכל פלטפורמה, Safari רק אחרי
 // שהאתר נוסף למסך הבית ב-iOS). מנוי מחובר נרשם ישר; מי שאינו מנוי (גם בלי להיות מחובר בכלל)
 // עובר קודם "שער הרשמה" קצר (שם+נייד+מייל) שהופך אותו לליד, בדיוק כמו טפסי ליד אחרים באתר
-export default function PushNotificationButton({ variant = 'default', autoOpenLeadForm = false }: Props) {
+export default function PushNotificationButton({ variant = 'default', autoOpenLeadForm = false, leadsCard = true }: Props) {
   const [status, setStatus] = useState<Status>('checking');
   const [busy, setBusy] = useState(false);
   const [isSubscriber, setIsSubscriber] = useState(false);
@@ -199,6 +203,8 @@ export default function PushNotificationButton({ variant = 'default', autoOpenLe
   }
 
   if (status === 'checking') return null;
+
+  if (variant === 'default' && leadsCard && !isSubscriber) return <AlertsSignup compact />;
 
   // 6.12: באייפון בלי מסך הבית / בתוך אינסטגרם-פייסבוק - במקום בלוק הוראות בראש כל עמוד (או כלום),
   // שורה אחת שקטה לעמוד ההתראות, שמטפל בכל המקרים (כולל שמירת שם ונייד לפני ההוראות)
