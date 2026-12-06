@@ -95,7 +95,8 @@ export default function PushCampaignPage() {
       const { data: { session } } = await supabase.auth.getSession();
       const res = await fetch('/api/admin/ceo-metrics', { headers: { Authorization: `Bearer ${session?.access_token}` } }).catch(() => null);
       const j = res && res.ok ? await res.json().catch(() => null) : null;
-      if (j?.current && typeof j.current.lead_push === 'number') setCount(j.current.lead_push);
+      const g = (j?.goals || []).find((x: any) => x.key === 'lead_push');
+      if (g && typeof g.current === 'number') setCount(g.current);
       const { data } = await supabase.from('admin_dismissals').select('item_id, dismissed_at').like('item_id', 'pushkit-%');
       setSent(Object.fromEntries((data || []).map((d: any) => [d.item_id.replace('pushkit-', ''), d.dismissed_at])));
     })();
@@ -146,6 +147,7 @@ export default function PushCampaignPage() {
         <div style={{ display: 'flex', alignItems: 'baseline', gap: 10, flexWrap: 'wrap' }}>
           <div style={{ fontSize: 34, fontWeight: 800 }}>{count ?? '…'}<span style={{ fontSize: 18, color: ceo.textTertiary, fontWeight: 600 }}> / {GOAL}</span></div>
           <div style={{ fontSize: 14, color: ceo.textSecondary }}>מקבלים התראות בלי מנוי (מתעדכן לבד)</div>
+          {count !== null && <div style={{ fontSize: 14, fontWeight: 700, color: count >= GOAL ? ceo.success : ceo.accent }}>{count >= GOAL ? 'הגענו ליעד 🎉' : `חסרים עוד ${GOAL - count} עד יום שישי (12.12)`}</div>}
         </div>
         <div style={{ height: 8, background: ceo.borderSoft, borderRadius: 8, marginTop: 10, overflow: 'hidden' }}><div style={{ width: `${pct}%`, height: '100%', background: ceo.accent }} /></div>
         <div style={{ fontSize: 13, color: ceo.textSecondary, marginTop: 12, lineHeight: 1.7 }}>
