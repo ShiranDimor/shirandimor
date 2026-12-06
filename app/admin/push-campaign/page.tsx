@@ -12,6 +12,7 @@ import { ceo } from '@/lib/ceoTheme';
 
 const GROUP_URL = 'https://chat.whatsapp.com/KTeIptI2rAY0gyBEGpwVrh';
 const LINK = (src: string) => `https://www.shirandimor.com/alerts?source=${src}`;
+const SUB = 'https://www.shirandimor.com/subscribe?source=';
 const GOAL = 50;
 
 type Msg = { id: string; day: string; when: string; why: string; media?: { url: string; type: 'image' | 'video'; name: string }; text: (n: number | null) => string };
