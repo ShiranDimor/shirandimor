@@ -3,6 +3,7 @@
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { supabase } from '@/lib/supabase';
+import NewLeadsBanner from '@/components/admin/NewLeadsBanner';
 import CeoShell from '@/components/admin/ceo/CeoShell';
 import GlobalSearch from '@/components/admin/ceo/GlobalSearch';
 import QuickCreateModal from '@/components/admin/ceo/QuickCreateModal';
@@ -340,6 +341,9 @@ export default function AdminDashboard() {
         ...(termsMissing > 0 ? [{ text: `הסכם: ${termsMissing === 1 ? 'מנוי אחד עוד לא אישר' : `${termsMissing} מנויים עוד לא אישרו`} (נכנסים לאתר ומאשרים בכניסה הראשונה)`, href: '/admin/subscribers?terms=missing' }] : []),
       ]} />
 
+
+      {/* לידים חדשים שמחכים להודעה ממנה (שירן 6.12) - רק כשיש */}
+      <NewLeadsBanner />
 
       {/* משימת העל של השבוע (6.12-12.12) - כפתור בולט לתוכנית ולהודעות לקבוצה */}
       <Link href="/admin/push-campaign" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, background: ceo.accent, color: '#fff', borderRadius: '14px', padding: '14px 18px', marginBottom: '16px', textDecoration: 'none', fontWeight: 700 }}>

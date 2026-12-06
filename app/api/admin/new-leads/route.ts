@@ -1,0 +1,42 @@
+import { NextResponse } from 'next/server';
+import { supabaseAdmin } from '@/lib/instantLogin';
+import { listNewLeads, markLeadSent } from '@/lib/newLeads';
+
+export const dynamic = 'force-dynamic';
+
+// לידים חדשים מקבוצת "לידים חדשים" במאנדיי + סימון "✓ נשלח" / "הסר" (ר' lib/newLeads.ts).
+// ווטסאפ: השרת לא שולח כלום - רק קורא ומעדכן סטטוס במאנדיי. שירן שולחת בעצמה מהקישור wa.me.
+async function isAdmin(request: Request): Promise<boolean> {
+  const token = (request.headers.get('Authorization') || '').replace('Bearer ', '');
+  if (!token) return false;
+  const { data: { user } } = await supabaseAdmin.auth.getUser(token);
+  if (!user) return false;
+  const { data } = await supabaseAdmin.from('profiles').select('role').eq('id', user.id).single();
+  return data?.role === 'admin';
+}
+
+export async function GET(request: Request) {
+  if (!(await isAdmin(request))) return NextResponse.json({ error: 'אין הרשאה' }, { status: 401 });
+  try {
+    const leads = await listNewLeads();
+    return NextResponse.json({ leads });
+  } catch (e) {
+    console.error('new-leads list failed', e);
+    return NextResponse.json({ error: 'לא הצלחנו לקרוא את הלידים ממאנדיי - כדאי לנסות שוב בעוד רגע' }, { status: 502 });
+  }
+}
+
+export async function POST(request: Request) {
+  if (!(await isAdmin(request))) return NextResponse.json({ error: 'אין הרשאה' }, { status: 401 });
+  const body = await request.json().catch(() => ({}));
+  const itemId = String(body.itemId || '');
+  const stage = body.stage as 'first' | 'followup' | 'remove';
+  if (!/^\d+$/.test(itemId) || !['first', 'followup', 'remove'].includes(stage)) return NextResponse.json({ error: 'בקשה לא תקינה' }, { status: 400 });
+  try {
+    await markLeadSent(itemId, stage);
+    return NextResponse.json({ ok: true });
+  } catch (e) {
+    console.error('new-leads mark failed', e);
+    return NextResponse.json({ error: 'העדכון במאנדיי לא הצליח - כדאי לנסות שוב' }, { status: 502 });
+  }
+}
