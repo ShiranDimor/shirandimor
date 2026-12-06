@@ -6,7 +6,7 @@ spec: {"name", "start", "end", "kicker", "title", "chunks": [[t0, t1, "text"], .
 import json, os, subprocess, sys
 from playwright.sync_api import sync_playwright
 
-OUT = '/tmp/claude-0/rec/out'
+OUT = os.environ.get('REELS_OUT', '/tmp/claude-0/rec/out')
 INK, PAPER, MUTE, RULE, PINK = '#1A181C', '#F3EFE8', '#9A949C', '#3A353D', '#FF2D78'
 FONTS = 'https://fonts.googleapis.com/css2?family=Frank+Ruhl+Libre:wght@700;900&family=Rubik:wght@400;500;600;700&display=swap'
 CHART_Y, CHART_H = 470, 400
@@ -40,7 +40,8 @@ def cap_html(text):
 
 
 with sync_playwright() as p:
-    b = p.chromium.launch(executable_path='/usr/bin/google-chrome')
+    chrome = os.environ.get('CHROME_PATH', '/usr/bin/google-chrome')
+    b = p.chromium.launch(executable_path=chrome) if os.path.exists(chrome) else p.chromium.launch()
     pg = b.new_page(viewport={'width': 1080, 'height': 1920})
     pg.set_content(bg_html, wait_until='networkidle'); pg.evaluate('document.fonts.ready')
     pg.screenshot(path=f'{work}/bg.png')
