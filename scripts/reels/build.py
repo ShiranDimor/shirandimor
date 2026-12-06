@@ -5,6 +5,7 @@
 #              "segments": [[a,b],...] (שניות בהקלטה, כל קטע מתחיל ~0.5 שנ' לפני המילה הראשונה ונגמר אחרי סוף משפט),
 #              "chunks": [[a,b,"כתובית"], ...] (שניות בהקלטה)}
 import json, os, subprocess, sys
+import numpy as np
 
 job = json.load(open(sys.argv[1]))
 SRC = sys.argv[2]
@@ -19,17 +20,71 @@ def rel(segs, chunks):
     for a, b, t in chunks:
         off = 0
         for s0, s1 in segs:
-            if s0 - 0.01 <= a <= s1 + 0.01:
+            if s0 - 0.8 <= a <= s1 + 0.01:
                 out.append([round(1 + off + max(a, s0) - s0, 2), round(1 + off + min(b, s1) - s0, 2), t])
                 break
             off += s1 - s0
     return out
 
 
+def db_profile(a, b):
+    # עוצמה כל 50ms בקטע [a,b] של ההקלטה המקורית
+    pcm = subprocess.run(['ffmpeg', '-v', 'error', '-ss', str(max(0, a)), '-t', str(b - max(0, a)), '-i', SRC, '-vn', '-ac', '1', '-ar', '16000', '-f', 's16le', '-'], capture_output=True).stdout
+    x = np.frombuffer(pcm, np.int16).astype(np.float32) / 32768
+    w = 800
+    x = x[: len(x) // w * w].reshape(-1, w)
+    return max(0, a), 20 * np.log10(np.sqrt((x ** 2).mean(axis=1)) + 1e-9)
+
+
+def silences(a, b, thr, min_len):
+    t0, db = db_profile(a, b)
+    q = db < thr
+    out, i = [], 0
+    while i < len(q):
+        if q[i]:
+            j = i
+            while j < len(q) and q[j]: j += 1
+            if (j - i) * 0.05 >= min_len: out.append((t0 + i * 0.05, t0 + j * 0.05))
+            i = j
+        else:
+            i += 1
+    return out
+
+
+def snap(segs):
+    # זמני התמלול זזים בחצי שנייה ויותר - מיישרים כל גבול לשקט אמיתי בקול, כדי שכל קטע יתחיל לפני מילה ויסתיים אחרי מילה
+    # (הבדיקה check.py דורשת 0.3-1.2 שנ' שקט בפתיחה ו-0.4 שנ' שקט בסוף)
+    _, ref = db_profile(segs[0][0], segs[-1][1])
+    thr = max(-38.0, float(np.percentile(ref, 90)) - 22) - 2  # קצת יותר מחמיר מ-check.py
+    out = []
+    for k, (a, b) in enumerate(segs):
+        ss = silences(a - 1.5, a + 1.2, thr, 0.3)
+        if ss:
+            # עדיפות לשקט שנגמר לפני המילה הראשונה המשוערת (לא לדלג על מילים), האחרון מביניהם
+            pre = [g for g in ss if g[1] <= a + 0.9]
+            s0, s1 = max(pre, key=lambda g: g[1]) if pre else min(ss, key=lambda g: abs(g[1] - (a + 0.5)))
+            a2 = max(s0, s1 - 0.55)
+        else:
+            a2 = a
+            print('no silence before', a)
+        es = silences(b - 1.2, b + 1.8, thr, 0.5)
+        if es:
+            # עדיפות לשקט שמתחיל אחרי המילה האחרונה המשוערת (לא לקטוע), הראשון מביניהם
+            post = [g for g in es if g[0] >= b - 0.4]
+            e0, e1 = min(post, key=lambda g: g[0]) if post else min(es, key=lambda g: abs(g[0] - (b - 0.2)))
+            b2 = min(e1, e0 + 0.5)
+        else:
+            b2 = b
+            print('no silence after', b)
+        out.append([round(a2, 2), round(b2, 2)])
+    return out
+
+
 summary = []
 for r in job['reels']:
     name = r['name']
-    segs = r['segments']
+    segs = snap(r['segments']) if r.get('snap', True) else r['segments']
+    print(name, 'segments', r['segments'], '->', segs)
     # קטעים מההקלטה המקורית, עם שנייה ריפוד בתחילת הראשון ובסוף האחרון (compose חותך לפי segments בתוך ה-pre)
     pad = [list(x) for x in segs]
     pad[0][0] -= 1
