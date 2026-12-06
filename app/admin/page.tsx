@@ -8,6 +8,7 @@ import GlobalSearch from '@/components/admin/ceo/GlobalSearch';
 import QuickCreateModal from '@/components/admin/ceo/QuickCreateModal';
 import CeoCharts from '@/components/admin/ceo/CeoCharts';
 import CommandInbox from '@/components/admin/ceo/CommandInbox';
+import TodayTasks from '@/components/admin/ceo/TodayTasks';
 import { ceo, statusBadge, formatHeDate, formatHeDateTime } from '@/lib/ceoTheme';
 
 type AttentionItem = {
@@ -337,12 +338,41 @@ export default function AdminDashboard() {
       ]} />
 
 
+      {/* "היום שלך" (שירן 6.12, אחרי 11 שאלות): הדבר הכי חשוב היום, 4 מספרים בלבד (מנויים, כסף, לידים),
+          ומה לעשות היום - עם ווטסאפ מוכן. כל השאר מקופל ב"עוד" למטה */}
+      <div style={{ background: ceo.surface, border: `1px solid ${ceo.border}`, borderRadius: '14px', padding: '16px 18px', marginBottom: '16px' }}>
+        <div style={{ fontSize: '12px', color: ceo.textTertiary, fontWeight: 600, marginBottom: '4px' }}>
+          היום שלך · {new Date().toLocaleDateString('he-IL', { weekday: 'long', day: 'numeric', month: 'numeric', timeZone: 'Asia/Jerusalem' })}
+        </div>
+        {review && review.review_date === new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Jerusalem' }) && (
+          <div style={{ fontSize: '15px', fontWeight: 700, lineHeight: 1.55, marginBottom: '12px' }}>{review.headline}</div>
+        )}
+        <CeoCharts only={['paying', 'mrr', 'leads_week', 'trials_month']} tilesOnly />
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: '14px', marginTop: '6px' }}>
+          <div style={{ flex: '2 1 320px', minWidth: 0 }}><TodayTasks /></div>
+          {review?.calendar && review.review_date === new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Jerusalem' }) && (
+            <div style={{ flex: '1 1 220px', minWidth: 0 }}>
+              <div style={{ fontSize: '12px', fontWeight: 700, color: ceo.textSecondary, marginBottom: '8px' }}>ביומן היום</div>
+              <div style={{ fontSize: '13px', lineHeight: 1.7, whiteSpace: 'pre-line', background: ceo.surfaceRaised, borderRadius: '10px', padding: '10px 12px' }}>{review.calendar}</div>
+            </div>
+          )}
+        </div>
+      </div>
+
+      {/* כל השאר - מקופל. העמוד הראשי = מה שמחכה לך, מה לעשות, והמספרים. השאר למי שרוצה להעמיק
+          (שירן 4.12: "המון רעש ומידע שלא תמיד נחוץ") - שום דבר לא נמחק, רק לא צועק */}
+      <details style={{ background: ceo.surface, border: `1px solid ${ceo.border}`, borderRadius: '14px', padding: '12px 18px' }}>
+        <summary style={{ cursor: 'pointer', fontSize: '13.5px', fontWeight: 600, color: ceo.textSecondary }}>
+          עוד: הסקירה המלאה, גרפים, מצב תחומי העסק, קיצורי דרך וכלים
+          {staleAutomationsCount > 0 && <span style={{ color: ceo.warning }}> · {staleAutomationsCount} דברים טכניים לבדיקה</span>}
+        </summary>
+        <div style={{ marginTop: '16px' }}>
       {/* תמונת הבוקר - "מה קורה" במבט אחד: כותרת, המספרים מול אתמול והיומן של היום פתוחים; מה הצוות
           עשה, סושיאל וסיכום שבוע - בלחיצה (שירן 5.12: "איפה אני רואה מה קורה ומה צריך לעשות") */}
       {review && (
         <div style={{ background: ceo.surface, border: `1px solid ${ceo.border}`, borderRadius: '14px', padding: '16px 18px', marginBottom: '16px' }}>
           <div style={{ fontSize: '12px', color: ceo.textTertiary, fontWeight: 600, marginBottom: '4px' }}>
-            תמונת הבוקר · {formatHeDate(review.review_date)}{review.review_date !== new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Jerusalem' }) ? ' · הסקירה האחרונה (בשבת אין סקירה)' : ''}
+            הסקירה המלאה · {formatHeDate(review.review_date)}{review.review_date !== new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Jerusalem' }) ? ' · הסקירה האחרונה (בשבת אין סקירה)' : ''}
           </div>
           <div style={{ fontSize: '15px', fontWeight: 700, lineHeight: 1.55, marginBottom: '10px' }}>{review.headline}</div>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: '12px' }}>
@@ -376,17 +406,9 @@ export default function AdminDashboard() {
         </div>
       )}
 
-      {/* יעדים וגרפים */}
-      <CeoCharts />
+      {/* יעדים נוספים וגרפים */}
+      <CeoCharts only={['churn', 'reach']} />
 
-      {/* כל השאר - מקופל. העמוד הראשי = מה שמחכה לך, מה לעשות, והמספרים. השאר למי שרוצה להעמיק
-          (שירן 4.12: "המון רעש ומידע שלא תמיד נחוץ") - שום דבר לא נמחק, רק לא צועק */}
-      <details style={{ background: ceo.surface, border: `1px solid ${ceo.border}`, borderRadius: '14px', padding: '12px 18px' }}>
-        <summary style={{ cursor: 'pointer', fontSize: '13.5px', fontWeight: 600, color: ceo.textSecondary }}>
-          עוד: מצב תחומי העסק, קיצורי דרך וכלים
-          {staleAutomationsCount > 0 && <span style={{ color: ceo.warning }}> · {staleAutomationsCount} דברים טכניים לבדיקה</span>}
-        </summary>
-        <div style={{ marginTop: '16px' }}>
       {/* מה דורש תשומת לב - רק כשיש משהו */}
       {attentionItems.length > 0 && <div style={{ background: ceo.surface, border: `1px solid ${ceo.border}`, borderRadius: '14px', padding: '20px 22px', marginBottom: '22px' }}>
         <h2 style={{ margin: '0 0 14px', fontSize: '15.5px', fontWeight: 700 }}>מה דורש את תשומת הלב שלי?</h2>

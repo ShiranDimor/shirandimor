@@ -167,7 +167,8 @@ function Delta({ now, prev, suffix = '' }: { now: number | null; prev: number | 
 // כרטיס בלי רשימת שמות - לחיצה מובילה לעמוד שבו רואים את הפירוט (שירן 4.12: "להגיע לאן שצריך")
 const TILE_LINKS: Record<string, string> = { mrr: '/admin/subscribers', reach: '/admin/push-subscriptions', leads_week: 'https://shirandimor-company.monday.com/boards/1815901970' };
 
-export default function CeoCharts() {
+// only = אילו יעדים להציג (בסדר הזה); tilesOnly = בלי הגרפים (כרטיס "היום שלך" בראש הלוח, שירן 6.12: 3-4 מספרים בלבד)
+export default function CeoCharts({ only, tilesOnly = false }: { only?: string[]; tilesOnly?: boolean } = {}) {
   const [m, setM] = useState<Metrics | null>(null);
   const [err, setErr] = useState(false);
   const [open, setOpen] = useState<string | null>(null);
@@ -183,20 +184,20 @@ export default function CeoCharts() {
   if (err) return <p style={{ fontSize: '13px', color: ceo.danger }}>לא הצלחנו לטעון את הנתונים לגרפים.</p>;
   if (!m) return <div style={{ height: '320px', borderRadius: '14px', background: ceo.surfaceRaised, marginBottom: '22px' }} />;
 
-  const goalOrder = ['mrr', 'paying', 'trials_month', 'churn', 'leads_week', 'reach'];
+  const goalOrder = only || ['mrr', 'paying', 'trials_month', 'churn', 'leads_week', 'reach'];
   const goals = goalOrder.map((k) => m.goals.find((g) => g.key === k)).filter(Boolean) as Goal[];
   const agentDot = { ok: C.green, warn: '#CA8A04', late: C.orange, error: C.pink, idle: C.gray } as const;
 
   return (
-    <div style={{ marginBottom: '22px' }}>
+    <div style={{ marginBottom: tilesOnly ? 0 : '22px' }}>
       <style>{`
-        .ceoGoals { display: grid; grid-template-columns: repeat(6, 1fr); gap: 12px; margin-bottom: 14px; }
+        .ceoGoals.g${goals.length} { display: grid; grid-template-columns: repeat(${goals.length}, 1fr); gap: 12px; margin-bottom: 14px; }
         .ceoCharts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
-        @media (max-width: 1200px) { .ceoGoals { grid-template-columns: repeat(3, 1fr); } .ceoCharts { grid-template-columns: repeat(2, 1fr); } }
-        @media (max-width: 700px) { .ceoGoals { grid-template-columns: repeat(2, 1fr); } .ceoCharts { grid-template-columns: 1fr; } .ceoChartCard { grid-column: span 1 !important; } }
+        @media (max-width: 1200px) { .ceoGoals.g${goals.length} { grid-template-columns: repeat(${goals.length % 3 === 0 ? 3 : 2}, 1fr); } .ceoCharts { grid-template-columns: repeat(2, 1fr); } }
+        @media (max-width: 700px) { .ceoGoals.g${goals.length} { grid-template-columns: repeat(2, 1fr); } .ceoCharts { grid-template-columns: 1fr; } .ceoChartCard { grid-column: span 1 !important; } }
       `}</style>
 
-      <div className="ceoGoals">{goals.map((g) => <GoalTile key={g.key} g={g} trials={m.kpi.trials} active={open === g.key} onClick={m.lists?.[g.key] ? () => setOpen(open === g.key ? null : g.key) : TILE_LINKS[g.key] ? () => { const u = TILE_LINKS[g.key]; if (u.startsWith('http')) window.open(u, '_blank', 'noopener'); else window.location.href = u; } : undefined} />)}</div>
+      <div className={`ceoGoals g${goals.length}`}>{goals.map((g) => <GoalTile key={g.key} g={g} trials={m.kpi.trials} active={open === g.key} onClick={m.lists?.[g.key] ? () => setOpen(open === g.key ? null : g.key) : TILE_LINKS[g.key] ? () => { const u = TILE_LINKS[g.key]; if (u.startsWith('http')) window.open(u, '_blank', 'noopener'); else window.location.href = u; } : undefined} />)}</div>
       {open && m.lists?.[open] && (
         <div style={{ background: ceo.surface, border: `1px solid ${ceo.accent}`, borderRadius: '14px', padding: '14px 16px', marginBottom: '14px' }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
@@ -212,7 +213,7 @@ export default function CeoCharts() {
       )}
 
       {/* הגרפים - מקופלים כברירת מחדל: היעדים למעלה הם תמונת המצב, הגרפים למי שרוצה להעמיק (שירן 4.12: פחות רעש) */}
-      <details>
+      {!tilesOnly && <details>
         <summary style={{ cursor: 'pointer', fontSize: '13px', fontWeight: 600, color: ceo.textSecondary, padding: '4px 2px 10px' }}>גרפים ומגמות · הכנסה, מנויים, לידים, משפך והצוות</summary>
       <div className="ceoCharts">
         <Card title="הכנסה חודשית" sub={m.kpi.mrr !== null ? undefined : 'אין נתונים'}>
@@ -251,7 +252,7 @@ export default function CeoCharts() {
           </div>
         </Card>
       </div>
-      </details>
+      </details>}
     </div>
   );
 }
