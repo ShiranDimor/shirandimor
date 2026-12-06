@@ -19,7 +19,9 @@ export function buildMonthlyPortfolioReturns(
   for (const t of closedTrades) {
     if (!t.closed_at) continue;
     const d = new Date(t.closed_at);
-    const key = `${d.getFullYear()}-${d.getMonth()}`;
+    // חודש עם אפס מוביל (2026-09, 2026-10) - בלי זה המיון כטקסט שם את "2026-9" אחרי "2026-10",
+    // ו"3 החודשים האחרונים" דילגו על נובמבר/דצמבר והציגו אוג-אוק (נמצא בבקר האיכות 6.12)
+    const key = `${d.getFullYear()}-${String(d.getMonth()).padStart(2, '0')}`;
     if (!byMonth.has(key)) byMonth.set(key, []);
     byMonth.get(key)!.push(t);
   }

@@ -302,7 +302,9 @@ https://www.shirandimor.com/lives
       // רץ כל 5 דקות דרך pg_cron (ר' app/api/cron/live-starting-soon) - יוצא כ-30 דק' לפני הלייב.
       // הקרון היומי של Vercel רץ "מתישהו בתוך השעה" (1.12 רץ ב-16:17 ללייב של 16:30) - לכן הוחלף
       if (minutesUntil < 0 || minutesUntil > 32) return { reason: 'not_starting_soon' };
-      return { vars: liveVars(live) };
+      // הפתיחה לפי השעה האמיתית (יוצא חצי שעה לפני כל לייב - גם 16:00 וגם 19:30), לא לפי scheduledHour
+      // קבוע - אחרת לייב של 20:00 נפתח ב"צהריים טובים" (קרה ב-3.12)
+      return { vars: { ...liveVars(live), greeting: greetingForHour(israelNow().getHours()) } };
     },
     scheduledHour: 16,
     closingPlan: 'daily',
