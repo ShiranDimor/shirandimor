@@ -114,7 +114,7 @@ async function nextLiveText(): Promise<string> {
   const d = new Date(data.scheduled_at);
   const day = d.toLocaleDateString('he-IL', { weekday: 'long', day: 'numeric', month: 'numeric', timeZone: 'Asia/Jerusalem' });
   const time = d.toLocaleTimeString('he-IL', { hour: '2-digit', minute: '2-digit', hour12: false, timeZone: 'Asia/Jerusalem' });
-  return `${day} ב-${time} - ${data.title}`;
+  return `${day} ב-${time} - ${String(data.title).replace(/\s*\(\d{1,2}\.\d{1,2}\.\d{4}\)\s*$/, '')}`;
 }
 
 // צעד עם skipIf - מדלגים עליו אם המנוי/ה כבר עשו את הדבר (onboarding_status)
