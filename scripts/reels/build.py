@@ -63,16 +63,17 @@ def snap(segs):
             # עדיפות לשקט שנגמר לפני המילה הראשונה המשוערת (לא לדלג על מילים), האחרון מביניהם
             pre = [g for g in ss if g[1] <= a + 0.9]
             s0, s1 = max(pre, key=lambda g: g[1]) if pre else min(ss, key=lambda g: abs(g[1] - (a + 0.5)))
-            a2 = max(s0, s1 - 0.55)
+            a2 = max(s0 + 0.15, s1 - 0.6)  # לא בקצה השקט (נשימה/סוף מילה קודמת)
         else:
             a2 = a
             print('no silence before', a)
-        es = silences(b - 1.2, b + 1.8, thr, 0.5)
+        es = silences(b - 3.0, b + 1.8, thr, 0.5) or silences(b - 3.0, b + 1.8, thr, 0.35)
         if es:
-            # עדיפות לשקט שמתחיל אחרי המילה האחרונה המשוערת (לא לקטוע), הראשון מביניהם
+            # עדיפות לשקט שמתחיל אחרי המילה האחרונה המשוערת (לא לקטוע); אם אין - ההפסקה האחרונה לפני (לסיים קצת מוקדם, בסוף משפט)
             post = [g for g in es if g[0] >= b - 0.4]
-            e0, e1 = min(post, key=lambda g: g[0]) if post else min(es, key=lambda g: abs(g[0] - (b - 0.2)))
-            b2 = min(e1, e0 + 0.5)
+            pre = [g for g in es if g[0] < b - 0.4]
+            e0, e1 = min(post, key=lambda g: g[0]) if post else max(pre, key=lambda g: g[0])
+            b2 = min(e1 - 0.05, e0 + 0.75)
         else:
             b2 = b
             print('no silence after', b)
