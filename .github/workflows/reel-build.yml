@@ -21,16 +21,16 @@ jobs:
       SITE: https://www.shirandimor.com
     steps:
       - uses: actions/checkout@v4
+      # playwright 1.49.1 לא נבנה על פייתון 3.14 (greenlet) - נועלים 3.12
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
       - name: Read job
         id: job
         run: |
           test -f reel-job.json
           echo "mode=$(jq -r .mode reel-job.json)" >> "$GITHUB_OUTPUT"
           echo "drive_id=$(jq -r .drive_id reel-job.json)" >> "$GITHUB_OUTPUT"
-      - name: Download recording
-        run: |
-          curl -sSL --fail -o /tmp/src.mp4 "https://drive.usercontent.google.com/download?id=${{ steps.job.outputs.drive_id }}&export=download&confirm=t"
-          ls -la /tmp/src.mp4
       - name: Install tools
         env:
           DEBIAN_FRONTEND: noninteractive
@@ -38,17 +38,25 @@ jobs:
           sudo rm -f /var/lib/man-db/auto-update
           sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends ffmpeg >/dev/null
           pip install -q numpy
+          if [ "${{ steps.job.outputs.mode }}" = build ]; then
+            pip install -q playwright==1.49.1
+            python3 -m playwright install --with-deps chromium >/dev/null
+          else
+            pip install -q faster-whisper
+          fi
+      - name: Download recording
+        # ההורדה אחרי התקנת הכלים - כך שאם ההתקנה נופלת, העותק המשותף לא ירד לשווא
+        run: |
+          curl -sSL --fail -o /tmp/src.mp4 "https://drive.usercontent.google.com/download?id=${{ steps.job.outputs.drive_id }}&export=download&confirm=t"
+          ls -la /tmp/src.mp4
       - name: Transcribe
         if: steps.job.outputs.mode == 'transcribe'
         run: |
-          pip install -q faster-whisper
           python3 scripts/reels/transcribe.py /tmp/src.mp4 /tmp/transcript.json
           python3 scripts/reels/post_source.py "$(jq -r .live_key reel-job.json)" /tmp/src.mp4 /tmp/transcript.json "$(jq -r .title reel-job.json)"
       - name: Build reels
         if: steps.job.outputs.mode == 'build'
         run: |
-          pip install -q playwright==1.49.1
-          python3 -m playwright install --with-deps chromium >/dev/null
           python3 scripts/reels/build.py reel-job.json /tmp/src.mp4
           git config user.name "reel-build"
           git config user.email "reel-build@users.noreply.github.com"
