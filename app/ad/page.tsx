@@ -30,7 +30,7 @@ export default function AdLandingPage() {
       if (!res.ok) return;
       const { open, closed, initialBalance } = await res.json();
       if (open) setOpenCount(open.length);
-      if (closed && closed.length > 0) setMonthlyReturns(buildMonthlyPortfolioReturns(closed, initialBalance, 3));
+      if (closed && closed.length > 0) setMonthlyReturns(buildMonthlyPortfolioReturns(closed, initialBalance, 4));
       setLoaded(true);
     } catch (e) {
       // לא קריטי לעמוד הזה - אם נכשל, פשוט לא מציגים את בלוק ההוכחה החי, בלי לשבור את שאר הדף
@@ -94,7 +94,7 @@ export default function AdLandingPage() {
           <>
             <MonthlyReturnBubbles months={monthlyReturns} />
             <p style={{ fontSize: '10.5px', color: 'var(--text-tertiary)', marginTop: '8px', marginBottom: 0 }}>
-              רווח/הפסד בפועל על התיק, ל-3 החודשים האחרונים - כולל ההפסדים, לא רק ההצלחות.
+              רווח/הפסד בפועל על התיק, ל-4 החודשים האחרונים - כולל ההפסדים, לא רק ההצלחות.
             </p>
           </>
         ) : (

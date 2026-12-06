@@ -92,7 +92,7 @@ export default function HomePage() {
         setOpenCount(open.length);
       }
       if (closed && closed.length > 0) {
-        setMonthlyReturns(buildMonthlyPortfolioReturns(closed, initialBalance, 3));
+        setMonthlyReturns(buildMonthlyPortfolioReturns(closed, initialBalance, 4));
       }
     } catch (e) {
       // בלי try/catch כאן, שגיאה הייתה משאירה את התצוגה בשקט על 0 עסקאות בלי שום סימן לבעיה
@@ -199,7 +199,7 @@ export default function HomePage() {
             <>
               <MonthlyReturnBubbles months={monthlyReturns} />
               <p style={{ fontSize: '10.5px', color: 'var(--text-tertiary)', marginTop: '8px', marginBottom: 0 }}>
-                רווח/הפסד בפועל על התיק, ל-3 החודשים האחרונים - כולל ההפסדים, לא רק ההצלחות.
+                רווח/הפסד בפועל על התיק, ל-4 החודשים האחרונים - כולל ההפסדים, לא רק ההצלחות.
               </p>
             </>
           ) : (

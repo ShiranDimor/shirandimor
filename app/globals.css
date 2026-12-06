@@ -985,7 +985,9 @@
 
   /* רצועת "חודשים אחרונים" - בועות צבעוניות גדולות (לא עוד תיבות מרובעות), אחת לכל חודש.
      גריד עם עמודות שוות שמתפרסות על כל הרוחב (לא flex שנערם לצד אחד ומשאיר מקום ריק פנוי) */
-  .month-ring-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(84px, 1fr)); gap: 10px; padding: 4px 2px 10px; margin-bottom: 8px; }
+  /* 4 חודשים (שירן 6.12: "שיראו גם את אוגוסט") - בשורה אחת גם בנייד: עמודות של 62px לפחות, ובועה קטנה יותר במסך צר */
+  .month-ring-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(62px, 1fr)); gap: 8px; padding: 4px 2px 10px; margin-bottom: 8px; }
+  @media (max-width: 520px) { .month-ring-row .month-bubble { width: 66px; height: 66px; font-size: 13.5px; } }
   .month-ring-tile { display: flex; flex-direction: column; align-items: center; gap: 8px; }
   /* בועה צבעונית מלאה (לא טבעת-חלק-ממעגל) - כי האחוז המוצג כאן הוא תשואה ממוצעת לעסקה, לא
      אחוז "מתוך 100" כמו אחוז הצלחה, וטבעת חלקית הייתה רומזת על פרופורציה שלא קיימת במספר הזה */

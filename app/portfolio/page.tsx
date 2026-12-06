@@ -266,11 +266,11 @@ export default function PortfolioPage() {
 
   const totalTradesCount = openTrades.length + closedTrades.length;
 
-  // רצועת "חודשים אחרונים" שמופיעה לפני לוח השנה - 3 החודשים האחרונים, כדי שהרושם הראשון
+  // רצועת "חודשים אחרונים" שמופיעה לפני לוח השנה - 4 החודשים האחרונים (שירן 6.12: "שיראו גם את אוגוסט"), כדי שהרושם הראשון
   // כשנכנסים לתיק יהיה מגמה כללית ולא חודש בודד שעלול להיראות אדום בלוח השנה. הפונקציה
   // המשותפת (lib/portfolioStats) היא גם זו שמזינה את עמוד הבית - כדי ששני המקומות תמיד
   // יראו בדיוק את אותו מספר לאותו חודש
-  const monthlyTrend = buildMonthlyPortfolioReturns(closedTrades, initialBalance, 3);
+  const monthlyTrend = buildMonthlyPortfolioReturns(closedTrades, initialBalance, 4);
 
   // כאן, בניגוד לעמוד הניהול, מציגים את הצמיחה רק באחוזים ולא בסכום דולרי - כדי לא לחשוף
   // את גודל התיק האמיתי בכסף לכל מי שנכנס לעמוד הציבורי
@@ -407,7 +407,7 @@ export default function PortfolioPage() {
 
       {monthlyTrend.length > 0 && (
         <Reveal delay={60}>
-          <div className="section-label" style={{ marginTop: '26px' }}><h2>רווח על תיק ההשקעות - 3 החודשים האחרונים</h2></div>
+          <div className="section-label" style={{ marginTop: '26px' }}><h2>רווח על תיק ההשקעות - 4 החודשים האחרונים</h2></div>
           <MonthlyReturnBubbles months={monthlyTrend} />
           <p style={{ fontSize: '10.5px', color: 'var(--text-tertiary)', marginTop: '8px' }}>רווח/הפסד בפועל על התיק באותו חודש, לפי חודש שבו העסקה נסגרה - כולל ההפסדים.</p>
         </Reveal>
@@ -421,7 +421,7 @@ export default function PortfolioPage() {
               <StatsRing
                 percent={winRate ?? 0}
                 label={`${closedTradesForInsights.length} עסקאות סגורות`}
-                sublabel="ב-3 החודשים האחרונים"
+                sublabel="ב-4 החודשים האחרונים"
               />
             </div>
             <div className="insight-grid">
