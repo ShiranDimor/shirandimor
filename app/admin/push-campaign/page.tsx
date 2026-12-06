@@ -80,6 +80,10 @@ export default function PushCampaignPage() {
   const [count, setCount] = useState<number | null>(null);
   const [sent, setSent] = useState<Record<string, string>>({});
   const [flash, setFlash] = useState('');
+  // נוסחים ששירן ערכה (נשמרים ב-admin_kv, pushkit-text-<id>) - גוברים על הנוסח המקורי
+  const [edits, setEdits] = useState<Record<string, string>>({});
+  const [savedAt, setSavedAt] = useState<Record<string, boolean>>({});
+  const txt = (m: Msg) => edits[m.id] ?? m.text(count);
 
   useEffect(() => {
     (async () => {
@@ -90,6 +94,8 @@ export default function PushCampaignPage() {
       if (g && typeof g.current === 'number') setCount(g.current);
       const { data } = await supabase.from('admin_dismissals').select('item_id, dismissed_at').like('item_id', 'pushkit-%');
       setSent(Object.fromEntries((data || []).map((d: any) => [d.item_id.replace('pushkit-', ''), d.dismissed_at])));
+      const { data: kv } = await supabase.from('admin_kv').select('key, value').like('key', 'pushkit-text-%');
+      setEdits(Object.fromEntries((kv || []).map((r: any) => [r.key.replace('pushkit-text-', ''), r.value])));
     })();
   }, []);
 
@@ -106,7 +112,7 @@ export default function PushCampaignPage() {
 
   // ההעתקה מתחילה והקבוצה נפתחת באותה לחיצה (בלי await לפני window.open - אחרת חוסם החלונות של הדפדפן עוצר)
   function copyAndOpen(m: Msg) {
-    navigator.clipboard?.writeText(m.text(count)).catch(() => {});
+    navigator.clipboard?.writeText(txt(m)).catch(() => {});
     window.open(GROUP_URL, '_blank');
     say('הטקסט הועתק. ווטסאפ לא מאפשר למלא טקסט בקבוצה מקישור - בתיבת ההודעה בקבוצה לוחצים Ctrl+V (בטלפון: לחיצה ארוכה ← הדבקה) ושולחים');
   }
@@ -118,10 +124,20 @@ export default function PushCampaignPage() {
     const nav = navigator as Navigator & { canShare?: (d: unknown) => boolean };
     if (!file) { say('הקובץ עוד נטען - לנסות שוב בעוד כמה שניות'); return; }
     if (!nav.share || !nav.canShare?.({ files: [file] })) { say('השיתוף הישיר עובד מהטלפון. מהמחשב: "להוריד", ואז "להעתיק ולפתוח את הקבוצה" ולצרף את הקובץ'); return; }
-    navigator.clipboard?.writeText(m.text(count)).catch(() => {});
-    nav.share({ files: [file], text: m.text(count) }).catch((e: unknown) => {
+    navigator.clipboard?.writeText(txt(m)).catch(() => {});
+    nav.share({ files: [file], text: txt(m) }).catch((e: unknown) => {
       if ((e as { name?: string })?.name !== 'AbortError') say('השיתוף לא עבד בטלפון הזה - "להוריד", ואז "להעתיק ולפתוח את הקבוצה"');
     });
+  }
+
+  async function saveEdit(m: Msg, value: string) {
+    if (value === m.text(count)) { await resetEdit(m); return; }
+    await supabase.from('admin_kv').upsert({ key: `pushkit-text-${m.id}`, value, updated_at: new Date().toISOString() });
+    setSavedAt((x) => ({ ...x, [m.id]: true })); setTimeout(() => setSavedAt((x) => ({ ...x, [m.id]: false })), 2500);
+  }
+  async function resetEdit(m: Msg) {
+    setEdits((e) => { const n = { ...e }; delete n[m.id]; return n; });
+    await supabase.from('admin_kv').delete().eq('key', `pushkit-text-${m.id}`);
   }
 
   async function markSent(id: string) {
@@ -166,12 +182,24 @@ export default function PushCampaignPage() {
                 <a href={m.media.url} download={m.media.name} style={{ display: 'block', fontSize: 12.5, color: ceo.accent, marginTop: 6, textAlign: 'center' }}>⬇️ להוריד</a>
               </div>
             )}
-            <pre style={{ flex: '1 1 260px', margin: 0, whiteSpace: 'pre-wrap', fontFamily: 'inherit', fontSize: 14, lineHeight: 1.65, background: ceo.bg || '#fafafa', border: `1px solid ${ceo.borderSoft}`, borderRadius: 10, padding: '12px 14px', direction: 'rtl' }}>{m.text(count)}</pre>
+            <div style={{ flex: '1 1 260px', display: 'flex', flexDirection: 'column', gap: 6 }}>
+              <textarea
+                value={txt(m)}
+                onChange={(e) => setEdits((x) => ({ ...x, [m.id]: e.target.value }))}
+                onBlur={(e) => saveEdit(m, e.target.value)}
+                rows={Math.min(16, txt(m).split('\n').length + 2)}
+                style={{ width: '100%', resize: 'vertical', fontFamily: 'inherit', fontSize: 14, lineHeight: 1.65, background: ceo.bg || '#fafafa', border: `1px solid ${ceo.borderSoft}`, borderRadius: 10, padding: '12px 14px', direction: 'rtl', color: 'inherit' }}
+              />
+              <div style={{ fontSize: 12, color: ceo.textTertiary, display: 'flex', gap: 10, flexWrap: 'wrap' }}>
+                <span>✏️ אפשר לערוך ישר כאן - נשמר לבד{savedAt[m.id] ? ' ✓ נשמר' : ''}</span>
+                {edits[m.id] !== undefined && edits[m.id] !== m.text(count) && <button onClick={() => resetEdit(m)} style={{ background: 'none', border: 'none', color: ceo.accent, cursor: 'pointer', padding: 0, fontSize: 12, fontFamily: 'inherit' }}>↺ לחזור לנוסח המקורי</button>}
+              </div>
+            </div>
           </div>
           <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: 12 }}>
             {m.media && <button onClick={() => shareWithMedia(m)} style={btn('#25D366', '#fff')}>📲 לשתף עם ה{m.media.type === 'image' ? 'תמונה' : 'סרטון'} (בטלפון)</button>}
             <button onClick={() => copyAndOpen(m)} style={btn('#25D366', '#fff')}>📋 להעתיק ולפתוח את הקבוצה ← שם להדביק (Ctrl+V)</button>
-            <a href={`https://wa.me/?text=${encodeURIComponent(m.text(count))}`} target="_blank" rel="noreferrer" style={{ ...btn('transparent', ceo.textSecondary, ceo.border), textDecoration: 'none' }}>📤 לשלוח לעצמי לבדיקה</a>
+            <a href={`https://wa.me/?text=${encodeURIComponent(txt(m))}`} target="_blank" rel="noreferrer" style={{ ...btn('transparent', ceo.textSecondary, ceo.border), textDecoration: 'none' }}>📤 לשלוח לעצמי לבדיקה</a>
             <button onClick={() => markSent(m.id)} style={btn('transparent', ceo.textSecondary, ceo.border)}>{sent[m.id] ? `✓ נשלח ${new Date(sent[m.id]).toLocaleDateString('he-IL', { day: 'numeric', month: 'numeric' })}` : '✓ נשלח'}</button>
           </div>
         </div>
