@@ -95,28 +95,35 @@ export default function PushCampaignPage() {
     })();
   }, []);
 
-  function say(t: string) { setFlash(t); setTimeout(() => setFlash(''), 4000); }
+  function say(t: string) { setFlash(t); setTimeout(() => setFlash(''), 5000); }
 
-  async function copyAndOpen(m: Msg) {
-    try { await navigator.clipboard.writeText(m.text(count)); } catch { /* חלק מהדפדפנים חוסמים - הטקסט מוצג על המסך */ }
-    say('הטקסט הועתק - בקבוצה לוחצים "הדבקה" ושולחים');
+  // הקבצים נטענים מראש - בספארי השיתוף חייב לקרות מיד בלחיצה, בלי לחכות להורדה
+  const [files, setFiles] = useState<Record<string, File>>({});
+  useEffect(() => {
+    MSGS.forEach((m) => {
+      if (!m.media) return;
+      fetch(m.media.url).then((r) => r.blob()).then((b) => setFiles((f) => ({ ...f, [m.id]: new File([b], m.media!.name, { type: b.type }) }))).catch(() => {});
+    });
+  }, []);
+
+  // ההעתקה מתחילה והקבוצה נפתחת באותה לחיצה (בלי await לפני window.open - אחרת חוסם החלונות של הדפדפן עוצר)
+  function copyAndOpen(m: Msg) {
+    navigator.clipboard?.writeText(m.text(count)).catch(() => {});
     window.open(GROUP_URL, '_blank');
+    say('הטקסט הועתק - בקבוצה לוחצים לחיצה ארוכה ← "הדבקה" ושולחים');
   }
 
   // בטלפון: משתף תמונה/סרטון + טקסט יחד ישר לווטסאפ (בוחרים את הקבוצה ברשימה)
-  async function shareWithMedia(m: Msg) {
+  function shareWithMedia(m: Msg) {
     if (!m.media) return;
-    try {
-      const blob = await (await fetch(m.media.url)).blob();
-      const file = new File([blob], m.media.name, { type: blob.type });
-      const nav = navigator as Navigator & { canShare?: (d: unknown) => boolean };
-      if (nav.share && nav.canShare?.({ files: [file] })) {
-        try { await navigator.clipboard.writeText(m.text(count)); } catch { /* */ }
-        await nav.share({ files: [file], text: m.text(count) });
-        return;
-      }
-    } catch { /* ביטול שיתוף או לא נתמך */ return; }
-    say('השיתוף הישיר עובד מהטלפון. מהמחשב: מורידים את הקובץ, ואז "להעתיק ולפתוח את הקבוצה"');
+    const file = files[m.id];
+    const nav = navigator as Navigator & { canShare?: (d: unknown) => boolean };
+    if (!file) { say('הקובץ עוד נטען - לנסות שוב בעוד כמה שניות'); return; }
+    if (!nav.share || !nav.canShare?.({ files: [file] })) { say('השיתוף הישיר עובד מהטלפון. מהמחשב: "להוריד", ואז "להעתיק ולפתוח את הקבוצה" ולצרף את הקובץ'); return; }
+    navigator.clipboard?.writeText(m.text(count)).catch(() => {});
+    nav.share({ files: [file], text: m.text(count) }).catch((e: unknown) => {
+      if ((e as { name?: string })?.name !== 'AbortError') say('השיתוף לא עבד בטלפון הזה - "להוריד", ואז "להעתיק ולפתוח את הקבוצה"');
+    });
   }
 
   async function markSent(id: string) {
