@@ -73,7 +73,7 @@ def snap(segs):
             post = [g for g in es if g[0] >= b - 0.4]
             pre = [g for g in es if g[0] < b - 0.4]
             e0, e1 = min(post, key=lambda g: g[0]) if post else max(pre, key=lambda g: g[0])
-            b2 = min(e1 - 0.05, e0 + 0.75)
+            b2 = min(e1 - 0.3, e0 + 0.75)  # ההרכבה מקצרת קצת את הסוף - מוסיפים 0.25 בהרכבה (למטה)
         else:
             b2 = b
             print('no silence after', b)
@@ -101,7 +101,7 @@ for r in job['reels']:
     subprocess.run(['ffmpeg', '-v', 'error', '-y', '-f', 'concat', '-safe', '0', '-i', lst, '-c', 'copy', pre], check=True)
     dur = sum(b - a for a, b in segs)
     spec = {k: r[k] for k in ('cam', 'chart_x', 'chart_w', 'chart_y', 'fps', 'kicker', 'title') if k in r}
-    spec.update({'src': pre, 'name': f'raw_{name}', 'segments': [[1, round(1 + dur, 2)]], 'chunks': rel(segs, r['chunks'])})
+    spec.update({'src': pre, 'name': f'raw_{name}', 'segments': [[1, round(1 + dur + 0.25, 2)]], 'chunks': rel(segs, r['chunks'])})
     sp = f'{OUT}/spec_{name}.json'
     json.dump(spec, open(sp, 'w'), ensure_ascii=False)
     subprocess.run([sys.executable, f'{here}/compose3.py', sp], check=True)
