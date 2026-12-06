@@ -19,7 +19,7 @@ export async function GET(request: Request) {
   const startedAt = Date.now();
   const { data: due, error } = await supabaseAdmin
     .from('marketing_posts')
-    .select('id, publish_attempts')
+    .select('id, publish_attempts, content_type, video_source_url, video_checked_at')
     .eq('status', 'scheduled')
     .not('scheduled_at', 'is', null)
     .lte('scheduled_at', new Date().toISOString())
@@ -35,6 +35,14 @@ export async function GET(request: Request) {
   const published = [];
   for (const row of due || []) {
     if (Date.now() - startedAt > 40_000) break; // השאר לסבב הבא
+    // שער חובה לרילסים (שירן 6.12: "כל הסרטונים עולים מקוטעים בשניות הראשונות"): רילס עם סרטון עולה רק אם
+    // עבר את בדיקת הפתיחה והחלקות (video_checked_at, ר' scripts/reels/check.py). אחרת - חוזר לטיוטה עם הסבר,
+    // ולא עולה בשום מקרה. ככה גם סוכן שדילג על הבדיקה לא יכול להעלות רילס קופץ
+    if (row.content_type === 'reel' && row.video_source_url && !row.video_checked_at) {
+      await supabaseAdmin.from('marketing_posts').update({ status: 'draft', publish_error: 'לא עלה: הרילס לא עבר את בדיקת הפתיחה והחלקות (scripts/reels/check.py)', updated_at: new Date().toISOString() }).eq('id', row.id);
+      published.push({ id: row.id, allDone: false, error: 'blocked: video not checked' });
+      continue;
+    }
     // נעילה אטומית: אם שתי ריצות חופפות (קרון + הפעלה ידנית), רק אחת מפרסמת את הפוסט.
     // בלי זה סטורי עלה פעמיים לאינסטגרם. נעילה ישנה מ-3 דקות נחשבת תקועה ומשתחררת.
     const staleBefore = new Date(Date.now() - 3 * 60_000).toISOString();

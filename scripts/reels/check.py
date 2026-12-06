@@ -1,0 +1,88 @@
+# בדיקת רילס לפני תזמון - חובה (שירן 6.12: "כל הסרטונים עולים מקוטעים בשניות הראשונות").
+# רילס עם סרטון לא עולה אוטומטית בלי video_checked_at (שער בפרסום המתוזמן), ואת זה ממלאים רק אחרי PASS כאן.
+#
+# שימוש: python3 scripts/reels/check.py <file.mp4> [--graphic] [--short]
+#   --graphic  רילס גרפי (טקסט מונפש) - עצירות מתוכננות, לא בודקים קיפאון מצלמה
+#   --short    רילס קצר במכוון (פרומו/הכרזה) - בלי דרישת אורך מינימלית
+# הפלט: שורת JSON אחת {"pass": bool, "fails": [...], ...} - להעתיק אותה ל-marketing_posts.video_check
+#
+# מה נבדק:
+# 1. פתיחה: לפחות 0.3 שנייה שקט לפני המילה הראשונה (אחרת הרילס נפתח באמצע מילה/משפט - זה ה"מקוטע" שהיא שומעת),
+#    ולא יותר מ-1.2 שנייה (פתיחה מתה).
+# 2. סוף: 0.4 שנייה אחרונות שקטות (נגמר בסוף משפט, לא נחתך).
+# 3. חלקות (רילס מצלמה): ב-3 השניות הראשונות אין שני פריימים קפואים ברצף; בכל הרילס אין רצף קיפאון של 3+ פריימים,
+#    לכל היותר 2 רצפים של 2 פריימים, ופריימים כפולים לא יותר מ-0.5 לשנייה.
+# 4. אורך: רילס שמלמד משהו - 40 עד 90 שניות (שירן 6.12: "יותר ארוכים טיפה שבאמת ילמדו מזה משהו"). פחות מ-40 = נכשל.
+import sys, json, subprocess, numpy as np
+
+f = sys.argv[1]
+graphic = '--graphic' in sys.argv
+short = '--short' in sys.argv
+fails = []
+
+def probe(entries, stream=None):
+    args = ['ffprobe', '-v', 'error'] + (['-select_streams', stream] if stream else []) + ['-show_entries', entries, '-of', 'csv=p=0', f]
+    return subprocess.run(args, capture_output=True, text=True).stdout.strip()
+
+dur = float(probe('format=duration') or 0)
+fps = float(eval(probe('stream=r_frame_rate', 'v').split('\n')[0] or '0'))
+
+# שמע: עוצמה כל 50ms
+sr = 16000
+pcm = subprocess.run(['ffmpeg', '-v', 'error', '-i', f, '-vn', '-ac', '1', '-ar', str(sr), '-f', 's16le', '-'], capture_output=True).stdout
+audio = np.frombuffer(pcm, np.int16).astype(np.float32) / 32768
+win = int(sr * 0.05)
+if len(audio) >= win:
+    rms = np.sqrt(np.mean(audio[: len(audio) // win * win].reshape(-1, win) ** 2, axis=1))
+    db = 20 * np.log10(rms + 1e-9)
+    speech = db > max(-38.0, np.percentile(db, 90) - 22)  # סף יחסי לעוצמת הדיבור של הקובץ
+    first = int(np.argmax(speech)) if speech.any() else len(speech)
+    lead_in = first * 0.05
+    tail_quiet = (not speech[-8:].any()) if len(speech) >= 8 else False
+else:
+    lead_in, tail_quiet = 0.0, False
+    fails.append('אין שמע')
+if graphic:
+    pass  # רילס גרפי עם מוזיקה - אין "משפט" שנחתך
+elif lead_in < 0.3:
+    fails.append(f'נפתח באמצע דיבור (רק {lead_in:.2f} שנ\' לפני המילה הראשונה; צריך 0.3-1.2) - לחתוך מוקדם יותר, בתחילת משפט')
+elif lead_in > 1.2:
+    fails.append(f'פתיחה שקטה ארוכה מדי ({lead_in:.2f} שנ\')')
+if not graphic and not tail_quiet:
+    fails.append('נגמר באמצע דיבור - לסיים בסוף משפט + 0.4-0.6 שנ\' שקט/fade')
+
+# חלקות - אזור התנועה (המצלמה)
+runs_out, dup_per_sec, first3 = [], 0.0, ''
+if not graphic:
+    w, h = 270, 480
+    raw = subprocess.run(['ffmpeg', '-v', 'error', '-i', f, '-vf', f'scale={w}:{h}', '-f', 'rawvideo', '-pix_fmt', 'gray', '-'], capture_output=True).stdout
+    a = np.frombuffer(raw, np.uint8).reshape(-1, h, w).astype(np.int16)
+    mot = np.abs(np.diff(a, axis=0)).mean(axis=(0, 2))
+    band = np.argsort(mot)[-80:]
+    d = np.array([9] + [np.abs(a[i][band] - a[i - 1][band]).mean() for i in range(1, len(a))])
+    frozen = d < 0.25
+    runs = []
+    for i in np.where(frozen)[0]:
+        if runs and i == runs[-1][1] + 1:
+            runs[-1][1] = i
+        else:
+            runs.append([i, i])
+    runs_out = [(round(s / fps, 2), int(e - s + 1)) for s, e in runs if e - s + 1 >= 2]
+    dup_per_sec = float(frozen.sum()) / max(dur, 1)
+    first3 = ''.join('0' if x else '.' for x in frozen[: int(fps * 3)])
+    if '00' in first3:
+        fails.append('קפיצה/קיפאון ב-3 השניות הראשונות')
+    if any(n >= 3 for _, n in runs_out):
+        fails.append(f'רצף קיפאון של 3+ פריימים: {[r for r in runs_out if r[1] >= 3][:5]}')
+    if sum(1 for _, n in runs_out if n == 2) > 2:
+        fails.append(f'יותר מדי קפיצות קטנות ({sum(1 for _, n in runs_out if n == 2)} רצפים של 2 פריימים)')
+    if dup_per_sec > 0.5:
+        fails.append(f'יותר מדי פריימים כפולים ({dup_per_sec:.2f} לשנייה) - לתקן עם drop.py ממקור ב-fps המקורי')
+
+if not short and dur < 40:
+    fails.append(f'קצר מדי ללמד משהו ({dur:.0f} שנ\'; צריך 40-90)')
+if dur > 90:
+    fails.append(f'ארוך מדי ({dur:.0f} שנ\'; עד 90)')
+
+print(json.dumps({'file': f, 'pass': not fails, 'fails': fails, 'duration': round(dur, 1), 'fps': round(fps, 2), 'lead_in': round(lead_in, 2),
+                  'tail_quiet': bool(tail_quiet), 'freeze_runs': [[float(t), int(n)] for t, n in runs_out[:10]], 'dup_per_sec': round(dup_per_sec, 2), 'graphic': graphic}, ensure_ascii=False))
