@@ -7,8 +7,11 @@
 .mt-page [id] { scroll-margin-top: 110px; }
 
 /* ===== Hero ===== */
-.mt-hero { padding-bottom: 10px; }
-.mt-hero h1 { font-size: 30px; }
+/* mt-landing-hero (לא mt-hero!) - .mt-hero כבר תפוס ב-globals.css ע"י כרטיס ההתקדמות של
+   "הליווי האישי שלי" (my-mentoring/admin/mentoring), display:flex+padding משלו - אותו שם
+   מחלקה בדיוק גרם לכרטיס הזה "לרשת" display:flex ולהתפרק לשתי עמודות בנייד */
+.mt-landing-hero { padding-bottom: 10px; }
+.mt-landing-hero h1 { font-size: 30px; }
 .mt-hero-stats { margin: 4px 0 22px; }
 .mt-hero-stats .trust-item .num { font-size: 22px; }
 .mt-hero-stats .trust-item .lbl { font-size: 11.5px; line-height: 1.4; }
@@ -202,8 +205,8 @@ body.mt-bar-on .dor-callout { bottom: calc(152px + env(safe-area-inset-bottom));
 @media (min-width: 768px) {
   /* גם במחשב: פס תחתון עם כפתור ממורכז (הכפתורים הצפים של וואטסאפ ודור מורמים מעליו) */
   .mt-sticky a { max-width: 360px; border-radius: 999px; }
-  .mt-hero h1 { font-size: 36px; }
-  .mt-hero .mt-cta, .mt-hero .cta-sub-link { max-width: 420px; }
+  .mt-landing-hero h1 { font-size: 36px; }
+  .mt-landing-hero .mt-cta, .mt-landing-hero .cta-sub-link { max-width: 420px; }
   .mt-final .mt-cta { max-width: 420px; margin-inline: auto; }
   .mt-h2 { font-size: 28px; }
   .mt-section { margin-top: 68px; }

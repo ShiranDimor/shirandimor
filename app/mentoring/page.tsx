@@ -53,7 +53,7 @@ export default function MentoringPage() {
       <SiteHeader current="/mentoring" />
 
       {/* 1. Hero */}
-      <section className="hero-v2 mt-hero" id="top">
+      <section className="hero-v2 mt-landing-hero" id="top">
         <div className="eyebrow">ליווי אישי 1:1</div>
         <h1>
           ללמוד לסחור, <em>אחד על אחד.</em>
