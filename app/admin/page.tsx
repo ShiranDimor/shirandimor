@@ -206,7 +206,7 @@ export default function AdminDashboard() {
       AGENT_EXPECT.forEach((a) => {
         const r = latestRun.get(a.key);
         // סוכן שעוד לא רץ אף פעם (חדש) - לא תקלה; רק מי שרץ בעבר והפסיק
-        if (r && Date.now() - new Date(r.ran_at).getTime() > a.maxHours * 3600e3) agentIssues.push({ key: a.key, text: `${a.name} לא דיווח בזמן`, at: r?.ran_at || nowIso });
+        if (r && Date.now() - new Date(r.ran_at).getTime() > a.maxHours * 3600e3) agentIssues.push({ key: a.key, text: a.key === 'comments' ? `${a.name} לא רצה מאז ${formatHeDateTime(r.ran_at)} - היא רצה רק כשהמחשב הנייח דלוק וכרום פתוח` : `${a.name} לא דיווח בזמן`, at: r?.ran_at || nowIso });
       });
     }
     setStaleAutomationsCount(staleAutomations.length + agentIssues.length);
@@ -267,7 +267,10 @@ export default function AdminDashboard() {
       owner: null, createdAt: t.created_at, badge: 'חסר אחראי', badgeColor: ceo.neutral, badgeBg: ceo.neutralBg, href: '/admin/projects',
     }));
     items.sort((a, b) => new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime());
-    setAttentionItems(items.slice(0, 5));
+    // "✓ טופל" (שירן 6.12) - פריט שסומן מוסתר עד שמופיע מקרה חדש שלו
+    const { data: dis } = await supabase.from('admin_dismissals').select('item_id, dismissed_at');
+    const dismissed = new Map((dis || []).map((d: any) => [d.item_id, new Date(d.dismissed_at).getTime()]));
+    setAttentionItems(items.filter((it) => !(dismissed.has(it.id) && new Date(it.createdAt).getTime() <= dismissed.get(it.id)!)).slice(0, 5));
 
     const { data: rev } = await supabase.from('daily_reviews').select('review_date, headline, numbers, decision, calendar, agents_did, social_ads, weekly').order('review_date', { ascending: false }).limit(1).maybeSingle();
     setReview(rev || null);
@@ -417,6 +420,15 @@ export default function AdminDashboard() {
                 </div>
               </div>
               <span style={{ fontSize: '11px', fontWeight: 700, color: item.badgeColor, background: item.badgeBg, padding: '4px 10px', borderRadius: '6px', flexShrink: 0 }}>{item.badge}</span>
+              <button
+                onClick={async (e) => {
+                  e.preventDefault(); e.stopPropagation();
+                  setAttentionItems((prev) => prev.filter((x) => x.id !== item.id));
+                  await supabase.from('admin_dismissals').upsert({ item_id: item.id, dismissed_at: new Date().toISOString() });
+                }}
+                title="מסמן שטופל - הפריט ייעלם עד שיקרה שוב"
+                style={{ fontSize: '11.5px', fontWeight: 700, color: ceo.textSecondary, background: 'transparent', border: `1px solid ${ceo.border}`, padding: '4px 10px', borderRadius: '6px', cursor: 'pointer', flexShrink: 0, fontFamily: 'inherit' }}
+              >✓ טופל</button>
             </Link>
           ))}
         </div>
