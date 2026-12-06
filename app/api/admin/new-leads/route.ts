@@ -30,8 +30,8 @@ export async function POST(request: Request) {
   if (!(await isAdmin(request))) return NextResponse.json({ error: 'אין הרשאה' }, { status: 401 });
   const body = await request.json().catch(() => ({}));
   const itemId = String(body.itemId || '');
-  const stage = body.stage as 'first' | 'followup' | 'remove';
-  if (!/^\d+$/.test(itemId) || !['first', 'followup', 'remove'].includes(stage)) return NextResponse.json({ error: 'בקשה לא תקינה' }, { status: 400 });
+  const stage = body.stage as 'first' | 'followup' | 'reminder' | 'weekly' | 'remove';
+  if (!/^\d+$/.test(itemId) || !['first', 'followup', 'reminder', 'weekly', 'remove'].includes(stage)) return NextResponse.json({ error: 'בקשה לא תקינה' }, { status: 400 });
   try {
     await markLeadSent(itemId, stage);
     return NextResponse.json({ ok: true });

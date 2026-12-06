@@ -13,10 +13,16 @@ const SENT_COL = 'date_mm0c2z84';
 const KNOW_COL = 'text_mm8pe3y3';
 const CAMPAIGN_COL = 'text_mm078gyr';
 
+// שירן 6.12: "כל עוד הוא לא ענה ולא העברתי את הליד לקבוצה אחרת" - הליד נשאר ברשימה ומקבל עוד הודעות.
+// הלוח אף פעם לא מעביר קבוצה במאנדיי; רק הסטטוס ו"שלחתי ווטסאפ" מתעדכנים, והליד חוזר לרשימה כשמגיע
+// זמן ההודעה הבאה. שלבים לפי הסטטוס: ראשונה ← המשך (אחרי יומיים) ← תזכורת (אחרי 3 ימים) ← פעם בשבוע.
 export const STATUS_FIRST_SENT = 'נשלח ברוכים הבאים';
 export const STATUS_FOLLOWUP_SENT = 'יצרתי קשר פעם 2';
-const DONE_STATUSES = new Set([STATUS_FOLLOWUP_SENT, 'הסר', 'ליד כפול', 'רשום- שילם', 'לא ענה כמה פעמים', 'היה מנוי בעבר', '1 ש"ח לחודש הראשון']);
-const FOLLOWUP_AFTER_MS = 48 * 3600 * 1000;
+export const STATUS_MANY_SENT = 'לא ענה כמה פעמים';
+const DONE_STATUSES = new Set(['הסר', 'ליד כפול', 'רשום- שילם', 'היה מנוי בעבר', '1 ש"ח לחודש הראשון']);
+const DAY = 24 * 3600 * 1000;
+const WAIT_AFTER: Record<string, number> = { [STATUS_FIRST_SENT]: 2 * DAY, [STATUS_FOLLOWUP_SENT]: 3 * DAY, [STATUS_MANY_SENT]: 7 * DAY };
+type Stage = 'first' | 'followup' | 'reminder' | 'weekly';
 
 export type LeadKind = 'has_portfolio' | 'starting' | 'improving' | 'abandoned_payment' | 'generic';
 export type NewLead = {
@@ -28,7 +34,8 @@ export type NewLead = {
   status: string;
   answer: string;
   campaign: string;
-  stage: 'first' | 'followup';
+  stage: Stage;
+  touches: number;
   kind: LeadKind;
   lastTouch: string | null;
 };
@@ -102,15 +109,19 @@ export async function listNewLeads(): Promise<NewLead[]> {
     const status = col(it, STATUS_COL);
     if (DONE_STATUSES.has(status)) continue;
     const sent = col(it, SENT_COL);
-    let stage: NewLead['stage'] = 'first';
-    let lastTouch: string | null = null;
     const sentDate = /^\d{4}-\d{2}-\d{2}/.test(sent) ? sent.slice(0, 10) : null;
-    // כבר קיבל הודעה ראשונה: הסטטוס "נשלח ברוכים הבאים", או שמולאה "שלחתי ווטסאפ" (גם בסטטוס אחר, למשל
-    // "התחיל תשלום ולא שילם" שכבר קיבל הודעה) - אז רק הודעת המשך, ורק אחרי 48 שעות
-    if (status === STATUS_FIRST_SENT || sentDate) {
+    // כמה הודעות כבר יצאו - לפי הסטטוס; "שלחתי ווטסאפ" מלא בסטטוס אחר (למשל "התחיל תשלום ולא שילם") = אחת
+    let touches = 0;
+    if (status === STATUS_MANY_SENT) touches = 3;
+    else if (status === STATUS_FOLLOWUP_SENT) touches = 2;
+    else if (status === STATUS_FIRST_SENT || sentDate) touches = 1;
+    let stage: Stage = 'first';
+    let lastTouch: string | null = null;
+    if (touches > 0) {
       lastTouch = sentDate || it.updated_at;
-      if (now - new Date(lastTouch).getTime() < FOLLOWUP_AFTER_MS) continue; // עוד מוקדם להמשך
-      stage = 'followup';
+      const wait = WAIT_AFTER[status] ?? 2 * DAY;
+      if (now - new Date(lastTouch).getTime() < wait) continue; // עוד מוקדם להודעה הבאה
+      stage = touches === 1 ? 'followup' : touches === 2 ? 'reminder' : 'weekly';
     }
     seen.add(p9);
     const answer = col(it, KNOW_COL).replace(/_/g, ' ');
@@ -118,21 +129,20 @@ export async function listNewLeads(): Promise<NewLead[]> {
     const name = it.name.replace(/\(.*?\)/g, '').trim();
     leads.push({
       id: it.id, name, firstName: name.split(/\s+/)[0] || '', phone: '972' + p9, createdAt: it.created_at,
-      status, answer, campaign, stage, kind: kindOf(answer, campaign, status), lastTouch,
+      status, answer, campaign, stage, touches, kind: kindOf(answer, campaign, status), lastTouch,
     });
   }
   // חדשים קודם - הכי חשוב לתפוס בשעות הראשונות
-  leads.sort((a, b) => (a.stage === b.stage ? b.createdAt.localeCompare(a.createdAt) : a.stage === 'first' ? -1 : 1));
+  leads.sort((a, b) => (a.touches === b.touches ? b.createdAt.localeCompare(a.createdAt) : a.touches - b.touches));
   return leads;
 }
 
-export async function markLeadSent(itemId: string, stage: 'first' | 'followup' | 'remove'): Promise<void> {
+export async function markLeadSent(itemId: string, stage: Stage | 'remove'): Promise<void> {
   const boardId = process.env.MONDAY_BOARD_ID;
   if (!boardId) throw new Error('no board');
   const today = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Jerusalem' });
-  const values: Record<string, unknown> = stage === 'remove'
-    ? { [STATUS_COL]: { label: 'הסר' } }
-    : { [STATUS_COL]: { label: stage === 'first' ? STATUS_FIRST_SENT : STATUS_FOLLOWUP_SENT }, [SENT_COL]: { date: today } };
+  const label = stage === 'remove' ? 'הסר' : stage === 'first' ? STATUS_FIRST_SENT : stage === 'followup' ? STATUS_FOLLOWUP_SENT : STATUS_MANY_SENT;
+  const values: Record<string, unknown> = stage === 'remove' ? { [STATUS_COL]: { label } } : { [STATUS_COL]: { label }, [SENT_COL]: { date: today } };
   await monday(
     `mutation ($board: ID!, $item: ID!, $vals: JSON!) { change_multiple_column_values (board_id: $board, item_id: $item, column_values: $vals) { id } }`,
     { board: boardId, item: itemId, vals: JSON.stringify(values) },

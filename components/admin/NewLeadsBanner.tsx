@@ -15,11 +15,11 @@ export default function NewLeadsBanner() {
       const j = res?.ok ? await res.json().catch(() => null) : null;
       if (!j?.leads) return;
       const leads = j.leads as { stage: string }[];
-      setN({ first: leads.filter((l) => l.stage === 'first').length, follow: leads.filter((l) => l.stage === 'followup').length });
+      setN({ first: leads.filter((l) => l.stage === 'first').length, follow: leads.filter((l) => l.stage !== 'first').length });
     })();
   }, []);
   if (!n || n.first + n.follow === 0) return null;
-  const parts = [n.first ? `${n.first} לידים חדשים מחכים להודעה ממך` : '', n.follow ? `${n.follow} להודעת המשך` : ''].filter(Boolean).join(' · ');
+  const parts = [n.first ? `${n.first} לידים חדשים מחכים להודעה ממך` : '', n.follow ? `${n.follow} להודעה נוספת` : ''].filter(Boolean).join(' · ');
   return (
     <Link href="/admin/new-leads" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, background: '#25D366', color: '#fff', borderRadius: '14px', padding: '14px 18px', marginBottom: '12px', textDecoration: 'none', fontWeight: 700 }}>
       <span>📲 {parts}</span>

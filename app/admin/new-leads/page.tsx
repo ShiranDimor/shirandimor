@@ -2,8 +2,9 @@
 
 // לידים חדשים (שירן 6.12): כל ליד בקבוצת "לידים חדשים" במאנדיי מופיע כאן עם הודעה מוכנה לפי מה שענה בטופס.
 // "💬 לפתוח ווטסאפ" פותח את הצ'אט שלו עם ההודעה כבר כתובה - שירן לוחצת "שלח" בעצמה (שום דבר לא מחובר
-// לווטסאפ). אחרי השליחה "✓ נשלח" מעדכן במאנדיי את הסטטוס ואת "שלחתי ווטסאפ", והליד יורד מהרשימה.
-// מי שלא שילם חוזר אחרי 48 שעות עם הודעת המשך קצרה. מי שבהסר / מנוי / כפול / ניסיון - לא מופיע לעולם.
+// לווטסאפ). אחרי השליחה "✓ נשלח" מעדכן במאנדיי את הסטטוס ואת "שלחתי ווטסאפ", והליד נעלם עד ההודעה הבאה.
+// שירן 6.12: כל עוד הליד בקבוצת "לידים חדשים" (לא ענה ולא הועבר) - ממשיך לקבל הודעות: המשך אחרי יומיים,
+// תזכורת אחרי 3 ימים, ואז פעם בשבוע. הלוח לא מעביר קבוצות במאנדיי. הסר / מנוי / כפול / ניסיון - לא מופיעים.
 import { useEffect, useState } from 'react';
 import CeoShell from '@/components/admin/ceo/CeoShell';
 import { supabase } from '@/lib/supabase';
@@ -11,7 +12,7 @@ import { ceo } from '@/lib/ceoTheme';
 
 type Lead = {
   id: string; name: string; firstName: string; phone: string; createdAt: string; status: string;
-  answer: string; campaign: string; stage: 'first' | 'followup'; kind: 'has_portfolio' | 'starting' | 'improving' | 'abandoned_payment' | 'generic'; lastTouch: string | null;
+  answer: string; campaign: string; stage: 'first' | 'followup' | 'reminder' | 'weekly'; touches: number; kind: 'has_portfolio' | 'starting' | 'improving' | 'abandoned_payment' | 'generic'; lastTouch: string | null;
 };
 
 const LINK = (src: string) => `https://shirandimor.com/subscribe?src=${src}`;
@@ -19,6 +20,23 @@ const LINK = (src: string) => `https://shirandimor.com/subscribe?src=${src}`;
 // כל הנוסחים בלי לוכסנים: "השארת", "כתבת", "לך" - זהים לגבר ולאישה
 function message(l: Lead): string {
   const hi = l.firstName ? `היי ${l.firstName} 🙂` : 'היי 🙂';
+  if (l.stage === 'reminder') {
+    return `${hi}
+שירן כאן. רק תזכורת קטנה: ההטבה של חודש ראשון ב-₪1 נגמרת ב-31.12.
+
+אם משהו עוצר - שאלה, זמן, או שלא בטוחים שזה מתאים - אשמח לשמוע, בלי שום לחץ.
+
+${LINK('wa_newlead3')}`;
+  }
+  if (l.stage === 'weekly') {
+    return `${hi}
+מה שלומך? רציתי לבדוק אם עדיין רלוונטי לך ללמוד לסחור בצורה מסודרת.
+
+השבוע בקהילה: עסקאות בזמן אמת עם כניסה, סטופ ויעד, ולייבים פעמיים בשבוע.
+${LINK('wa_newlead4')}
+
+ואם זה לא בשבילך עכשיו - תגידו לי, ואפסיק לכתוב 🙏`;
+  }
   if (l.stage === 'followup') {
     return `${hi}
 רק מוודאת שההודעה שלי הגיעה - הספקת להציץ?
@@ -104,7 +122,7 @@ export default function NewLeadsPage() {
   }
   useEffect(() => { load(); }, []);
 
-  async function mark(l: Lead, stage: 'first' | 'followup' | 'remove') {
+  async function mark(l: Lead, stage: Lead['stage'] | 'remove') {
     setBusy(l.id);
     const res = await fetch('/api/admin/new-leads', {
       method: 'POST', headers: { Authorization: `Bearer ${await token()}`, 'Content-Type': 'application/json' },
@@ -118,6 +136,8 @@ export default function NewLeadsPage() {
 
   const first = (leads || []).filter((l) => l.stage === 'first');
   const follow = (leads || []).filter((l) => l.stage === 'followup');
+  const remind = (leads || []).filter((l) => l.stage === 'reminder');
+  const weekly = (leads || []).filter((l) => l.stage === 'weekly');
   const btn = (bg: string, color: string, border?: string): React.CSSProperties => ({ background: bg, color, border: border ? `1px solid ${border}` : 'none', borderRadius: 10, padding: '10px 14px', fontSize: 14, fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit', textDecoration: 'none', display: 'inline-block' });
 
   function card(l: Lead) {
@@ -127,7 +147,7 @@ export default function NewLeadsPage() {
       <div key={l.id} style={{ background: ceo.surface, border: `1px solid ${opened[l.id] ? ceo.accent : ceo.border}`, borderRadius: 14, padding: '16px 18px', marginBottom: 12 }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', gap: 10, flexWrap: 'wrap', alignItems: 'baseline' }}>
           <div style={{ fontSize: 17, fontWeight: 800 }}>{l.name}</div>
-          <div style={{ fontSize: 12.5, color: ceo.textTertiary }}>{l.stage === 'followup' ? `הודעה ראשונה נשלחה ${l.lastTouch ? ago(l.lastTouch) : ''}` : `השאיר פרטים ${ago(l.createdAt)}`}</div>
+          <div style={{ fontSize: 12.5, color: ceo.textTertiary }}>{l.touches > 0 ? `${l.touches === 3 ? '3+ הודעות' : l.touches === 1 ? 'הודעה אחת' : '2 הודעות'} · האחרונה ${l.lastTouch ? ago(l.lastTouch) : ''} · השאיר פרטים ${ago(l.createdAt)}` : `השאיר פרטים ${ago(l.createdAt)}`}</div>
         </div>
         <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', margin: '6px 0 10px' }}>
           <span style={{ fontSize: 12, fontWeight: 700, background: ceo.accentSoft, color: ceo.accent, borderRadius: 999, padding: '3px 10px' }}>{KIND_LABEL[l.kind]}</span>
@@ -155,8 +175,8 @@ export default function NewLeadsPage() {
   return (
     <CeoShell title="📲 לידים חדשים" subtitle="מי שהשאיר פרטים ועוד לא שמע ממך - עם הודעה מוכנה לפי מה שענה. רוב מי שמשלם מחליט ב-1-3 הימים הראשונים">
       <div style={{ fontSize: 13.5, color: ceo.textSecondary, lineHeight: 1.7, margin: '0 2px 14px' }}>
-        לוחצים &quot;💬 לפתוח ווטסאפ&quot; - הצ&apos;אט נפתח עם ההודעה כבר כתובה, ושולחים. אחר כך &quot;✓ נשלח&quot; - והליד מסומן במאנדיי ויורד מהרשימה.
-        מי שלא שילם יחזור לכאן אחרי יומיים עם הודעת המשך קצרה. אפשר לשנות כל הודעה לפני השליחה.
+        לוחצים &quot;💬 לפתוח ווטסאפ&quot; - הצ&apos;אט נפתח עם ההודעה כבר כתובה, ושולחים. אחר כך &quot;✓ נשלח&quot; - הסטטוס מתעדכן במאנדיי והליד מחכה בצד עד ההודעה הבאה.
+        כל עוד הליד בקבוצת &quot;לידים חדשים&quot; הוא חוזר לכאן: המשך אחרי יומיים, תזכורת אחרי 3 ימים, ואז פעם בשבוע. שום ליד לא זז קבוצה במאנדיי - רק את מעבירה. אפשר לשנות כל הודעה לפני השליחה.
       </div>
       {err && <div style={{ background: ceo.dangerBg, color: ceo.danger, borderRadius: 10, padding: '10px 14px', marginBottom: 12, fontSize: 14 }}>{err} <button onClick={load} style={{ background: 'none', border: 'none', color: 'inherit', textDecoration: 'underline', cursor: 'pointer', fontFamily: 'inherit' }}>לנסות שוב</button></div>}
       {leads === null ? (
@@ -167,8 +187,12 @@ export default function NewLeadsPage() {
         <>
           {first.length > 0 && <h2 style={{ fontSize: 16, margin: '6px 2px 10px' }}>הודעה ראשונה ({first.length})</h2>}
           {first.map(card)}
-          {follow.length > 0 && <h2 style={{ fontSize: 16, margin: '18px 2px 10px' }}>הודעת המשך - עברו יומיים ועוד לא הצטרפו ({follow.length})</h2>}
+          {follow.length > 0 && <h2 style={{ fontSize: 16, margin: '18px 2px 10px' }}>הודעת המשך - עברו יומיים מההודעה הראשונה ({follow.length})</h2>}
           {follow.map(card)}
+          {remind.length > 0 && <h2 style={{ fontSize: 16, margin: '18px 2px 10px' }}>תזכורת - עברו 3 ימים מההמשך ({remind.length})</h2>}
+          {remind.map(card)}
+          {weekly.length > 0 && <h2 style={{ fontSize: 16, margin: '18px 2px 10px' }}>הודעה שבועית - עדיין בלידים חדשים ({weekly.length})</h2>}
+          {weekly.map(card)}
         </>
       )}
     </CeoShell>
