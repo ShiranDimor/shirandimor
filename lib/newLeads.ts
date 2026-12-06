@@ -104,9 +104,11 @@ export async function listNewLeads(): Promise<NewLead[]> {
     const sent = col(it, SENT_COL);
     let stage: NewLead['stage'] = 'first';
     let lastTouch: string | null = null;
-    if (status === STATUS_FIRST_SENT) {
-      // מתי נשלחה ההודעה הראשונה: עמודת "שלחתי ווטסאפ" אם מולאה, אחרת עדכון הכרטיס האחרון
-      lastTouch = /^\d{4}-\d{2}-\d{2}/.test(sent) ? sent.slice(0, 10) : it.updated_at;
+    const sentDate = /^\d{4}-\d{2}-\d{2}/.test(sent) ? sent.slice(0, 10) : null;
+    // כבר קיבל הודעה ראשונה: הסטטוס "נשלח ברוכים הבאים", או שמולאה "שלחתי ווטסאפ" (גם בסטטוס אחר, למשל
+    // "התחיל תשלום ולא שילם" שכבר קיבל הודעה) - אז רק הודעת המשך, ורק אחרי 48 שעות
+    if (status === STATUS_FIRST_SENT || sentDate) {
+      lastTouch = sentDate || it.updated_at;
       if (now - new Date(lastTouch).getTime() < FOLLOWUP_AFTER_MS) continue; // עוד מוקדם להמשך
       stage = 'followup';
     }
