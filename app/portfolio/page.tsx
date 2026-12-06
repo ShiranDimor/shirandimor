@@ -1,5 +1,6 @@
 'use client';
 
+import { captureSourceFromUrl } from '@/lib/attribution';
 import { useState, useEffect } from 'react';
 import { logMemberActivity } from '@/lib/memberActivity';
 import TradeExplainer from '@/components/TradeExplainer';
@@ -65,6 +66,8 @@ export default function PortfolioPage() {
   // התראה על עסקה חדשה (גם לליד, עם סימבול מטושטש) פותחת את /portfolio?trade=new - גוללים לעסקה
   // החדשה ומדגישים אותה, כדי לראות מיד כניסה, סטופ ויעד (ולא לנחות סתם בראש העמוד)
   const [newTradeFocused, setNewTradeFocused] = useState(false);
+  // ?src=wa4 וכו' (הודעות ללידים) - שומרים את המקור, כדי שהצטרפות מכאן תיזקף להודעה הנכונה
+  useEffect(() => { captureSourceFromUrl(); }, []);
   useEffect(() => {
     if (newTradeFocused || openTrades.length === 0) return;
     if (new URLSearchParams(window.location.search).get('trade') !== 'new') return;

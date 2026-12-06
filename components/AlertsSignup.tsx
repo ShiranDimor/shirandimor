@@ -10,7 +10,7 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { trackFunnelEvent } from '@/lib/trackEvent';
-import { getJoinSource } from '@/lib/attribution';
+import { captureSourceFromUrl, getJoinSource } from '@/lib/attribution';
 import { setPathLead } from '@/lib/course/progress';
 import { supabase } from '@/lib/supabase';
 import { hasActiveEntitlement } from '@/lib/entitlement';
@@ -70,6 +70,7 @@ export default function AlertsSignup({ compact = false }: { compact?: boolean })
       if (saved?.phone) setPhone(saved.phone);
       if (saved?.name && saved?.phone) setDetailsSaved(true);
     } catch { /* אין גישה לאחסון - ממלאים שוב */ }
+    captureSourceFromUrl(); // ?src=wa2 וכו' - לדעת איזו הודעה הביאה את מי שהפעיל
     trackFunnelEvent(compact ? 'alerts_view_home' : 'alerts_view');
 
     (async () => {
