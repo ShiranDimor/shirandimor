@@ -20,7 +20,7 @@ export const DEADLINE_STEPS: Step[] = [
     title: 'רוצים להבין איך מתחילים?',
     body: 'לפני שמשלמים אלפי שקלים, אפשר לראות איך זה נראה באמת: עסקאות בזמן אמת, סטופ, וגם ההפסדים. חודש ראשון ב-₪1, עד 31.12.',
     email: {
-      subject: 'לפני שמשלמים אלפי שקלים',
+      subject: 'פרסומת | לפני שמשלמים אלפי שקלים',
       paragraphs: [
         'רובנו לא צריכים עוד קורס של אלפי שקלים. אנחנו רק רוצים להבין איך זה נראה באמת, לפני שמחליטים.',
         'בקהילה "מדברים עסקאות" אני מראה את העסקאות שלי בזמן אמת: איפה נכנסתי, איפה הסטופ, ולמה. כולל ההפסדים.',
@@ -41,7 +41,7 @@ export const DEADLINE_STEPS: Step[] = [
     title: 'עוד שבועיים ההטבה נגמרת',
     body: 'החודש הראשון ב-₪1 בתוקף עד 31.12. מספיק זמן לראות כמה עסקאות אמיתיות ולהחליט בלי לחץ.',
     email: {
-      subject: 'עוד שבועיים: חודש ראשון ב-₪1',
+      subject: 'פרסומת | עוד שבועיים: חודש ראשון ב-₪1',
       paragraphs: [
         'רק תזכורת קצרה: ההטבה של חודש ראשון ב-₪1 בקהילה "מדברים עסקאות" נגמרת ב-31.12.',
         'מה יש שם: עסקאות בזמן אמת עם כניסה, סטופ והסבר, לייבים שבועיים וספריית שיעורים.',
@@ -62,7 +62,7 @@ export const DEADLINE_STEPS: Step[] = [
     title: 'מחר ההטבה נגמרת',
     body: 'חודש ראשון ב-₪1 בתוקף עד מחר, 31.12. אם חשבת על זה, זה הזמן.',
     email: {
-      subject: 'מחר זה נגמר: חודש ראשון ב-₪1',
+      subject: 'פרסומת | מחר זה נגמר: חודש ראשון ב-₪1',
       paragraphs: [
         'מחר, 31.12, ההטבה של חודש ראשון ב-₪1 נגמרת.',
         'אם רצית לראות איך נראה מסחר אחראי מבפנים, עם עסקאות אמיתיות ובלי הבטחות, זה הזמן.',
@@ -103,7 +103,7 @@ function emailHtml(step: Step, email: string, firstName: string) {
         ${paras}
         <a href="${link}" style="display:block;text-align:center;background:linear-gradient(90deg,#FF2D78,#FFB648);color:#1A181C;text-decoration:none;font-weight:700;padding:13px;border-radius:10px;margin:20px 0 14px;">${e.cta} ←</a>
         <p style="font-size:15px;color:#F2EFF1;line-height:1.75;margin:0;">שירן</p>
-        <p style="font-size:12px;color:#8A8389;line-height:1.6;margin:22px 0 0;">זו לא המלצה להשקעה. קיבלת את המייל כי נרשמת באתר shirandimor.com. <a href="${unsub}" style="color:#8A8389;">להסרה מרשימת התפוצה</a></p>
+        <p style="font-size:12px;color:#8A8389;line-height:1.6;margin:22px 0 0;">זו לא המלצה להשקעה. שירן דימור, מסחר אחראי במניות · shirandimor.com · shiran@shirandimor.com. קיבלת את המייל כי נרשמת באתר shirandimor.com. <a href="${unsub}" style="color:#8A8389;">להסרה מרשימת התפוצה</a></p>
       </div>
     </div>
   </div></body></html>`;
@@ -177,7 +177,7 @@ export async function runDeadlineCampaign(opts: { now?: Date; dryRun?: boolean }
               subject: step.email.subject,
               html: emailHtml(step, email, first),
               text: `${first ? `היי ${first},\n\n` : ''}${step.email.paragraphs.join('\n\n')}\n\n${SITE}/subscribe?src=deadline_email_${step.id}\n\nשירן`,
-              headers: { 'List-Unsubscribe': `<${SITE}/api/email-optout?e=${encodeURIComponent(email)}&t=${optoutToken(email)}>` },
+              headers: { 'List-Unsubscribe': `<${SITE}/api/email-optout?e=${encodeURIComponent(email)}&t=${optoutToken(email)}>`, 'List-Unsubscribe-Post': 'List-Unsubscribe=One-Click' },
             }),
           });
           if (res.ok) sentEmails++;
