@@ -82,7 +82,9 @@ export default function LessonsLibraryPage() {
       setViewerTier(data.viewerTier || 'public');
       if (!admin && data.viewerTier === 'public') {
         setGateNeeded(true);
-        setPreview((data.lessons || []).map((l: { id: string; title: string; tier: string }) => ({ id: l.id, title: l.title, tier: l.tier })));
+        // מה שנפתח עם הנייד קודם, אחר כך מה שבמנוי
+        const pv = (data.lessons || []).map((l: { id: string; title: string; tier: string }) => ({ id: l.id, title: l.title, tier: l.tier }));
+        setPreview([...pv.filter((l: { tier: string }) => l.tier !== 'subscriber'), ...pv.filter((l: { tier: string }) => l.tier === 'subscriber')]);
         setLessons([]);
       } else {
         setGateNeeded(false);

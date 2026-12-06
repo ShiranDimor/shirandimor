@@ -189,6 +189,16 @@ export default function AlertsSignup({ compact = false }: { compact?: boolean })
   // באייפון/בתוך אפליקציה, ליד שעוד לא השאיר פרטים: קודם שם ונייד, אחר כך ההוראות
   const needDetailsFirst = !member && !detailsSaved && (env === 'inapp' || env === 'ios-install');
 
+  // בעמוד הבית של מנוי/ה, בטלפון שעוד לא מוכן (אייפון בלי מסך הבית / בתוך אפליקציה) - שורה אחת לעמוד
+  // ההתראות במקום בלוק הוראות באמצע העמוד האישי
+  if (compact && member && (env === 'ios-install' || env === 'inapp' || env === 'unsupported')) {
+    return (
+      <Link href="/alerts" style={{ display: 'block', fontSize: 13.5, color: 'var(--lavender)', textAlign: 'center', margin: '0 0 14px', textDecoration: 'none' }}>
+        🔔 להפעיל התראות על עסקאות בטלפון הזה ←
+      </Link>
+    );
+  }
+
   return (
     <>
       {!compact && (
