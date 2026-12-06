@@ -21,7 +21,11 @@ export type FunnelEvent =
   | 'mentoring_calendar_opened'
   | 'mentoring_call_booked'
   // כניסה לאתר מקישור בסושיאל (?source=ig_* / fb_*) - כדי לדעת אילו פוסטים באמת מביאים אנשים
-  | 'social_landing_view';
+  | 'social_landing_view'
+  // מסלול הסוחר החינמי (6.12): השאירו שם+נייד / הפעילו התראות ופתחו הכל / סיימו את כל התחנות
+  | 'path_lead'
+  | 'path_push_unlock'
+  | 'path_completed';
 
 // מיפוי לאירועי המרה סטנדרטיים של פייסבוק/מטא, כדי שקמפיינים ממומנים ידעו לבצע אופטימיזציה
 // לפי מי שבאמת מתקדם במשפך - לא רק כניסות לעמוד. פועל רק אם ה-Pixel מוגדר (ראו components/MetaPixel).
@@ -38,6 +42,7 @@ const META_PIXEL_EVENT: Partial<Record<FunnelEvent, string>> = {
   mentoring_page_view: 'ViewContent',
   mentoring_form_completed: 'Lead',
   mentoring_call_booked: 'Schedule',
+  path_lead: 'Lead',
 };
 
 // מצב "לא לספור אותי" למי שבודקת/בודק את האתר (שירן או קלוד) - כדי שבדיקות לא יזהמו את משפך

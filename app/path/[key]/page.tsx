@@ -4,7 +4,8 @@ import { useEffect, useState } from 'react';
 import { useParams } from 'next/navigation';
 import Link from 'next/link';
 import SiteHeader from '@/components/SiteHeader';
-import MembersOnlyCTA from '@/components/course/MembersOnlyCTA';
+import PathFreeGate from '@/components/course/PathFreeGate';
+import { trackFunnelEvent } from '@/lib/trackEvent';
 import LessonPlayer from '@/components/course/LessonPlayer';
 import Quiz from '@/components/course/Quiz';
 import { STATIONS, stationIndex, STATION_COLOR } from '@/lib/course/stations';
@@ -19,20 +20,22 @@ export default function StationPage() {
   const [acc, setAcc] = useState<Access | null>(null);
   const [stage, setStage] = useState<'intro' | 'lesson' | 'quiz' | 'passed'>('intro');
 
-  useEffect(() => { loadAccess().then(setAcc); }, []);
+  const reload = () => loadAccess().then(setAcc);
+  useEffect(() => { reload(); }, []);
 
   if (!st) return <div className="wrap"><SiteHeader /><p style={{ marginTop: 30 }}>התחנה לא נמצאה. <Link href="/path">חזרה ל"מסלול הסוחר שלי"</Link></p></div>;
   if (!acc) return <div className="wrap"><SiteHeader /><p style={{ marginTop: 30, color: 'var(--text-tertiary)' }}>טוענים…</p></div>;
 
   const prevPassed = idx === 0 || acc.passed.has(STATIONS[idx - 1].key);
-  if (!acc.allowed || (!acc.isAdmin && !prevPassed && !acc.passed.has(st.key))) {
+  const withinTier = idx < acc.openCount;
+  if (!acc.allowed || !withinTier || (!acc.isAdmin && !prevPassed && !acc.passed.has(st.key))) {
     return (
       <div className="wrap"><SiteHeader />
         <div style={{ marginTop: 30, textAlign: 'center' }}>
-          {acc.allowed ? <>
+          {acc.allowed && withinTier ? <>
             <p style={{ color: 'var(--text-secondary)', marginBottom: 14 }}>התחנה הזו נפתחת אחרי שעוברים את התחנה הקודמת.</p>
             <Link href="/path" className="btn-primary" style={{ textDecoration: 'none' }}>ל"מסלול הסוחר שלי"</Link>
-          </> : <div style={{ textAlign: 'right', maxWidth: 560, margin: '0 auto' }}><MembersOnlyCTA loggedIn={!!acc.userId} /></div>}
+          </> : <div style={{ textAlign: 'right', maxWidth: 560, margin: '0 auto' }}><PathFreeGate tier={acc.tier} onChange={reload} /></div>}
         </div>
       </div>
     );
@@ -41,7 +44,9 @@ export default function StationPage() {
   const next = STATIONS[idx + 1];
   const color = STATION_COLOR[st.key] || '#FF2D78';
   const minutes = Math.max(2, Math.round(st.scenes.reduce((a, sc) => a + Math.min(17, Math.max(7, 4.5 + sc.text.length * 0.07)), 0) / 60));
-  const uid = acc.userId!;
+  const uid = acc.userId;
+  const guest = acc.tier !== 'member';
+  const nextLocked = !!next && idx + 1 >= acc.openCount;
 
   return (
     <div className="wrap" style={{ paddingBottom: 40 }}>
@@ -77,14 +82,14 @@ export default function StationPage() {
 
       {stage === 'lesson' && (
         <div>
-          <LessonPlayer color={color} scenes={st.scenes} onDone={() => { saveProgress(uid, st.key, { watched: true }); logMemberActivity('lesson_view', `path:${st.key}`); setStage('quiz'); }} />
+          <LessonPlayer color={color} scenes={st.scenes} onDone={() => { saveProgress(uid, st.key, { watched: true }); if (!guest) logMemberActivity('lesson_view', `path:${st.key}`); setStage('quiz'); }} />
         </div>
       )}
 
       {stage === 'quiz' && (
         <div className="crs-scene" style={{ ['--st' as string]: color, borderRadius: 22, border: '1px solid rgba(255,255,255,0.08)', padding: 20, background: `radial-gradient(100% 60% at 90% -10%, ${color}26, transparent 60%), #1d1b20` }}>
           <Quiz questions={st.quiz} onAttempt={() => saveProgress(uid, st.key, { attempt: true })}
-            onPass={async () => { await saveProgress(uid, st.key, { passed: true }); logMemberActivity('lesson_view', `path:${st.key}`); setAcc({ ...acc, passed: new Set([...acc.passed, st.key]) }); setStage('passed'); }} />
+            onPass={async () => { await saveProgress(uid, st.key, { passed: true }); if (!guest) logMemberActivity('lesson_view', `path:${st.key}`); if (guest && !next) trackFunnelEvent('path_completed'); setAcc({ ...acc, passed: new Set([...acc.passed, st.key]) }); setStage('passed'); }} />
           <button type="button" onClick={() => setStage('lesson')} style={{ display: 'block', margin: '16px auto 0', background: 'none', border: 'none', color: 'var(--text-tertiary)', fontSize: 13, cursor: 'pointer', fontFamily: 'inherit', textDecoration: 'underline' }}>לחזור לשיעור</button>
         </div>
       )}
@@ -93,10 +98,14 @@ export default function StationPage() {
         <div className="crs-scene" style={{ borderRadius: 22, border: '1px solid rgba(255,255,255,0.08)', padding: '30px 22px', textAlign: 'center', background: `radial-gradient(100% 70% at 50% -10%, ${color}40, transparent 60%), #1d1b20` }}>
           <div className="crs-pop" style={{ width: 64, height: 64, margin: '0 auto 12px', borderRadius: '50%', background: color, color: '#1A181C', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 30, fontWeight: 800 }}>✓</div>
           <h2 style={{ fontSize: 20, fontWeight: 700, margin: '0 0 6px' }}>עברת את "{st.title}"</h2>
-          <p style={{ color: 'var(--text-secondary)', fontSize: 14, margin: '0 0 18px' }}>{next ? `התחנה הבאה נפתחה: ${next.title}. אפשר עכשיו, ואפשר מחר.` : 'סיימת את כל התחנות. מכאן ממשיכים ללמוד תוך כדי עשייה - בהתראות, בלייבים וביומן.'}</p>
-          {next
-            ? <Link href={`/path/${next.key}`} className="btn-primary" style={{ display: 'block', textDecoration: 'none', marginBottom: 10 }} onClick={() => setStage('intro')}>לתחנה הבאה</Link>
-            : <Link href="/lessons" className="btn-primary" style={{ display: 'block', textDecoration: 'none', marginBottom: 10 }}>לספריית השיעורים</Link>}
+          <p style={{ color: 'var(--text-secondary)', fontSize: 14, margin: '0 0 18px' }}>{next ? (nextLocked ? `התחנה הבאה: ${next.title}. היא נפתחת עם הפעלת התראות - חינם.` : `התחנה הבאה נפתחה: ${next.title}. אפשר עכשיו, ואפשר מחר.`) : guest ? 'סיימת את כל התחנות. את הבסיס כבר יש לך - הצעד הבא הוא לראות את זה קורה בעסקאות אמיתיות.' : 'סיימת את כל התחנות. מכאן ממשיכים ללמוד תוך כדי עשייה - בהתראות, בלייבים וביומן.'}</p>
+          {next && nextLocked
+            ? <div style={{ textAlign: 'right' }}><PathFreeGate tier={acc.tier} onChange={reload} compact /></div>
+            : next
+              ? <Link href={`/path/${next.key}`} className="btn-primary" style={{ display: 'block', textDecoration: 'none', marginBottom: 10 }} onClick={() => setStage('intro')}>לתחנה הבאה</Link>
+              : guest
+                ? <Link href="/subscribe?src=path_done" className="btn-primary" style={{ display: 'block', textDecoration: 'none', marginBottom: 10 }}>לראות את זה בעסקאות שלי בזמן אמת - חודש ראשון ב-₪1</Link>
+                : <Link href="/lessons" className="btn-primary" style={{ display: 'block', textDecoration: 'none', marginBottom: 10 }}>לספריית השיעורים</Link>}
           <Link href="/path" style={{ color: 'var(--text-tertiary)', fontSize: 13 }}>לכל התחנות</Link>
         </div>
       )}

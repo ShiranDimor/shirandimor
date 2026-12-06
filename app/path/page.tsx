@@ -5,15 +5,20 @@ import Link from 'next/link';
 import SiteHeader from '@/components/SiteHeader';
 import { STATIONS, STATION_COLOR } from '@/lib/course/stations';
 import { loadAccess, type Access } from '@/lib/course/progress';
-import MembersOnlyCTA from '@/components/course/MembersOnlyCTA';
+import PathFreeGate from '@/components/course/PathFreeGate';
 
-// "המסלול" - מפת התחנות. כל תחנה נפתחת אחרי שעוברים את הקודמת
+// "המסלול" - מפת התחנות. כל תחנה נפתחת אחרי שעוברים את הקודמת.
+// מ-6.12 פתוח בחינם לכולם: שם+נייד פותחים 4 תחנות, הפעלת התראות פותחת הכל (ר' lib/course/progress.ts)
+const EMPTY: Access = { userId: null, allowed: false, isAdmin: false, passed: new Set(), tier: 'none', openCount: 0 };
+
 export default function PathPage() {
   const [acc, setAcc] = useState<Access | null>(null);
-  useEffect(() => { loadAccess().then(setAcc).catch(() => setAcc({ userId: null, allowed: false, isAdmin: false, passed: new Set() })); }, []);
+  const reload = () => loadAccess().then(setAcc).catch(() => setAcc(EMPTY));
+  useEffect(() => { reload(); }, []);
 
   const passedCount = acc ? STATIONS.filter((s) => acc.passed.has(s.key)).length : 0;
   const currentIdx = acc ? STATIONS.findIndex((s) => !acc.passed.has(s.key)) : -1;
+  const guest = !!acc && acc.tier !== 'member';
 
   return (
     <div className="wrap">
@@ -31,14 +36,24 @@ export default function PathPage() {
         )}
       </div>
 
-      {acc && !acc.allowed && <MembersOnlyCTA loggedIn={!!acc.userId} />}
+      {acc && guest && <PathFreeGate tier={acc.tier} onChange={reload} />}
+
+      {acc && guest && passedCount === STATIONS.length && (
+        <div style={{ background: 'var(--bg-surface)', border: '1px solid var(--border-hairline-strong)', borderRadius: 16, padding: 18, margin: '0 0 18px' }}>
+          <div style={{ fontSize: 16.5, fontWeight: 800, marginBottom: 4 }}>את הבסיס כבר יש לך. עכשיו לראות את זה קורה באמת</div>
+          <p style={{ margin: '0 0 12px', fontSize: 13.5, color: 'var(--text-secondary)', lineHeight: 1.6 }}>בקהילה רואים את העסקאות שלי בזמן אמת - כניסה, סטופ, יעד ולמה - פלוס לייבים וספריית שיעורים. <b style={{ color: 'var(--text-primary)' }}>החודש הראשון ב-₪1 (עד 31.12).</b></p>
+          <Link href="/subscribe?src=path_done" className="btn-primary" style={{ display: 'block', textAlign: 'center', textDecoration: 'none' }}>להצטרפות - חודש ראשון ב-₪1</Link>
+        </div>
+      )}
 
       <ol style={{ listStyle: 'none', padding: 0, margin: 0, position: 'relative' }}>
         <div aria-hidden style={{ position: 'absolute', top: 18, bottom: 18, right: 17, width: 2, background: 'var(--border-hairline-strong)' }} />
         {STATIONS.map((s, i) => {
           const passed = !!acc?.passed.has(s.key);
-          const open = !!acc?.allowed && (acc.isAdmin || passed || i === currentIdx);
-          const isCurrent = !!acc?.allowed && i === currentIdx;
+          const withinTier = !!acc && i < acc.openCount;
+          const open = !!acc?.allowed && withinTier && (acc.isAdmin || passed || i === currentIdx);
+          const isCurrent = !!acc?.allowed && withinTier && i === currentIdx;
+          const lockedByPush = !!acc?.allowed && !withinTier;
           const dot: React.CSSProperties = passed
             ? { background: 'var(--profit)', color: '#1A181C' }
             : isCurrent ? { background: STATION_COLOR[s.key], color: '#1A181C', boxShadow: `0 0 0 5px ${STATION_COLOR[s.key]}33` }
@@ -51,7 +66,8 @@ export default function PathPage() {
                 <div style={{ fontSize: 16, fontWeight: 600 }}>{s.title}</div>
                 <div style={{ fontSize: 13, color: 'var(--text-secondary)', marginTop: 2 }}>{s.short}</div>
                 {isCurrent && <div style={{ fontSize: 12.5, color: STATION_COLOR[s.key], marginTop: 6, fontWeight: 700 }}>{passedCount === 0 ? 'מתחילים כאן ←' : 'התחנה הבאה שלך ←'}</div>}
-                {!open && acc?.allowed && <div style={{ fontSize: 12, color: 'var(--text-tertiary)', marginTop: 4 }}>נפתחת אחרי התחנה הקודמת</div>}
+                {lockedByPush && <div style={{ fontSize: 12, color: 'var(--text-tertiary)', marginTop: 4 }}>🔔 נפתחת עם הפעלת התראות (חינם)</div>}
+                {!open && !lockedByPush && acc?.allowed && <div style={{ fontSize: 12, color: 'var(--text-tertiary)', marginTop: 4 }}>נפתחת אחרי התחנה הקודמת</div>}
               </div>
             </div>
           );

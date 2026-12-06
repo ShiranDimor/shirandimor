@@ -1,0 +1,129 @@
+'use client';
+
+import { useEffect, useState } from 'react';
+import Link from 'next/link';
+import { getJoinSource } from '@/lib/attribution';
+import { trackFunnelEvent } from '@/lib/trackEvent';
+import { FREE_LEAD_STATIONS, getPathLead, setPathLead, type Tier } from '@/lib/course/progress';
+
+// השער של המסלול החינמי (שירן 6.12):
+//  שלב 1 - שם + נייד → 4 התחנות הראשונות נפתחות, והליד נכנס למאנדיי ("לידים חדשים") כמו כל טופס באתר
+//  שלב 2 - הפעלת התראות (חינם) → כל המסלול נפתח. ההתראות הן הערוץ שדרכו מגיעים אחר כך ל-₪1.
+//  באייפון התראות עובדות רק אחרי "הוספה למסך הבית" - לכן הסבר מסודר במקום כפתור שלא עובד.
+// מנוי/ה פעיל/ה לא רואה את זה בכלל (tier === 'member')
+
+function urlBase64ToUint8Array(base64String: string) {
+  const padding = '='.repeat((4 - (base64String.length % 4)) % 4);
+  const base64 = (base64String + padding).replace(/-/g, '+').replace(/_/g, '/');
+  const raw = window.atob(base64);
+  const out = new Uint8Array(raw.length);
+  for (let i = 0; i < raw.length; i++) out[i] = raw.charCodeAt(i);
+  return out;
+}
+
+const card: React.CSSProperties = { background: 'radial-gradient(120% 140% at 100% 0%, rgba(255,45,120,0.16), transparent 60%), var(--bg-surface)', border: '1px solid rgba(255,45,120,0.35)', borderRadius: 16, padding: 18, margin: '0 0 18px' };
+const input: React.CSSProperties = { width: '100%', padding: '11px 12px', borderRadius: 10, border: '1px solid var(--border-hairline-strong)', background: 'var(--bg-base, #fff)', color: 'var(--text-primary)', fontSize: 15, fontFamily: 'inherit', marginBottom: 8 };
+
+export default function PathFreeGate({ tier, onChange, compact = false }: { tier: Tier; onChange: () => void; compact?: boolean }) {
+  const [name, setName] = useState('');
+  const [phone, setPhone] = useState('');
+  const [err, setErr] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [env, setEnv] = useState<'ok' | 'ios-install' | 'unsupported' | 'denied'>('ok');
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const isIos = /iPad|iPhone|iPod/.test(navigator.userAgent);
+    const standalone = window.matchMedia('(display-mode: standalone)').matches || (navigator as unknown as { standalone?: boolean }).standalone;
+    if (isIos && !standalone) setEnv('ios-install');
+    else if (!('serviceWorker' in navigator) || !('PushManager' in window)) setEnv('unsupported');
+    else if (typeof Notification !== 'undefined' && Notification.permission === 'denied') setEnv('denied');
+  }, []);
+
+  if (tier === 'member' || tier === 'push') return null;
+
+  async function submitLead() {
+    const digits = phone.replace(/\D/g, '');
+    if (!name.trim() || !/^05\d{8}$/.test(digits)) { setErr('צריך שם ומספר נייד תקין (10 ספרות, לדוגמה 0501234567)'); return; }
+    setErr('');
+    setBusy(true);
+    await fetch('/api/lead', {
+      method: 'POST', credentials: 'include', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ name: name.trim(), phone: digits, source: 'מסלול הסוחר - חינם', refSrc: getJoinSource() }),
+    }).catch(() => {});
+    setPathLead({ name: name.trim(), phone: digits, at: new Date().toISOString() });
+    trackFunnelEvent('path_lead', { phone: digits });
+    setBusy(false);
+    onChange();
+  }
+
+  // חייב לקרוא ל-Notification.requestPermission ישר מהלחיצה (בלי await לפני) - אחרת ספארי דוחה בשקט
+  async function enablePush() {
+    const lead = getPathLead();
+    setBusy(true);
+    setErr('');
+    try {
+      const permission = await Notification.requestPermission();
+      if (permission !== 'granted') { setEnv('denied'); setBusy(false); return; }
+      const reg = await navigator.serviceWorker.register('/sw.js');
+      await navigator.serviceWorker.ready;
+      const vapid = process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY;
+      if (!vapid) throw new Error('no vapid');
+      const sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: urlBase64ToUint8Array(vapid) });
+      const j = sub.toJSON();
+      const res = await fetch('/api/push/subscribe', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ endpoint: j.endpoint, keys: j.keys, name: lead?.name, phone: lead?.phone, email: '' }),
+      });
+      if (!res.ok) throw new Error('save failed');
+      trackFunnelEvent('path_push_unlock', { phone: lead?.phone });
+      onChange();
+    } catch {
+      setErr('משהו השתבש בהפעלה - כדאי לנסות שוב');
+    }
+    setBusy(false);
+  }
+
+  if (tier === 'none') {
+    return (
+      <div style={card}>
+        <div style={{ fontSize: 17, fontWeight: 800, marginBottom: 4 }}>המסלול פתוח בחינם 🎁</div>
+        <p style={{ margin: '0 0 12px', fontSize: 13.5, color: 'var(--text-secondary)', lineHeight: 1.6 }}>
+          10 תחנות קצרות, כל אחת כמה דקות: איך אני בוחרת עסקאות, כמה לקנות, איפה שמים סטופ ומה עושים עם הראש. משאירים שם ונייד ומתחילים עכשיו.
+        </p>
+        <input style={input} placeholder="שם" value={name} onChange={(e) => setName(e.target.value)} autoComplete="name" />
+        <input style={input} placeholder="נייד (10 ספרות)" value={phone} onChange={(e) => setPhone(e.target.value)} inputMode="tel" autoComplete="tel" dir="ltr" />
+        {err && <div style={{ color: 'var(--loss)', fontSize: 13, marginBottom: 8 }}>{err}</div>}
+        <button type="button" className="btn-primary" disabled={busy} onClick={submitLead} style={{ width: '100%' }}>{busy ? 'רגע…' : 'לפתוח את המסלול'}</button>
+        <div style={{ fontSize: 12, color: 'var(--text-tertiary)', marginTop: 8, textAlign: 'center' }}>בלי תשלום ובלי התחייבות. <Link href="/login" style={{ color: 'inherit' }}>כבר במנוי? כניסה</Link></div>
+      </div>
+    );
+  }
+
+  // tier === 'lead' - 4 תחנות פתוחות, השאר עם התראות
+  return (
+    <div style={card}>
+      <div style={{ fontSize: compact ? 15 : 16.5, fontWeight: 800, marginBottom: 4 }}>🔔 לפתוח את כל המסלול - הפעלת התראות (חינם)</div>
+      <p style={{ margin: '0 0 12px', fontSize: 13.5, color: 'var(--text-secondary)', lineHeight: 1.6 }}>
+        {FREE_LEAD_STATIONS} התחנות הראשונות כבר פתוחות. כדי להמשיך לתחנות של בחירת עסקה, יעד, סטופ והראש - מפעילים התראות מהאתר. ככה גם מקבלים ממני עדכונים מהשוק בזמן אמת, בחינם.
+      </p>
+      {env === 'ios-install' ? (
+        <div style={{ fontSize: 13.5, lineHeight: 1.7, background: 'var(--bg-surface)', borderRadius: 12, padding: '10px 12px' }}>
+          <b>באייפון זה עובד ככה (פעם אחת, חצי דקה):</b>
+          <ol style={{ margin: '6px 0 0', paddingInlineStart: 18 }}>
+            <li>למטה בספארי לוחצים על כפתור השיתוף (ריבוע עם חץ למעלה)</li>
+            <li>בוחרים "הוספה למסך הבית"</li>
+            <li>פותחים את האתר מהאייקון החדש, נכנסים שוב ל"מסלול הסוחר שלי" ומפעילים התראות</li>
+          </ol>
+        </div>
+      ) : env === 'denied' ? (
+        <div style={{ fontSize: 13.5, lineHeight: 1.6 }}>ההתראות חסומות בדפדפן הזה. כדי לפתוח: בהגדרות הדפדפן ← הרשאות האתר ← התראות ← לאפשר, ואז לרענן את העמוד.</div>
+      ) : env === 'unsupported' ? (
+        <div style={{ fontSize: 13.5, lineHeight: 1.6 }}>הדפדפן הזה לא תומך בהתראות. אפשר לפתוח את האתר בכרום (אנדרואיד/מחשב) או בספארי מהמסך הבית (אייפון).</div>
+      ) : (
+        <button type="button" className="btn-primary" disabled={busy} onClick={enablePush} style={{ width: '100%' }}>{busy ? 'רגע…' : 'להפעיל התראות ולפתוח הכל'}</button>
+      )}
+      {err && <div style={{ color: 'var(--loss)', fontSize: 13, marginTop: 8 }}>{err}</div>}
+    </div>
+  );
+}

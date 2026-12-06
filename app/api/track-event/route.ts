@@ -21,6 +21,9 @@ const ALLOWED_EVENTS = [
   'mentoring_calendar_opened',
   'mentoring_call_booked',
   'social_landing_view',
+  'path_lead',
+  'path_push_unlock',
+  'path_completed',
 ] as const;
 
 const BOT_UA = /facebookexternalhit|facebookcatalog|facebot|meta-external|\bbot\b|bot\/|crawler|spider|preview|headless|lighthouse|python-requests|curl\/|wget/i;
