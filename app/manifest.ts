@@ -5,7 +5,9 @@ export default function manifest(): MetadataRoute.Manifest {
     name: 'שירן דימור',
     short_name: 'שירן דימור',
     description: 'קהילת המסחר של שירן דימור, בלי הבטחות ובלי גורואים. בניית תיק אמיתית, שיטתית וישרה.',
-    start_url: '/',
+    // 6.12: באייפון התראות עובדות רק מהאפליקציה במסך הבית - אז היא נפתחת בעמוד ההפעלה. מי שכבר מקבל התראות
+    // מועבר משם ישר לדף הבית (components/AlertsSignup.tsx). משפיע רק על התקנות חדשות.
+    start_url: '/alerts?from=app',
     display: 'standalone',
     background_color: '#0b0d12',
     theme_color: '#0b0d12',

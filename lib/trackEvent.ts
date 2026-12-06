@@ -25,7 +25,15 @@ export type FunnelEvent =
   // מסלול הסוחר החינמי (6.12): השאירו שם+נייד / הפעילו התראות ופתחו הכל / סיימו את כל התחנות
   | 'path_lead'
   | 'path_push_unlock'
-  | 'path_completed';
+  | 'path_completed'
+  // עמוד ההתראות /alerts (6.12, משימת העל: 50 שמפעילים התראות בלי מנוי) - כדי לראות איפה נופלים
+  | 'alerts_view'
+  | 'alerts_inapp_browser'
+  | 'alerts_ios_guide'
+  | 'alerts_click'
+  | 'alerts_denied'
+  | 'alerts_error'
+  | 'alerts_enabled';
 
 // מיפוי לאירועי המרה סטנדרטיים של פייסבוק/מטא, כדי שקמפיינים ממומנים ידעו לבצע אופטימיזציה
 // לפי מי שבאמת מתקדם במשפך - לא רק כניסות לעמוד. פועל רק אם ה-Pixel מוגדר (ראו components/MetaPixel).

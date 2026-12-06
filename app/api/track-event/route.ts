@@ -24,6 +24,13 @@ const ALLOWED_EVENTS = [
   'path_lead',
   'path_push_unlock',
   'path_completed',
+  'alerts_view',
+  'alerts_inapp_browser',
+  'alerts_ios_guide',
+  'alerts_click',
+  'alerts_denied',
+  'alerts_error',
+  'alerts_enabled',
 ] as const;
 
 const BOT_UA = /facebookexternalhit|facebookcatalog|facebot|meta-external|\bbot\b|bot\/|crawler|spider|preview|headless|lighthouse|python-requests|curl\/|wget/i;
