@@ -416,7 +416,6 @@ export default function PortfolioPage() {
           </div>
           <div className="lb-cta-row">
             <Link href="/#step2-full-access" className="lb-cta">לגישה מלאה ←</Link>
-            <Link href="/alerts" className="lb-cta-secondary">הצטרפות חינם לעדכונים ←</Link>
           </div>
         </div>
       )}
