@@ -103,6 +103,7 @@ const KIND_LABEL: Record<Kind, string> = {
 
 export default function NewLeadsPage() {
   const [leads, setLeads] = useState<Lead[] | null>(null);
+  const [onPush, setOnPush] = useState(0);
   const [err, setErr] = useState('');
   const [edits, setEdits] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState<string | null>(null);
@@ -120,6 +121,7 @@ export default function NewLeadsPage() {
     const j = res ? await res.json().catch(() => null) : null;
     if (!res?.ok) { setErr(j?.error || 'לא הצלחנו לטעון את הלידים'); setLeads([]); return; }
     setLeads(j.leads || []);
+    setOnPush(j.onPush || 0);
   }
   useEffect(() => { load(); }, []);
 
@@ -181,7 +183,9 @@ export default function NewLeadsPage() {
         &quot;💬 לפתוח ווטסאפ&quot; - הצ&apos;אט נפתח עם ההודעה כבר כתובה, ושולחים. אחר כך &quot;✓ נשלח&quot;, והליד חוזר לכאן כשמגיע זמן ההודעה הבאה:
         יום אחרי, יומיים אחרי, 3 ימים אחרי, ואז כל 5 ימים - כל עוד הוא בקבוצת &quot;לידים חדשים&quot;.
         ענה לך? &quot;💬 ענה לי&quot; מוציא אותו מהסדרה, וממשיכים איתו בשיחה רגילה. הלוח לא מעביר קבוצות במאנדיי - רק את.
+        <br />מי שהפעיל התראות באתר יוצא מכאן לבד - הוא כבר מקבל את רצף ההתראות ואת ההתראה על כל עסקה, בלי עבודה ממך.
       </div>
+      {onPush > 0 && <div style={{ background: ceo.successBg, color: ceo.success, borderRadius: 10, padding: '10px 14px', marginBottom: 12, fontSize: 14, fontWeight: 600 }}>🔔 {onPush === 1 ? 'ליד אחד' : `${onPush} לידים`} מהקבוצה כבר מקבלים התראות באתר - הם ממשיכים לבד</div>}
       {err && <div style={{ background: ceo.dangerBg, color: ceo.danger, borderRadius: 10, padding: '10px 14px', marginBottom: 12, fontSize: 14 }}>{err} <button onClick={load} style={{ background: 'none', border: 'none', color: 'inherit', textDecoration: 'underline', cursor: 'pointer', fontFamily: 'inherit' }}>לנסות שוב</button></div>}
       {leads === null ? (
         <div style={{ color: ceo.textTertiary, fontSize: 14 }}>טוען את הלידים ממאנדיי…</div>

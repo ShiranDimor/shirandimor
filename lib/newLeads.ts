@@ -89,6 +89,9 @@ async function groupItems(boardId: string, groups: string[], cols: string[]): Pr
   return out;
 }
 
+// כמה לידים מהקבוצה כבר מקבלים התראות באתר (מוצג בראש העמוד) - מתעדכן בכל קריאה ל-listNewLeads
+export let onPushCount = 0;
+
 export async function listNewLeads(): Promise<NewLead[]> {
   const boardId = process.env.MONDAY_BOARD_ID;
   if (!boardId) return [];
@@ -103,6 +106,13 @@ export async function listNewLeads(): Promise<NewLead[]> {
   const { data: blockedContacts } = await supabaseAdmin.from('blocked_contacts').select('phone_normalized');
   for (const b of blockedContacts || []) { const d = digits9((b as { phone_normalized: string | null }).phone_normalized); if (d) blocked.add(d); }
 
+  // מי שהפעיל התראות באתר (מינוי פעיל, לא פג) כבר מקבל לבד את רצף ההתראות ללידים ואת ההתראה על כל עסקה -
+  // לא שולחים לו גם בפרטי (שירן 6.12: "ברגע שמישהו מפעיל התראות לא צריך לשלוח לו יותר בפרטי")
+  const { data: pushRows } = await supabaseAdmin.from('push_subscriptions').select('phone').is('invalid_at', null).not('phone', 'is', null);
+  const onPush = new Set<string>();
+  for (const r of pushRows || []) { const d = digits9((r as { phone: string | null }).phone); if (d) onPush.add(d); }
+  onPushCount = 0;
+
   const { data: touchRows } = await supabaseAdmin.from('new_lead_touches').select('monday_item_id, touches, last_sent_at, replied_at');
   const touchMap = new Map((touchRows || []).map((r) => [String(r.monday_item_id), r as { touches: number; last_sent_at: string | null; replied_at: string | null }]));
 
@@ -114,6 +124,7 @@ export async function listNewLeads(): Promise<NewLead[]> {
     if (!/^5\d{8}$/.test(p9)) continue; // רק נייד ישראלי תקין
     if (/(\d)\1{6}$/.test(p9) || /ניסיון|בדיקה|test/i.test(it.name)) continue; // כרטיסי ניסיון
     if (blocked.has(p9) || seen.has(p9)) continue;
+    if (onPush.has(p9)) { onPushCount++; seen.add(p9); continue; }
     const status = col(it, STATUS_COL);
     if (DONE_STATUSES.has(status)) continue;
     const t = touchMap.get(it.id);
