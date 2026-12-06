@@ -40,6 +40,7 @@ export const CEO_NAV = [
   // שירן 4.12: תפריט קצר - רק מה שבשימוש. "סביבת העבודה שלי" כפולה ל"מחכה לך" ולמשימות (הוסרה מהתפריט),
   // "מבנה העסק" נמצא בלוח תחת "עוד" (העמוד עצמו קיים)
   { href: '/admin', label: 'לוח המנכ"לית', icon: 'dashboard' },
+  { href: '/admin/push-campaign', label: '🎯 משימת העל: 50 התראות', icon: 'goals' },
   { href: '/admin/projects', label: 'משימות', icon: 'projects' },
   { href: '/admin/agents', label: 'הצוות שלי (הסוכנים)', icon: 'team' },
   { href: '/admin/goals', label: 'יעדים', icon: 'goals' },

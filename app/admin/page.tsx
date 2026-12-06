@@ -341,6 +341,12 @@ export default function AdminDashboard() {
       ]} />
 
 
+      {/* משימת העל של השבוע (6.12-12.12) - כפתור בולט לתוכנית ולהודעות לקבוצה */}
+      <Link href="/admin/push-campaign" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, background: ceo.accent, color: '#fff', borderRadius: '14px', padding: '14px 18px', marginBottom: '16px', textDecoration: 'none', fontWeight: 700 }}>
+        <span>🎯 משימת העל של השבוע: 50 מקבלים התראות בלי מנוי - התוכנית וההודעות לקבוצה</span>
+        <span style={{ flexShrink: 0 }}>לפתוח ←</span>
+      </Link>
+
       {/* "היום שלך" (שירן 6.12, אחרי 11 שאלות): הדבר הכי חשוב היום, 4 מספרים בלבד (מנויים, כסף, לידים),
           ומה לעשות היום - עם ווטסאפ מוכן (בלי היומן - שירן 6.12: "לא צריך את היומן שלי בבורד"). כל השאר מקופל ב"עוד" למטה */}
       <div style={{ background: ceo.surface, border: `1px solid ${ceo.border}`, borderRadius: '14px', padding: '16px 18px', marginBottom: '16px' }}>
