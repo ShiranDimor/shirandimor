@@ -23,7 +23,7 @@ type Member = {
   id: string; name: string; firstName: string; phone: string | null;
   startedAt: number; dayN: number; lastSeen: number | null;
   goals: string[]; pushOk: boolean; receivedRecently: boolean; clickedRecently: boolean;
-  lesson30: boolean; live30: boolean; journal30: boolean; overdue: number;
+  lesson30: boolean; live30: boolean; journal30: boolean; overdue: number; missing: string[];
 };
 
 export type RetentionRow = { id: string; name: string; phone: string | null; dayN: number; goals: string[]; level: 'green' | 'orange' | 'red'; reasons: string[]; daysSinceSeen: number | null; pushOk: boolean; firstChargeDate: string | null };
@@ -46,7 +46,7 @@ async function loadMembers(): Promise<Member[]> {
     supabaseAdmin.from('notification_receipts').select('push_subscription_id, received_at, clicked_at').gte('received_at', since14),
     supabaseAdmin.from('member_activity').select('user_id, kind').gte('created_at', since30),
     supabaseAdmin.from('journal_entries').select('user_id').gte('opened_at', since30),
-    supabaseAdmin.from('onboarding_status').select('id, overdue'),
+    supabaseAdmin.from('onboarding_status').select('id, overdue, push_done, lesson_done, live_done, journal_done, portfolio_done'),
   ]);
   const subUser = new Map((subs.data || []).map((s: any) => [s.id, s.user_id]));
   const pushUsers = new Set((subs.data || []).map((s: any) => s.user_id));
@@ -63,6 +63,9 @@ async function loadMembers(): Promise<Member[]> {
   (acts.data || []).forEach((a: any) => { if (!actBy.has(a.user_id)) actBy.set(a.user_id, new Set()); actBy.get(a.user_id)!.add(a.kind); });
   const journalUsers = new Set((journal.data || []).map((j: any) => j.user_id));
   const overdueBy = new Map((onb.data || []).map((o: any) => [o.id, o.overdue]));
+  // אילו צעדים בפועל עוד לא נעשו - כדי שבמשימה לשירן יהיה כתוב במילים מה חסר, ולא "מתעכב ב-2 צעדים"
+  const STEP_LABELS: [string, string][] = [['push_done', 'לא הפעיל התראות'], ['lesson_done', 'לא צפה בשיעור'], ['live_done', 'לא הגיע ללייב']];
+  const missingBy = new Map((onb.data || []).map((o: any) => [o.id, STEP_LABELS.filter(([k]) => !o[k]).map(([, l]) => l)]));
 
   return (profiles.data || []).filter((p: any) => p.subscription_started_at).map((p: any) => {
     const startedAt = new Date(p.subscription_started_at).getTime();
@@ -72,7 +75,7 @@ async function loadMembers(): Promise<Member[]> {
       lastSeen: p.last_seen_at ? new Date(p.last_seen_at).getTime() : null,
       goals: goalsBy.get(p.id) || [], pushOk: pushUsers.has(p.id), receivedRecently: !receiptsMeaningful || received.has(p.id), clickedRecently: clicked.has(p.id),
       lesson30: !!actBy.get(p.id)?.has('lesson_view'), live30: !!actBy.get(p.id)?.has('live_join'), journal30: journalUsers.has(p.id),
-      overdue: overdueBy.get(p.id) ?? 0,
+      overdue: overdueBy.get(p.id) ?? 0, missing: missingBy.get(p.id) || [],
     };
   });
 }
@@ -91,8 +94,10 @@ export function assess(m: Member): { level: 'green' | 'orange' | 'red'; reasons:
   // חודש ראשון = לפני החיוב הראשון (יום 30 הוא יום החיוב - מי שעבר אותו כבר משלם/ת מלא)
   const firstMonth = m.dayN < 30;
   if (firstMonth) {
-    if (m.overdue >= 2) { red = true; reasons.push(`בחודש הראשון ומתעכב ב-${m.overdue} צעדים`); }
-    else if (m.overdue === 1) { orange = true; reasons.push('בחודש הראשון ומתעכב בצעד אחד'); }
+    const charge = new Date(m.startedAt + 30 * DAY).toLocaleDateString('he-IL', { day: 'numeric', month: 'numeric', timeZone: 'Asia/Jerusalem' });
+    const what = m.missing.length ? ` - ${m.missing.join(', ')}` : '';
+    if (m.overdue >= 2) { red = true; reasons.push(`בחודש הראשון, החיוב הבא ב-${charge}${what}`); }
+    else if (m.overdue === 1) { orange = true; reasons.push(`בחודש הראשון, החיוב הבא ב-${charge}${what}`); }
   }
   if (!m.pushOk) { if (onlyTrades || firstMonth) red = true; else orange = true; reasons.push('לא מקבל התראות על עסקאות'); }
   else if (!m.receivedRecently) { orange = true; reasons.push('ההתראות לא מגיעות למכשיר בשבוע האחרון'); }
