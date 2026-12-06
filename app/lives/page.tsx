@@ -225,7 +225,7 @@ export default function LivesPage() {
                 חודש ראשון ב-₪1 ←
               </Link>
               <p style={{ textAlign: 'center', marginBottom: '10px' }}>
-                <Link href="/?join=1" style={{ color: 'var(--text-tertiary)', fontSize: '12px', textDecoration: 'underline' }}>עוד מתלבטים? אפשר להתחיל מעדכונים בזמן אמת, בחינם ←</Link>
+                <Link href="/alerts" style={{ color: 'var(--text-tertiary)', fontSize: '12px', textDecoration: 'underline' }}>עוד מתלבטים? אפשר להתחיל מעדכונים בזמן אמת, בחינם ←</Link>
               </p>
               <p style={{ marginBottom: '8px' }}>יש שאלות לפני שמצטרפים? אפשר לשלוח לי הודעה בוואטסאפ:</p>
               <a href="https://wa.me/972529115377" target="_blank" rel="noopener noreferrer" style={{ display: 'block', textAlign: 'center', background: '#25D366', color: '#fff', textDecoration: 'none', fontWeight: 700, padding: '10px', borderRadius: '8px' }}>
@@ -288,7 +288,7 @@ export default function LivesPage() {
         );
       })}
 
-      <Link className="cta-sub-link" href="/subscribe">מנויים נרשמים למפגשים בלחיצה אחת - חודש ראשון ב-₪1 <span>←</span></Link>
+      {!viewerIsSubscriber && !checkingAuth && <Link className="cta-sub-link" href="/subscribe">מנויים נרשמים למפגשים בלחיצה אחת - חודש ראשון ב-₪1 <span>←</span></Link>}
 
     </div>
   );

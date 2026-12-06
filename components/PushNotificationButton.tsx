@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { getJoinSource } from '@/lib/attribution';
 import { useEffect, useState } from 'react';
 import { supabase } from '@/lib/supabase';
@@ -197,7 +198,18 @@ export default function PushNotificationButton({ variant = 'default', autoOpenLe
     setBusy(false);
   }
 
-  if (status === 'checking' || status === 'unsupported') return null;
+  if (status === 'checking') return null;
+
+  // 6.12: באייפון בלי מסך הבית / בתוך אינסטגרם-פייסבוק - במקום בלוק הוראות בראש כל עמוד (או כלום),
+  // שורה אחת שקטה לעמוד ההתראות, שמטפל בכל המקרים (כולל שמירת שם ונייד לפני ההוראות)
+  if ((status === 'needs-install' || status === 'unsupported') && variant === 'default') {
+    return (
+      <Link href="/alerts" style={{ display: 'block', fontSize: '13px', color: 'var(--lavender)', textAlign: 'center', margin: '0 0 12px', textDecoration: 'none' }}>
+        🔔 להפעיל התראות בטלפון הזה ←
+      </Link>
+    );
+  }
+  if (status === 'unsupported') return null;
 
   if (status === 'needs-install') {
     return (

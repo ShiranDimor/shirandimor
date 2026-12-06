@@ -55,8 +55,8 @@ export async function POST(request: Request) {
 
   await sendPushToNonSubscribers({
     title: '🔁 עדכון בעסקה פתוחה',
-    body: 'הסימבול והפרטים גלויים למנויים - חודש ראשון ב-₪1 ←',
-    url: '/subscribe',
+    body: 'מה השתנה - בתיק באתר. הסימבול והפרטים המלאים למנויים ←',
+    url: '/portfolio',
   }, 'trade');
 
   return NextResponse.json({ ok: true });

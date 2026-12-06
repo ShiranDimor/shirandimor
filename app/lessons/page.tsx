@@ -32,6 +32,10 @@ export default function LessonsLibraryPage() {
   // 'registered' - ליד ידוע (עבר את שער הכניסה) אבל בלי מנוי בתשלום בפועל - חלק מהשיעורים
   // (tier='subscriber') מוצגים לו נעולים עם קריאה להצטרפות, במקום פתוחים לגמרי כמו קודם
   const [viewerTier, setViewerTier] = useState<'public' | 'registered' | 'subscriber'>('public');
+  // מבקר/ת לפני השער רואה/ה מה מחכה בפנים (כותרות בלבד, בלי סרטונים) - עד עכשיו ראו רק "הכניסו נייד" בלי
+  // לדעת מה יש בספרייה (שירן 6.12: "לא תמיד רואים את כל הערך המוסף")
+  const [preview, setPreview] = useState<{ id: string; title: string; tier: string }[]>([]);
+  const [loggedIn, setLoggedIn] = useState(false);
 
   // שער דו-שלבי: קודם רק נייד (מספיק כדי לזהות מנוי/קבוצת עדכונים קיימים - בלי לבקש שם סתם
   // בשביל "לוודא מי זה"), ורק אם התברר שזה ליד חדש שבאמת נרשם ל-Monday מבקשים גם שם.
@@ -50,6 +54,7 @@ export default function LessonsLibraryPage() {
   async function init() {
     const { data: { user } } = await supabase.auth.getUser();
     let admin = false;
+    setLoggedIn(!!user);
     if (user) {
       const { data: profile } = await supabase.from('profiles').select('role').eq('id', user.id).maybeSingle();
       admin = profile?.role === 'admin';
@@ -77,6 +82,7 @@ export default function LessonsLibraryPage() {
       setViewerTier(data.viewerTier || 'public');
       if (!admin && data.viewerTier === 'public') {
         setGateNeeded(true);
+        setPreview((data.lessons || []).map((l: { id: string; title: string; tier: string }) => ({ id: l.id, title: l.title, tier: l.tier })));
         setLessons([]);
       } else {
         setGateNeeded(false);
@@ -214,7 +220,7 @@ export default function LessonsLibraryPage() {
         <Link href="/" className="brand">מסחר <span>אחראי</span> במניות</Link>
         <div style={{ display: 'flex', alignItems: 'center', gap: '14px' }}>
           <Link href="/" className="nav-link">בית</Link>
-          <Link href="/login" className="nav-link">כניסה לסוחרים</Link>
+          {loggedIn ? <Link href="/account" className="nav-link">האזור האישי שלי</Link> : <Link href="/login" className="nav-link">כניסה לסוחרים</Link>}
         </div>
       </header>
 
@@ -236,7 +242,7 @@ export default function LessonsLibraryPage() {
         <div className="tp-question-card">
           <div className="tp-question-title">רק נייד, וזה שלך</div>
           <div className="tp-step-intro" style={{ marginBottom: '14px' }}>
-            בלי שאלונים, בלי מייל - אם כבר קיימים אצלנו זה כל מה שצריך כדי לזהות אתכם ולפתוח את כל השיעורים.
+            בלי שאלונים ובלי מייל. אם כבר מכירים אותך אצלנו - נכנסים מיד, ואם לא - נבקש רק שם.
           </div>
 
           <input className="tp-text-input" style={{ minHeight: 'auto', marginBottom: '10px' }} type="tel" placeholder="נייד" value={phone} onChange={(e) => setPhone(e.target.value.replace(/\D/g, '').slice(0, 10))} autoFocus />
@@ -263,6 +269,20 @@ export default function LessonsLibraryPage() {
           <button type="button" className="btn-primary" onClick={handleEnter} disabled={entering}>
             {entering ? 'נכנסים...' : 'כניסה לספרייה'}
           </button>
+        </div>
+      )}
+
+      {gateNeeded && !loading && !enterResult && preview.length > 0 && (
+        <div style={{ margin: '4px 0 24px' }}>
+          <div className="section-label"><h2>מה מחכה בספרייה</h2><span className="count">{preview.length}</span></div>
+          <div style={{ background: 'var(--bg-surface)', border: '1px solid var(--border-hairline-strong)', borderRadius: 12, padding: '4px 14px' }}>
+            {preview.map((l) => (
+              <div key={l.id} style={{ display: 'flex', justifyContent: 'space-between', gap: 10, padding: '9px 0', borderBottom: '1px solid var(--border-hairline)', fontSize: 14 }}>
+                <span style={{ color: 'var(--text-primary)' }}>{l.title}</span>
+                <span style={{ flexShrink: 0, fontSize: 12, color: l.tier !== 'subscriber' ? 'var(--profit)' : 'var(--text-tertiary)' }}>{l.tier !== 'subscriber' ? 'נפתח עם הנייד' : '🔒 במנוי'}</span>
+              </div>
+            ))}
+          </div>
         </div>
       )}
 

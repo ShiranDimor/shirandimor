@@ -172,7 +172,7 @@ export default function LessonDetailPage() {
             <div className="tp-question-card">
               <div className="tp-question-title">רק נייד, וזה שלך</div>
               <div className="tp-step-intro" style={{ marginBottom: '14px' }}>
-                בלי שאלונים, בלי מייל - אם כבר קיימים אצלנו זה כל מה שצריך כדי לזהות אתכם ולפתוח את השיעור.
+                בלי שאלונים ובלי מייל. אם כבר מכירים אותך אצלנו - נכנסים מיד, ואם לא - נבקש רק שם.
               </div>
 
               <input className="tp-text-input" style={{ minHeight: 'auto', marginBottom: '10px' }} type="tel" placeholder="נייד" value={phone} onChange={(e) => setPhone(e.target.value.replace(/\D/g, '').slice(0, 10))} autoFocus />

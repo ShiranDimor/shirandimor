@@ -62,6 +62,21 @@ export default function PortfolioPage() {
   const [hasFullAccess, setHasFullAccess] = useState(false);
   const [isAdmin, setIsAdmin] = useState(false);
   const [openTrades, setOpenTrades] = useState<Trade[]>([]);
+  // התראה על עסקה חדשה (גם לליד, עם סימבול מטושטש) פותחת את /portfolio?trade=new - גוללים לעסקה
+  // החדשה ומדגישים אותה, כדי לראות מיד כניסה, סטופ ויעד (ולא לנחות סתם בראש העמוד)
+  const [newTradeFocused, setNewTradeFocused] = useState(false);
+  useEffect(() => {
+    if (newTradeFocused || openTrades.length === 0) return;
+    if (new URLSearchParams(window.location.search).get('trade') !== 'new') return;
+    setNewTradeFocused(true);
+    window.setTimeout(() => {
+      const el = document.getElementById('newest-open-trade');
+      if (!el) return;
+      el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      el.classList.add('attention-pulse');
+      window.setTimeout(() => el.classList.remove('attention-pulse'), 2200);
+    }, 400);
+  }, [openTrades, newTradeFocused]);
   const [closedTrades, setClosedTrades] = useState<Trade[]>([]);
   const [openMonthFilter, setOpenMonthFilter] = useState('all');
   const [profitMonthFilter, setProfitMonthFilter] = useState(currentMonthKey);
@@ -247,17 +262,25 @@ export default function PortfolioPage() {
   // להסיר את הסינכרון לחודש הנבחר כדי שהמבקרים יראו תמיד את התמונה המלאה
   const closedTradesForInsights = closedTrades;
 
-  const closedProfitForInsights = closedTradesForInsights.filter((t) => pct(t) >= 0).length;
+  // 6.12: התובנות מחושבות לפי הכסף בתיק (realized_pnl_usd), כמו ה-17.1% שמעליהן - לא ממוצע פשוט של
+  // אחוזי מחיר. הממוצע הפשוט התעלם מגודל הפוזיציה (שנקבע לפי הסיכון) והציג תמונה הפוכה למציאות:
+  // "-0.47% לעסקה" ו"1:0.8" כשבפועל התיק הרוויח והרווח הממוצע גדול מההפסד הממוצע. עסקה בלי סכום
+  // בדולרים (ישנה) נופלת חזרה לאחוז המחיר רק לסימן רווח/הפסד
+  const usdOf = (t: Trade) => (t.realized_pnl_usd ?? null);
+  const isWin = (t: Trade) => { const u = usdOf(t); return u !== null ? u >= 0 : pct(t) >= 0; };
+  const closedProfitForInsights = closedTradesForInsights.filter(isWin).length;
   const winRate = closedTradesForInsights.length > 0 ? (closedProfitForInsights / closedTradesForInsights.length) * 100 : null;
 
-  const closedPcts = closedTradesForInsights.map((t) => pct(t));
-  const avgPnlPct = closedPcts.length > 0 ? closedPcts.reduce((s, x) => s + x, 0) / closedPcts.length : null;
+  const usdValues = closedTradesForInsights.map(usdOf).filter((u): u is number => u !== null);
+  const avgPnlPct = usdValues.length > 0 && initialBalance
+    ? (usdValues.reduce((s, x) => s + x, 0) / usdValues.length / initialBalance) * 100
+    : null;
 
-  const winPcts = closedPcts.filter((p) => p >= 0);
-  const lossPcts = closedPcts.filter((p) => p < 0);
-  const avgWinPct = winPcts.length > 0 ? winPcts.reduce((s, x) => s + x, 0) / winPcts.length : 0;
-  const avgLossPct = lossPcts.length > 0 ? Math.abs(lossPcts.reduce((s, x) => s + x, 0) / lossPcts.length) : 0;
-  const riskReward = avgLossPct > 0 ? avgWinPct / avgLossPct : null;
+  const winUsd = usdValues.filter((u) => u >= 0);
+  const lossUsd = usdValues.filter((u) => u < 0);
+  const avgWinUsd = winUsd.length > 0 ? winUsd.reduce((s, x) => s + x, 0) / winUsd.length : 0;
+  const avgLossUsd = lossUsd.length > 0 ? Math.abs(lossUsd.reduce((s, x) => s + x, 0) / lossUsd.length) : 0;
+  const riskReward = avgLossUsd > 0 ? avgWinUsd / avgLossUsd : null;
 
   const daysToClose = closedTradesForInsights
     .filter((t) => t.closed_at)
@@ -393,7 +416,7 @@ export default function PortfolioPage() {
           </div>
           <div className="lb-cta-row">
             <Link href="/#step2-full-access" className="lb-cta">לגישה מלאה ←</Link>
-            <Link href="/?join=1" className="lb-cta-secondary">הצטרפות חינם לעדכונים ←</Link>
+            <Link href="/alerts" className="lb-cta-secondary">הצטרפות חינם לעדכונים ←</Link>
           </div>
         </div>
       )}
@@ -421,7 +444,7 @@ export default function PortfolioPage() {
               <StatsRing
                 percent={winRate ?? 0}
                 label={`${closedTradesForInsights.length} עסקאות סגורות`}
-                sublabel="ב-4 החודשים האחרונים"
+                sublabel="מאז שהתיק עלה לאתר"
               />
             </div>
             <div className="insight-grid">
@@ -433,7 +456,7 @@ export default function PortfolioPage() {
                 <div className="iv" style={{ color: avgPnlPct !== null ? (avgPnlPct >= 0 ? 'var(--profit)' : 'var(--loss)') : undefined }}>
                   {avgPnlPct !== null ? `${avgPnlPct >= 0 ? '+' : ''}${avgPnlPct.toFixed(2)}%` : '—'}
                 </div>
-                <div className="il">רווח/הפסד ממוצע לעסקה</div>
+                <div className="il">רווח/הפסד ממוצע לעסקה (מהתיק)</div>
               </div>
               <div className="insight-tile">
                 <div className="iv">{riskReward !== null ? `1:${riskReward.toFixed(1)}` : '—'}</div>
@@ -519,7 +542,7 @@ export default function PortfolioPage() {
         <p className="trade-table-empty">אין עסקאות פתוחות בטווח הזה</p>
       ) : (
         <div className="tpc-list">
-          {filteredOpenTrades.map((trade) => {
+          {filteredOpenTrades.map((trade, idx) => {
             const p = pct(trade);
             const tp = targetProgress(trade);
             const displayPct = p;
@@ -532,7 +555,7 @@ export default function PortfolioPage() {
               : '0,6 25,10 50,9 75,14 100,13 125,18 150,17 175,22 200,21 225,26 250,25 275,29 300,30';
 
             return (
-              <div key={trade.id} className={`tpc-card ${isPositive ? 'win' : 'lose'}`}>
+              <div key={trade.id} id={idx === 0 ? 'newest-open-trade' : undefined} style={{ scrollMarginTop: '110px' }} className={`tpc-card ${isPositive ? 'win' : 'lose'}`}>
                 <div className="tpc-glow"></div>
                 <div className="tpc-inner">
                   <div className="tpc-head">
@@ -730,7 +753,7 @@ export default function PortfolioPage() {
 
       {!hasFullAccess && showStickyCta && (
         <div className="sticky-cta">
-          <Link href="/?join=1">הפעלת עדכונים בזמן אמת - ללא עלות</Link>
+          <Link href="/alerts">הפעלת עדכונים בזמן אמת - ללא עלות</Link>
         </div>
       )}
     </div>

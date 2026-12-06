@@ -33,7 +33,7 @@ export async function POST(request: Request, { params }: { params: { id: string 
   let result;
   if (lesson.tier === 'subscriber') {
     const subsResult = await sendPushToActiveSubscribers({ title: `📚 שיעור חדש - ${lesson.title}`, body: 'נוסף לספריית השיעורים', url: lessonUrl }, 'lesson', params.id);
-    const nonSubsResult = await sendPushToNonSubscribers({ title: '📚 שיעור חדש בספרייה', body: 'שיעור חדש למנויים - חודש ראשון ב-₪1 ←', url: '/subscribe' }, 'lesson', params.id);
+    const nonSubsResult = await sendPushToNonSubscribers({ title: '📚 שיעור חדש בספרייה', body: 'לראות מה עלה לספרייה ←', url: '/lessons' }, 'lesson', params.id);
     result = {
       configured: subsResult.configured && nonSubsResult.configured,
       attempted: subsResult.attempted + nonSubsResult.attempted,

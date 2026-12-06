@@ -33,7 +33,9 @@ export type FunnelEvent =
   | 'alerts_click'
   | 'alerts_denied'
   | 'alerts_error'
-  | 'alerts_enabled';
+  | 'alerts_enabled'
+  | 'alerts_view_home'
+  | 'alerts_details_before_install';
 
 // מיפוי לאירועי המרה סטנדרטיים של פייסבוק/מטא, כדי שקמפיינים ממומנים ידעו לבצע אופטימיזציה
 // לפי מי שבאמת מתקדם במשפך - לא רק כניסות לעמוד. פועל רק אם ה-Pixel מוגדר (ראו components/MetaPixel).

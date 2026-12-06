@@ -40,13 +40,13 @@ export async function POST(request: Request) {
   await sendPushToActiveSubscribers({
     title: halfSize ? `🆕 עסקה חדשה (חצי כמות ⚠️) - ${symbol}` : `🆕 עסקה חדשה בתיק - ${symbol}`,
     body: `${dirLabel}${entryPrice ? ` · כניסה: $${entryPrice}` : ''}${stopLoss ? ` · סטופ: $${stopLoss}` : ''} · ⚠️ לא ייעוץ/המלצה`,
-    url: '/portfolio',
+    url: '/portfolio?trade=new',
   }, 'trade');
 
   await sendPushToNonSubscribers({
     title: '🆕 עסקה חדשה נפתחה בתיק',
-    body: 'הסימבול והפרטים גלויים למנויים - חודש ראשון ב-₪1 ←',
-    url: '/subscribe',
+    body: 'כניסה, סטופ ויעד כבר בתיק - הסימבול למנויים. לראות ←',
+    url: '/portfolio?trade=new',
   }, 'trade');
 
   return NextResponse.json({ ok: true });

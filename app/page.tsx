@@ -5,7 +5,8 @@ import Link from 'next/link';
 import { captureSourceFromUrl } from '@/lib/attribution';
 import { supabase, getResilientUser } from '@/lib/supabase';
 import { hasActiveEntitlement } from '@/lib/entitlement';
-import PushNotificationButton from '@/components/PushNotificationButton';
+import AlertsSignup from '@/components/AlertsSignup';
+import MemberHome from '@/components/MemberHome';
 import Reveal from '@/components/Reveal';
 import SiteHeader from '@/components/SiteHeader';
 import OnboardingCard from '@/components/OnboardingCard';
@@ -32,17 +33,16 @@ export default function HomePage() {
   const [openCount, setOpenCount] = useState(0);
   const [showStickyCta, setShowStickyCta] = useState(false);
   const [hasFullAccess, setHasFullAccess] = useState(false);
+  // מנוי/ה מקבל/ת עמוד בית אישי במקום דף המכירה (שירן 6.12). עד שהבדיקה מסתיימת לא מציגים את דף
+  // המכירה למנוי/ה - accessChecked; ואם הבדיקה נתקעת (רשת), אחרי 2.5 שניות מציגים כמבקר/ת
+  const [accessChecked, setAccessChecked] = useState(false);
+  const [firstName, setFirstName] = useState('');
   const [monthlyReturns, setMonthlyReturns] = useState<MonthlyReturn[]>([]);
-  // מגיעים מקישור עם ?join=1 (מעמודים אחרים כמו /lives או /portfolio) - פותח ישר את שער
-  // הרשמה להתראות בלי צורך ללחוץ קודם על הכפתור. נקרא סינכרונית ב-useState (לא ב-useEffect)
-  // כדי שהערך הנכון יגיע לרינדור הראשון של PushNotificationButton - אחרת ה-useEffect הפנימי
-  // שלו כבר קורא ל-checkStatus() עם הערך הישן (false) לפני שה-state כאן מתעדכן
-  const [autoOpenNotifications] = useState(
-    () => typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('join') === '1'
-  );
   useEffect(() => {
     captureSourceFromUrl();
     loadTrades();
+    const t = window.setTimeout(() => setAccessChecked(true), 2500);
+    return () => window.clearTimeout(t);
   }, []);
 
   useEffect(() => {
@@ -74,12 +74,15 @@ export default function HomePage() {
         // כישלון כאן לא אמור לחסום את טעינת העסקאות הציבוריות שממשיכה מתחת
         const user = await getResilientUser();
         if (user) {
-          const { data: profile } = await supabase.from('profiles').select('role, subscription_status, subscription_paid_until').eq('id', user.id).single();
-          setHasFullAccess(hasActiveEntitlement(profile));
+          const { data: profile } = await supabase.from('profiles').select('role, full_name, subscription_status, subscription_paid_until').eq('id', user.id).single();
+          // אדמין (שירן) רואה את עמוד הבית כמו מבקר/ת - כדי לראות מה כולם רואים
+          setHasFullAccess(hasActiveEntitlement(profile) && profile?.role !== 'admin');
+          setFirstName(((profile?.full_name as string | null) || '').trim().split(/\s+/)[0] || '');
         }
       } catch (authErr) {
         console.error('homepage auth check failed', authErr);
       }
+      setAccessChecked(true);
 
       // דרך /api/portfolio/trades ולא קריאה ישירה לטבלת trades מהדפדפן - ר' הערה מקבילה
       // ב-app/portfolio/page.tsx. עמוד הבית לא צריך סימבולים בכלל (רק ספירה וסכומים), אבל
@@ -119,6 +122,12 @@ export default function HomePage() {
       <MemberGoalsCard />
       <OnboardingCard />
 
+      {!accessChecked ? (
+        <div style={{ minHeight: '60vh' }} />
+      ) : hasFullAccess ? (
+        <MemberHome firstName={firstName} />
+      ) : (
+      <>
       <div className="hero-v2">
         <div className="eyebrow">שירן דימור</div>
         <h1>קהילה שסוחרת ולומדת <em>ביחד</em><br />מהיום הראשון, ועד שירידות בשוק מפסיקות להפחיד.</h1>
@@ -130,7 +139,7 @@ export default function HomePage() {
         <p style={{ fontSize: '11px', color: 'var(--text-tertiary)', textAlign: 'center', margin: '0 0 16px' }}>לאחר מכן ₪400/חודש · בלי התחייבות, ביטול קל בכל רגע</p>
 
         <div id="hero-notify">
-          <PushNotificationButton variant="hero" autoOpenLeadForm={autoOpenNotifications} />
+          <AlertsSignup compact />
         </div>
       </div>
 
@@ -226,10 +235,10 @@ export default function HomePage() {
                 <div className="gc-price">ללא עלות</div>
                 <div style={{ fontSize: '11px', color: 'var(--text-tertiary)', marginTop: '-10px', marginBottom: '14px' }}>בלי התחייבות, בלי לחץ</div>
                 <div className="gc-perks">
-                  <div><strong>בלי רעש</strong> - רק מה שבאמת קורה בשוק</div>
-                  <div>הצצה לעולם שוק ההון, בלי לשלם עליה <strong>אלפי שקלים</strong></div>
-                  <div><strong>עדכון בזמן אמת</strong> לנייד כשמשהו קורה בשוק, כולל תזכורת לפני כל לייב</div>
-                  <div><strong>טעימה מספריית השיעורים</strong> - שאר השיעורים נפתחים בשלב הבא</div>
+                  <div><strong>התראה לנייד</strong> ברגע שאני פותחת עסקה חדשה בתיק (הפרטים עצמם - במנוי)</div>
+                  <div><strong>תזכורת לפני כל לייב</strong>, ועדכונים חשובים מהשוק - בלי רעש</div>
+                  <div><strong>מסלול הסוחר המלא</strong> - 10 תחנות קצרות, מהבסיס ועד ניהול סיכון</div>
+                  <div><strong>שיעורי בסיס פתוחים</strong> בספרייה - שאר השיעורים וההקלטות נפתחים במנוי</div>
                   <div>הפעלה בלחיצה אחת - <strong>ללא התחייבות</strong> וללא עלות</div>
                   <div>אפשר לשדרג ל"מדברים עסקאות" בכל שלב, <strong>בקצב האישי</strong></div>
                 </div>
@@ -321,6 +330,8 @@ export default function HomePage() {
           <span className="qauthor">שירן דימור</span>
         </div>
       </Reveal>
+      </>
+      )}
 
       {showStickyCta && !hasFullAccess && (
         <div className="sticky-cta">
