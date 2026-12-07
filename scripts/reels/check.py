@@ -12,6 +12,8 @@
 # 2. סוף: 0.4 שנייה אחרונות שקטות (נגמר בסוף משפט, לא נחתך).
 # 3. חלקות (רילס מצלמה): ב-3 השניות הראשונות אין שני פריימים קפואים ברצף; בכל הרילס אין רצף קיפאון של 3+ פריימים,
 #    לכל היותר 2 רצפים של 2 פריימים, ופריימים כפולים לא יותר מ-0.5 לשנייה.
+# 3ב. קפיצות (שירן 7.12, רילס 26.11 עלה מקוטע למרות PASS): פריים בודד שהתנועה בו פי 2.8+ מהשכנים = פריים שנפל במקור
+#    (הקלטת Meet עם ניתוקי רשת). נכשל אם יותר מ-2 קפיצות ל-10 שניות, או קפיצה חזקה (פי 4+) ב-3 השניות הראשונות.
 # 4. אורך: רילס שמלמד משהו - 40 עד 90 שניות (שירן 6.12: "יותר ארוכים טיפה שבאמת ילמדו מזה משהו"). פחות מ-40 = נכשל.
 import sys, json, subprocess, numpy as np
 
@@ -52,7 +54,7 @@ if not graphic and not tail_quiet:
     fails.append('נגמר באמצע דיבור - לסיים בסוף משפט + 0.4-0.6 שנ\' שקט/fade')
 
 # חלקות - אזור התנועה (המצלמה)
-runs_out, dup_per_sec, first3 = [], 0.0, ''
+runs_out, dup_per_sec, first3, jumps, jumps_per10 = [], 0.0, '', [], 0.0
 if not graphic:
     w, h = 270, 480
     raw = subprocess.run(['ffmpeg', '-v', 'error', '-i', f, '-vf', f'scale={w}:{h}', '-f', 'rawvideo', '-pix_fmt', 'gray', '-'], capture_output=True).stdout
@@ -76,6 +78,16 @@ if not graphic:
         fails.append(f'רצף קיפאון של 3+ פריימים: {[r for r in runs_out if r[1] >= 3][:5]}')
     if sum(1 for _, n in runs_out if n == 2) > 2:
         fails.append(f'יותר מדי קפיצות קטנות ({sum(1 for _, n in runs_out if n == 2)} רצפים של 2 פריימים)')
+    jumps = []
+    for i in range(5, len(d) - 5):
+        nb = float(np.median(np.r_[d[i - 4:i], d[i + 1:i + 5]]))
+        if d[i] > 2.6 and d[i] > 2.8 * max(nb, 0.3):
+            jumps.append((round(i / fps, 2), round(float(d[i]) / max(nb, 0.3), 1)))
+    jumps_per10 = len(jumps) / max(dur, 1) * 10
+    if any(t < 3 and r >= 4 for t, r in jumps):
+        fails.append(f'קפיצה ב-3 השניות הראשונות (פריים שנפל במקור): {[j for j in jumps if j[0] < 3]}')
+    if jumps_per10 > 2:
+        fails.append(f'המצלמה קופצת ({jumps_per10:.1f} קפיצות ל-10 שנ\') - ההקלטה המקורית מקוטעת; לבחור קטע/לייב אחר')
     if dup_per_sec > 0.5:
         fails.append(f'יותר מדי פריימים כפולים ({dup_per_sec:.2f} לשנייה) - לתקן עם drop.py ממקור ב-fps המקורי')
 
@@ -85,4 +97,4 @@ if dur > 90:
     fails.append(f'ארוך מדי ({dur:.0f} שנ\'; עד 90)')
 
 print(json.dumps({'file': f, 'pass': not fails, 'fails': fails, 'duration': round(dur, 1), 'fps': round(fps, 2), 'lead_in': round(lead_in, 2),
-                  'tail_quiet': bool(tail_quiet), 'freeze_runs': [[float(t), int(n)] for t, n in runs_out[:10]], 'dup_per_sec': round(dup_per_sec, 2), 'graphic': graphic}, ensure_ascii=False))
+                  'tail_quiet': bool(tail_quiet), 'freeze_runs': [[float(t), int(n)] for t, n in runs_out[:10]], 'dup_per_sec': round(dup_per_sec, 2), 'jumps_per10s': round(jumps_per10, 1), 'graphic': graphic}, ensure_ascii=False))
