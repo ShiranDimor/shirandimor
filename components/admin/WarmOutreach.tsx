@@ -7,7 +7,7 @@ import { supabase } from '@/lib/supabase';
 import { ceo } from '@/lib/ceoTheme';
 
 type Segment = 'wa' | 'back' | 'updates' | 'invited';
-type Person = { id: string; name: string; firstName: string; phone: string; segment: Segment; kind: 'first' | 'last_days'; onPush: boolean };
+type Person = { id: string; name: string; firstName: string; phone: string; segment: Segment; kind: 'first' | 'last_days'; onPush: boolean; lastContact: string | null };
 
 const SITE = 'shirandimor.com';
 const SEG_LABEL: Record<Segment, string> = {
@@ -87,7 +87,7 @@ export default function WarmOutreach() {
       </div>
       <div style={{ fontSize: 13.5, color: ceo.textSecondary, lineHeight: 1.7, marginBottom: 12 }}>
         אנשים שכבר מכירים אותך: קודם מי שבקבוצת הווטסאפ, אחר כך מי שהיה מנוי, ואז קבוצת עדכונים. כל אחד מקבל הודעה אישית אחת עם ה-₪1, ומי שעוד לא מקבל התראות - גם קישור להתראות בחינם. מ-27.12 מי שלא ענה מקבל תזכורת אחת על הימים האחרונים.
-        <br />15 ביום. רוצה עוד? &quot;עוד 5&quot; למטה. מי שכתבת לו ב-14 הימים האחרונים, מי שבהסר ומנויים - לא מופיעים כאן.
+        <br />15 ביום. רוצה עוד? &quot;עוד 5&quot; למטה. מי שכתבת לו בשבועיים האחרונים מופיע בסוף הרשימה. רק מי שבהסר, מנויים פעילים, ומי שמופיע פעמיים (מוצג פעם אחת) - לא כאן.
       </div>
       {total > 0 && Object.keys(skipped).length > 0 && (
         <details style={{ fontSize: 13, color: ceo.textSecondary, marginBottom: 12 }}>
@@ -117,6 +117,7 @@ export default function WarmOutreach() {
                   <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
                     <span style={{ fontSize: 12, fontWeight: 700, background: ceo.accentSoft, color: ceo.accent, borderRadius: 999, padding: '3px 10px' }}>{SEG_LABEL[p.segment]}</span>
                     {p.kind === 'last_days' && <span style={{ fontSize: 12, fontWeight: 700, background: ceo.dangerBg, color: ceo.danger, borderRadius: 999, padding: '3px 10px' }}>תזכורת אחרונה</span>}
+                    {p.lastContact && <span style={{ fontSize: 12, background: ceo.surfaceRaised, color: ceo.textSecondary, borderRadius: 999, padding: '3px 10px' }}>כתבת לו ב-{new Date(p.lastContact).toLocaleDateString('he-IL', { day: 'numeric', month: 'numeric' })}</span>}
                     {p.onPush && <span style={{ fontSize: 12, background: ceo.successBg, color: ceo.success, borderRadius: 999, padding: '3px 10px' }}>מקבל התראות</span>}
                   </div>
                 </div>

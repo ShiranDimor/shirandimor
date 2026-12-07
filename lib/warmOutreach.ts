@@ -32,6 +32,7 @@ export type WarmPerson = {
   segment: Segment;
   kind: 'first' | 'last_days';
   onPush: boolean;
+  lastContact: string | null; // מתי שירן כתבה לו לאחרונה ("שלחתי ווטסאפ" במאנדיי) - מי שכתבה לו לאחרונה מופיע בסוף
 };
 
 type MondayItem = { id: string; name: string; group: { id: string }; column_values: { id: string; text: string | null }[] };
@@ -123,22 +124,22 @@ export async function listWarm(): Promise<{ people: WarmPerson[]; sentToday: num
     if (seen.has(p9)) { skip('אותו מספר מופיע פעמיים', it); continue; }
     seen.add(p9);
     if (col(it, STATUS_COL) === 'הסר') { skip('מסומן הסר', it); continue; }
-    if (recentTouch.has(it.id)) { skip('קיבל הודעה מהלידים החדשים בשבועיים האחרונים', it); continue; }
     const sentCol = col(it, SENT_COL);
     const w = warm.get(it.id);
     if (w?.replied_at) { skip('ענה כבר / סומן', it); continue; }
     let kind: WarmPerson['kind'];
     if (!w?.sent_at) {
-      if (sentCol && now - new Date(sentCol).getTime() < 14 * DAY) { skip('כתבת לו בשבועיים האחרונים', it); continue; }
       kind = 'first';
     } else if (!w.followup_at && now >= LAST_DAYS_FROM.getTime() && now - new Date(w.sent_at).getTime() >= 5 * DAY) {
       kind = 'last_days';
     } else { skip('כבר קיבל את ההודעה', it); continue; }
     const name = it.name.replace(/\(.*?\)/g, '').replace(/\|.*$/, '').trim();
-    people.push({ id: it.id, name, firstName: name.split(/\s+/)[0] || '', phone: '972' + p9, segment: segOf.get(it.group.id) || 'updates', kind, onPush: onPush.has(p9) });
+    people.push({ id: it.id, name, firstName: name.split(/\s+/)[0] || '', phone: '972' + p9, segment: segOf.get(it.group.id) || 'updates', kind, onPush: onPush.has(p9), lastContact: sentCol || null });
   }
   // קודם תזכורות "ימים אחרונים", ואז לפי חום הקבוצה
-  people.sort((a, b) => (a.kind === b.kind ? order.indexOf(a.segment) - order.indexOf(b.segment) : a.kind === 'last_days' ? -1 : 1));
+  // שירן 7.12: "כולם צריכים להופיע". מי שקיבל הודעה ב-14 הימים האחרונים לא יוצא - רק עובר לסוף התור
+  const recent = (p: WarmPerson) => (recentTouch.has(p.id) || (p.lastContact && now - new Date(p.lastContact).getTime() < 14 * DAY) ? 1 : 0);
+  people.sort((a, b) => (a.kind !== b.kind ? (a.kind === 'last_days' ? -1 : 1) : recent(a) - recent(b) || order.indexOf(a.segment) - order.indexOf(b.segment)));
   return { people, sentToday, poolLeft: people.length, offerOver: false, total: all.length, skipped, skippedNames };
 }
 
