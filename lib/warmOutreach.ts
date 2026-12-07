@@ -144,7 +144,7 @@ export async function listWarm(): Promise<{ people: WarmPerson[]; sentToday: num
     const ageDays = it.created_at ? (now - new Date(it.created_at).getTime()) / DAY : 999;
     const wasMember = segment === 'back' || /מנוי וביטל|נרשם וביטל|נרשם פעם/.test(it.name);
     const reasons: [number, string][] = [];
-    if (pay) reasons.push([50, 'התחיל לשלם ולא סיים']);
+    if (pay) reasons.push([100, 'התחיל לשלם ולא סיים']);
     if (onPush.has(p9)) reasons.push([30, 'מקבל התראות']);
     if (wasMember) reasons.push([25, 'היה מנוי']);
     if (segment === 'wa') reasons.push([20, 'בקבוצת הווטסאפ']);
