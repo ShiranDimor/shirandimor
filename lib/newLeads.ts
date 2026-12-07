@@ -32,6 +32,10 @@ const WAIT_AFTER_TOUCH = [0, 20, 44, 68, 116];
 export type Step = 1 | 2 | 3 | 4 | 5 | 6 | 9;
 const PAY_COL = 'date_mm9jt3k7';
 const UPDATES_GROUP = 'group_mkt2qgws';
+// "בווטאפ אבל לא מנוי": מי ששירן העבירה לשם אחרי שנכנס לקבוצה. את ההתראות הוא כבר רואה בקבוצה (משימת ה-50),
+// אז בפרטי הוא מקבל רק את הודעת ה-₪1 (שלב 3) - הודעה אישית נקראת הרבה יותר מהודעה בקבוצה - ואת "נתקעת
+// בתשלום?" אם צריך. רק מי שכבר התחיל את הסדרה בלוח; 120+ הוותיקים בקבוצה לא נכנסים לכאן.
+const WA_GROUP_MEMBERS = 'group_mm97ev9a';
 const MAX_TOUCHES = 8;
 
 export type LeadKind = 'has_portfolio' | 'starting' | 'improving' | 'abandoned_payment' | 'generic';
@@ -102,7 +106,7 @@ export async function listNewLeads(): Promise<NewLead[]> {
   const boardId = process.env.MONDAY_BOARD_ID;
   if (!boardId) return [];
   const [items, removed, members] = await Promise.all([
-    groupItems(boardId, [NEW_LEADS_GROUP], ['contact_phone', STATUS_COL, SENT_COL, KNOW_COL, CAMPAIGN_COL, PAY_COL]),
+    groupItems(boardId, [NEW_LEADS_GROUP, WA_GROUP_MEMBERS], ['contact_phone', STATUS_COL, SENT_COL, KNOW_COL, CAMPAIGN_COL, PAY_COL]),
     groupItems(boardId, REMOVE_GROUPS, ['contact_phone', STATUS_COL]),
     supabaseAdmin.from('profiles').select('phone, role, subscription_status').or('role.eq.admin,subscription_status.in.(active,trial,cancelling)'),
   ]);
@@ -135,6 +139,8 @@ export async function listNewLeads(): Promise<NewLead[]> {
     const status = col(it, STATUS_COL);
     if (DONE_STATUSES.has(status)) continue;
     const t = touchMap.get(it.id);
+    const inWaGroup = it.group?.id === WA_GROUP_MEMBERS;
+    if (inWaGroup && !t) continue; // ותיקים בקבוצת הווטסאפ - לא בסדרה
     if (t?.replied_at) continue; // ענה - שירן ממשיכה איתו בשיחה רגילה
     const sent = col(it, SENT_COL);
     const sentDate = /^\d{4}-\d{2}-\d{2}/.test(sent) ? sent.slice(0, 10) : null;
@@ -152,6 +158,10 @@ export async function listNewLeads(): Promise<NewLead[]> {
     if (payDate && !t?.pay_help_at && (!lastTouch || payDate >= lastTouch.slice(0, 10))) {
       // התחיל תשלום ולא סיים אחרי ההודעה האחרונה - הכי חם שיש: עוזרים לו לסיים, מיד, בלי לחכות לתור
       step = 6;
+    } else if (inWaGroup) {
+      if (touches >= 3) continue; // כבר קיבל את הודעת ה-₪1 בפרטי - מכאן הקבוצה עושה את העבודה
+      if (lastTouch && now - new Date(lastTouch).getTime() < WAIT_AFTER_TOUCH[2] * HOUR) continue;
+      step = 3;
     } else if (touches >= MAX_TOUCHES) {
       step = 9;
     } else {
