@@ -101,6 +101,8 @@ async function groupItems(boardId: string, groups: string[], cols: string[]): Pr
 // כמה לידים מהקבוצה כבר מקבלים התראות באתר (מוצג בראש העמוד) - מתעדכן בכל קריאה ל-listNewLeads
 export let onPushCount = 0;
 export let onPushNames: string[] = [];
+// לידים מקבוצת "לידים חדשים" שהפעילו התראות - עוד לא בקבוצת הווטסאפ (מי שנכנס, שירן מעבירה ל"בווטאפ אבל לא מנוי")
+export let onPushLeads: { id: string; name: string; phone: string }[] = [];
 
 export async function listNewLeads(): Promise<NewLead[]> {
   const boardId = process.env.MONDAY_BOARD_ID;
@@ -123,6 +125,7 @@ export async function listNewLeads(): Promise<NewLead[]> {
   for (const r of pushRows || []) { const d = digits9((r as { phone: string | null }).phone); if (d) onPush.add(d); }
   onPushCount = 0;
   onPushNames = [];
+  onPushLeads = [];
 
   const { data: touchRows } = await supabaseAdmin.from('new_lead_touches').select('monday_item_id, touches, last_sent_at, replied_at, pay_help_at');
   const touchMap = new Map((touchRows || []).map((r) => [String(r.monday_item_id), r as { touches: number; last_sent_at: string | null; replied_at: string | null; pay_help_at: string | null }]));
@@ -137,7 +140,11 @@ export async function listNewLeads(): Promise<NewLead[]> {
     if (blocked.has(p9) || seen.has(p9)) continue;
     // השורה הירוקה בעמוד מדברת על קבוצת "לידים חדשים" בלבד - מי שבקבוצת "בווטאפ אבל לא מנוי" ומקבל התראות פשוט מדולג בשקט
     if (onPush.has(p9) && it.group?.id === WA_GROUP_MEMBERS) { seen.add(p9); continue; }
-    if (onPush.has(p9)) { onPushCount++; onPushNames.push(it.name.replace(/\(.*?\)/g, '').trim()); seen.add(p9); continue; }
+    if (onPush.has(p9)) {
+      const nm = it.name.replace(/\(.*?\)/g, '').trim();
+      onPushCount++; onPushNames.push(nm); onPushLeads.push({ id: it.id, name: nm, phone: '0' + p9 });
+      seen.add(p9); continue;
+    }
     const status = col(it, STATUS_COL);
     if (DONE_STATUSES.has(status)) continue;
     const t = touchMap.get(it.id);
@@ -189,7 +196,7 @@ export async function listNewLeads(): Promise<NewLead[]> {
   return leads;
 }
 
-export async function markLeadSent(itemId: string, action: 'sent' | 'replied' | 'remove' | 'to_updates', step?: number): Promise<void> {
+export async function markLeadSent(itemId: string, action: 'sent' | 'replied' | 'remove' | 'to_updates' | 'to_wa_group', step?: number): Promise<void> {
   const boardId = process.env.MONDAY_BOARD_ID;
   if (!boardId) throw new Error('no board');
   const today = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Jerusalem' });
@@ -198,6 +205,11 @@ export async function markLeadSent(itemId: string, action: 'sent' | 'replied' | 
   if (action === 'to_updates') {
     // שירן לחצה בעצמה "להעביר לקבוצת עדכונים" - ההחלטה שלה, הלוח רק מבצע את הלחיצה
     await monday(`mutation ($item: ID!, $group: String!) { move_item_to_group (item_id: $item, group_id: $group) { id } }`, { item: itemId, group: UPDATES_GROUP });
+    return;
+  }
+  if (action === 'to_wa_group') {
+    // שירן הוסיפה בעצמה את הליד לקבוצת הווטסאפ ולחצה "הוספתי לקבוצה" - הלוח רק מעביר את הכרטיס במאנדיי
+    await monday(`mutation ($item: ID!, $group: String!) { move_item_to_group (item_id: $item, group_id: $group) { id } }`, { item: itemId, group: WA_GROUP_MEMBERS });
     return;
   }
   if (action === 'remove') {

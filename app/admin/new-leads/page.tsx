@@ -130,7 +130,7 @@ const KIND_LABEL: Record<Kind, string> = {
 export default function NewLeadsPage() {
   const [leads, setLeads] = useState<Lead[] | null>(null);
   const [onPush, setOnPush] = useState(0);
-  const [onPushNames, setOnPushNames] = useState<string[]>([]);
+  const [pushLeads, setPushLeads] = useState<{ id: string; name: string; phone: string }[]>([]);
   const [err, setErr] = useState('');
   const [edits, setEdits] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState<string | null>(null);
@@ -149,9 +149,21 @@ export default function NewLeadsPage() {
     if (!res?.ok) { setErr(j?.error || 'לא הצלחנו לטעון את הלידים'); setLeads([]); return; }
     setLeads(j.leads || []);
     setOnPush(j.onPush || 0);
-    setOnPushNames(j.onPushNames || []);
+    setPushLeads(j.onPushLeads || []);
   }
   useEffect(() => { load(); }, []);
+
+  async function addedToGroup(id: string) {
+    setBusy(id);
+    const res = await fetch('/api/admin/new-leads', {
+      method: 'POST', headers: { Authorization: `Bearer ${await token()}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ itemId: id, action: 'to_wa_group' }),
+    }).catch(() => null);
+    setBusy(null);
+    if (!res?.ok) { setErr('ההעברה במאנדיי לא הצליחה - כדאי לנסות שוב'); return; }
+    setPushLeads((cur) => cur.filter((x) => x.id !== id));
+    setOnPush((n) => Math.max(0, n - 1));
+  }
 
   async function act(l: Lead, action: 'sent' | 'replied' | 'remove' | 'to_updates') {
     setBusy(l.id);
@@ -234,11 +246,25 @@ export default function NewLeadsPage() {
         &quot;💬 לפתוח ווטסאפ&quot; - הצ&apos;אט נפתח עם ההודעה כבר כתובה, ושולחים. אחר כך &quot;✓ נשלח&quot;, והליד חוזר לכאן כשמגיע זמן ההודעה הבאה:
         יום אחרי, יומיים אחרי, 3 ימים אחרי, ואז כל 5 ימים - כל עוד הוא בקבוצת &quot;לידים חדשים&quot;.
         ענה לך? &quot;💬 ענה לי&quot; מוציא אותו מהסדרה, וממשיכים איתו בשיחה רגילה. הלוח לא מעביר קבוצות במאנדיי - רק את.
-        <br />מי שהפעיל התראות באתר יוצא מכאן לבד - הוא כבר מקבל את רצף ההתראות ואת ההתראה על כל עסקה, בלי עבודה ממך. מי שנרשם ל-₪1 יוצא לבד ועובר לרצף של המנויים.
+        <br />מי שהפעיל התראות באתר יוצא מסדרת ההודעות - הוא כבר מקבל את ההתראות לבד. הוא מופיע בתיבה הירוקה עד שמוסיפים אותו לקבוצת הווטסאפ. מי שנרשם ל-₪1 יוצא לבד ועובר לרצף של המנויים.
         <br />העברת ליד לקבוצת &quot;בווטאפ אבל לא מנוי&quot;? את ההתראות הוא רואה בקבוצה, אז בפרטי הוא מקבל רק את הודעת ה-₪1 (יומיים אחרי ההודעה האחרונה) - ומשם הקבוצה ממשיכה.
         <br />מי שהתחיל לשלם ולא סיים קופץ לראש הרשימה מיד, בכל שלב. אחרי 8 הודעות בלי תשובה (בערך חודש) מפסיקים לכתוב, ואת מחליטה מה הלאה.
       </div>
-      {onPush > 0 && <div style={{ background: ceo.successBg, color: ceo.success, borderRadius: 10, padding: '10px 14px', marginBottom: 12, fontSize: 14, fontWeight: 600 }}>🔔 {onPush === 1 ? 'ליד אחד' : `${onPush} לידים`} מהקבוצה כבר מקבלים התראות באתר - הם ממשיכים לבד{onPushNames.length ? `: ${onPushNames.join(', ')}` : ''}</div>}
+      {pushLeads.length > 0 && (
+        <div style={{ background: ceo.successBg, border: `1px solid ${ceo.success}`, borderRadius: 14, padding: '14px 18px', marginBottom: 14 }}>
+          <div style={{ fontSize: 15, fontWeight: 800, color: ceo.success, marginBottom: 4 }}>🔔 הפעילו התראות - להוסיף לקבוצת הווטסאפ</div>
+          <div style={{ fontSize: 13, color: ceo.textSecondary, marginBottom: 10, lineHeight: 1.6 }}>בפרטי כבר לא כותבים להם - ההתראות מגיעות לבד. נשאר רק להוסיף אותם לקבוצה ידנית, ואז ללחוץ &quot;הוספתי לקבוצה&quot; - הכרטיס עובר במאנדיי ל&quot;בווטאפ אבל לא מנוי&quot;.</div>
+          {pushLeads.map((p) => (
+            <div key={p.id} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, flexWrap: 'wrap', background: ceo.surface, borderRadius: 10, padding: '10px 12px', marginTop: 6 }}>
+              <div style={{ fontWeight: 700 }}>{p.name} <span style={{ fontWeight: 400, color: ceo.textSecondary, direction: 'ltr', display: 'inline-block', marginInlineStart: 8 }}>{p.phone}</span></div>
+              <div style={{ display: 'flex', gap: 8 }}>
+                <button onClick={() => navigator.clipboard?.writeText(p.phone).catch(() => {})} style={btn('transparent', ceo.textSecondary, ceo.border)}>להעתיק מספר</button>
+                <button disabled={busy === p.id} onClick={() => addedToGroup(p.id)} style={btn(ceo.success, '#fff')}>{busy === p.id ? 'מעביר…' : '✓ הוספתי לקבוצה'}</button>
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
       {err && <div style={{ background: ceo.dangerBg, color: ceo.danger, borderRadius: 10, padding: '10px 14px', marginBottom: 12, fontSize: 14 }}>{err} <button onClick={load} style={{ background: 'none', border: 'none', color: 'inherit', textDecoration: 'underline', cursor: 'pointer', fontFamily: 'inherit' }}>לנסות שוב</button></div>}
       {leads === null ? (
         <div style={{ color: ceo.textTertiary, fontSize: 14 }}>טוען את הלידים ממאנדיי…</div>

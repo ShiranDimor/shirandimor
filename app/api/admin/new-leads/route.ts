@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { supabaseAdmin } from '@/lib/instantLogin';
-import { listNewLeads, markLeadSent, onPushCount, onPushNames } from '@/lib/newLeads';
+import { listNewLeads, markLeadSent, onPushCount, onPushNames, onPushLeads } from '@/lib/newLeads';
 
 export const dynamic = 'force-dynamic';
 
@@ -19,7 +19,7 @@ export async function GET(request: Request) {
   if (!(await isAdmin(request))) return NextResponse.json({ error: 'אין הרשאה' }, { status: 401 });
   try {
     const leads = await listNewLeads();
-    return NextResponse.json({ leads, onPush: onPushCount, onPushNames });
+    return NextResponse.json({ leads, onPush: onPushCount, onPushNames, onPushLeads });
   } catch (e) {
     console.error('new-leads list failed', e);
     return NextResponse.json({ error: 'לא הצלחנו לקרוא את הלידים ממאנדיי - כדאי לנסות שוב בעוד רגע' }, { status: 502 });
@@ -30,9 +30,9 @@ export async function POST(request: Request) {
   if (!(await isAdmin(request))) return NextResponse.json({ error: 'אין הרשאה' }, { status: 401 });
   const body = await request.json().catch(() => ({}));
   const itemId = String(body.itemId || '');
-  const action = body.action as 'sent' | 'replied' | 'remove' | 'to_updates';
+  const action = body.action as 'sent' | 'replied' | 'remove' | 'to_updates' | 'to_wa_group';
   const step = Number(body.step) || undefined;
-  if (!/^\d+$/.test(itemId) || !['sent', 'replied', 'remove', 'to_updates'].includes(action)) return NextResponse.json({ error: 'בקשה לא תקינה' }, { status: 400 });
+  if (!/^\d+$/.test(itemId) || !['sent', 'replied', 'remove', 'to_updates', 'to_wa_group'].includes(action)) return NextResponse.json({ error: 'בקשה לא תקינה' }, { status: 400 });
   try {
     await markLeadSent(itemId, action, step);
     return NextResponse.json({ ok: true });
