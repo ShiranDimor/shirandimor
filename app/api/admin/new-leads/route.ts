@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { supabaseAdmin } from '@/lib/instantLogin';
-import { listNewLeads, markLeadSent, onPushCount } from '@/lib/newLeads';
+import { listNewLeads, markLeadSent, onPushCount, onPushNames } from '@/lib/newLeads';
 
 export const dynamic = 'force-dynamic';
 
@@ -19,7 +19,7 @@ export async function GET(request: Request) {
   if (!(await isAdmin(request))) return NextResponse.json({ error: 'אין הרשאה' }, { status: 401 });
   try {
     const leads = await listNewLeads();
-    return NextResponse.json({ leads, onPush: onPushCount });
+    return NextResponse.json({ leads, onPush: onPushCount, onPushNames });
   } catch (e) {
     console.error('new-leads list failed', e);
     return NextResponse.json({ error: 'לא הצלחנו לקרוא את הלידים ממאנדיי - כדאי לנסות שוב בעוד רגע' }, { status: 502 });

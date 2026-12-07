@@ -96,6 +96,7 @@ async function groupItems(boardId: string, groups: string[], cols: string[]): Pr
 
 // כמה לידים מהקבוצה כבר מקבלים התראות באתר (מוצג בראש העמוד) - מתעדכן בכל קריאה ל-listNewLeads
 export let onPushCount = 0;
+export let onPushNames: string[] = [];
 
 export async function listNewLeads(): Promise<NewLead[]> {
   const boardId = process.env.MONDAY_BOARD_ID;
@@ -117,6 +118,7 @@ export async function listNewLeads(): Promise<NewLead[]> {
   const onPush = new Set<string>();
   for (const r of pushRows || []) { const d = digits9((r as { phone: string | null }).phone); if (d) onPush.add(d); }
   onPushCount = 0;
+  onPushNames = [];
 
   const { data: touchRows } = await supabaseAdmin.from('new_lead_touches').select('monday_item_id, touches, last_sent_at, replied_at, pay_help_at');
   const touchMap = new Map((touchRows || []).map((r) => [String(r.monday_item_id), r as { touches: number; last_sent_at: string | null; replied_at: string | null; pay_help_at: string | null }]));
@@ -129,7 +131,7 @@ export async function listNewLeads(): Promise<NewLead[]> {
     if (!/^5\d{8}$/.test(p9)) continue; // רק נייד ישראלי תקין
     if (/(\d)\1{6}$/.test(p9) || /ניסיון|בדיקה|test/i.test(it.name)) continue; // כרטיסי ניסיון
     if (blocked.has(p9) || seen.has(p9)) continue;
-    if (onPush.has(p9)) { onPushCount++; seen.add(p9); continue; }
+    if (onPush.has(p9)) { onPushCount++; onPushNames.push(it.name.replace(/\(.*?\)/g, '').trim()); seen.add(p9); continue; }
     const status = col(it, STATUS_COL);
     if (DONE_STATUSES.has(status)) continue;
     const t = touchMap.get(it.id);

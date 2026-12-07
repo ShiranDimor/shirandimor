@@ -130,6 +130,7 @@ const KIND_LABEL: Record<Kind, string> = {
 export default function NewLeadsPage() {
   const [leads, setLeads] = useState<Lead[] | null>(null);
   const [onPush, setOnPush] = useState(0);
+  const [onPushNames, setOnPushNames] = useState<string[]>([]);
   const [err, setErr] = useState('');
   const [edits, setEdits] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState<string | null>(null);
@@ -148,6 +149,7 @@ export default function NewLeadsPage() {
     if (!res?.ok) { setErr(j?.error || 'לא הצלחנו לטעון את הלידים'); setLeads([]); return; }
     setLeads(j.leads || []);
     setOnPush(j.onPush || 0);
+    setOnPushNames(j.onPushNames || []);
   }
   useEffect(() => { load(); }, []);
 
@@ -235,7 +237,7 @@ export default function NewLeadsPage() {
         <br />מי שהפעיל התראות באתר יוצא מכאן לבד - הוא כבר מקבל את רצף ההתראות ואת ההתראה על כל עסקה, בלי עבודה ממך. מי שנרשם ל-₪1 יוצא לבד ועובר לרצף של המנויים.
         <br />מי שהתחיל לשלם ולא סיים קופץ לראש הרשימה מיד, בכל שלב. אחרי 8 הודעות בלי תשובה (בערך חודש) מפסיקים לכתוב, ואת מחליטה מה הלאה.
       </div>
-      {onPush > 0 && <div style={{ background: ceo.successBg, color: ceo.success, borderRadius: 10, padding: '10px 14px', marginBottom: 12, fontSize: 14, fontWeight: 600 }}>🔔 {onPush === 1 ? 'ליד אחד' : `${onPush} לידים`} מהקבוצה כבר מקבלים התראות באתר - הם ממשיכים לבד</div>}
+      {onPush > 0 && <div style={{ background: ceo.successBg, color: ceo.success, borderRadius: 10, padding: '10px 14px', marginBottom: 12, fontSize: 14, fontWeight: 600 }}>🔔 {onPush === 1 ? 'ליד אחד' : `${onPush} לידים`} מהקבוצה כבר מקבלים התראות באתר - הם ממשיכים לבד{onPushNames.length ? `: ${onPushNames.join(', ')}` : ''}</div>}
       {err && <div style={{ background: ceo.dangerBg, color: ceo.danger, borderRadius: 10, padding: '10px 14px', marginBottom: 12, fontSize: 14 }}>{err} <button onClick={load} style={{ background: 'none', border: 'none', color: 'inherit', textDecoration: 'underline', cursor: 'pointer', fontFamily: 'inherit' }}>לנסות שוב</button></div>}
       {leads === null ? (
         <div style={{ color: ceo.textTertiary, fontSize: 14 }}>טוען את הלידים ממאנדיי…</div>
