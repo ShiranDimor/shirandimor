@@ -88,6 +88,21 @@ export default function PortfolioPage() {
   const [calYear, setCalYear] = useState(() => new Date().getFullYear());
   const [calMonthIdx, setCalMonthIdx] = useState(() => new Date().getMonth());
 
+  // בתחילת חודש עוד אין עסקאות סגורות בחודש הנוכחי, ואז "נסגרו ברווח 0 / נסגרו בהפסד 0" נראה
+  // כאילו אין פעילות. פעם אחת, אחרי הטעינה: אם בחודש הנוכחי אין סגורות - מציגים את החודש האחרון
+  // שיש בו. בחירה ידנית של המשתמש לא נדרסת (רק מי שעדיין על החודש הנוכחי עובר)
+  const [closedFilterAutoSet, setClosedFilterAutoSet] = useState(false);
+  useEffect(() => {
+    if (closedFilterAutoSet || closedTrades.length === 0) return;
+    setClosedFilterAutoSet(true);
+    const cur = currentMonthKey();
+    const keys = closedTrades.filter((t) => t.closed_at).map((t) => monthKey(t.closed_at as string));
+    if (keys.length === 0 || keys.includes(cur)) return;
+    const latest = [...keys].sort().reverse()[0];
+    setProfitMonthFilter((f) => (f === cur ? latest : f));
+    setLossMonthFilter((f) => (f === cur ? latest : f));
+  }, [closedTrades, closedFilterAutoSet]);
+
   const [showStickyCta, setShowStickyCta] = useState(false);
   const [tradingPlanHref, setTradingPlanHref] = useState('/trading-plan');
 
