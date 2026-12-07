@@ -243,14 +243,15 @@ export default function NewLeadsPage() {
 
   return (
     <CeoShell title="📲 לידים חדשים" subtitle="ליד שמתקרר קשה להזיז - רוב מי שמשלם מחליט ב-1-3 הימים הראשונים">
-      <div style={{ fontSize: 13.5, color: ceo.textSecondary, lineHeight: 1.7, margin: '0 2px 14px' }}>
+      <details style={{ fontSize: 13, color: ceo.textSecondary, lineHeight: 1.7, margin: '0 2px 12px' }}>
+        <summary style={{ cursor: 'pointer' }}>איך זה עובד?</summary>
         &quot;💬 לפתוח ווטסאפ&quot; - הצ&apos;אט נפתח עם ההודעה כבר כתובה, ושולחים. אחר כך &quot;✓ נשלח&quot;, והליד חוזר לכאן כשמגיע זמן ההודעה הבאה:
         יום אחרי, יומיים אחרי, 3 ימים אחרי, ואז כל 5 ימים - כל עוד הוא בקבוצת &quot;לידים חדשים&quot;.
         ענה לך? &quot;💬 ענה לי&quot; מוציא אותו מהסדרה, וממשיכים איתו בשיחה רגילה. הלוח לא מעביר קבוצות במאנדיי - רק את.
         <br />מי שהפעיל התראות באתר יוצא מסדרת ההודעות - הוא כבר מקבל את ההתראות לבד. הוא מופיע בתיבה הירוקה עד שמוסיפים אותו לקבוצת הווטסאפ. מי שנרשם ל-₪1 יוצא לבד ועובר לרצף של המנויים.
         <br />העברת ליד לקבוצת &quot;בווטאפ אבל לא מנוי&quot;? את ההתראות הוא רואה בקבוצה, אז בפרטי הוא מקבל רק את הודעת ה-₪1 (יומיים אחרי ההודעה האחרונה) - ומשם הקבוצה ממשיכה.
         <br />מי שהתחיל לשלם ולא סיים קופץ לראש הרשימה מיד, בכל שלב. אחרי 8 הודעות בלי תשובה (בערך חודש) מפסיקים לכתוב, ואת מחליטה מה הלאה.
-      </div>
+      </details>
       {pushLeads.length > 0 && (
         <div style={{ background: ceo.successBg, border: `1px solid ${ceo.success}`, borderRadius: 14, padding: '14px 18px', marginBottom: 14 }}>
           <div style={{ fontSize: 15, fontWeight: 800, color: ceo.success, marginBottom: 4 }}>🔔 הפעילו התראות - להוסיף לקבוצת הווטסאפ</div>

@@ -43,6 +43,7 @@ export default function WarmOutreach() {
   const [opened, setOpened] = useState<Record<string, boolean>>({});
   const [edits, setEdits] = useState<Record<string, string>>({});
   const [confirmRemove, setConfirmRemove] = useState<string | null>(null);
+  const [open, setOpen] = useState<string | null>(null);
   const [over, setOver] = useState(false);
   const [total, setTotal] = useState(0);
   const [skipped, setSkipped] = useState<Record<string, number>>({});
@@ -85,10 +86,11 @@ export default function WarmOutreach() {
         <div style={{ fontSize: 19, fontWeight: 800 }}>🔥 פנייה אישית עד 31.12</div>
         <div style={{ fontSize: 13, color: ceo.textSecondary }}>נשלחו היום: {sentToday} · נשארו ברשימה: {people?.length ?? '…'}</div>
       </div>
-      <div style={{ fontSize: 13.5, color: ceo.textSecondary, lineHeight: 1.7, marginBottom: 12 }}>
-        אנשים שכבר מכירים אותך, מהכי חם: מי שהתחיל לשלם ולא סיים, מי שמקבל התראות, מי שהיה מנוי, מי שבקבוצת הווטסאפ ומי שהגיע לאחרונה (התגית הירוקה אומרת למה). כל אחד מקבל הודעה אישית אחת עם ה-₪1, ומי שעוד לא מקבל התראות - גם קישור להתראות בחינם. מ-27.12 מי שלא ענה מקבל תזכורת אחת על הימים האחרונים.
-        <br />15 ביום. רוצה עוד? &quot;עוד 5&quot; למטה. מי שכתבת לו בשבועיים האחרונים מופיע בסוף הרשימה. רק מי שבהסר, מנויים פעילים, ומי שמופיע פעמיים (מוצג פעם אחת) - לא כאן.
-      </div>
+      <details style={{ fontSize: 13, color: ceo.textSecondary, lineHeight: 1.7, marginBottom: 6 }}>
+        <summary style={{ cursor: 'pointer' }}>איך זה עובד?</summary>
+        אנשים שכבר מכירים אותך, מהכי חם: מי שהתחיל לשלם ולא סיים, מי שמקבל התראות, מי שהיה מנוי, מי שבקבוצת הווטסאפ ומי שהגיע לאחרונה. כל אחד מקבל הודעה אישית אחת עם ה-₪1, ומי שעוד לא מקבל התראות - גם קישור להתראות בחינם. מ-27.12 מי שלא ענה מקבל תזכורת אחת על הימים האחרונים.
+        15 ביום ("עוד 5" למטה). מי שכתבת לו בשבועיים האחרונים - בסוף הרשימה. &quot;⋯&quot; פותח את ההודעה לעריכה ועוד אפשרויות.
+      </details>
       {total > 0 && Object.keys(skipped).length > 0 && (
         <details style={{ fontSize: 13, color: ceo.textSecondary, marginBottom: 12 }}>
           <summary style={{ cursor: 'pointer' }}>בארבע הקבוצות יש {total} כרטיסים - {(people?.length || 0)} ברשימה. למה השאר לא מופיעים?</summary>
@@ -107,39 +109,50 @@ export default function WarmOutreach() {
         </div>
       ) : (
         <>
-          {shown.map((p) => {
+          <div style={{ background: ceo.surface, border: `1px solid ${ceo.border}`, borderRadius: 14, overflow: 'hidden' }}>
+          {shown.map((p, i) => {
             const txt = edits[p.id] ?? message(p);
             const wa = `https://wa.me/${p.phone}?text=${encodeURIComponent(txt)}`;
+            const isOpen = open === p.id;
+            const sm = (bg: string, color: string, border?: string): React.CSSProperties => ({ ...btn(bg, color, border), padding: '7px 12px', fontSize: 13 });
             return (
-              <div key={p.id} style={{ background: ceo.surface, border: `1px solid ${opened[p.id] ? ceo.accent : ceo.border}`, borderRadius: 14, padding: '16px 18px', marginBottom: 12 }}>
-                <div style={{ display: 'flex', justifyContent: 'space-between', gap: 10, flexWrap: 'wrap', alignItems: 'baseline' }}>
-                  <div style={{ fontSize: 17, fontWeight: 800 }}>{p.name}</div>
-                  <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
-                    <span style={{ fontSize: 12, fontWeight: 700, background: ceo.accentSoft, color: ceo.accent, borderRadius: 999, padding: '3px 10px' }}>{SEG_LABEL[p.segment]}</span>
-                    {p.why && <span style={{ fontSize: 12, fontWeight: 700, background: ceo.successBg, color: ceo.success, borderRadius: 999, padding: '3px 10px' }}>🔥 {p.why}</span>}
-                    {p.kind === 'last_days' && <span style={{ fontSize: 12, fontWeight: 700, background: ceo.dangerBg, color: ceo.danger, borderRadius: 999, padding: '3px 10px' }}>תזכורת אחרונה</span>}
-                    {p.lastContact && <span style={{ fontSize: 12, background: ceo.surfaceRaised, color: ceo.textSecondary, borderRadius: 999, padding: '3px 10px' }}>כתבת לו ב-{new Date(p.lastContact).toLocaleDateString('he-IL', { day: 'numeric', month: 'numeric' })}</span>}
+              <div key={p.id} style={{ borderTop: i ? `1px solid ${ceo.borderSoft}` : 'none', background: opened[p.id] ? ceo.accentSoft : 'transparent' }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '10px 14px', flexWrap: 'wrap' }}>
+                  <div style={{ flex: '1 1 200px', minWidth: 0 }}>
+                    <div style={{ fontSize: 15, fontWeight: 800 }}>{p.name}{p.kind === 'last_days' && <span style={{ fontSize: 12, color: ceo.danger, fontWeight: 700, marginInlineStart: 8 }}>תזכורת אחרונה</span>}</div>
+                    <div style={{ fontSize: 12.5, color: ceo.textSecondary }}>
+                      {p.why ? `🔥 ${p.why}` : SEG_LABEL[p.segment]}
+                      {p.lastContact && <span style={{ color: ceo.textTertiary }}> · כתבת לו ב-{new Date(p.lastContact).toLocaleDateString('he-IL', { day: 'numeric', month: 'numeric' })}</span>}
+                    </div>
+                  </div>
+                  <div style={{ display: 'flex', gap: 6, flexShrink: 0 }}>
+                    <a href={wa} target="_blank" rel="noreferrer" onClick={() => setOpened((m) => ({ ...m, [p.id]: true }))} style={sm('#25D366', '#fff')}>💬 ווטסאפ</a>
+                    <button disabled={busy === p.id} onClick={() => act(p, 'sent')} style={sm(opened[p.id] ? ceo.accent : 'transparent', opened[p.id] ? '#fff' : ceo.textSecondary, opened[p.id] ? undefined : ceo.border)}>{busy === p.id ? '…' : '✓ נשלח'}</button>
+                    <button onClick={() => setOpen(isOpen ? null : p.id)} aria-label="עוד אפשרויות" style={sm('transparent', ceo.textSecondary, ceo.border)}>{isOpen ? '▲' : '⋯'}</button>
                   </div>
                 </div>
-                <textarea value={txt} onChange={(e) => setEdits((m) => ({ ...m, [p.id]: e.target.value }))} rows={Math.min(14, txt.split('\n').length + 1)}
-                  style={{ width: '100%', marginTop: 10, resize: 'vertical', fontFamily: 'inherit', fontSize: 14, lineHeight: 1.6, background: ceo.bg, border: `1px solid ${ceo.borderSoft}`, borderRadius: 10, padding: '10px 12px', direction: 'rtl', color: 'inherit', boxSizing: 'border-box' }} />
-                <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: 10 }}>
-                  <a href={wa} target="_blank" rel="noreferrer" onClick={() => setOpened((m) => ({ ...m, [p.id]: true }))} style={btn('#25D366', '#fff')}>💬 לפתוח ווטסאפ עם ההודעה</a>
-                  <button disabled={busy === p.id} onClick={() => act(p, 'sent')} style={btn(opened[p.id] ? ceo.accent : 'transparent', opened[p.id] ? '#fff' : ceo.textSecondary, opened[p.id] ? undefined : ceo.border)}>{busy === p.id ? 'מעדכן…' : '✓ נשלח'}</button>
-                  <button disabled={busy === p.id} onClick={() => act(p, 'replied')} style={btn('transparent', ceo.success, ceo.success)}>💬 ענה לי</button>
-                  {confirmRemove === p.id ? (
-                    <>
-                      <button onClick={() => act(p, 'remove')} style={btn(ceo.dangerBg, ceo.danger)}>כן, לסמן הסר</button>
-                      <button onClick={() => setConfirmRemove(null)} style={btn('transparent', ceo.textTertiary)}>ביטול</button>
-                    </>
-                  ) : (
-                    <button onClick={() => setConfirmRemove(p.id)} style={btn('transparent', ceo.textTertiary)}>🚫 לא לפנות שוב</button>
-                  )}
-                </div>
+                {isOpen && (
+                  <div style={{ padding: '0 14px 12px' }}>
+                    <textarea value={txt} onChange={(e) => setEdits((m) => ({ ...m, [p.id]: e.target.value }))} rows={Math.min(14, txt.split('\n').length + 1)}
+                      style={{ width: '100%', resize: 'vertical', fontFamily: 'inherit', fontSize: 14, lineHeight: 1.6, background: ceo.bg, border: `1px solid ${ceo.borderSoft}`, borderRadius: 10, padding: '10px 12px', direction: 'rtl', color: 'inherit', boxSizing: 'border-box' }} />
+                    <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginTop: 8 }}>
+                      <button disabled={busy === p.id} onClick={() => act(p, 'replied')} style={sm('transparent', ceo.success, ceo.success)}>💬 ענה לי</button>
+                      {confirmRemove === p.id ? (
+                        <>
+                          <button onClick={() => act(p, 'remove')} style={sm(ceo.dangerBg, ceo.danger)}>כן, לסמן הסר</button>
+                          <button onClick={() => setConfirmRemove(null)} style={sm('transparent', ceo.textTertiary)}>ביטול</button>
+                        </>
+                      ) : (
+                        <button onClick={() => setConfirmRemove(p.id)} style={sm('transparent', ceo.textTertiary)}>🚫 לא לפנות שוב</button>
+                      )}
+                    </div>
+                  </div>
+                )}
               </div>
             );
           })}
-          {people.length > shown.length && <div style={{ textAlign: 'center' }}><button onClick={() => setExtra((n) => n + 5)} style={btn('transparent', ceo.accent, ceo.accent)}>עוד 5</button></div>}
+          </div>
+          {people.length > shown.length && <div style={{ textAlign: 'center', marginTop: 10 }}><button onClick={() => setExtra((n) => n + 5)} style={btn('transparent', ceo.accent, ceo.accent)}>עוד 5</button></div>}
         </>
       )}
     </div>
