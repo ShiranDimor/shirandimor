@@ -323,8 +323,7 @@ export async function publishMarketingPost(
   return { results, allDone };
 }
 
-// שירן ביקשה לקבל התראה לטלפון בכל פעם שמשהו עולה לאינסטגרם/פייסבוק - התראה אחת לכל סבב
-// פרסום (לא אחת לכל ערוץ), עם הערוצים שעלו עכשיו. וגם התראה כשפוסט נכשל סופית (אחרי כל הניסיונות)
+// התראה לשירן לטלפון רק כשפוסט נכשל סופית (אחרי כל הניסיונות). התראת "✅ עלה" בוטלה ב-7.12 לבקשתה
 async function notifyShiran(
   post: MarketingPostRow,
   results: ChannelResult[],
@@ -333,17 +332,9 @@ async function notifyShiran(
 ) {
   try {
     const title = (post.topic || post.hook || 'פוסט').replace(/^שבוע [^·]*·\s*/, '').slice(0, 80);
-    const fresh = results.filter((r) => r.ok && !r.skipped && !r.pending).map((r) => r.channel);
-    const permalink = typeof merged.ig_permalink === 'string' ? merged.ig_permalink : null;
-    // התראה אחת לכל פוסט (לא בכל סבב - פייסבוק, אחר כך אינסטגרם, אחר כך הסטורי היו שולחים 2-3
-    // התראות על אותו פוסט; שירן 4.12: "מיליון הודעות")
-    const { data: already } = fresh.length > 0
-      ? await supabaseAdmin.from('notification_log').select('id').eq('source_id', post.id).like('title', '✅ עלה:%').limit(1)
-      : { data: [] as { id: string }[] };
-    if (fresh.length > 0 && !(already && already.length)) {
-      await sendPushToAdmins({ title: `✅ עלה: ${title}`, body: fresh.join(' · '), url: permalink || '/admin/marketing' }, 'announcement', post.id);
-    }
-    // גם התראת כישלון - פעם אחת לפוסט (ניסיון חוזר מהבקרה הלילית לא שולח שוב)
+    // שירן 7.12: לא צריך יותר התראה לטלפון על כל פוסט שעלה (כ-100 בשבוע) - מה שעלה מופיע בלוח.
+    // נשארת רק התראת כישלון סופי. להחזרה: לשחזר את בלוק "✅ עלה" מההיסטוריה של הקובץ.
+    // התראת כישלון - פעם אחת לפוסט (ניסיון חוזר מהבקרה הלילית לא שולח שוב)
     const { data: failedBefore } = gaveUp
       ? await supabaseAdmin.from('notification_log').select('id').eq('source_id', post.id).like('title', '⚠️ לא עלה:%').limit(1)
       : { data: [] as { id: string }[] };
