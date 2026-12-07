@@ -11,6 +11,7 @@ import { useEffect, useState } from 'react';
 import CeoShell from '@/components/admin/ceo/CeoShell';
 import { supabase } from '@/lib/supabase';
 import { ceo } from '@/lib/ceoTheme';
+import WarmOutreach from '@/components/admin/WarmOutreach';
 
 type Kind = 'has_portfolio' | 'starting' | 'improving' | 'abandoned_payment' | 'generic';
 type Lead = {
@@ -278,6 +279,7 @@ export default function NewLeadsPage() {
           </div>
         ))
       )}
+      <WarmOutreach />
     </CeoShell>
   );
 }

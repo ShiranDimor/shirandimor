@@ -1,0 +1,135 @@
+'use client';
+
+// "פנייה אישית עד 31.12" - עד 15 אנשים ביום שכבר מכירים את שירן, עם הודעה מוכנה וכפתור ווטסאפ (ר' lib/warmOutreach.ts).
+// בלי אימוג'י בהודעות (בווטסאפ אצלה הם יוצאים כ-?), *הדגשה*, וכל קישור בשורה משלו עם שורה ריקה מעליו.
+import { useEffect, useState } from 'react';
+import { supabase } from '@/lib/supabase';
+import { ceo } from '@/lib/ceoTheme';
+
+type Segment = 'wa' | 'back' | 'updates' | 'invited';
+type Person = { id: string; name: string; firstName: string; phone: string; segment: Segment; kind: 'first' | 'last_days'; onPush: boolean };
+
+const SITE = 'shirandimor.com';
+const SEG_LABEL: Record<Segment, string> = {
+  wa: 'בקבוצת הווטסאפ, לא מנוי',
+  back: 'היה מנוי וביטל',
+  updates: 'קבוצת עדכונים',
+  invited: 'קיבל הזמנה לקבוצה שוב',
+};
+const SEG_SRC: Record<Segment, string> = { wa: 'warm_wa', back: 'warm_back', updates: 'warm_upd', invited: 'warm_inv' };
+
+function message(p: Person): string {
+  const hi = p.firstName ? `היי ${p.firstName},` : 'היי,';
+  const src = SEG_SRC[p.segment];
+  const alerts = p.onPush ? '' : `\n\nואם עוד לא בשלים לזה - אפשר להתחיל מהתראות בחינם לנייד על כל עסקה שאני פותחת:\n\n${SITE}/alerts?src=${src}`;
+  if (p.kind === 'last_days') {
+    return `${hi}\n\nרק תזכורת קצרה - *החודש הראשון ב-₪1 נגמר ב-31.12*.\n\n${SITE}/subscribe?src=warm_last\n\nואם זה לא מתאים עכשיו, הכול טוב לגמרי.`;
+  }
+  if (p.segment === 'back') {
+    return `${hi}\n\nשירן כאן. עבר זמן מאז שהיית בקהילה, ורציתי לעדכן אישית.\n\nמאז השתנו הרבה דברים: *כל עסקה פתוחה מופיעה בתיק באתר עם כניסה וסטופ*, יש התראות לנייד על כל עסקה, ולייבים קבועים בזמן אמת.\n\nעד 31.12 אפשר לחזור *בחודש ראשון ב-₪1*:\n\n${SITE}/subscribe?src=${src}\n\nואם משהו לא היה מספיק טוב בפעם הקודמת - אשמח לשמוע, באמת.`;
+  }
+  if (p.segment === 'wa') {
+    return `${hi}\n\nשירן כאן. רציתי לכתוב לך אישית לפני סוף השנה.\n\nבקבוצה רואים חלק ממה שקורה. בקהילת המנויים אני משתפת כל עסקה שאני פותחת - *כניסה, סטופ ולמה* - יש לייבים בזמן אמת וספריית שיעורים.\n\nעד 31.12 *החודש הראשון ב-₪1*, ואפשר לבטל מתי שרוצים:\n\n${SITE}/subscribe?src=${src}${alerts}\n\nיש שאלה? פשוט לענות לי כאן.`;
+  }
+  return `${hi}\n\nשירן כאן, מ"מסחר אחראי במניות". השארת אצלי פרטים לפני זמן מה, ורציתי לכתוב אישית לפני סוף השנה.\n\nבקהילה אני משתפת כל עסקה שאני פותחת - *כניסה, סטופ ולמה* - בזמן אמת, ויש לייבים וספריית שיעורים.\n\nעד 31.12 *החודש הראשון ב-₪1*:\n\n${SITE}/subscribe?src=${src}${alerts}`;
+}
+
+export default function WarmOutreach() {
+  const [people, setPeople] = useState<Person[] | null>(null);
+  const [sentToday, setSentToday] = useState(0);
+  const [extra, setExtra] = useState(0);
+  const [err, setErr] = useState('');
+  const [busy, setBusy] = useState<string | null>(null);
+  const [opened, setOpened] = useState<Record<string, boolean>>({});
+  const [edits, setEdits] = useState<Record<string, string>>({});
+  const [confirmRemove, setConfirmRemove] = useState<string | null>(null);
+  const [over, setOver] = useState(false);
+
+  async function token() {
+    const { data: { session } } = await supabase.auth.getSession();
+    return session?.access_token || '';
+  }
+  async function load() {
+    setErr('');
+    const res = await fetch('/api/admin/warm-outreach', { headers: { Authorization: `Bearer ${await token()}` }, cache: 'no-store' }).catch(() => null);
+    const j = res ? await res.json().catch(() => null) : null;
+    if (!res?.ok) { setErr(j?.error || 'לא הצלחנו לטעון את הרשימה'); setPeople([]); return; }
+    setPeople(j.people || []); setSentToday(j.sentToday || 0); setOver(Boolean(j.offerOver));
+  }
+  useEffect(() => { load(); }, []);
+
+  async function act(p: Person, action: 'sent' | 'replied' | 'remove') {
+    setBusy(p.id);
+    const res = await fetch('/api/admin/warm-outreach', {
+      method: 'POST', headers: { Authorization: `Bearer ${await token()}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ itemId: p.id, action, segment: p.segment, name: p.name, kind: p.kind }),
+    }).catch(() => null);
+    setBusy(null); setConfirmRemove(null);
+    if (!res?.ok) { setErr('העדכון לא הצליח - כדאי לנסות שוב'); return; }
+    if (action === 'sent') setSentToday((n) => n + 1);
+    setPeople((cur) => (cur || []).filter((x) => x.id !== p.id));
+  }
+
+  const btn = (bg: string, color: string, border?: string): React.CSSProperties => ({ background: bg, color, border: border ? `1px solid ${border}` : 'none', borderRadius: 10, padding: '10px 14px', fontSize: 14, fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit', textDecoration: 'none', display: 'inline-block' });
+
+  if (over) return null;
+  const left = Math.max(0, 15 + extra - sentToday);
+  const shown = (people || []).slice(0, left);
+
+  return (
+    <div style={{ marginTop: 28 }}>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: 10, flexWrap: 'wrap', marginBottom: 6 }}>
+        <div style={{ fontSize: 19, fontWeight: 800 }}>🔥 פנייה אישית עד 31.12</div>
+        <div style={{ fontSize: 13, color: ceo.textSecondary }}>נשלחו היום: {sentToday} · נשארו ברשימה: {people?.length ?? '…'}</div>
+      </div>
+      <div style={{ fontSize: 13.5, color: ceo.textSecondary, lineHeight: 1.7, marginBottom: 12 }}>
+        אנשים שכבר מכירים אותך: קודם מי שבקבוצת הווטסאפ, אחר כך מי שהיה מנוי, ואז קבוצת עדכונים. כל אחד מקבל הודעה אישית אחת עם ה-₪1, ומי שעוד לא מקבל התראות - גם קישור להתראות בחינם. מ-27.12 מי שלא ענה מקבל תזכורת אחת על הימים האחרונים.
+        <br />15 ביום. רוצה עוד? &quot;עוד 5&quot; למטה. מי שכתבת לו ב-14 הימים האחרונים, מי שבהסר ומנויים - לא מופיעים כאן.
+      </div>
+      {err && <div style={{ background: ceo.dangerBg, color: ceo.danger, borderRadius: 10, padding: '10px 14px', marginBottom: 12, fontSize: 14 }}>{err} <button onClick={load} style={{ background: 'none', border: 'none', color: 'inherit', textDecoration: 'underline', cursor: 'pointer', fontFamily: 'inherit' }}>לנסות שוב</button></div>}
+      {people === null ? (
+        <div style={{ color: ceo.textTertiary, fontSize: 14 }}>טוען…</div>
+      ) : shown.length === 0 ? (
+        <div style={{ background: ceo.surface, border: `1px solid ${ceo.border}`, borderRadius: 14, padding: 20, textAlign: 'center', color: ceo.textSecondary }}>
+          {people.length === 0 ? 'אין כרגע למי לפנות' : `סיימת את ה-${15 + extra} של היום`}
+          {people.length > 0 && <div style={{ marginTop: 10 }}><button onClick={() => setExtra((n) => n + 5)} style={btn(ceo.accent, '#fff')}>עוד 5</button></div>}
+        </div>
+      ) : (
+        <>
+          {shown.map((p) => {
+            const txt = edits[p.id] ?? message(p);
+            const wa = `https://wa.me/${p.phone}?text=${encodeURIComponent(txt)}`;
+            return (
+              <div key={p.id} style={{ background: ceo.surface, border: `1px solid ${opened[p.id] ? ceo.accent : ceo.border}`, borderRadius: 14, padding: '16px 18px', marginBottom: 12 }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', gap: 10, flexWrap: 'wrap', alignItems: 'baseline' }}>
+                  <div style={{ fontSize: 17, fontWeight: 800 }}>{p.name}</div>
+                  <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+                    <span style={{ fontSize: 12, fontWeight: 700, background: ceo.accentSoft, color: ceo.accent, borderRadius: 999, padding: '3px 10px' }}>{SEG_LABEL[p.segment]}</span>
+                    {p.kind === 'last_days' && <span style={{ fontSize: 12, fontWeight: 700, background: ceo.dangerBg, color: ceo.danger, borderRadius: 999, padding: '3px 10px' }}>תזכורת אחרונה</span>}
+                    {p.onPush && <span style={{ fontSize: 12, background: ceo.successBg, color: ceo.success, borderRadius: 999, padding: '3px 10px' }}>מקבל התראות</span>}
+                  </div>
+                </div>
+                <textarea value={txt} onChange={(e) => setEdits((m) => ({ ...m, [p.id]: e.target.value }))} rows={Math.min(14, txt.split('\n').length + 1)}
+                  style={{ width: '100%', marginTop: 10, resize: 'vertical', fontFamily: 'inherit', fontSize: 14, lineHeight: 1.6, background: ceo.bg, border: `1px solid ${ceo.borderSoft}`, borderRadius: 10, padding: '10px 12px', direction: 'rtl', color: 'inherit', boxSizing: 'border-box' }} />
+                <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: 10 }}>
+                  <a href={wa} target="_blank" rel="noreferrer" onClick={() => setOpened((m) => ({ ...m, [p.id]: true }))} style={btn('#25D366', '#fff')}>💬 לפתוח ווטסאפ עם ההודעה</a>
+                  <button disabled={busy === p.id} onClick={() => act(p, 'sent')} style={btn(opened[p.id] ? ceo.accent : 'transparent', opened[p.id] ? '#fff' : ceo.textSecondary, opened[p.id] ? undefined : ceo.border)}>{busy === p.id ? 'מעדכן…' : '✓ נשלח'}</button>
+                  <button disabled={busy === p.id} onClick={() => act(p, 'replied')} style={btn('transparent', ceo.success, ceo.success)}>💬 ענה לי</button>
+                  {confirmRemove === p.id ? (
+                    <>
+                      <button onClick={() => act(p, 'remove')} style={btn(ceo.dangerBg, ceo.danger)}>כן, לסמן הסר</button>
+                      <button onClick={() => setConfirmRemove(null)} style={btn('transparent', ceo.textTertiary)}>ביטול</button>
+                    </>
+                  ) : (
+                    <button onClick={() => setConfirmRemove(p.id)} style={btn('transparent', ceo.textTertiary)}>🚫 לא לפנות שוב</button>
+                  )}
+                </div>
+              </div>
+            );
+          })}
+          {people.length > shown.length && <div style={{ textAlign: 'center' }}><button onClick={() => setExtra((n) => n + 5)} style={btn('transparent', ceo.accent, ceo.accent)}>עוד 5</button></div>}
+        </>
+      )}
+    </div>
+  );
+}
