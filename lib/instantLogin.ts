@@ -169,7 +169,17 @@ export async function sendLoginEmail(email: string): Promise<{ otpIncluded: bool
 
   if (!res.ok) {
     console.error('שגיאה בשליחת מייל כניסה דרך Resend', await res.text().catch(() => ''));
-    throw new Error('לא ניתן היה לשלוח מייל כניסה');
+    // 7.12: מכסת המיילים היומית של Resend נגמרה (קמפיין מייל) וכל כניסה עם קוד נחסמה - גם לשירן.
+    // גיבוי: המייל של Supabase עצמו (מכסה קטנה, אבל מספיק לכניסות). הוא שולח קישור כניסה משלו.
+    const { error: fbErr } = await supabaseAdmin.auth.signInWithOtp({
+      email: normalizedEmail,
+      options: { shouldCreateUser: false, emailRedirectTo: `${siteUrl}/` },
+    });
+    if (fbErr) {
+      console.error('גם הגיבוי של Supabase לשליחת מייל כניסה נכשל', fbErr);
+      throw new Error('לא ניתן היה לשלוח מייל כניסה');
+    }
+    return { otpIncluded: false };
   }
 
   return { otpIncluded };

@@ -17,7 +17,8 @@ const WA_DATE_COL = 'date_mm0c2z84';
 const WA_GROUP_URL = 'https://chat.whatsapp.com/KTeIptI2rAY0gyBEGpwVrh';
 // המכסה היומית שנצפתה ב-2.12.2026 (נחסם אחרי ~205 מיילים). שומרים 10 לשאר האתר + מרווח ביטחון.
 export const DAILY_QUOTA = Number(process.env.EMAIL_DAILY_QUOTA || 200);
-export const RESERVE = 10;
+// 7.12: עם 10 בלבד הקמפיין גמר את כל המכסה ונחסמו מיילי הכניסה לאתר - משאירים 40 למיילים של האתר
+export const RESERVE = 40;
 const OTHER_SITE_EMAILS_BUFFER = 10;
 
 export type SeriesStep = { id: string; sendOn: string; subject: string; preheader: string; blocks: string[]; cta: string; waLine?: string };
