@@ -32,10 +32,12 @@ export type WarmPerson = {
   segment: Segment;
   kind: 'first' | 'last_days';
   onPush: boolean;
+  why: string; // למה הוא חם - מוצג כתגית
+  score: number;
   lastContact: string | null; // מתי שירן כתבה לו לאחרונה ("שלחתי ווטסאפ" במאנדיי) - מי שכתבה לו לאחרונה מופיע בסוף
 };
 
-type MondayItem = { id: string; name: string; group: { id: string }; column_values: { id: string; text: string | null }[] };
+type MondayItem = { id: string; name: string; created_at?: string; group: { id: string }; column_values: { id: string; text: string | null }[] };
 
 async function monday<T>(query: string, variables: Record<string, unknown>): Promise<T | null> {
   const token = process.env.MONDAY_API_TOKEN;
@@ -57,7 +59,7 @@ const col = (it: MondayItem, id: string) => (it.column_values.find((c) => c.id =
 async function items(boardId: string, groups: string[]): Promise<MondayItem[]> {
   const data = await monday<{ boards: { groups: { id: string; items_page: { items: Omit<MondayItem, 'group'>[] } }[] }[] }>(
     `query ($board: [ID!], $groups: [String!]) {
-      boards (ids: $board) { groups (ids: $groups) { id items_page (limit: 500) { items { id name column_values (ids: ["contact_phone","status","date_mm0c2z84"]) { id text } } } } }
+      boards (ids: $board) { groups (ids: $groups) { id items_page (limit: 500) { items { id name created_at column_values (ids: ["contact_phone","status","date_mm0c2z84","date_mm9jt3k7"]) { id text } } } } }
     }`,
     { board: [boardId], groups },
   );
@@ -67,10 +69,10 @@ async function items(boardId: string, groups: string[]): Promise<MondayItem[]> {
 }
 
 export type Skipped = Record<string, number>;
-export async function listWarm(): Promise<{ people: WarmPerson[]; sentToday: number; poolLeft: number; offerOver: boolean; total: number; skipped: Skipped; skippedNames: Record<string, string[]> }> {
+export async function listWarm(): Promise<{ people: WarmPerson[]; sentToday: number; poolLeft: number; offerOver: boolean; total: number; skipped: Skipped; skippedNames: Record<string, string[]>; skippedIds: Record<string, string[]> }> {
   const boardId = process.env.MONDAY_BOARD_ID;
   const now = Date.now();
-  if (!boardId || now > OFFER_END.getTime()) return { people: [], sentToday: 0, poolLeft: 0, offerOver: now > OFFER_END.getTime(), total: 0, skipped: {}, skippedNames: {} };
+  if (!boardId || now > OFFER_END.getTime()) return { people: [], sentToday: 0, poolLeft: 0, offerOver: now > OFFER_END.getTime(), total: 0, skipped: {}, skippedNames: {}, skippedIds: {} };
 
   const [all, removed, profilesRes, pushRes, blockedRes, touchesRes, warmRes] = await Promise.all([
     items(boardId, SEGMENTS.map((s) => s.group)),
@@ -115,7 +117,8 @@ export async function listWarm(): Promise<{ people: WarmPerson[]; sentToday: num
   const people: WarmPerson[] = [];
   const skipped: Skipped = {};
   const skippedNames: Record<string, string[]> = {};
-  const skip = (why: string, it: MondayItem) => { skipped[why] = (skipped[why] || 0) + 1; (skippedNames[why] ||= []).push(it.name); };
+  const skippedIds: Record<string, string[]> = {};
+  const skip = (why: string, it: MondayItem) => { skipped[why] = (skipped[why] || 0) + 1; (skippedNames[why] ||= []).push(it.name); (skippedIds[why] ||= []).push(it.id); };
   for (const it of all) {
     const p9 = d9(col(it, 'contact_phone'));
     if (!/^5\d{8}$/.test(p9) || /(\d)\1{6}$/.test(p9)) { skip('אין מספר נייד תקין במאנדיי', it); continue; }
@@ -134,13 +137,30 @@ export async function listWarm(): Promise<{ people: WarmPerson[]; sentToday: num
       kind = 'last_days';
     } else { skip('כבר קיבל את ההודעה', it); continue; }
     const name = it.name.replace(/\(.*?\)/g, '').replace(/\|.*$/, '').trim();
-    people.push({ id: it.id, name, firstName: name.split(/\s+/)[0] || '', phone: '972' + p9, segment: segOf.get(it.group.id) || 'updates', kind, onPush: onPush.has(p9), lastContact: sentCol || null });
+    const segment = segOf.get(it.group.id) || 'updates';
+    // מי הכי חם (שירן 7.12: "מי שהכי חם והכי נכון להתחיל איתם"): התחיל לשלם > מקבל התראות > היה מנוי > בקבוצת
+    // הווטסאפ > הגיע לאחרונה. מי שקיבל הודעה ב-14 הימים האחרונים - בסוף התור (לא יוצא).
+    const pay = col(it, 'date_mm9jt3k7');
+    const ageDays = it.created_at ? (now - new Date(it.created_at).getTime()) / DAY : 999;
+    const wasMember = segment === 'back' || /מנוי וביטל|נרשם וביטל|נרשם פעם/.test(it.name);
+    const reasons: [number, string][] = [];
+    if (pay) reasons.push([50, 'התחיל לשלם ולא סיים']);
+    if (onPush.has(p9)) reasons.push([30, 'מקבל התראות']);
+    if (wasMember) reasons.push([25, 'היה מנוי']);
+    if (segment === 'wa') reasons.push([20, 'בקבוצת הווטסאפ']);
+    if (ageDays <= 30) reasons.push([20, 'הגיע בחודש האחרון']);
+    else if (ageDays <= 90) reasons.push([10, 'הגיע ב-3 החודשים האחרונים']);
+    if (segment === 'invited') reasons.push([5, 'קיבל הזמנה לקבוצה']);
+    let score = reasons.reduce((a, r) => a + r[0], 0);
+    const contactedRecently = recentTouch.has(it.id) || (sentCol && now - new Date(sentCol).getTime() < 14 * DAY);
+    if (contactedRecently) score -= 1000;
+    const why = reasons.sort((a, b) => b[0] - a[0]).slice(0, 2).map((r) => r[1]).join(' · ');
+    people.push({ id: it.id, name, firstName: name.split(/\s+/)[0] || '', phone: '972' + p9, segment, kind, onPush: onPush.has(p9), why, score, lastContact: sentCol || null });
   }
   // קודם תזכורות "ימים אחרונים", ואז לפי חום הקבוצה
   // שירן 7.12: "כולם צריכים להופיע". מי שקיבל הודעה ב-14 הימים האחרונים לא יוצא - רק עובר לסוף התור
-  const recent = (p: WarmPerson) => (recentTouch.has(p.id) || (p.lastContact && now - new Date(p.lastContact).getTime() < 14 * DAY) ? 1 : 0);
-  people.sort((a, b) => (a.kind !== b.kind ? (a.kind === 'last_days' ? -1 : 1) : recent(a) - recent(b) || order.indexOf(a.segment) - order.indexOf(b.segment)));
-  return { people, sentToday, poolLeft: people.length, offerOver: false, total: all.length, skipped, skippedNames };
+  people.sort((a, b) => (a.kind !== b.kind ? (a.kind === 'last_days' ? -1 : 1) : b.score - a.score || order.indexOf(a.segment) - order.indexOf(b.segment)));
+  return { people, sentToday, poolLeft: people.length, offerOver: false, total: all.length, skipped, skippedNames, skippedIds };
 }
 
 export async function markWarm(itemId: string, action: 'sent' | 'replied' | 'remove', segment: string, name: string, kind: string): Promise<void> {
