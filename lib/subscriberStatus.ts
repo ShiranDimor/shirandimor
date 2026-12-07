@@ -157,6 +157,13 @@ export async function ensureActiveSubscriberAccount(email: string, phone: string
     matched = existing;
   }
 
+  if (matched && matched.role === 'admin') {
+    // חשבון המנהלת לעולם לא נדרס - לא מייל, לא טלפון, לא שם. קרה בפועל (7.12): ליד ניסיון של שירן
+    // עם הטלפון שלה ומייל gmail הותאם לפי טלפון לחשבון המנהלת והחליף לו את מייל הכניסה.
+    console.warn('ensureActiveSubscriberAccount: התאמה לחשבון מנהלת - מדלגים בלי לשנות כלום', matched.id);
+    return { userId: matched.id, newlyActivated: false, repeatTrialAbuse: false };
+  }
+
   if (matched) {
     const updates: Record<string, unknown> = { phone, full_name: fullName };
     // "לא מנוי פעיל עדיין" כולל גם מי שהיה מנוי ובוטל (role נשאר subscriber, אבל
