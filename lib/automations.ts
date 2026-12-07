@@ -311,25 +311,8 @@ https://www.shirandimor.com/lives
     cronDays: 'daily', // pg_cron כל 5 דקות (live-starting-soon-5min), לא vercel.json
   },
 
-  'weekly-trading-plan-reminder': {
-    title: 'כבר בניתם לעצמכם תוכנית מסחר?',
-    content: `{greeting}
-
-תזכורת לסוף השבוע - יש באתר כלי לבניית תוכנית מסחר אישית: לאיזה טווח אתם פונים, איפה הכניסה, איפה העסקה מפסיקה להיות רלוונטית, וכמה מוכנים לסכן.
-
-תוכנית ברורה היא מה שמבדיל בין מסחר מתוכנן למסחר אימפולסיבי - והיא עוזרת לא רק *מקצועית* (כניסה ויציאה מוגדרות מראש, בלי החלטות ברגע), אלא בעיקר *מנטלית*: כשיש לכם תוכנית, אתם לא נסחפים אחרי הרגש של הרגע, לא נכנסים מתוך פחד לפספס ולא נשארים בעסקה מתוך תקווה. התוכנית היא מה שנותן לכם רוגע ושליטה גם כשהשוק זז מהר.
-
-אם עוד לא בניתם לעצמכם אחת, או שרוצים לרענן - זה הזמן:
-https://www.shirandimor.com/trading-plan
-
-{closing}`,
-    placeholders: GREETING_CLOSING_PLACEHOLDERS,
-    sample: {},
-    getVars: NO_VARS,
-    scheduledHour: 11,
-    closingPlan: 'friday',
-    cronDays: [5], // "0 9 * * 5" ב-vercel.json - יום שישי
-  },
+  // 'weekly-trading-plan-reminder' הוסרה (שירן 7.12): תזכורת קבועה לכולם = רעש. תוכנית המסחר זמינה בעמוד
+  // הבית של המנוי, באזור האישי ודרך דור. נמצאת בהיסטוריית git אם צריך להחזיר (ממוקדת למי שעוד לא בנה).
 
   // "מסלול הסוחר שלי" (/path, שירן 3.12) - שתי אוטומציות באותו מבנה כמו כל השאר: הודעת השקה
   // חד-פעמית (מופעלת ידנית בלבד מ-/admin/automations - "ליצור טיוטה עכשיו"), ותזכורת כל שבועיים
@@ -484,7 +467,6 @@ export const runTradesExplanation = () => runTemplated('trades-explanation');
 export const runLiveTomorrowReminder = () => runTemplated('live-tomorrow-reminder');
 export const runLiveTodayReminder = () => runTemplated('live-today-reminder');
 export const runLiveStartingSoonReminder = () => runTemplated('live-starting-soon-reminder');
-export const runWeeklyTradingPlanReminder = () => runTemplated('weekly-trading-plan-reminder');
 export const runPathReminder = () => runTemplated('path-reminder');
 
 // --- בדיקת תקינות יומית לכל האוטומציות -----------------------------------------------------
