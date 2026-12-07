@@ -65,10 +65,11 @@ async function items(boardId: string, groups: string[]): Promise<MondayItem[]> {
   return out;
 }
 
-export async function listWarm(): Promise<{ people: WarmPerson[]; sentToday: number; poolLeft: number; offerOver: boolean }> {
+export type Skipped = Record<string, number>;
+export async function listWarm(): Promise<{ people: WarmPerson[]; sentToday: number; poolLeft: number; offerOver: boolean; total: number; skipped: Skipped; skippedNames: Record<string, string[]> }> {
   const boardId = process.env.MONDAY_BOARD_ID;
   const now = Date.now();
-  if (!boardId || now > OFFER_END.getTime()) return { people: [], sentToday: 0, poolLeft: 0, offerOver: now > OFFER_END.getTime() };
+  if (!boardId || now > OFFER_END.getTime()) return { people: [], sentToday: 0, poolLeft: 0, offerOver: now > OFFER_END.getTime(), total: 0, skipped: {}, skippedNames: {} };
 
   const [all, removed, profilesRes, pushRes, blockedRes, touchesRes, warmRes] = await Promise.all([
     items(boardId, SEGMENTS.map((s) => s.group)),
@@ -80,15 +81,17 @@ export async function listWarm(): Promise<{ people: WarmPerson[]; sentToday: num
     supabaseAdmin.from('warm_outreach').select('monday_item_id, sent_at, followup_at, replied_at'),
   ]);
 
-  const blocked = new Set<string>();
-  for (const it of removed) { const p = d9(col(it, 'contact_phone')); if (p) blocked.add(p); }
-  for (const b of blockedRes.data || []) { const p = d9((b as { phone_normalized: string | null }).phone_normalized); if (p) blocked.add(p); }
+  const blocked = new Map<string, string>();
+  for (const it of removed) { const p = d9(col(it, 'contact_phone')); if (p) blocked.set(p, 'גם בקבוצת הסר'); }
+  for (const b of blockedRes.data || []) { const p = d9((b as { phone_normalized: string | null }).phone_normalized); if (p && !blocked.has(p)) blocked.set(p, 'חסום'); }
   for (const p of profilesRes.data || []) {
     const r = p as { phone: string | null; role: string; subscription_status: string | null; winback_trial_used_at: string | null };
     const ph = d9(r.phone);
     if (!ph) continue;
     // מנוי פעיל/אדמין - לא פונים; מי שכבר חזר ב-₪1 פעם שנייה - ההצעה לא תקפה לו
-    if (r.role === 'admin' || ['active', 'trial', 'cancelling'].includes(r.subscription_status || '') || r.winback_trial_used_at) blocked.add(ph);
+    if (blocked.has(ph)) continue;
+    if (r.role === 'admin' || ['active', 'trial', 'cancelling'].includes(r.subscription_status || '')) blocked.set(ph, 'מנוי פעיל באתר');
+    else if (r.winback_trial_used_at) blocked.set(ph, 'כבר חזר ב-₪1 פעם שנייה');
   }
   const onPush = new Set<string>();
   for (const r of pushRes.data || []) { const p = d9((r as { phone: string | null }).phone); if (p) onPush.add(p); }
@@ -109,30 +112,34 @@ export async function listWarm(): Promise<{ people: WarmPerson[]; sentToday: num
   const order: Segment[] = SEGMENTS.map((s) => s.seg);
   const seen = new Set<string>();
   const people: WarmPerson[] = [];
+  const skipped: Skipped = {};
+  const skippedNames: Record<string, string[]> = {};
+  const skip = (why: string, it: MondayItem) => { skipped[why] = (skipped[why] || 0) + 1; (skippedNames[why] ||= []).push(it.name); };
   for (const it of all) {
     const p9 = d9(col(it, 'contact_phone'));
-    if (!/^5\d{8}$/.test(p9) || /(\d)\1{6}$/.test(p9)) continue;
-    if (/ניסיון|בדיקה|test/i.test(it.name)) continue;
-    if (blocked.has(p9) || seen.has(p9)) continue;
+    if (!/^5\d{8}$/.test(p9) || /(\d)\1{6}$/.test(p9)) { skip('אין מספר נייד תקין במאנדיי', it); continue; }
+    if (/ניסיון|בדיקה|test/i.test(it.name)) { skip('כרטיס ניסיון', it); continue; }
+    if (blocked.has(p9)) { skip(blocked.get(p9)!, it); continue; }
+    if (seen.has(p9)) { skip('אותו מספר מופיע פעמיים', it); continue; }
     seen.add(p9);
-    if (col(it, STATUS_COL) === 'הסר') continue;
-    if (recentTouch.has(it.id)) continue;
+    if (col(it, STATUS_COL) === 'הסר') { skip('מסומן הסר', it); continue; }
+    if (recentTouch.has(it.id)) { skip('קיבל הודעה מהלידים החדשים בשבועיים האחרונים', it); continue; }
     const sentCol = col(it, SENT_COL);
     const w = warm.get(it.id);
-    if (w?.replied_at) continue;
+    if (w?.replied_at) { skip('ענה כבר / סומן', it); continue; }
     let kind: WarmPerson['kind'];
     if (!w?.sent_at) {
-      if (sentCol && now - new Date(sentCol).getTime() < 14 * DAY) continue; // שירן כתבה לו לאחרונה
+      if (sentCol && now - new Date(sentCol).getTime() < 14 * DAY) { skip('כתבת לו בשבועיים האחרונים', it); continue; }
       kind = 'first';
     } else if (!w.followup_at && now >= LAST_DAYS_FROM.getTime() && now - new Date(w.sent_at).getTime() >= 5 * DAY) {
       kind = 'last_days';
-    } else continue;
+    } else { skip('כבר קיבל את ההודעה', it); continue; }
     const name = it.name.replace(/\(.*?\)/g, '').replace(/\|.*$/, '').trim();
     people.push({ id: it.id, name, firstName: name.split(/\s+/)[0] || '', phone: '972' + p9, segment: segOf.get(it.group.id) || 'updates', kind, onPush: onPush.has(p9) });
   }
   // קודם תזכורות "ימים אחרונים", ואז לפי חום הקבוצה
   people.sort((a, b) => (a.kind === b.kind ? order.indexOf(a.segment) - order.indexOf(b.segment) : a.kind === 'last_days' ? -1 : 1));
-  return { people, sentToday, poolLeft: people.length, offerOver: false };
+  return { people, sentToday, poolLeft: people.length, offerOver: false, total: all.length, skipped, skippedNames };
 }
 
 export async function markWarm(itemId: string, action: 'sent' | 'replied' | 'remove', segment: string, name: string, kind: string): Promise<void> {

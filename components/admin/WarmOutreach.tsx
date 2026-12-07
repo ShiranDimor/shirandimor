@@ -44,6 +44,9 @@ export default function WarmOutreach() {
   const [edits, setEdits] = useState<Record<string, string>>({});
   const [confirmRemove, setConfirmRemove] = useState<string | null>(null);
   const [over, setOver] = useState(false);
+  const [total, setTotal] = useState(0);
+  const [skipped, setSkipped] = useState<Record<string, number>>({});
+  const [skippedNames, setSkippedNames] = useState<Record<string, string[]>>({});
 
   async function token() {
     const { data: { session } } = await supabase.auth.getSession();
@@ -54,7 +57,7 @@ export default function WarmOutreach() {
     const res = await fetch('/api/admin/warm-outreach', { headers: { Authorization: `Bearer ${await token()}` }, cache: 'no-store' }).catch(() => null);
     const j = res ? await res.json().catch(() => null) : null;
     if (!res?.ok) { setErr(j?.error || 'לא הצלחנו לטעון את הרשימה'); setPeople([]); return; }
-    setPeople(j.people || []); setSentToday(j.sentToday || 0); setOver(Boolean(j.offerOver));
+    setPeople(j.people || []); setSentToday(j.sentToday || 0); setOver(Boolean(j.offerOver)); setTotal(j.total || 0); setSkipped(j.skipped || {}); setSkippedNames(j.skippedNames || {});
   }
   useEffect(() => { load(); }, []);
 
@@ -86,6 +89,14 @@ export default function WarmOutreach() {
         אנשים שכבר מכירים אותך: קודם מי שבקבוצת הווטסאפ, אחר כך מי שהיה מנוי, ואז קבוצת עדכונים. כל אחד מקבל הודעה אישית אחת עם ה-₪1, ומי שעוד לא מקבל התראות - גם קישור להתראות בחינם. מ-27.12 מי שלא ענה מקבל תזכורת אחת על הימים האחרונים.
         <br />15 ביום. רוצה עוד? &quot;עוד 5&quot; למטה. מי שכתבת לו ב-14 הימים האחרונים, מי שבהסר ומנויים - לא מופיעים כאן.
       </div>
+      {total > 0 && Object.keys(skipped).length > 0 && (
+        <details style={{ fontSize: 13, color: ceo.textSecondary, marginBottom: 12 }}>
+          <summary style={{ cursor: 'pointer' }}>בארבע הקבוצות יש {total} כרטיסים - {(people?.length || 0)} ברשימה. למה השאר לא מופיעים?</summary>
+          {Object.entries(skipped).sort((a, b) => b[1] - a[1]).map(([why, n]) => (
+            <div key={why} style={{ marginTop: 6 }}><b>{why}: {n}</b> - {(skippedNames[why] || []).join(', ')}</div>
+          ))}
+        </details>
+      )}
       {err && <div style={{ background: ceo.dangerBg, color: ceo.danger, borderRadius: 10, padding: '10px 14px', marginBottom: 12, fontSize: 14 }}>{err} <button onClick={load} style={{ background: 'none', border: 'none', color: 'inherit', textDecoration: 'underline', cursor: 'pointer', fontFamily: 'inherit' }}>לנסות שוב</button></div>}
       {people === null ? (
         <div style={{ color: ceo.textTertiary, fontSize: 14 }}>טוען…</div>
