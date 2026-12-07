@@ -135,6 +135,8 @@ export async function listNewLeads(): Promise<NewLead[]> {
     if (!/^5\d{8}$/.test(p9)) continue; // רק נייד ישראלי תקין
     if (/(\d)\1{6}$/.test(p9) || /ניסיון|בדיקה|test/i.test(it.name)) continue; // כרטיסי ניסיון
     if (blocked.has(p9) || seen.has(p9)) continue;
+    // השורה הירוקה בעמוד מדברת על קבוצת "לידים חדשים" בלבד - מי שבקבוצת "בווטאפ אבל לא מנוי" ומקבל התראות פשוט מדולג בשקט
+    if (onPush.has(p9) && it.group?.id === WA_GROUP_MEMBERS) { seen.add(p9); continue; }
     if (onPush.has(p9)) { onPushCount++; onPushNames.push(it.name.replace(/\(.*?\)/g, '').trim()); seen.add(p9); continue; }
     const status = col(it, STATUS_COL);
     if (DONE_STATUSES.has(status)) continue;
