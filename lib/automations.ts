@@ -183,7 +183,7 @@ https://www.shirandimor.com/lessons
     getVars: NO_VARS,
     scheduledHour: 10,
     closingPlan: 'generic',
-    cronDays: [1], // "0 8 * * 1" ב-vercel.json - יום שני
+    cronDays: 'none', // הוסרה מ-vercel.json (שירן 7.12): כפולה להודעה על כל שיעור חדש
   },
 
   'weekly-lives-reminder': {
@@ -233,7 +233,7 @@ https://www.shirandimor.com/lives
     getVars: NO_VARS,
     scheduledHour: 13,
     closingPlan: 'generic',
-    cronDays: [1, 3], // "0 11 * * 1,3" ב-vercel.json - שני ורביעי
+    cronDays: [1], // "0 11 * * 1" ב-vercel.json - שני בלבד (שירן 7.12: פחות התראות, אנשים מכבים)
   },
 
   'live-tomorrow-reminder': {
@@ -256,7 +256,7 @@ https://www.shirandimor.com/lives
     },
     scheduledHour: 20,
     closingPlan: 'daily',
-    cronDays: 'daily', // "30 18 * * *" ב-vercel.json
+    cronDays: 'none', // הוסרה מ-vercel.json (שירן 7.12): מספיקות 'לייב היום' ו'מתחיל בקרוב'
   },
 
   'live-today-reminder': {
