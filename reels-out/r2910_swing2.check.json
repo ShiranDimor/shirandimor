@@ -1,0 +1,1 @@
+{"file": "/home/runner/work/shirandimor/shirandimor/reels-out/r2910_swing2.mp4", "pass": false, "fails": ["נגמר באמצע דיבור - לסיים בסוף משפט + 0.4-0.6 שנ' שקט/fade"], "duration": 57.4, "fps": 24.0, "lead_in": 0.35, "tail_quiet": false, "freeze_runs": [[42.17, 2]], "dup_per_sec": 0.03, "jumps_per10s": 1.9, "graphic": false}
