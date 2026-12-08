@@ -115,12 +115,12 @@ export default function TrialWatch() {
             </div>
             {(m.note || notes[m.id]) && <div style={{ fontSize: 12.5, color: ceo.accent, marginTop: 2 }}>הערה שלך: {notes[m.id] ?? m.note}</div>}
           </div>
-          {action && !done[m.id] && (
+          {!done[m.id] && (
             <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', flexShrink: 0 }}>
               {m.isNew && m.welcomePending
                 ? <Link href="/admin/new-leads" style={sm(ceo.accent, '#fff')}>להודעת הפתיחה ←</Link>
                 : <>
-                    <a href={`https://wa.me/${m.phone}?text=${encodeURIComponent(txt)}`} target="_blank" rel="noreferrer" onClick={() => setOpened((o) => ({ ...o, [m.id]: true }))} style={sm('#25D366', '#fff')}>💬 ווטסאפ</a>
+                    <a href={`https://wa.me/${m.phone}?text=${encodeURIComponent(txt)}`} target="_blank" rel="noreferrer" onClick={() => setOpened((o) => ({ ...o, [m.id]: true }))} style={action ? sm('#25D366', '#fff') : sm('transparent', '#1a9e4f', '#25D366')}>💬 ווטסאפ</a>
                     <button disabled={busy === m.id} onClick={() => markSent(m)} style={sm(opened[m.id] ? ceo.accent : 'transparent', opened[m.id] ? '#fff' : ceo.textSecondary, opened[m.id] ? undefined : ceo.border)}>✓ נשלח</button>
                   </>}
             </div>
@@ -155,7 +155,7 @@ export default function TrialWatch() {
                 <div style={{ fontWeight: 700, marginTop: 8 }}>הנוסח לווטסאפ (אפשר לערוך):</div>
                 <textarea value={txt} onChange={(e) => setEdits((x) => ({ ...x, [m.id]: e.target.value }))} rows={Math.min(14, txt.split('\n').length + 1)}
                   style={{ width: '100%', resize: 'vertical', fontFamily: 'inherit', fontSize: 14, lineHeight: 1.6, background: ceo.bg, border: `1px solid ${ceo.borderSoft}`, borderRadius: 10, padding: '10px 12px', direction: 'rtl', color: 'inherit', boxSizing: 'border-box', marginTop: 4 }} />
-                {!action && !done[m.id] && (
+                {false && (
                   <div style={{ display: 'flex', gap: 6, marginTop: 6 }}>
                     <a href={`https://wa.me/${m.phone}?text=${encodeURIComponent(txt)}`} target="_blank" rel="noreferrer" onClick={() => setOpened((o) => ({ ...o, [m.id]: true }))} style={sm('#25D366', '#fff')}>💬 ווטסאפ</a>
                     <button disabled={busy === m.id} onClick={() => markSent(m)} style={sm('transparent', ceo.textSecondary, ceo.border)}>✓ נשלח</button>
