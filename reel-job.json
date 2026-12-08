@@ -1,0 +1,52 @@
+{
+ "mode": "build",
+ "drive_id": "1Sit6o6viqWk42JfGzkltH-zSER1P7AY9",
+ "reels": [
+  {
+   "name": "probe1108_0",
+   "kicker": "בדיקה",
+   "title": "בדיקת מקור",
+   "segments": [
+    [
+     900,
+     945
+    ]
+   ],
+   "snap": false,
+   "chunks": [],
+   "cam": [
+    477,
+    185,
+    1443,
+    450
+   ],
+   "chart_x": 0,
+   "chart_w": 1440,
+   "chart_y": 280,
+   "fps": 24
+  },
+  {
+   "name": "probe1108_1",
+   "kicker": "בדיקה",
+   "title": "בדיקת מקור",
+   "segments": [
+    [
+     2400,
+     2445
+    ]
+   ],
+   "snap": false,
+   "chunks": [],
+   "cam": [
+    477,
+    185,
+    1443,
+    450
+   ],
+   "chart_x": 0,
+   "chart_w": 1440,
+   "chart_y": 280,
+   "fps": 24
+  }
+ ]
+}
