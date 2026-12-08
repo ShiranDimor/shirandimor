@@ -154,6 +154,7 @@ export async function listTrialWatch(): Promise<TrialMember[]> {
     if (isNew && !w?.welcome_sent_at) { needsShiran = true; why = 'מנוי חדש - לשלוח הודעת פתיחה'; }
     else if (isNew && !w?.group_added_at && !w?.group_invited_at) { needsShiran = true; why = 'מנוי חדש - לצרף לקבוצת המנויים'; }
     else if (level === 'red' && sinceShiran >= 7) { needsShiran = true; why = `${missing[0]} - כדאי לכתוב לו אישית`; }
+    else if (level === 'red' && daysLeft <= 2 && sinceShiran >= 3) { needsShiran = true; why = `החיוב בעוד ${daysLeft} ${daysLeft === 1 ? 'יום' : 'ימים'} - ${missing[0]}`; }
     else if (daysLeft <= 4 && level !== 'green' && sinceShiran >= 10) { needsShiran = true; why = `החיוב בעוד ${daysLeft} ${daysLeft === 1 ? 'יום' : 'ימים'} ועוד חסר לו משהו`; }
     else if (isNew && w?.group_invited_at && !w?.group_added_at) why = 'קיבל הזמנה לקבוצה - מחכים שיצטרף';
     else if (level !== 'green') why = lastShiranT ? `כתבת לו ב-${heDate(lastShiranT)} - האתר ממשיך לבד בינתיים` : 'האתר שולח לו תזכורות לבד - שווה לעקוב';
