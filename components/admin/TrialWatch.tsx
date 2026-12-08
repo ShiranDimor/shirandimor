@@ -26,7 +26,7 @@ function message(m: M): string {
   else if (m.notSeenDays !== null && m.notSeenDays >= 7) tips.push(`כל העסקאות הפתוחות מחכות באתר, עם כניסה, סטופ והסבר לכל אחת:\n\n${SITE}/portfolio`);
   if (!m.pushOk) tips.push(`ועוד דבר קטן שעושה הבדל גדול - *להפעיל התראות*, ככה כל עסקה שאני פותחת מגיעה ישר לנייד:\n\n${SITE}/alerts`);
   else if (m.missing.includes('ההתראות לא מגיעות לטלפון')) tips.push(`שמתי לב שההתראות לא מגיעות לטלפון שלך בימים האחרונים. שווה להפעיל אותן מחדש, זה לוקח חצי דקה:\n\n${SITE}/alerts`);
-  if (tips.length < 2 && !m.neverLoggedIn && m.missing.includes('לא צפה בשיעור')) tips.push(`ואם עוד לא יצא לך - יש בספרייה שיעורים קצרים שכדאי להתחיל מהם:\n\n${SITE}/lessons`);
+  if (tips.length < 2 && !m.neverLoggedIn && m.missing.includes('לא התחיל את מסלול הסוחר שלי')) tips.push(`ואם עוד לא יצא לך - באתר יש את *מסלול הסוחר שלי*, שלב אחרי שלב מהבסיס ועד העסקה הראשונה שלך. שווה להתחיל ממנו:\n\n${SITE}/path`);
   const charge = m.daysLeft <= 10 ? `\n\nרק שיהיה לך בראש - החודש הראשון ב-₪1 מסתיים ב-${he(m.chargeOn)}. אם משהו חסר לך או לא ברור, זה בדיוק הזמן לכתוב לי.` : '';
   return `${hi}\nרציתי לשאול אישית - איך מרגיש לך בקהילה עד עכשיו?${tips.length ? '\n\n' + tips.slice(0, 2).join('\n\n') : ''}${charge}\n\nאשמח לשמוע ממך.`;
 }

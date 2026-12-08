@@ -76,6 +76,7 @@ export async function listTrialWatch(): Promise<TrialMember[]> {
     supabaseAdmin.from('notification_receipts').select('push_subscription_id, received_at').gte('received_at', since7),
     tradersCards(),
   ]);
+  const { data: pathData } = await supabaseAdmin.from('course_progress').select('user_id, passed_at, watched_at').in('user_id', ids);
   const { data: notesData } = await supabaseAdmin.from('trial_notes').select('user_id, note, snooze_until').in('user_id', ids);
   const noteBy = new Map((notesData || []).map((n) => [n.user_id as string, n as { note: string | null; snooze_until: string | null }]));
   const todayIL = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Jerusalem' });
@@ -116,6 +117,11 @@ export async function listTrialWatch(): Promise<TrialMember[]> {
     else good.push('מקבל התראות');
     if (portfolio) good.push('פתח את תיק העסקאות'); else if (!neverLoggedIn) missing.push('לא פתח את תיק העסקאות');
     if (lesson) good.push('צפה בשיעור'); else if (!neverLoggedIn) missing.push('לא צפה בשיעור');
+    // מסלול הסוחר שלי - מידע בלבד (לא סיבה להקפיץ): שירן 8.12 "אולי אם הוא לא עבר את המסלול"
+    const path = (pathData || []).filter((x) => x.user_id === m.id);
+    const passed = path.filter((x) => x.passed_at).length;
+    if (passed > 0) good.push(`עבר ${passed} ${passed === 1 ? 'תחנה' : 'תחנות'} במסלול הסוחר`);
+    else if (!neverLoggedIn) missing.push('לא התחיל את מסלול הסוחר שלי');
     if (live || liveReg) good.push(live ? 'הגיע ללייב' : 'נרשם ללייב');
 
     const red = neverLoggedIn || !pushOk || (notSeenDays !== null && notSeenDays >= 7);
@@ -155,7 +161,8 @@ export async function listTrialWatch(): Promise<TrialMember[]> {
     else if (isNew && !w?.group_added_at && !w?.group_invited_at) { needsShiran = true; why = 'מנוי חדש - לצרף לקבוצת המנויים'; }
     else if (level === 'red' && sinceShiran >= 7) { needsShiran = true; why = `${missing[0]} - כדאי לכתוב לו אישית`; }
     else if (level === 'red' && daysLeft <= 2 && sinceShiran >= 3) { needsShiran = true; why = `החיוב בעוד ${daysLeft} ${daysLeft === 1 ? 'יום' : 'ימים'} - ${missing[0]}`; }
-    else if (daysLeft <= 4 && level !== 'green' && sinceShiran >= 10) { needsShiran = true; why = `החיוב בעוד ${daysLeft} ${daysLeft === 1 ? 'יום' : 'ימים'} ועוד חסר לו משהו`; }
+    // שירן 8.12 (דניאל יפרח - נמצא איתה בשיחה בווטסאפ, רק לא צפה בשיעור): כתום לא מקפיץ - רק מידע.
+    // מקפיצים רק כשיש סיכון אמיתי: לא נכנס, בלי התראות, או נעלם שבוע.
     else if (isNew && w?.group_invited_at && !w?.group_added_at) why = 'קיבל הזמנה לקבוצה - מחכים שיצטרף';
     else if (level !== 'green') why = lastShiranT ? `כתבת לו ב-${heDate(lastShiranT)} - האתר ממשיך לבד בינתיים` : 'האתר שולח לו תזכורות לבד - שווה לעקוב';
 
