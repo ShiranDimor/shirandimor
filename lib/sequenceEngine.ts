@@ -3,6 +3,7 @@ import { getEffectiveTemplate } from '@/lib/automations';
 import { SEQUENCES, SequenceKey, StepSkip } from '@/lib/sequences';
 import { sendPushToContact, sendPushToUsers, normalizePhone, normalizeEmail } from '@/lib/webPush';
 import { hasFullAccessContact } from '@/lib/subscriberStatus';
+import { STATIONS } from '@/lib/course/stations';
 
 // הצעד הראשון (day_offset=0) לא יוצא מיד עם ההצטרפות - שירן ביקשה מפורשות לחכות קצת כדי
 // שיהיה לאיש הקשר זמן להפעיל התראות באתר קודם (אחרת ההודעה הראשונה פשוט לא מגיעה לאף
@@ -118,8 +119,25 @@ async function nextLiveText(): Promise<string> {
 }
 
 // צעד עם skipIf - מדלגים עליו אם המנוי/ה כבר עשו את הדבר (onboarding_status)
+async function pathProgress(userId: string): Promise<{ passed: number; next: string | null }> {
+  const { data } = await supabaseAdmin.from('course_progress').select('station_key, passed_at').eq('user_id', userId);
+  const done = new Set((data || []).filter((r) => r.passed_at).map((r) => r.station_key));
+  return { passed: done.size, next: STATIONS.find((st) => !done.has(st.key))?.title || null };
+}
+
+// {path_status} = משפט אישי לפי איפה המנוי במסלול הסוחר שלי (שירן 8.12)
+async function pathStatusText(userId: string | null | undefined): Promise<string> {
+  const p = userId ? await pathProgress(userId) : { passed: 0, next: null };
+  if (p.passed === 0) return 'עוד לא יצא לך להתחיל את *מסלול הסוחר שלי* - 10 תחנות קצרות, מהבסיס ועד העסקה הראשונה. התחנה הראשונה לוקחת כמה דקות:';
+  return `כבר עברת ${p.passed === 1 ? 'תחנה אחת' : `${p.passed} תחנות`} במסלול הסוחר שלי - כל הכבוד!${p.next ? ` התחנה הבאה היא *"${p.next}"*:` : ''}`;
+}
+
 async function alreadyDone(skip: StepSkip, userId: string | null): Promise<boolean> {
   if (!userId) return false;
+  if (skip === 'path_started' || skip === 'path_done') {
+    const p = await pathProgress(userId);
+    return skip === 'path_started' ? p.passed > 0 : p.passed >= STATIONS.length;
+  }
   const { data } = await supabaseAdmin.from('onboarding_status').select('lesson_done, live_done, live_registered, portfolio_done').eq('id', userId).maybeSingle();
   if (!data) return false;
   if (skip === 'live') return Boolean(data.live_done || data.live_registered);
@@ -129,12 +147,38 @@ async function alreadyDone(skip: StepSkip, userId: string | null): Promise<boole
 async function sendStep(stepKey: string, contact: Contact) {
   const raw = await getEffectiveTemplate(stepKey);
   if (!raw) throw new Error(`צעד רצף לא מוכר: ${stepKey}`);
-  const tpl = raw.content.includes('{next_live}') ? { ...raw, content: raw.content.replace(/\{next_live\}/g, await nextLiveText()) } : raw;
+  let tpl = raw.content.includes('{next_live}') ? { ...raw, content: raw.content.replace(/\{next_live\}/g, await nextLiveText()) } : raw;
+  if (tpl.content.includes('{path_status}')) tpl = { ...tpl, content: tpl.content.replace(/\{path_status\}/g, await pathStatusText(contact.userId)) };
   // לחיצה על ההתראה מובילה לאותו עמוד שההודעה עצמה מפנה אליו (הלינק הראשון לאתר בתוכן), ולא סתם
   // לעמוד הבית - אחרת "מה יש במנוי" עם לינק ל-/subscribe פותחת את דף הבית (שירן, 1.12)
   const link = tpl.content.match(/https?:\/\/(?:www\.)?shirandimor\.com(\/[^\s)]*)?/);
   const url = link ? (link[1] || '/') : '/';
   return sendPushToContact(contact, { title: tpl.title, body: tpl.content, url });
+}
+
+// צעד רצף במייל (למנוי בלי התראות) - אותו נוסח בדיוק, בעיצוב של מייל ברוכים הבאים
+async function sendStepByEmail(stepKey: string, contact: Contact): Promise<boolean> {
+  const apiKey = process.env.RESEND_API_KEY;
+  if (!apiKey || !contact.userId) return false;
+  const { data: prof } = await supabaseAdmin.from('profiles').select('email').eq('id', contact.userId).maybeSingle();
+  const to = prof?.email;
+  if (!to || !String(to).includes('@')) return false;
+  const raw = await getEffectiveTemplate(stepKey);
+  if (!raw) return false;
+  let content = raw.content.replace(/\{next_live\}/g, raw.content.includes('{next_live}') ? await nextLiveText() : '');
+  if (content.includes('{path_status}')) content = content.replace(/\{path_status\}/g, await pathStatusText(contact.userId));
+  const esc = (t: string) => t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  const body = esc(content)
+    .replace(/\*([^*\n]+)\*/g, '<b>$1</b>')
+    .replace(/(https?:\/\/[^\s<]+)/g, '<a href="$1" style="color:#FF7AA8;">$1</a>')
+    .replace(/\n/g, '<br/>');
+  const html = `<!doctype html><html dir="rtl" lang="he"><head><meta charset="utf-8" /><meta name="color-scheme" content="light only" /></head><body style="margin:0;padding:0;"><div dir="rtl" style="font-family: Arial, Helvetica, sans-serif; background:#121013; padding:24px 12px;"><div style="max-width:600px;margin:0 auto;background:#211F23;border-radius:14px;border:1px solid #332E35;padding:26px 24px;font-size:15px;color:#F2EFF1;line-height:1.75;">${body}<div style="font-size:12px;color:#8A8389;margin-top:22px;">שירן דימור · מסחר אחראי במניות · shirandimor.com<br/>טיפ: אם מפעילים התראות באתר (הפעמון למעלה), ההודעות האלה מגיעות ישר לנייד.</div></div></div></body></html>`;
+  const res = await fetch('https://api.resend.com/emails', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${apiKey}` },
+    body: JSON.stringify({ from: 'שירן דימור - מסחר אחראי במניות <noreply@shirandimor.com>', to, subject: raw.title.replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/gu, '').trim(), html, text: content }),
+  }).catch(() => null);
+  return Boolean(res?.ok);
 }
 
 async function getStepsForSequence(sequenceKey: SequenceKey): Promise<StepRule[]> {
@@ -225,6 +269,12 @@ async function processDueStep(sequenceKey: SequenceKey, steps: StepRule[], total
       return null;
     });
 
+    // שירן 8.12: מנוי בלי התראות לא קיבל אף הודעה מהרצף (הרצף נעצר). ברצף הקליטה למנויים - שולחים את
+    // אותו צעד במייל במקום, וממשיכים. רק אם גם המייל נכשל - עוצרים ומתריעים כמו קודם.
+    if ((!result || result.attempted === 0) && sequenceKey === 'welcome-subscriber' && row.user_id) {
+      const emailed = await sendStepByEmail(step.key, contact).catch(() => false);
+      if (emailed) { newLastSent = nextIndex; sentNow = true; break; }
+    }
     if (!result || result.attempted === 0) {
       await stop(row.id, 'push_invalid');
       await alertPushInvalid(sequenceKey, row);
