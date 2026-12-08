@@ -7,28 +7,43 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { supabase } from '@/lib/supabase';
 import { ceo } from '@/lib/ceoTheme';
+import { GOAL_LABEL } from '@/lib/memberGoals';
 
 type Ev = { at: string; who: 'shiran' | 'site'; text: string };
 type M = {
   id: string; name: string; firstName: string; phone: string; dayN: number; chargeOn: string; daysLeft: number;
   level: 'green' | 'orange' | 'red'; missing: string[]; good: string[]; isNew: boolean; welcomePending: boolean;
-  lastShiran: string | null; events: Ev[]; needsShiran: boolean; why: string; note: string | null; snoozeUntil: string | null; pushOk: boolean; neverLoggedIn: boolean; notSeenDays: number | null;
+  lastShiran: string | null; events: Ev[]; needsShiran: boolean; why: string; note: string | null; snoozeUntil: string | null;
+  pathPassed: number; pathTotal: number; nextStation: string | null; goals: string[]; nextLive: string | null; pushOk: boolean; neverLoggedIn: boolean; notSeenDays: number | null;
 };
 
 const SITE = 'shirandimor.com';
 const he = (d: string) => new Date(d).toLocaleDateString('he-IL', { day: 'numeric', month: 'numeric', timeZone: 'Asia/Jerusalem' });
 
+// נוסח אישי מהכרטיס שלו (שירן 8.12: "יהיה יותר אישי אם אשלח משהו מהכרטיס האישי שלו - אם התחיל את המסלול
+// משהו על זה, אם לא - משהו על זה"): איפה הוא במסלול הסוחר, מה הוא סימן שחשוב לו, התראות, הלייב הבא.
 function message(m: M): string {
   // מנוי כבר מכיר אותה - בלי שורת ההיכרות (שירן 8.12)
   const hi = m.firstName ? `היי ${m.firstName}, מה שלומך?` : 'היי, מה שלומך?';
-  const tips: string[] = [];
-  if (m.neverLoggedIn) tips.push(`ראיתי שעוד לא יצא לך להיכנס לאתר. שם כל העסקאות הפתוחות עם כניסה, סטופ והסבר, הלייבים והשיעורים. נכנסים עם המייל שנרשמת איתו:\n\n${SITE}/login`);
-  else if (m.notSeenDays !== null && m.notSeenDays >= 7) tips.push(`כל העסקאות הפתוחות מחכות באתר, עם כניסה, סטופ והסבר לכל אחת:\n\n${SITE}/portfolio`);
-  if (!m.pushOk) tips.push(`ועוד דבר קטן שעושה הבדל גדול - *להפעיל התראות*, ככה כל עסקה שאני פותחת מגיעה ישר לנייד:\n\n${SITE}/alerts`);
-  else if (m.missing.includes('ההתראות לא מגיעות לטלפון')) tips.push(`שמתי לב שההתראות לא מגיעות לטלפון שלך בימים האחרונים. שווה להפעיל אותן מחדש, זה לוקח חצי דקה:\n\n${SITE}/alerts`);
-  if (tips.length < 2 && !m.neverLoggedIn && m.missing.includes('לא התחיל את מסלול הסוחר שלי')) tips.push(`ואם עוד לא יצא לך - באתר יש את *מסלול הסוחר שלי*, שלב אחרי שלב מהבסיס ועד העסקה הראשונה שלך. שווה להתחיל ממנו:\n\n${SITE}/path`);
+  const lines: string[] = [];
+  if (m.neverLoggedIn) {
+    lines.push(`ראיתי שעוד לא יצא לך להיכנס לאתר. שם מחכות כל העסקאות הפתוחות עם כניסה, סטופ והסבר, הלייבים ו*מסלול הסוחר שלי*. נכנסים עם המייל שנרשמת איתו:\n\n${SITE}/login`);
+  } else if (m.pathPassed >= m.pathTotal) {
+    lines.push('ראיתי שסיימת את כל מסלול הסוחר שלי - כל הכבוד! מה הכי עזר לך שם? ויש משהו שהיית רוצה שאעמיק בו?');
+  } else if (m.pathPassed > 0) {
+    lines.push(`ראיתי שכבר עברת ${m.pathPassed === 1 ? 'תחנה אחת' : `${m.pathPassed} תחנות`} במסלול הסוחר שלי - כל הכבוד!${m.nextStation ? ` התחנה הבאה היא *"${m.nextStation}"*, כמה דקות וממשיכים:` : ''}\n\n${SITE}/path`);
+  } else if (m.goals.includes('trades')) {
+    lines.push(`סימנת שהכי חשוב לך לקבל את העסקאות ולפעול בעצמך. כל העסקאות הפתוחות מחכות באתר עם כניסה, סטופ והסבר:\n\n${SITE}/portfolio\n\nואם בא לך לוודא שקוראים את ההתראה נכון - התחנה הראשונה במסלול הסוחר שלי מסבירה בדיוק את זה, כמה דקות:\n\n${SITE}/path`);
+  } else if (m.goals.includes('lives') && m.nextLive) {
+    lines.push(`סימנת שהכי חשוב לך לסחור יחד בלייבים - הלייב הבא הוא ${m.nextLive}, אשמח לראות אותך שם:\n\n${SITE}/lives`);
+  } else {
+    lines.push(`עוד לא יצא לך להתחיל את *מסלול הסוחר שלי* - 10 תחנות קצרות, מהבסיס ועד העסקה הראשונה. התחנה הראשונה לוקחת כמה דקות:\n\n${SITE}/path`);
+  }
+  if (!m.neverLoggedIn && m.notSeenDays !== null && m.notSeenDays >= 7 && m.pathPassed > 0) lines.push(`ובינתיים נפתחו עסקאות חדשות - הכול מחכה באתר:\n\n${SITE}/portfolio`);
+  if (!m.pushOk) lines.push(`ועוד דבר קטן שעושה הבדל גדול - *להפעיל התראות*, ככה כל עסקה שאני פותחת מגיעה ישר לנייד:\n\n${SITE}/alerts`);
+  else if (m.missing.includes('ההתראות לא מגיעות לטלפון')) lines.push(`שמתי לב שההתראות לא מגיעות לטלפון שלך בימים האחרונים - שווה להפעיל אותן מחדש, חצי דקה:\n\n${SITE}/alerts`);
   const charge = m.daysLeft <= 10 ? `\n\nרק שיהיה לך בראש - החודש הראשון ב-₪1 מסתיים ב-${he(m.chargeOn)}. אם משהו חסר לך או לא ברור, זה בדיוק הזמן לכתוב לי.` : '';
-  return `${hi}\nרציתי לשאול אישית - איך מרגיש לך בקהילה עד עכשיו?${tips.length ? '\n\n' + tips.slice(0, 2).join('\n\n') : ''}${charge}\n\nאשמח לשמוע ממך.`;
+  return `${hi}\nרציתי לשאול אישית - איך מרגיש לך בקהילה עד עכשיו?\n\n${lines.slice(0, 2).join('\n\n')}${charge}\n\nאשמח לשמוע ממך.`;
 }
 
 export default function TrialWatch() {
@@ -128,6 +143,8 @@ export default function TrialWatch() {
                 {saved[m.id] && <span style={{ fontSize: 12.5, color: ceo.success }}>{saved[m.id]} ✓</span>}
               </div>
             </div>
+            {m.goals.length > 0 && <div style={{ color: ceo.textSecondary }}>מה חשוב לו (סימן באתר): <b>{m.goals.map((g) => GOAL_LABEL[g] || g).join(' · ')}</b></div>}
+            <div style={{ color: ceo.textSecondary }}>מסלול הסוחר שלי: <b>{m.pathPassed >= m.pathTotal ? 'סיים את כל המסלול' : m.pathPassed ? `${m.pathPassed} מתוך ${m.pathTotal} תחנות${m.nextStation ? ` · הבאה: "${m.nextStation}"` : ''}` : 'עוד לא התחיל'}</b></div>
             {m.good.length > 0 && <div style={{ color: ceo.success }}>✓ {m.good.join(' · ')}</div>}
             <div style={{ fontWeight: 700, marginTop: 6 }}>מה כבר קרה איתו:</div>
             {m.events.length === 0 ? <div style={{ color: ceo.textTertiary }}>עוד לא נשלח אליו כלום אישית</div> : m.events.map((e, k) => (

@@ -4,6 +4,7 @@
 // מחושב כל שעה (/api/cron/trial-watch) ונשמר ב-trial_watch, כדי שהפוש של הבוקר יספור את מי שמחכה לה.
 // שום דבר לא נשלח בווטסאפ לבד - wa.me בלבד, היא שולחת בעצמה. "✓ נשלח" ממלא "שלחתי ווטסאפ" במאנדיי.
 import { supabaseAdmin } from '@/lib/instantLogin';
+import { STATIONS } from '@/lib/course/stations';
 
 const DAY = 864e5;
 const TRADERS_GROUP = 'new_group95562';
@@ -27,6 +28,8 @@ export type TrialMember = {
   snoozeUntil: string | null; // "לא לטפל עד" - עד התאריך הזה לא מקפיץ לה
   why: string; // למה זה מחכה לה (או "הכול בסדר")
   pushOk: boolean; neverLoggedIn: boolean; notSeenDays: number | null;
+  // לנוסח אישי מהכרטיס שלו (שירן 8.12): איפה הוא במסלול, מה חשוב לו, הלייב הבא
+  pathPassed: number; pathTotal: number; nextStation: string | null; goals: string[]; nextLive: string | null;
 };
 
 async function monday<T>(query: string, variables: Record<string, unknown>): Promise<T | null> {
@@ -76,7 +79,13 @@ export async function listTrialWatch(): Promise<TrialMember[]> {
     supabaseAdmin.from('notification_receipts').select('push_subscription_id, received_at').gte('received_at', since7),
     tradersCards(),
   ]);
-  const { data: pathData } = await supabaseAdmin.from('course_progress').select('user_id, passed_at, watched_at').in('user_id', ids);
+  const [{ data: prefsData }, { data: liveData }] = await Promise.all([
+    supabaseAdmin.from('member_preferences').select('user_id, goals, answered_at').in('user_id', ids),
+    supabaseAdmin.from('lives').select('scheduled_at').eq('published', true).gte('scheduled_at', new Date().toISOString()).order('scheduled_at').limit(1),
+  ]);
+  const nextLiveAt = liveData?.[0]?.scheduled_at as string | undefined;
+  const nextLive = nextLiveAt ? new Date(nextLiveAt).toLocaleString('he-IL', { weekday: 'long', day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Jerusalem' }) : null;
+  const { data: pathData } = await supabaseAdmin.from('course_progress').select('user_id, station_key, passed_at, watched_at').in('user_id', ids);
   const { data: notesData } = await supabaseAdmin.from('trial_notes').select('user_id, note, snooze_until').in('user_id', ids);
   const noteBy = new Map((notesData || []).map((n) => [n.user_id as string, n as { note: string | null; snooze_until: string | null }]));
   const todayIL = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Jerusalem' });
@@ -176,6 +185,10 @@ export async function listTrialWatch(): Promise<TrialMember[]> {
       dayN, chargeOn: new Date(charge).toISOString().slice(0, 10), daysLeft, level, missing, good, isNew, welcomePending,
       lastShiran: lastShiranT ? new Date(lastShiranT).toISOString() : null, events: events.slice(0, 8), needsShiran, why, note: n?.note || null, snoozeUntil: snoozed ? n!.snooze_until : null,
       pushOk, neverLoggedIn, notSeenDays,
+      pathPassed: passed, pathTotal: STATIONS.length,
+      nextStation: STATIONS.find((st) => !path.some((x) => x.station_key === st.key && x.passed_at))?.title || null,
+      goals: ((prefsData || []).find((x) => x.user_id === m.id && x.answered_at)?.goals as string[]) || [],
+      nextLive,
     });
   }
   const rank = (x: TrialMember) => (x.needsShiran ? 0 : x.level === 'red' ? 1 : x.level === 'orange' ? 2 : 3);
