@@ -1,10 +1,10 @@
 // הנוסח המוכן לווטסאפ בכרטיס השימור ובמשימות "לדבר עם..." (שירן 3.12: "צריך משהו יותר אישי").
 // בנוי לפי מה שבאמת קורה אצל המנוי - התראות כבויות / לא נכנס הרבה זמן - ובמילים שלה.
 // כתיב שמתאים לשני המינים ("הפעלת", "נכנסת"). שירן שולחת בעצמה - זה רק טקסט מוכן ל-wa.me
-import { WA_INTRO } from '@/lib/waIntro';
 
 export function personalWaText(p: { firstName: string; pushOk: boolean; daysSinceSeen: number | null }): string {
-  const hi = `${`היי ${p.firstName || ''}, מה שלומך?`.replace(' ,', ',')}\n${WA_INTRO}`;
+  // מנוי כבר מכיר אותה - בלי שורת ההיכרות (שירן 8.12)
+  const hi = `היי ${p.firstName || ''}, מה שלומך?`.replace(' ,', ',');
   const away = p.daysSinceSeen !== null && p.daysSinceSeen >= 5;
   let mid: string;
   if (!p.pushOk && away) mid = 'אני רואה שעדיין לא הפעלת את ההתראות באתר ולא נכנסת יותר מדי, וחבל.';

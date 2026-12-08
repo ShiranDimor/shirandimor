@@ -1,6 +1,5 @@
 'use client';
 
-import { WA_INTRO } from '@/lib/waIntro';
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { supabase } from '@/lib/supabase';
@@ -344,7 +343,7 @@ export default function AdminSubscribersPage() {
   function sendWhatsAppReminder(sub: ApprovedSub) {
     if (!sub.phone) return;
     const firstName = (sub.full_name || '').trim().split(' ')[0] || '';
-    const text = `היי${firstName ? ' ' + firstName : ''}, מה שלומך?\n${WA_INTRO}\n\nשמתי לב שההתראות באתר אצלך לא מופעלות - ככה מפספסים עדכונים חשובים. כדאי להיכנס לאתר וללחוץ על הפעמון כדי להפעיל אותן מחדש.`;
+    const text = `היי${firstName ? ' ' + firstName : ''}, מה שלומך?\n\nשמתי לב שההתראות באתר אצלך לא מופעלות - ככה מפספסים עדכונים חשובים. כדאי להיכנס לאתר וללחוץ על הפעמון כדי להפעיל אותן מחדש.`;
     const phoneDigits = sub.phone.replace(/\D/g, '').replace(/^0/, '972');
     window.open(`https://wa.me/${phoneDigits}?text=${encodeURIComponent(text)}`, '_blank');
   }

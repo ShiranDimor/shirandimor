@@ -25,7 +25,8 @@ function steps(m: M): string[] {
 }
 
 function message(m: M): string {
-  const hi = ((m.firstName ? `היי ${m.firstName}, מה שלומך?` : 'היי, מה שלומך?') + '\n' + WA_INTRO);
+  // שורת ההיכרות רק בהודעת הפתיחה - בתזכורת הוא כבר קיבל ממנה הודעה (שירן 8.12)
+  const hi = (m.firstName ? `היי ${m.firstName}, מה שלומך?` : 'היי, מה שלומך?') + (m.stage === 'nudge' ? '' : '\n' + WA_INTRO);
   const st = steps(m);
   const list = st.map((x, i) => (st.length > 1 ? `${i + 1}. ` : '') + x).join('\n\n');
   const video = 'צירפתי סרטון קצר (דקה) שמראה מה מחכה לך באתר.';

@@ -7,7 +7,6 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { supabase } from '@/lib/supabase';
 import { ceo } from '@/lib/ceoTheme';
-import { WA_INTRO } from '@/lib/waIntro';
 
 type Ev = { at: string; who: 'shiran' | 'site'; text: string };
 type M = {
@@ -20,7 +19,8 @@ const SITE = 'shirandimor.com';
 const he = (d: string) => new Date(d).toLocaleDateString('he-IL', { day: 'numeric', month: 'numeric', timeZone: 'Asia/Jerusalem' });
 
 function message(m: M): string {
-  const hi = (m.firstName ? `היי ${m.firstName}, מה שלומך?` : 'היי, מה שלומך?') + '\n' + WA_INTRO;
+  // מנוי כבר מכיר אותה - בלי שורת ההיכרות (שירן 8.12)
+  const hi = m.firstName ? `היי ${m.firstName}, מה שלומך?` : 'היי, מה שלומך?';
   const tips: string[] = [];
   if (m.neverLoggedIn) tips.push(`ראיתי שעוד לא יצא לך להיכנס לאתר. שם כל העסקאות הפתוחות עם כניסה, סטופ והסבר, הלייבים והשיעורים. נכנסים עם המייל שנרשמת איתו:\n\n${SITE}/login`);
   else if (m.notSeenDays !== null && m.notSeenDays >= 7) tips.push(`כל העסקאות הפתוחות מחכות באתר, עם כניסה, סטופ והסבר לכל אחת:\n\n${SITE}/portfolio`);
