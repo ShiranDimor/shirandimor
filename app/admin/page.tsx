@@ -3,7 +3,7 @@
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { supabase } from '@/lib/supabase';
-import NewLeadsBanner from '@/components/admin/NewLeadsBanner';
+import DailyChecklist from '@/components/admin/DailyChecklist';
 import TrialWatch from '@/components/admin/TrialWatch';
 import CeoShell from '@/components/admin/ceo/CeoShell';
 import GlobalSearch from '@/components/admin/ceo/GlobalSearch';
@@ -337,23 +337,20 @@ export default function AdminDashboard() {
         </>
       }
     >
+      {/* הצ'קליסט של היום (שירן 8.12) - מתחילים כאן בבוקר, וי אחרי וי, בלי לזכור ובלי לעבור בין טאבים */}
+      <DailyChecklist />
+
+      <div id="command-inbox" style={{ scrollMarginTop: 80 }}>
       <CommandInbox extras={[
         ...(mentoringPending > 0 ? [{ text: `ליווי אישי: ${mentoringPending} ${mentoringPending === 1 ? 'פריט מחכה' : 'פריטים מחכים'} לניתוח שלך`, href: '/admin/mentoring' }] : []),
         ...(termsMissing > 0 ? [{ text: `הסכם: ${termsMissing === 1 ? 'מנוי אחד עוד לא אישר' : `${termsMissing} מנויים עוד לא אישרו`} (נכנסים לאתר ומאשרים בכניסה הראשונה)`, href: '/admin/subscribers?terms=missing' }] : []),
       ]} />
+      </div>
 
 
       {/* החודש הראשון ב-₪1 (שירן 8.12): כל מנוי ₪1 עד החיוב הראשון - מי צריך אותה, מה כבר נשלח, ווטסאפ מוכן */}
-      <TrialWatch />
-
-      {/* לידים חדשים שמחכים להודעה ממנה (שירן 6.12) - רק כשיש */}
-      <NewLeadsBanner />
-
-      {/* משימת העל של השבוע (6.12-12.12) - כפתור בולט לתוכנית ולהודעות לקבוצה */}
-      <Link href="/admin/push-campaign" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, background: ceo.accent, color: '#fff', borderRadius: '14px', padding: '14px 18px', marginBottom: '16px', textDecoration: 'none', fontWeight: 700 }}>
-        <span>🎯 משימת העל של השבוע: 50 מקבלים התראות בלי מנוי - התוכנית וההודעות לקבוצה</span>
-        <span style={{ flexShrink: 0 }}>לפתוח ←</span>
-      </Link>
+      <div id="trial-watch" style={{ scrollMarginTop: 80 }}><TrialWatch /></div>
+      {/* הפס הירוק של הלידים והכפתור של משימת העל - נכנסו לצ'קליסט למעלה (שירן 8.12) */}
 
       {/* "היום שלך" (שירן 6.12, אחרי 11 שאלות): הדבר הכי חשוב היום, 4 מספרים בלבד (מנויים, כסף, לידים),
           ומה לעשות היום - עם ווטסאפ מוכן (בלי היומן - שירן 6.12: "לא צריך את היומן שלי בבורד"). כל השאר מקופל ב"עוד" למטה */}
@@ -366,7 +363,7 @@ export default function AdminDashboard() {
         )}
         <CeoCharts only={['paying', 'mrr', 'leads_week', 'lead_push', 'trials_month']} tilesOnly />
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: '14px', marginTop: '6px' }}>
-          <div style={{ flex: '2 1 320px', minWidth: 0 }}><TodayTasks /></div>
+          <div id="today-tasks" style={{ flex: '2 1 320px', minWidth: 0, scrollMarginTop: 80 }}><TodayTasks /></div>
         </div>
       </div>
 
