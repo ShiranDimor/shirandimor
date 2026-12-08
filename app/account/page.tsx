@@ -6,6 +6,7 @@ import { supabase } from '@/lib/supabase';
 import PushNotificationButton from '@/components/PushNotificationButton';
 import ReferralCard from '@/components/ReferralCard';
 import PositionCalculator from '@/components/PositionCalculator';
+import ScannersCard from '@/components/ScannersCard';
 
 type Profile = {
   full_name: string | null;
@@ -159,6 +160,9 @@ export default function AccountPage() {
       <PushNotificationButton />
 
       <ReferralCard />
+
+      {/* הסורקים של שירן (FINVIZ) - גם באזור האישי, לא רק בדף הבית (שירן 8.12) */}
+      <ScannersCard />
 
       <PositionCalculator />
 
