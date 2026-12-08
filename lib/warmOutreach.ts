@@ -34,6 +34,8 @@ export type WarmPerson = {
   onPush: boolean;
   why: string; // למה הוא חם - מוצג כתגית
   score: number;
+  wasMember: boolean; // היה מנוי (לפי האתר, שם הכרטיס או קבוצת "נרשם וביטל")
+  cancelledAt: string | null; // מתי עזב, לפי האתר
   lastContact: string | null; // מתי שירן כתבה לו לאחרונה ("שלחתי ווטסאפ" במאנדיי) - מי שכתבה לו לאחרונה מופיע בסוף
 };
 
@@ -77,7 +79,7 @@ export async function listWarm(): Promise<{ people: WarmPerson[]; sentToday: num
   const [all, removed, profilesRes, pushRes, blockedRes, touchesRes, warmRes] = await Promise.all([
     items(boardId, SEGMENTS.map((s) => s.group)),
     items(boardId, REMOVE_GROUPS),
-    supabaseAdmin.from('profiles').select('phone, role, subscription_status, winback_trial_used_at'),
+    supabaseAdmin.from('profiles').select('phone, role, subscription_status, winback_trial_used_at, subscription_started_at, subscription_cancelled_at, monthly_price'),
     supabaseAdmin.from('push_subscriptions').select('phone').is('invalid_at', null).not('phone', 'is', null),
     supabaseAdmin.from('blocked_contacts').select('phone_normalized'),
     supabaseAdmin.from('new_lead_touches').select('monday_item_id, last_sent_at'),
@@ -87,10 +89,14 @@ export async function listWarm(): Promise<{ people: WarmPerson[]; sentToday: num
   const blocked = new Map<string, string>();
   for (const it of removed) { const p = d9(col(it, 'contact_phone')); if (p) blocked.set(p, 'גם בקבוצת הסר'); }
   for (const b of blockedRes.data || []) { const p = d9((b as { phone_normalized: string | null }).phone_normalized); if (p && !blocked.has(p)) blocked.set(p, 'חסום'); }
+  // מי שהיה מנוי בפועל באתר (שירן 8.12: יוסי ביטל ב-20.11 וקיבל הודעה של "יש לך מקום בקבוצה") -
+  // לפי האתר, לא רק לפי שם הכרטיס/קבוצה במאנדיי
+  const formerMembers = new Map<string, string>();
   for (const p of profilesRes.data || []) {
-    const r = p as { phone: string | null; role: string; subscription_status: string | null; winback_trial_used_at: string | null };
+    const r = p as { phone: string | null; role: string; subscription_status: string | null; winback_trial_used_at: string | null; subscription_started_at: string | null; subscription_cancelled_at: string | null; monthly_price: number | null };
     const ph = d9(r.phone);
     if (!ph) continue;
+    if (r.subscription_started_at && !['active', 'trial', 'cancelling'].includes(r.subscription_status || '')) formerMembers.set(ph, r.subscription_cancelled_at || r.subscription_started_at);
     // מנוי פעיל/אדמין - לא פונים; מי שכבר חזר ב-₪1 פעם שנייה - ההצעה לא תקפה לו
     if (blocked.has(ph)) continue;
     if (r.role === 'admin' || ['active', 'trial', 'cancelling'].includes(r.subscription_status || '')) blocked.set(ph, 'מנוי פעיל באתר');
@@ -142,11 +148,12 @@ export async function listWarm(): Promise<{ people: WarmPerson[]; sentToday: num
     // הווטסאפ > הגיע לאחרונה. מי שקיבל הודעה ב-14 הימים האחרונים - בסוף התור (לא יוצא).
     const pay = col(it, 'date_mm9jt3k7');
     const ageDays = it.created_at ? (now - new Date(it.created_at).getTime()) / DAY : 999;
-    const wasMember = segment === 'back' || /מנוי וביטל|נרשם וביטל|נרשם פעם/.test(it.name);
+    const cancelledAt = formerMembers.get(p9) || null;
+    const wasMember = segment === 'back' || !!cancelledAt || /מנוי וביטל|נרשם וביטל|נרשם פעם/.test(it.name);
     const reasons: [number, string][] = [];
     if (pay) reasons.push([100, 'התחיל לשלם ולא סיים']);
     if (onPush.has(p9)) reasons.push([30, 'מקבל התראות']);
-    if (wasMember) reasons.push([25, 'היה מנוי']);
+    if (wasMember) reasons.push([25, cancelledAt ? `היה מנוי, עזב ב-${new Date(cancelledAt).toLocaleDateString('he-IL', { day: 'numeric', month: 'numeric', timeZone: 'Asia/Jerusalem' })}` : 'היה מנוי']);
     if (segment === 'wa') reasons.push([20, 'בקבוצת הווטסאפ']);
     if (ageDays <= 30) reasons.push([20, 'הגיע בחודש האחרון']);
     else if (ageDays <= 90) reasons.push([10, 'הגיע ב-3 החודשים האחרונים']);
@@ -155,7 +162,7 @@ export async function listWarm(): Promise<{ people: WarmPerson[]; sentToday: num
     const contactedRecently = recentTouch.has(it.id) || (sentCol && now - new Date(sentCol).getTime() < 14 * DAY);
     if (contactedRecently) score -= 1000;
     const why = reasons.sort((a, b) => b[0] - a[0]).slice(0, 2).map((r) => r[1]).join(' · ');
-    people.push({ id: it.id, name, firstName: name.split(/\s+/)[0] || '', phone: '972' + p9, segment, kind, onPush: onPush.has(p9), why, score, lastContact: sentCol || null });
+    people.push({ id: it.id, name, firstName: name.split(/\s+/)[0] || '', phone: '972' + p9, segment, kind, onPush: onPush.has(p9), why, score, lastContact: sentCol || null, wasMember, cancelledAt });
   }
   // קודם תזכורות "ימים אחרונים", ואז לפי חום הקבוצה
   // שירן 7.12: "כולם צריכים להופיע". מי שקיבל הודעה ב-14 הימים האחרונים לא יוצא - רק עובר לסוף התור

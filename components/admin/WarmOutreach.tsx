@@ -8,7 +8,7 @@ import { ceo } from '@/lib/ceoTheme';
 import { WA_INTRO } from '@/lib/waIntro';
 
 type Segment = 'wa' | 'back' | 'updates' | 'invited';
-type Person = { id: string; name: string; firstName: string; phone: string; segment: Segment; kind: 'first' | 'last_days'; onPush: boolean; lastContact: string | null; why: string };
+type Person = { id: string; name: string; firstName: string; phone: string; segment: Segment; kind: 'first' | 'last_days'; onPush: boolean; lastContact: string | null; why: string; wasMember?: boolean; cancelledAt?: string | null };
 
 const SITE = 'shirandimor.com';
 const SEG_LABEL: Record<Segment, string> = {
@@ -27,7 +27,12 @@ function message(p: Person): string {
   if (p.kind === 'last_days') {
     return `${hi}\n\nרק רציתי להזכיר - *החודש הראשון ב-₪1 נגמר ב-31.12*.\n\n${SITE}/subscribe?src=warm_last\n\nואם זה לא מתאים עכשיו, הכול טוב לגמרי.`;
   }
-  if (p.segment === 'back') {
+  // היה מנוי ועזב לאחרונה (עד 60 יום): לא "עבר זמן" ולא "יש לך מקום בקבוצה" - קודם לשאול מה לא עבד
+  const recentLeft = p.cancelledAt && Date.now() - new Date(p.cancelledAt).getTime() < 60 * 24 * 3600 * 1000;
+  if (p.wasMember && recentLeft) {
+    return `${hi}\n\nרציתי לבדוק מה איתך מאז שעזבת, ואיך הולך עם המסחר.\n\nאם היה משהו שלא עבד בשבילך - באמת אשמח לשמוע, זה עוזר לי לשפר את הקהילה.\n\nואם בא לך לחזור, עד 31.12 *החודש הראשון ב-₪1*:\n\n${SITE}/subscribe?src=warm_back\n\nבכל מקרה, אשמח לשמוע ממך.`;
+  }
+  if (p.segment === 'back' || p.wasMember) {
     return `${hi}\n\nעבר זמן ורציתי לבדוק מה איתך ואיך הולך עם המסחר.\n\nהרבה השתנה מאז שהיית איתנו: *כל עסקה פתוחה מופיעה בתיק באתר עם כניסה וסטופ*, יש התראות לנייד על כל עסקה ולייבים קבועים.\n\nאם בא לך לחזור, עד 31.12 *החודש הראשון ב-₪1*:\n\n${SITE}/subscribe?src=${src}\n\nואם משהו לא היה מספיק טוב בפעם הקודמת - באמת אשמח לשמוע.`;
   }
   if (p.segment === 'wa') {
