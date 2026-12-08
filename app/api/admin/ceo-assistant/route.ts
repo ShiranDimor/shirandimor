@@ -28,12 +28,13 @@ async function gatherRealContext(request: Request) {
   const today = ilDate(now);
   const since24 = new Date(now.getTime() - 24 * 3600 * 1000).toISOString();
 
-  const [reviewRes, ceoTasksRes, boardRes, runsRes, decisionsRes, metrics, leadsJ, warmJ, membersJ] = await Promise.all([
+  const [reviewRes, ceoTasksRes, boardRes, runsRes, decisionsRes, trialRes, metrics, leadsJ, warmJ, membersJ] = await Promise.all([
     supabaseAdmin.from('daily_reviews').select('review_date, headline, numbers, agents_did, social_ads, calendar').order('review_date', { ascending: false }).limit(1).maybeSingle(),
     supabaseAdmin.from('ceo_tasks').select('title, note, dept, due_date, urgent').is('done_at', null).is('deleted_at', null).order('due_date'),
     supabaseAdmin.from('board_items').select('kind, title, detail, person_name, priority').is('resolved_at', null).order('priority'),
     supabaseAdmin.from('agent_runs').select('agent_key, status, summary, needs_shiran, ran_at').gte('ran_at', since24).order('ran_at', { ascending: false }),
     supabaseAdmin.from('decisions').select('title, status, updated_at').eq('status', 'doing'),
+    supabaseAdmin.from('trial_watch').select('needs_shiran, level, summary, user_id, profiles(full_name)'),
     internal(request, '/api/admin/ceo-metrics'),
     internal(request, '/api/admin/new-leads'),
     internal(request, '/api/admin/warm-outreach'),
@@ -62,6 +63,10 @@ async function gatherRealContext(request: Request) {
   const board = boardRes.data || [];
   L.push('', `## כסף בסכנה (חיובים שנכשלו / ביטולים פתוחים): ${board.length || 'אין'}`);
   board.forEach((b) => L.push(`- ${b.title}${b.person_name ? ` (${b.person_name})` : ''}${b.detail ? ` — ${b.detail}` : ''}`));
+
+  const tw = (trialRes.data || []) as any[];
+  L.push('', `## כרטיס "החודש הראשון ב-₪1" בראש הלוח: ${tw.length} מנויי ₪1 לפני החיוב הראשון, ${tw.filter((t) => t.needs_shiran).length} צריכים אותה עכשיו`);
+  tw.filter((t) => t.needs_shiran || t.level === 'red').forEach((t) => L.push(`- ${t.profiles?.full_name || ''} (${t.level === 'red' ? 'אדום' : t.level === 'orange' ? 'כתום' : 'ירוק'}${t.needs_shiran ? ', מחכה לה' : ''}): ${t.summary || ''}`));
 
   L.push('', '## עמוד "לידים חדשים" - מה מחכה לה שם עכשיו');
   if (leadsJ?.leads) {
@@ -102,7 +107,7 @@ const SYSTEM_PROMPT = `את "עוזרת המנכ"לית" של שירן דימו�
 
 איך העסק עובד עכשיו (רקע קבוע):
 - היעד הכי חשוב עד 31.12: מנויים חדשים במבצע ₪1. הדרך: לידים חמים ← הודעה אישית בווטסאפ (היא שולחת בעצמה מכפתור בלוח) ← הרשמה.
-- הכול בלוח: "לעשות היום" בדף הבית, ועמוד "📲 לידים חדשים" שבו (מלמעלה למטה) מנויים חדשים לקבל בברכה, לידים חדשים, מי שהפעיל התראות ולהוסיף לקבוצה, ופנייה אישית (15 ביום). עמוד "🎯 משימת העל" - הודעות לקבוצה להפעלת התראות.
+- הכול בלוח: כרטיס "החודש הראשון ב-₪1" בראש הלוח (כל מנוי ₪1 עד החיוב, מי צריך אותה), "לעשות היום" בדף הבית, ועמוד "📲 לידים חדשים" שבו (מלמעלה למטה) מנויים חדשים לקבל בברכה, לידים חדשים, מי שהפעיל התראות ולהוסיף לקבוצה, ופנייה אישית (15 ביום). עמוד "🎯 משימת העל" - הודעות לקבוצה להפעלת התראות.
 - הסוכנים עושים את השאר לבד. היא מאשרת רק כסף, מיילים לרשימות ושינויים באתר. אף פעם לא לשלוח אותה לעשות עבודה טכנית או לבדוק מערכות - זה של הצוות.
 
 כללי ברזל:

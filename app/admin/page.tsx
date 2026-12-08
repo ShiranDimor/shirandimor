@@ -4,6 +4,7 @@ import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { supabase } from '@/lib/supabase';
 import NewLeadsBanner from '@/components/admin/NewLeadsBanner';
+import TrialWatch from '@/components/admin/TrialWatch';
 import CeoShell from '@/components/admin/ceo/CeoShell';
 import GlobalSearch from '@/components/admin/ceo/GlobalSearch';
 import QuickCreateModal from '@/components/admin/ceo/QuickCreateModal';
@@ -341,6 +342,9 @@ export default function AdminDashboard() {
         ...(termsMissing > 0 ? [{ text: `הסכם: ${termsMissing === 1 ? 'מנוי אחד עוד לא אישר' : `${termsMissing} מנויים עוד לא אישרו`} (נכנסים לאתר ומאשרים בכניסה הראשונה)`, href: '/admin/subscribers?terms=missing' }] : []),
       ]} />
 
+
+      {/* החודש הראשון ב-₪1 (שירן 8.12): כל מנוי ₪1 עד החיוב הראשון - מי צריך אותה, מה כבר נשלח, ווטסאפ מוכן */}
+      <TrialWatch />
 
       {/* לידים חדשים שמחכים להודעה ממנה (שירן 6.12) - רק כשיש */}
       <NewLeadsBanner />

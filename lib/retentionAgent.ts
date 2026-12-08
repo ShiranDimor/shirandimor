@@ -190,12 +190,16 @@ export async function runRetentionAgent(opts: { dryRun?: boolean } = {}) {
   if (!opts.dryRun && reds.length) {
     const { data: recent } = await supabaseAdmin.from('ceo_tasks').select('title, note').eq('source', 'retention').gte('created_at', new Date(now - 14 * DAY).toISOString());
     const recentText = (recent || []).map((t: any) => `${t.title} ${t.note || ''}`).join('\n');
+    // מנויי ₪1 בחודש הראשון מטופלים בכרטיס "החודש הראשון ב-₪1" בראש הלוח (lib/trialWatch.ts) - לא לכפול משימות
+    const { data: tw } = await supabaseAdmin.from('trial_watch').select('user_id');
+    const inTrialWatch = new Set((tw || []).map((r: any) => r.user_id));
     const ordered = reds.sort((a, b) => (a.m.dayN < 30 ? 0 : 1) - (b.m.dayN < 30 ? 0 : 1) || b.m.dayN - a.m.dayN);
     for (const r of ordered) {
       if (tasks >= 4) break;
       // שירן 6.12: מי שהפעילו התראות ומקבלים אותן - האתר שולח להם את התזכורות (רצף הקליטה לפי הצעדים והודעות השימור).
       // משימת "לדבר עם..." בווטסאפ רק למי שהאתר לא יכול להגיע אליו
       if (r.m.pushOk && r.m.receivedRecently) continue;
+      if (inTrialWatch.has(r.m.id)) continue;
       if (recentText.includes(r.m.name) || (r.m.phone && recentText.includes(r.m.phone))) continue;
       const text = personalWaText({ firstName: r.m.firstName, pushOk: r.m.pushOk, daysSinceSeen: r.m.lastSeen !== null ? daysSinceSeen(r.m) : null });
       const note = [r.reasons.join(' · '), r.m.phone ? `טלפון: ${r.m.phone}` : '', r.m.phone ? `לשלוח בווטסאפ (נוסח מוכן, את שולחת): ${waLink(r.m.phone, text)}` : ''].filter(Boolean).join('\n');
