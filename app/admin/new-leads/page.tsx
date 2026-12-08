@@ -12,6 +12,7 @@ import CeoShell from '@/components/admin/ceo/CeoShell';
 import { supabase } from '@/lib/supabase';
 import { ceo } from '@/lib/ceoTheme';
 import WarmOutreach from '@/components/admin/WarmOutreach';
+import NewMembers from '@/components/admin/NewMembers';
 
 type Kind = 'has_portfolio' | 'starting' | 'improving' | 'abandoned_payment' | 'generic';
 type Lead = {
@@ -244,6 +245,7 @@ export default function NewLeadsPage() {
 
   return (
     <CeoShell title="📲 לידים חדשים" subtitle="ליד שמתקרר קשה להזיז - רוב מי שמשלם מחליט ב-1-3 הימים הראשונים">
+      <NewMembers />
       <details style={{ fontSize: 13, color: ceo.textSecondary, lineHeight: 1.7, margin: '0 2px 12px' }}>
         <summary style={{ cursor: 'pointer' }}>איך זה עובד?</summary>
         &quot;💬 לפתוח ווטסאפ&quot; - הצ&apos;אט נפתח עם ההודעה כבר כתובה, ושולחים. אחר כך &quot;✓ נשלח&quot;, והליד חוזר לכאן כשמגיע זמן ההודעה הבאה:
