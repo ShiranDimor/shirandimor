@@ -1,5 +1,6 @@
 'use client';
 
+import { WA_INTRO } from '@/lib/waIntro';
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { supabase } from '@/lib/supabase';
@@ -71,7 +72,7 @@ export default function AdminSequencesPage() {
   function sendWhatsAppReminder(row: Row) {
     if (!row.phone) return;
     const firstName = (row.name || '').trim().split(' ')[0] || '';
-    const text = `היי${firstName ? ' ' + firstName : ''}, שמתי לב שההתראות באתר אצלך לא מופעלות - ככה מפספסים עדכונים חשובים. כדאי להיכנס לאתר וללחוץ על הפעמון כדי להפעיל אותן מחדש.\n\nתודה!\nשירן`;
+    const text = `היי${firstName ? ' ' + firstName : ''}, מה שלומך?\n${WA_INTRO}\n\nשמתי לב שההתראות באתר אצלך לא מופעלות - ככה מפספסים עדכונים חשובים. כדאי להיכנס לאתר וללחוץ על הפעמון כדי להפעיל אותן מחדש.`;
     const phoneDigits = row.phone.replace(/\D/g, '').replace(/^0/, '972');
     window.open(`https://wa.me/${phoneDigits}?text=${encodeURIComponent(text)}`, '_blank');
   }

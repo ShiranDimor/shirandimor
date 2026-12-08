@@ -13,6 +13,7 @@ import { supabase } from '@/lib/supabase';
 import { ceo } from '@/lib/ceoTheme';
 import WarmOutreach from '@/components/admin/WarmOutreach';
 import NewMembers from '@/components/admin/NewMembers';
+import { WA_INTRO } from '@/lib/waIntro';
 
 type Kind = 'has_portfolio' | 'starting' | 'improving' | 'abandoned_payment' | 'generic';
 type Lead = {
@@ -40,10 +41,17 @@ const QUESTION: Record<Kind, string> = {
 // כל הנוסחים בלי לוכסנים ("השארת", "כתבת", "לך" - זהים לגבר ולאישה), לינק אחד בכל הודעה, בשורה משלו,
 // רווח בין פסקאות והדגשה רק על מה שחשוב. בלי אימוג'י: בחלק מהטלפונים הם מגיעים דרך wa.me כסימן שאלה (שירן 6.12)
 function message(l: Lead): string {
-  const hi = l.firstName ? `היי ${l.firstName},` : 'היי,';
+  const body = messageBody(l);
+  if (!body) return body;
+  const nl = body.indexOf('\n');
+  return nl < 0 ? body : `${body.slice(0, nl)}\n${WA_INTRO}${body.slice(nl)}`;
+}
+
+function messageBody(l: Lead): string {
+  const hi0 = l.firstName ? `היי ${l.firstName},` : 'היי,';
   switch (l.step) {
     case 6:
-      return `${hi}${l.touches === 0 ? ' מה שלומך?' : ''}
+      return `${hi0}${l.touches === 0 ? ' מה שלומך?' : ''}
 ראיתי שהתחלת להירשם וזה לא הסתיים - *נתקעת במשהו?*
 
 אם זה ה"הוראת קבע" שכתובה בדף התשלום: זה פשוט המנוי החודשי, *ואפשר לבטל בהודעה אחת* לפני החיוב הבא.
@@ -54,7 +62,7 @@ ${SITE}/subscribe?src=wa6`;
     case 9:
       return '';
     case 1:
-      return `${hi} מה שלומך?
+      return `${hi0} מה שלומך?
 ראיתי שהשארת אצלי פרטים, אז רציתי לכתוב לך אישית.
 
 ${QUESTION[l.kind]}
@@ -63,7 +71,7 @@ ${QUESTION[l.kind]}
 
 ${GROUP}`;
     case 2:
-      return `${hi}
+      return `${hi0}
 משהו קטן שיעזור לא לפספס:
 
 אפשר לקבל ממני *התראה לטלפון ברגע שאני פותחת עסקה חדשה*, ותזכורת לפני כל לייב.
@@ -72,7 +80,7 @@ ${GROUP}`;
 
 ${SITE}/alerts?src=wa2`;
     case 3:
-      return `${hi}
+      return `${hi0}
 ${OFFER_ON ? 'רציתי לספר שעד 31.12 *החודש הראשון בקהילה עולה ₪1.*' : 'רציתי לספר מה יש בקהילה.'}
 
 מה מקבלים:
@@ -84,7 +92,7 @@ ${OFFER_ON ? 'רציתי לספר שעד 31.12 *החודש הראשון בקהי
 
 ${SITE}/subscribe?src=wa3`;
     case 4:
-      return `${hi}
+      return `${hi0}
 אצלי הכול שקוף, *כולל ההפסדים.*
 
 כאן התיק האמיתי שלי, עסקה אחרי עסקה:
@@ -93,7 +101,7 @@ ${SITE}/portfolio?src=wa4
 
 ${OFFER_ON ? 'ואם בא לך להצטרף - משם זה *חודש ראשון ב-₪1*, עד 31.12.' : 'ואם בא לך להצטרף - הכול מחכה שם.'}`;
     default:
-      return `${hi}
+      return `${hi0}
 מה שלומך?
 רציתי לבדוק אם *עדיין רלוונטי לך ללמוד לסחור בצורה מסודרת.*
 

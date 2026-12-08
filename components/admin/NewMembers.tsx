@@ -6,13 +6,14 @@
 import { useEffect, useState } from 'react';
 import { supabase } from '@/lib/supabase';
 import { ceo } from '@/lib/ceoTheme';
+import { WA_INTRO } from '@/lib/waIntro';
 
 type M = { id: string; name: string; firstName: string; phone: string; startedAt: string; trial: boolean; loggedIn: boolean; onPush: boolean; stage: 'welcome' | 'nudge'; groupAdded: boolean; welcomeSentAt: string | null };
 
 const SITE = 'shirandimor.com';
 
 function message(m: M): string {
-  const hi = m.firstName ? `היי ${m.firstName}, מה שלומך?` : 'היי, מה שלומך?';
+  const hi = ((m.firstName ? `היי ${m.firstName}, מה שלומך?` : 'היי, מה שלומך?') + '\n' + WA_INTRO);
   if (m.stage === 'nudge') {
     const missing = !m.loggedIn && !m.onPush ? 'להיכנס לאתר ולהפעיל התראות' : !m.loggedIn ? 'להיכנס לאתר' : 'להפעיל התראות';
     const link = !m.loggedIn ? `${SITE}/login` : `${SITE}/alerts`;
