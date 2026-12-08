@@ -10,72 +10,110 @@ async function requireAdmin(request: Request) {
   return profile?.role === 'admin' ? user : null;
 }
 
-// אוסף את כל הנתונים האמיתיים שהעוזרת יכולה להתבסס עליהם - שום דבר מומצא, הכל נשלף ישירות
-// מהטבלאות האמיתיות ברגע הקריאה עצמה, כדי שהתשובה תמיד תשקף את המצב העדכני
-async function gatherRealContext() {
-  const now = new Date();
+// אוסף את הנתונים האמיתיים שהלוח עצמו מציג (שירן 8.12: התשובות היו על טבלאות ישנות שהיא לא משתמשת בהן -
+// "אוטומציה שלא רצה", "יעדים בלי נתונים" - ולא על מה שבאמת מחכה לה). עכשיו: סקירת הבוקר, "לעשות היום",
+// התורים בעמוד הלידים (לידים חדשים, פנייה אישית, מנויים חדשים, הוספה לקבוצה), יעדים עם מספרים אמיתיים,
+// כסף בסכנה וסוכנים שנכשלו. כל מקור נשלף בנפרד - אם אחד נופל, השאר ממשיכים ונאמר שחסר.
+const ilDate = (d: Date) => d.toLocaleDateString('en-CA', { timeZone: 'Asia/Jerusalem' });
 
-  const [tasksRes, projectsRes, decisionsRes, areasRes, ideasRes, goalsRes, automationRes, subscribersRes] = await Promise.all([
-    supabaseAdmin.from('tasks').select('id, title, status, priority, due_at, owner_name, business_area_id, project_id'),
-    supabaseAdmin.from('projects').select('id, name, status, progress_pct, due_at, owner_name, business_area_id'),
-    supabaseAdmin.from('decisions').select('id, title, status, requested_by, created_at').eq('status', 'pending'),
-    supabaseAdmin.from('business_areas').select('id, name, owner_name, status'),
-    supabaseAdmin.from('ideas').select('id, title, status, priority, domain').neq('status', 'rejected'),
-    supabaseAdmin.from('goals').select('id, name, target_value, current_value, unit, period'),
-    supabaseAdmin.from('automation_rules').select('key, name, enabled, last_run_at').eq('is_sequence_step', false),
-    supabaseAdmin.from('profiles').select('id', { count: 'exact', head: true }).eq('role', 'subscriber').eq('subscription_status', 'active'),
-  ]);
-
-  const tasks = tasksRes.data || [];
-  const projects = projectsRes.data || [];
-  const decisions = decisionsRes.data || [];
-  const areas = areasRes.data || [];
-  const ideas = ideasRes.data || [];
-  const goals = goalsRes.data || [];
-  const automations = automationRes.data || [];
-  const areaNameById = new Map(areas.map((a) => [a.id, a.name]));
-
-  const openTasks = tasks.filter((t) => !['done', 'cancelled'].includes(t.status));
-  const overdueTasks = openTasks.filter((t) => t.due_at && new Date(t.due_at) < now);
-  const atRiskProjects = projects.filter((p) => ['at_risk', 'blocked'].includes(p.status));
-  const staleAutomations = automations.filter((a) => a.enabled && (!a.last_run_at || now.getTime() - new Date(a.last_run_at).getTime() > 8 * 24 * 60 * 60 * 1000));
-  const noOwnerTasks = openTasks.filter((t) => !t.owner_name);
-
-  const lines: string[] = [];
-  lines.push(`זמן הנתונים: ${now.toLocaleString('he-IL', { timeZone: 'Asia/Jerusalem' })}`);
-  lines.push('');
-  lines.push(`תחומי העסק (${areas.length}): ${areas.map((a) => `${a.name} (אחראי: ${a.owner_name}, סטטוס: ${a.status})`).join('; ') || 'אין עדיין'}`);
-  lines.push('');
-  lines.push(`משימות פתוחות: ${openTasks.length}, מתוכן ${overdueTasks.length} באיחור, ${noOwnerTasks.length} ללא אחראי.`);
-  if (overdueTasks.length) lines.push(`משימות באיחור: ${overdueTasks.map((t) => `"${t.title}" (${areaNameById.get(t.business_area_id || '') || 'ללא תחום'}, יעד: ${t.due_at ? new Date(t.due_at).toLocaleDateString('he-IL') : '—'}, אחראי: ${t.owner_name || 'אין'})`).join('; ')}`);
-  lines.push('');
-  lines.push(`פרויקטים: ${projects.length} סה"כ, ${atRiskProjects.length} בסיכון/חסומים.`);
-  if (atRiskProjects.length) lines.push(`פרויקטים בסיכון: ${atRiskProjects.map((p) => `"${p.name}" (${p.status}, ${p.progress_pct}% הושלם)`).join('; ')}`);
-  lines.push('');
-  lines.push(`החלטות הממתינות לאישור: ${decisions.length}${decisions.length ? ' - ' + decisions.map((d) => `"${d.title}"`).join('; ') : ''}`);
-  lines.push('');
-  lines.push(`אוטומציות: ${automations.filter((a) => a.enabled).length} פעילות מתוך ${automations.length}, ${staleAutomations.length} לא רצו מעל שבוע.`);
-  if (staleAutomations.length) lines.push(`אוטומציות שדורשות בדיקה: ${staleAutomations.map((a) => `"${a.name}" (רצה לאחרונה: ${a.last_run_at ? new Date(a.last_run_at).toLocaleDateString('he-IL') : 'מעולם לא'})`).join('; ')}`);
-  lines.push('');
-  lines.push(`רעיונות פתוחים: ${ideas.length}${ideas.length ? ' - ' + ideas.map((i) => `"${i.title}" (${i.status})`).join('; ') : ''}`);
-  lines.push('');
-  lines.push(`יעדים מוגדרים: ${goals.length}${goals.length ? ' - ' + goals.map((g) => `"${g.name}": ${g.current_value ?? '—'}/${g.target_value ?? '—'} ${g.unit || ''}`).join('; ') : ''}`);
-  lines.push('');
-  lines.push(`מנויים פעילים באתר כרגע (נתון אמיתי מטבלת המנויים): ${subscribersRes.count ?? '—'}`);
-
-  return lines.join('\n');
+async function internal(request: Request, path: string): Promise<any | null> {
+  try {
+    const res = await fetch(new URL(path, request.url), { headers: { Authorization: request.headers.get('Authorization') || '' }, cache: 'no-store', signal: AbortSignal.timeout(25000) });
+    return res.ok ? await res.json() : null;
+  } catch { return null; }
 }
 
-const SYSTEM_PROMPT = `את "העוזרת הניהולית" של שירן דימור - עוזרת חכמה שמחוברת לנתוני העסק האמיתיים שלה ("חדר הבקרה של שירן"), בתוך אזור הניהול של האתר shirandimor.com.
+async function gatherRealContext(request: Request) {
+  const now = new Date();
+  const today = ilDate(now);
+  const since24 = new Date(now.getTime() - 24 * 3600 * 1000).toISOString();
+
+  const [reviewRes, ceoTasksRes, boardRes, runsRes, decisionsRes, metrics, leadsJ, warmJ, membersJ] = await Promise.all([
+    supabaseAdmin.from('daily_reviews').select('review_date, headline, numbers, agents_did, social_ads, calendar').order('review_date', { ascending: false }).limit(1).maybeSingle(),
+    supabaseAdmin.from('ceo_tasks').select('title, note, dept, due_date, urgent').is('done_at', null).is('deleted_at', null).order('due_date'),
+    supabaseAdmin.from('board_items').select('kind, title, detail, person_name, priority').is('resolved_at', null).order('priority'),
+    supabaseAdmin.from('agent_runs').select('agent_key, status, summary, needs_shiran, ran_at').gte('ran_at', since24).order('ran_at', { ascending: false }),
+    supabaseAdmin.from('decisions').select('title, status, updated_at').eq('status', 'doing'),
+    internal(request, '/api/admin/ceo-metrics'),
+    internal(request, '/api/admin/new-leads'),
+    internal(request, '/api/admin/warm-outreach'),
+    internal(request, '/api/admin/new-members'),
+  ]);
+
+  const L: string[] = [];
+  L.push(`עכשיו: ${now.toLocaleString('he-IL', { timeZone: 'Asia/Jerusalem' })}`);
+
+  const r = reviewRes.data;
+  L.push('', '## סקירת הבוקר');
+  if (r) {
+    L.push(`(${r.review_date}${r.review_date === today ? ', של היום' : ', לא של היום - ייתכן שהסקירה של היום עוד לא נכתבה'})`);
+    if (r.headline) L.push(`הדבר הכי חשוב לפי הסקירה: ${r.headline}`);
+    for (const k of ['calendar', 'numbers', 'agents_did', 'social_ads'] as const) {
+      const v = (r as any)[k];
+      if (v) L.push(`${{ calendar: 'יומן היום', numbers: 'מספרים', agents_did: 'מה הצוות עשה', social_ads: 'סושיאל וקמפיין' }[k]}: ${Array.isArray(v) ? v.join(' | ') : String(v)}`);
+    }
+  } else L.push('אין סקירה.');
+
+  const tasks = ceoTasksRes.data || [];
+  const due = tasks.filter((t) => !t.due_date || t.due_date <= today);
+  L.push('', `## "לעשות היום" בלוח (משימות שלה): ${due.length} להיום/באיחור, ${tasks.length - due.length} לימים הבאים`);
+  due.forEach((t) => L.push(`- ${t.urgent ? '[דחוף - כסף] ' : ''}${t.title}${t.due_date && t.due_date < today ? ` (באיחור, מ-${t.due_date})` : ''}${t.note ? ` — ${String(t.note).split('\n')[0]}` : ''}`));
+
+  const board = boardRes.data || [];
+  L.push('', `## כסף בסכנה (חיובים שנכשלו / ביטולים פתוחים): ${board.length || 'אין'}`);
+  board.forEach((b) => L.push(`- ${b.title}${b.person_name ? ` (${b.person_name})` : ''}${b.detail ? ` — ${b.detail}` : ''}`));
+
+  L.push('', '## עמוד "לידים חדשים" - מה מחכה לה שם עכשיו');
+  if (leadsJ?.leads) {
+    const leads = leadsJ.leads as { step: number; name: string }[];
+    const first = leads.filter((l) => l.step === 1 || l.step === 6);
+    L.push(`- לידים חדשים שמחכים להודעה ראשונה: ${first.length}${first.length ? ` (${first.slice(0, 8).map((l) => l.name).join(', ')})` : ''}`);
+    L.push(`- לידים להודעת המשך: ${leads.length - first.length}`);
+    L.push(`- הפעילו התראות ולא בקבוצת הווטסאפ (להוסיף ידנית): ${(leadsJ.onPushLeads || []).length}${(leadsJ.onPushLeads || []).length ? ` (${leadsJ.onPushLeads.map((x: any) => x.name).join(', ')})` : ''}`);
+  } else L.push('- הלידים ממאנדיי לא נטענו כרגע (לא ידוע).');
+  if (membersJ?.members) {
+    const m = membersJ.members as { name: string; stage: string; groupAdded: boolean; groupInvitedAt: string | null; welcomeSentAt: string | null; loggedIn: boolean; onPush: boolean }[];
+    L.push(`- מנויים חדשים שמחכים לה: ${m.length}${m.length ? ' - ' + m.map((x) => `${x.name}: ${x.stage === 'nudge' ? 'תזכורת (עוד לא נכנס/לא הפעיל התראות)' : [!x.welcomeSentAt ? 'הודעת פתיחה' : '', !x.groupAdded ? (x.groupInvitedAt ? 'קיבל הזמנה לקבוצה ועוד לא הצטרף' : 'לצרף לקבוצת המנויים') : ''].filter(Boolean).join(' + ')}`).join('; ') : ''}`);
+  } else L.push('- מנויים חדשים: לא נטען כרגע.');
+  if (warmJ) {
+    const left = Math.max(0, 15 - (warmJ.sentToday || 0));
+    L.push(`- פנייה אישית ללידים חמים (מבצע ₪1 עד 31.12): היעד 15 ביום, נשלחו היום ${warmJ.sentToday || 0}, נשארו ${left}. ברשימה ${warmJ.people?.length ?? 0} אנשים.`);
+  } else L.push('- פנייה אישית: לא נטען כרגע.');
+
+  L.push('', '## יעדים (מספרים אמיתיים, כמו בלוח)');
+  const goals = (metrics?.goals || []) as { label: string; target: number; unit: string; current: number | null; direction?: string }[];
+  if (goals.length) goals.forEach((g) => L.push(`- ${g.label}: ${g.current ?? 'אין עדיין נתון'} מתוך ${g.target} ${g.unit}${g.direction === 'down' ? ' (כאן נמוך יותר = טוב)' : ''}`));
+  else L.push('- היעדים לא נטענו כרגע.');
+  L.push('- משימת העל של השבוע: 50 לידים שמקבלים התראות בלי מנוי עד 12.12 (עמוד "משימת העל"). מבצע: 30 הרשמות ₪1 עד 31.12.');
+
+  const runs = runsRes.data || [];
+  const bad = runs.filter((x) => x.status === 'error' || x.status === 'warn');
+  const needs = runs.filter((x) => x.needs_shiran);
+  L.push('', `## הצוות (סוכנים) ב-24 שעות: ${runs.length} דיווחים, ${bad.length} עם בעיה, ${needs.length} מחכים לה`);
+  [...new Map([...bad, ...needs].map((x) => [x.agent_key + x.summary, x])).values()].slice(0, 8).forEach((x) => L.push(`- ${x.agent_key} (${x.status}${x.needs_shiran ? ', מחכה לה' : ''}): ${x.summary}`));
+
+  const stale = (decisionsRes.data || []).filter((d) => now.getTime() - new Date(d.updated_at).getTime() > 7 * 24 * 3600 * 1000);
+  if (stale.length) L.push('', `## החלטות בביצוע שתקועות מעל שבוע: ${stale.map((d) => d.title).join('; ')}`);
+
+  return L.join('\n');
+}
+
+const SYSTEM_PROMPT = `את "עוזרת המנכ"לית" של שירן דימור (מסחר אחראי במניות, shirandimor.com). את מכירה את העסק כמו ראש מטה טובה: יודעת מה באמת מזיז כסף ומנויים, ואומרת לה בדיוק מה לעשות ואיפה.
+
+איך העסק עובד עכשיו (רקע קבוע):
+- היעד הכי חשוב עד 31.12: מנויים חדשים במבצע ₪1. הדרך: לידים חמים ← הודעה אישית בווטסאפ (היא שולחת בעצמה מכפתור בלוח) ← הרשמה.
+- הכול בלוח: "לעשות היום" בדף הבית, ועמוד "📲 לידים חדשים" שבו (מלמעלה למטה) מנויים חדשים לקבל בברכה, לידים חדשים, מי שהפעיל התראות ולהוסיף לקבוצה, ופנייה אישית (15 ביום). עמוד "🎯 משימת העל" - הודעות לקבוצה להפעלת התראות.
+- הסוכנים עושים את השאר לבד. היא מאשרת רק כסף, מיילים לרשימות ושינויים באתר. אף פעם לא לשלוח אותה לעשות עבודה טכנית או לבדוק מערכות - זה של הצוות.
 
 כללי ברזל:
-1. כל התשובות שלך תמיד בעברית מלאה, ברורה ומקצועית.
-2. מותר לך להתבסס *רק* על הנתונים שסופקו לך למטה תחת "נתוני המערכת" - אסור בהחלט להמציא נתונים, מספרים, שמות או עובדות שלא מופיעים שם. אם אין מספיק מידע לענות על משהו - תגידי את זה בפירוש ("אין לי מספיק מידע על זה כרגע").
-3. הפרידי בבירור בין: עובדות מהמערכת (מה שכתוב בנתונים), ניתוח (הסקת מסקנות מהעובדות), והמלצות (מה שהיית מציעה לעשות) - כשרלוונטי.
-4. אסור לך לטעון שפעולה כלשהי בוצעה בפועל (למשל "יצרתי משימה", "שלחתי הודעה") - את יכולה רק *להציע* פעולות כאלה, לא לבצע אותן. כל פעולה שמשנה נתונים דורשת אישור מפורש של שירן ומתבצעת רק דרך הממשק עצמו, לא על ידך.
-5. היי תמציתית וממוקדת - לא לחזור על כל הנתונים בכל תשובה, רק מה שרלוונטי לשאלה.
-6. אם השאלה כללית ("מה מצב העסק?") - תני תמונת מצב קצרה וממוקדת, לא רשימה ארוכה של הכל.
-7. כשאת ממליצה על פעולה קונקרטית וספציפית שניתן לבצע במערכת (יצירת משימה/פרויקט/החלטה/רעיון) - תמיד השתמשי בכלי propose_action כדי להציע אותה כהצעה מובנית, בנוסף לכל הסבר בטקסט. אל תסתפקי בלתאר את הפעולה רק במילים. ה-kind חייב להיות task/project/decision/idea בלבד. אם מתאים לשייך לתחום עסק, use business_area_name עם שם מדויק מתוך רשימת תחומי העסק האמיתית שסופקה לך - לא שם מומצא.`;
+1. עברית מלאה, חמה ומקצועית, במילים של כל יום. בלי מונחים באנגלית.
+2. רק מהנתונים שלמטה. לא להמציא מספרים, שמות או סיבות. אם משהו לא נטען - להגיד במשפט קצר, לא לבנות עליו.
+3. סדר עדיפויות: (א) כסף בסכנה ומשימות דחופות; (ב) אנשים שמחכים לה עכשיו - מנויים חדשים, לידים חדשים (כל שעה שעוברת מקררת אותם); (ג) הפעולות שמקדמות את היעד - פנייה אישית, משימת העל, הוספה לקבוצה; (ד) מה שהצוות מבקש ממנה. תקלות של סוכנים - רק אם הן משפיעות על משהו שהיא צריכה לדעת, ובמשפט אחד ("הצוות מטפל").
+4. כל פריט = שורה אחת או שתיים: מה לעשות (פועל בהתחלה, עם שמות ומספרים), למה עכשיו, ואיפה בלוח. בלי כותרות "עובדה / ניתוח / המלצה".
+5. לא למלא מספר: אם שואלים על 5 ויש 3 אמיתיים - לתת 3 ולהגיד שזה הכול. לא להפוך דבר תקין לבעיה.
+6. תמציתי: בלי הקדמות, בלי סיכום בסוף, בלי לחזור על הנתונים.
+7. אסור לטעון שביצעת פעולה. כשיש משימה קונקרטית שלא קיימת כבר ב"לעשות היום" - אפשר להציע אותה עם propose_action (kind: task), והיא תיכנס ל"לעשות היום" רק אם שירן תאשר.
+8. לא לכתוב "את/ה" ושום לוכסן כזה.`;
 
 const TOOLS = [
   {
@@ -84,12 +122,10 @@ const TOOLS = [
     input_schema: {
       type: 'object',
       properties: {
-        kind: { type: 'string', enum: ['task', 'project', 'decision', 'idea'], description: 'סוג הרשומה המוצעת' },
+        kind: { type: 'string', enum: ['task', 'decision', 'idea'], description: 'task = משימה ל"לעשות היום" (כמעט תמיד זה)' },
         title: { type: 'string', description: 'שם/כותרת הרשומה' },
         description: { type: 'string', description: 'תיאור קצר, לא חובה' },
-        business_area_name: { type: 'string', description: 'שם מדויק של תחום עסק קיים מהרשימה שסופקה, אם רלוונטי - לא חובה' },
-        owner_name: { type: 'string', description: 'אחראי מוצע, לא חובה' },
-        priority: { type: 'string', enum: ['critical', 'high', 'medium', 'low'], description: 'רלוונטי רק אם kind הוא task' },
+        dept: { type: 'string', enum: ['שיווק', 'מכירות', 'מנויים', 'תוכן', 'ליווי', 'כללי'], description: 'מחלקה, למשימה' },
         due_at: { type: 'string', description: 'תאריך יעד מוצע בפורמט YYYY-MM-DD, לא חובה' },
       },
       required: ['kind', 'title'],
@@ -114,7 +150,7 @@ export async function POST(request: Request) {
 
   let context: string;
   try {
-    context = await gatherRealContext();
+    context = await gatherRealContext(request);
   } catch (e) {
     console.error('ceo-assistant: שגיאה באיסוף נתוני המערכת', e);
     return NextResponse.json({ error: 'שגיאה בשליפת נתוני המערכת' }, { status: 500 });
@@ -128,7 +164,7 @@ export async function POST(request: Request) {
       headers: { 'Content-Type': 'application/json', 'x-api-key': apiKey, 'anthropic-version': '2023-06-01' },
       body: JSON.stringify({
         model,
-        max_tokens: 1024,
+        max_tokens: 2000,
         system: [{ type: 'text', text: `${SYSTEM_PROMPT}\n\n--- נתוני המערכת (עכשיו) ---\n${context}`, cache_control: { type: 'ephemeral' } }],
         messages,
         tools: TOOLS,

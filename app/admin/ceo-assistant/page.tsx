@@ -82,9 +82,10 @@ export default function CeoAssistantPage() {
 
     let result;
     if (proposal.kind === 'task') {
-      result = await supabase.from('tasks').insert({
-        title: proposal.title, business_area_id: businessAreaId, owner_name: proposal.owner_name || null,
-        priority: proposal.priority || 'medium', due_at: proposal.due_at ? new Date(proposal.due_at).toISOString() : null,
+      // נכנס ל"לעשות היום" בדף הבית (ceo_tasks) - הרשימה שהיא באמת עובדת ממנה
+      result = await supabase.from('ceo_tasks').insert({
+        title: proposal.title, note: proposal.description || null, dept: (proposal as any).dept || 'כללי',
+        due_date: proposal.due_at || new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Jerusalem' }), source: 'assistant',
       }).select('id').single();
     } else if (proposal.kind === 'project') {
       result = await supabase.from('projects').insert({
