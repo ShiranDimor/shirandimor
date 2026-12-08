@@ -9,6 +9,7 @@ import Link from 'next/link';
 import { supabase } from '@/lib/supabase';
 import AlertsSignup from '@/components/AlertsSignup';
 import TradeDisclaimer from '@/components/TradeDisclaimer';
+import ScannersCard from '@/components/ScannersCard';
 
 type Live = { id: string; title: string; scheduledAt: string; registered: boolean; joinInfo: string | null };
 type Trade = { id: string; symbol: string; direction: string; entry_price: number; current_price: number | null; opened_at: string };
@@ -144,6 +145,9 @@ export default function MemberHome({ firstName }: { firstName: string }) {
           </>
         )}
       </div>
+
+      {/* הסורקים של שירן ב-FINVIZ - רק למנויים, ורק כשיש סורק פעיל (הרכיב בודק בעצמו) */}
+      <ScannersCard />
 
       {/* העדכון האחרון */}
       {ann && (
