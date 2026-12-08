@@ -102,6 +102,8 @@ export default function PushCampaignPage() {
   function say(t: string) { setFlash(t); setTimeout(() => setFlash(''), 5000); }
 
   // הקבצים נטענים מראש - בספארי השיתוף חייב לקרות מיד בלחיצה, בלי לחכות להורדה
+  // הודעה שכבר נשלחה מתקפלת לשורה אחת - נפתחת רק בלחיצה
+  const [expanded, setExpanded] = useState<Record<string, boolean>>({});
   const [files, setFiles] = useState<Record<string, File>>({});
   useEffect(() => {
     MSGS.forEach((m) => {
@@ -164,12 +166,17 @@ export default function PushCampaignPage() {
         </div>
       </div>
 
-      <div style={{ fontSize: 14, color: ceo.textSecondary, margin: '0 2px 10px', lineHeight: 1.7 }}>5 הודעות לקבוצה לאורך השבוע. בכל אחת: מעתיקים ופותחים את הקבוצה, מדביקים ושולחים, ואז מסמנים &quot;✓ נשלח&quot;.<br />ווטסאפ לא מאפשר לפתוח קבוצה עם טקסט מוכן, לכן הכפתור מעתיק את הטקסט ופותח את הקבוצה - שם מדביקים (Ctrl+V במחשב, לחיצה ארוכה ← הדבקה בטלפון).<br />תמונה או סרטון: במחשב - &quot;⬇️ להוריד&quot; ומצרפים בקבוצה עם הסיכה 📎; בטלפון - &quot;לשתף&quot; ובוחרים את הקבוצה (הטקסט נכנס יחד).<br />לבדיקה קודם: &quot;📤 לשלוח לעצמי&quot; פותח את ווטסאפ עם הטקסט כבר כתוב - בוחרים בשיחה &quot;אני (את עצמך)&quot;.</div>
+      <details style={{ fontSize: 14, color: ceo.textSecondary, margin: '0 2px 10px', lineHeight: 1.7 }}><summary style={{ cursor: 'pointer', fontWeight: 700 }}>איך שולחים? ({MSGS.filter((m) => !sent[m.id]).length} מתוך {MSGS.length} הודעות עוד לא נשלחו)</summary>5 הודעות לקבוצה לאורך השבוע. בכל אחת: מעתיקים ופותחים את הקבוצה, מדביקים ושולחים, ואז מסמנים &quot;✓ נשלח&quot;.<br />ווטסאפ לא מאפשר לפתוח קבוצה עם טקסט מוכן, לכן הכפתור מעתיק את הטקסט ופותח את הקבוצה - שם מדביקים (Ctrl+V במחשב, לחיצה ארוכה ← הדבקה בטלפון).<br />תמונה או סרטון: במחשב - &quot;⬇️ להוריד&quot; ומצרפים בקבוצה עם הסיכה 📎; בטלפון - &quot;לשתף&quot; ובוחרים את הקבוצה (הטקסט נכנס יחד).<br />לבדיקה קודם: &quot;📤 לשלוח לעצמי&quot; פותח את ווטסאפ עם הטקסט כבר כתוב - בוחרים בשיחה &quot;אני (את עצמך)&quot;.</details>
 
-      {MSGS.map((m, i) => (
+      {MSGS.map((m, i) => sent[m.id] && !expanded[m.id] ? (
+        <div key={m.id} onClick={() => setExpanded((x) => ({ ...x, [m.id]: true }))} style={{ background: ceo.surface, border: `1px solid ${ceo.borderSoft}`, borderRadius: 12, padding: '10px 16px', marginBottom: 8, display: 'flex', justifyContent: 'space-between', gap: 10, alignItems: 'center', cursor: 'pointer', color: ceo.textSecondary, fontSize: 14 }}>
+          <span><b style={{ color: ceo.success }}>✓</b> הודעה {i + 1} · {m.day} · נשלחה {new Date(sent[m.id]).toLocaleDateString('he-IL', { day: 'numeric', month: 'numeric' })}</span>
+          <span style={{ fontSize: 12.5, color: ceo.accent }}>להציג ▾</span>
+        </div>
+      ) : (
         <div key={m.id} style={{ background: ceo.surface, border: `1px solid ${sent[m.id] ? ceo.border : ceo.accent}`, borderRadius: 14, padding: '16px 20px', marginBottom: 14, opacity: sent[m.id] ? 0.7 : 1 }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', gap: 10, flexWrap: 'wrap', alignItems: 'baseline' }}>
-            <div style={{ fontSize: 16, fontWeight: 800 }}>הודעה {i + 1} · {m.day}</div>
+            <div style={{ fontSize: 16, fontWeight: 800 }}>הודעה {i + 1} · {m.day}{sent[m.id] && <button onClick={() => setExpanded((x) => ({ ...x, [m.id]: false }))} style={{ background: 'none', border: 'none', color: ceo.accent, cursor: 'pointer', fontSize: 12.5, fontFamily: 'inherit', marginInlineStart: 8 }}>לקפל ▴</button>}</div>
             <div style={{ fontSize: 12.5, color: ceo.textTertiary }}>מתי כדאי: {m.when}</div>
           </div>
           <div style={{ fontSize: 13, color: ceo.textSecondary, margin: '4px 0 12px' }}>{m.why}</div>
@@ -200,7 +207,7 @@ export default function PushCampaignPage() {
             {m.media && <button onClick={() => shareWithMedia(m)} style={btn('#25D366', '#fff')}>📲 לשתף עם ה{m.media.type === 'image' ? 'תמונה' : 'סרטון'} (בטלפון)</button>}
             <button onClick={() => copyAndOpen(m)} style={btn('#25D366', '#fff')}>📋 להעתיק ולפתוח את הקבוצה ← שם להדביק (Ctrl+V)</button>
             <a href={`https://wa.me/?text=${encodeURIComponent(txt(m))}`} target="_blank" rel="noreferrer" style={{ ...btn('transparent', ceo.textSecondary, ceo.border), textDecoration: 'none' }}>📤 לשלוח לעצמי לבדיקה</a>
-            <button onClick={() => markSent(m.id)} style={btn('transparent', ceo.textSecondary, ceo.border)}>{sent[m.id] ? `✓ נשלח ${new Date(sent[m.id]).toLocaleDateString('he-IL', { day: 'numeric', month: 'numeric' })}` : '✓ נשלח'}</button>
+            <button onClick={() => { markSent(m.id); setExpanded((x) => ({ ...x, [m.id]: false })); }} style={btn('transparent', ceo.textSecondary, ceo.border)}>{sent[m.id] ? `✓ נשלח ${new Date(sent[m.id]).toLocaleDateString('he-IL', { day: 'numeric', month: 'numeric' })}` : '✓ נשלח'}</button>
           </div>
         </div>
       ))}

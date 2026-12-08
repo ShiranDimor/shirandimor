@@ -20,6 +20,7 @@ export type NewMember = {
   onPush: boolean;
   stage: 'welcome' | 'nudge';
   groupAdded: boolean;
+  groupInvitedAt: string | null; // חסם צירוף ישיר - נשלח לו קישור הזמנה, מחכים שיצטרף
   welcomeSentAt: string | null;
 };
 
@@ -41,16 +42,27 @@ async function monday<T>(query: string, variables: Record<string, unknown>): Pro
 
 export async function listNewMembers(): Promise<NewMember[]> {
   const since = new Date(Date.now() - 7 * DAY).toISOString();
-  const { data: profs } = await supabaseAdmin
+  const { data: profs0 } = await supabaseAdmin
     .from('profiles')
     .select('id, full_name, phone, role, subscription_status, subscription_started_at, monthly_price, trial_price_used, excluded_from_subscriber_list')
     .eq('subscription_status', 'active')
     .gte('subscription_started_at', since);
-  const members = (profs || []).filter((p) => p.role !== 'admin' && !p.excluded_from_subscriber_list && !/ניסיון|בדיקה|test/i.test(p.full_name || ''));
+  const profs = [...(profs0 || [])];
+  // מי שהוזמן לקבוצה בקישור ועוד לא הצטרף נשאר עד 14 יום (גם אחרי חלון 7 הימים)
+  const { data: pendingInv } = await supabaseAdmin.from('member_welcome').select('profile_id').not('group_invited_at', 'is', null).is('group_added_at', null);
+  const pendingIds = (pendingInv || []).map((r) => r.profile_id as string).filter((id) => !profs.some((p) => p.id === id));
+  if (pendingIds.length) {
+    const { data: more } = await supabaseAdmin
+      .from('profiles')
+      .select('id, full_name, phone, role, subscription_status, subscription_started_at, monthly_price, trial_price_used, excluded_from_subscriber_list')
+      .in('id', pendingIds).eq('subscription_status', 'active').gte('subscription_started_at', new Date(Date.now() - 14 * DAY).toISOString());
+    profs.push(...(more || []));
+  }
+  const members = profs.filter((p) => p.role !== 'admin' && !p.excluded_from_subscriber_list && !/ניסיון|בדיקה|test/i.test(p.full_name || ''));
   if (!members.length) return [];
   const ids = members.map((m) => m.id);
   const [{ data: wel }, { data: pushes }] = await Promise.all([
-    supabaseAdmin.from('member_welcome').select('profile_id, welcome_sent_at, group_added_at, nudge_sent_at').in('profile_id', ids),
+    supabaseAdmin.from('member_welcome').select('profile_id, welcome_sent_at, group_added_at, group_invited_at, nudge_sent_at').in('profile_id', ids),
     supabaseAdmin.from('push_subscriptions').select('user_id, phone').is('invalid_at', null),
   ]);
   const welMap = new Map((wel || []).map((w) => [w.profile_id as string, w]));
@@ -74,19 +86,19 @@ export async function listNewMembers(): Promise<NewMember[]> {
     out.push({
       id: m.id, name, firstName: name.split(/\s+/)[0] || '', phone: '972' + p9,
       startedAt: m.subscription_started_at as string, trial: Number(m.monthly_price) === 1 || !!m.trial_price_used,
-      loggedIn, onPush, stage, groupAdded: Boolean(w?.group_added_at), welcomeSentAt: (w?.welcome_sent_at as string) || null,
+      loggedIn, onPush, stage, groupAdded: Boolean(w?.group_added_at), groupInvitedAt: (w?.group_invited_at as string) || null, welcomeSentAt: (w?.welcome_sent_at as string) || null,
     });
   }
   out.sort((a, b) => (a.stage === b.stage ? b.startedAt.localeCompare(a.startedAt) : a.stage === 'welcome' ? -1 : 1));
   return out;
 }
 
-export async function markMember(profileId: string, action: 'welcome' | 'group' | 'nudge'): Promise<void> {
+export async function markMember(profileId: string, action: 'welcome' | 'group' | 'invited' | 'nudge'): Promise<void> {
   const now = new Date().toISOString();
-  const patch = action === 'welcome' ? { welcome_sent_at: now } : action === 'group' ? { group_added_at: now } : { nudge_sent_at: now };
+  const patch = action === 'welcome' ? { welcome_sent_at: now } : action === 'group' ? { group_added_at: now } : action === 'invited' ? { group_invited_at: now } : { nudge_sent_at: now };
   const { error } = await supabaseAdmin.from('member_welcome').upsert({ profile_id: profileId, ...patch, updated_at: now });
   if (error) throw error;
-  if (action === 'group') return;
+  if (action === 'group' || action === 'invited') return;
   // "שלחתי ווטסאפ" במאנדיי על הכרטיס שלו בקבוצת סוחרים (לפי טלפון)
   const boardId = process.env.MONDAY_BOARD_ID;
   const { data: prof } = await supabaseAdmin.from('profiles').select('phone').eq('id', profileId).single();

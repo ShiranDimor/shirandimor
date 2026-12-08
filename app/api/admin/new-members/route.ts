@@ -28,8 +28,8 @@ export async function POST(request: Request) {
   if (!(await isAdmin(request))) return NextResponse.json({ error: 'אין הרשאה' }, { status: 401 });
   const b = await request.json().catch(() => ({}));
   const id = String(b.id || '');
-  const action = b.action as 'welcome' | 'group' | 'nudge';
-  if (!/^[0-9a-f-]{36}$/.test(id) || !['welcome', 'group', 'nudge'].includes(action)) return NextResponse.json({ error: 'בקשה לא תקינה' }, { status: 400 });
+  const action = b.action as 'welcome' | 'group' | 'invited' | 'nudge';
+  if (!/^[0-9a-f-]{36}$/.test(id) || !['welcome', 'group', 'invited', 'nudge'].includes(action)) return NextResponse.json({ error: 'בקשה לא תקינה' }, { status: 400 });
   try {
     await markMember(id, action);
     return NextResponse.json({ ok: true });

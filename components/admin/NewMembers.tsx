@@ -8,7 +8,7 @@ import { supabase } from '@/lib/supabase';
 import { ceo } from '@/lib/ceoTheme';
 import { WA_INTRO } from '@/lib/waIntro';
 
-type M = { id: string; name: string; firstName: string; phone: string; startedAt: string; trial: boolean; loggedIn: boolean; onPush: boolean; stage: 'welcome' | 'nudge'; groupAdded: boolean; welcomeSentAt: string | null };
+type M = { id: string; name: string; firstName: string; phone: string; startedAt: string; trial: boolean; loggedIn: boolean; onPush: boolean; stage: 'welcome' | 'nudge'; groupAdded: boolean; groupInvitedAt: string | null; welcomeSentAt: string | null };
 
 const SITE = 'shirandimor.com';
 
@@ -48,7 +48,7 @@ export default function NewMembers() {
   }
   useEffect(() => { load(); }, []);
 
-  async function act(m: M, action: 'welcome' | 'group' | 'nudge') {
+  async function act(m: M, action: 'welcome' | 'group' | 'invited' | 'nudge') {
     setBusy(m.id + action);
     const res = await fetch('/api/admin/new-members', {
       method: 'POST', headers: { Authorization: `Bearer ${await token()}`, 'Content-Type': 'application/json' },
@@ -58,6 +58,7 @@ export default function NewMembers() {
     if (!res?.ok) { setErr('העדכון לא הצליח - כדאי לנסות שוב'); return; }
     setList((cur) => (cur || []).flatMap((x) => {
       if (x.id !== m.id) return [x];
+      if (action === 'invited') return [{ ...x, groupInvitedAt: new Date().toISOString() }];
       if (action === 'group') return x.welcomeSentAt || opened[x.id + 'sent'] ? [] : [{ ...x, groupAdded: true }];
       if (action === 'welcome') { setOpened((o) => ({ ...o, [x.id + 'sent']: true })); return x.groupAdded ? [] : [x]; }
       return [];
@@ -75,7 +76,7 @@ export default function NewMembers() {
     <div style={{ marginBottom: 24 }}>
       <div style={{ fontSize: 19, fontWeight: 800, marginBottom: 4 }}>🎉 מנויים חדשים ({list.length})</div>
       <div style={{ fontSize: 13, color: ceo.textSecondary, marginBottom: 10, lineHeight: 1.6 }}>
-        לכל מנוי חדש: לצרף לקבוצת הווטסאפ של המנויים ולשלוח את הודעת הפתיחה. ההודעה מכוונת בדיוק למה שעוד חסר לו (כניסה לאתר / התראות). יומיים אחרי, מי שעדיין לא נכנס או לא הפעיל התראות חוזר לכאן עם תזכורת קצרה.
+        לכל מנוי חדש: לצרף לקבוצת הווטסאפ של המנויים ולשלוח את הודעת הפתיחה. ההודעה מכוונת בדיוק למה שעוד חסר לו (כניסה לאתר / התראות). מי שחסם צירוף ישיר - "שלחתי הזמנה בקישור", והוא נשאר כאן עד שמסמנים שהצטרף. יומיים אחרי, מי שעדיין לא נכנס או לא הפעיל התראות חוזר לכאן עם תזכורת קצרה.
       </div>
       <div style={{ background: ceo.surface, border: `1px solid ${ceo.border}`, borderRadius: 14, overflow: 'hidden' }}>
         {list.map((m, i) => {
@@ -94,11 +95,18 @@ export default function NewMembers() {
                   <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginTop: 4 }}>{chip(m.loggedIn, 'נכנס לאתר')}{chip(m.onPush, 'התראות')}</div>
                 </div>
                 <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', flexShrink: 0 }}>
-                  {m.stage === 'welcome' && (
-                    <button disabled={m.groupAdded || busy === m.id + 'group'} onClick={() => act(m, 'group')} style={sm(m.groupAdded ? ceo.successBg : 'transparent', m.groupAdded ? ceo.success : ceo.textSecondary, m.groupAdded ? undefined : ceo.border)}>
-                      {m.groupAdded ? '✓ בקבוצת המנויים' : 'צירפתי לקבוצת המנויים'}
-                    </button>
-                  )}
+                  {m.stage === 'welcome' && !m.groupAdded && (m.groupInvitedAt ? (
+                    <>
+                      <span style={{ fontSize: 12.5, color: ceo.textSecondary, alignSelf: 'center' }}>⏳ קיבל הזמנה לקבוצה ב-{new Date(m.groupInvitedAt).toLocaleDateString('he-IL', { day: 'numeric', month: 'numeric' })}</span>
+                      <button disabled={busy === m.id + 'group'} onClick={() => act(m, 'group')} style={sm('transparent', ceo.textSecondary, ceo.border)}>✓ הצטרף לקבוצה</button>
+                    </>
+                  ) : (
+                    <>
+                      <button disabled={busy === m.id + 'group'} onClick={() => act(m, 'group')} style={sm('transparent', ceo.textSecondary, ceo.border)}>צירפתי לקבוצה</button>
+                      <button disabled={busy === m.id + 'invited'} onClick={() => act(m, 'invited')} title="כשאי אפשר לצרף ישירות (חסם בהגדרות) ושלחת לו קישור הזמנה" style={sm('transparent', ceo.textSecondary, ceo.border)}>שלחתי הזמנה בקישור</button>
+                    </>
+                  ))}
+                  {m.stage === 'welcome' && m.groupAdded && <span style={{ ...sm(ceo.successBg, ceo.success), cursor: 'default' }}>✓ בקבוצת המנויים</span>}
                   {!sentNow && (
                     <>
                       <a href={wa} target="_blank" rel="noreferrer" onClick={() => setOpened((o) => ({ ...o, [m.id]: true }))} style={sm('#25D366', '#fff')}>💬 ווטסאפ</a>
