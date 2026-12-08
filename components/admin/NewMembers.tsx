@@ -12,20 +12,29 @@ type M = { id: string; name: string; firstName: string; phone: string; startedAt
 
 const SITE = 'shirandimor.com';
 
+// שירן 8.12: הנוסח צריך להסביר בפשטות מה לעשות (להיכנס לאתר + להפעיל התראות) ולצרף את סרטון ההסבר
+// (community-explainer.mp4 - דקה ו-7 שניות, הגרסה שנשלחה לקבוצה, בלי ה-₪1 בסוף). wa.me לא יכול לצרף קובץ,
+// לכן כפתור "🎬 סרטון" נפרד: בטלפון משתף ישר לווטסאפ, במחשב מוריד ואז מצרפים עם הסיכה.
+const VIDEO = { url: '/push-kit/community-explainer.mp4', name: 'מה-מחכה-באתר.mp4' };
+
+function steps(m: M): string[] {
+  const out: string[] = [];
+  if (!m.loggedIn) out.push(`*להיכנס לאתר* עם המייל שנרשמת איתו. שם כל העסקאות הפתוחות, הלייבים וספריית השיעורים:\n\n${SITE}/login`);
+  if (!m.onPush) out.push(`*להפעיל התראות*, ככה כל עסקה שאני פותחת מגיעה ישר לנייד, בזמן אמת:\n\n${SITE}/alerts`);
+  return out;
+}
+
 function message(m: M): string {
   const hi = ((m.firstName ? `היי ${m.firstName}, מה שלומך?` : 'היי, מה שלומך?') + '\n' + WA_INTRO);
+  const st = steps(m);
+  const list = st.map((x, i) => (st.length > 1 ? `${i + 1}. ` : '') + x).join('\n\n');
+  const video = 'צירפתי סרטון קצר (דקה) שמראה מה מחכה לך באתר.';
   if (m.stage === 'nudge') {
-    const missing = !m.loggedIn && !m.onPush ? 'להיכנס לאתר ולהפעיל התראות' : !m.loggedIn ? 'להיכנס לאתר' : 'להפעיל התראות';
-    const link = !m.loggedIn ? `${SITE}/login` : `${SITE}/alerts`;
-    return `${hi}\nראיתי שעוד לא יצא לך ${missing} - *נתקעת במשהו?*\n\nזה לוקח חצי דקה:\n\n${link}\n\nואם משהו לא עובד, פשוט לכתוב לי כאן ואעזור.`;
+    const missing = !m.loggedIn && !m.onPush ? 'יצא לך להיכנס לאתר ולהפעיל התראות' : !m.loggedIn ? 'יצא לך להיכנס לאתר' : 'הפעלת התראות';
+    return `${hi}\nראיתי שעוד לא ${missing}, וחבל - ככה העסקאות והעדכונים לא מגיעים אליך בזמן אמת.\n\nזה לוקח דקה:\n\n${list}\n\n${video}\n\n*נתקעת במשהו?* פשוט לכתוב לי כאן ואעזור.`;
   }
-  const steps: string[] = [];
-  if (!m.loggedIn) steps.push(`*להיכנס לאתר* עם המייל שנרשמת איתו. שם כל העסקאות הפתוחות, הלייבים והשיעורים:\n\n${SITE}/login`);
-  if (!m.onPush) steps.push(`*להפעיל התראות*, ככה כל עסקה שאני פותחת מגיעה ישר לנייד:\n\n${SITE}/alerts`);
-  const body = steps.length === 0
-    ? 'ראיתי שכבר נכנסת והפעלת התראות - מעולה.\nכל עסקה שאני פותחת תגיע ישר לנייד, והלייבים והשיעורים מחכים באתר.'
-    : `${steps.length === 1 ? 'דבר אחד קטן' : 'שני דברים קטנים'} כדי להתחיל נכון:\n\n${steps.map((s, i) => (steps.length > 1 ? `${i + 1}. ` : '') + s).join('\n\n')}`;
-  return `${hi}\nשמחה שהצטרפת!\n\n${body}\n\nואם משהו לא ברור, פשוט לכתוב לי כאן.`;
+  if (st.length === 0) return `${hi}\nשמחה שהצטרפת לקהילה!\n\nראיתי שכבר נכנסת והפעלת התראות - מעולה. כל עסקה שאני פותחת תגיע ישר לנייד, והלייבים והשיעורים מחכים באתר.\n\n${video}\n\nואם משהו לא ברור, פשוט לכתוב לי כאן.`;
+  return `${hi}\nשמחה שהצטרפת לקהילה!\n\nכדי להתחיל נכון, ${st.length === 1 ? 'צעד אחד קטן' : 'שני צעדים קטנים'}:\n\n${list}\n\n${video}\n\nואם משהו לא עובד, פשוט לכתוב לי כאן ואעזור.`;
 }
 
 export default function NewMembers() {
@@ -35,6 +44,20 @@ export default function NewMembers() {
   const [open, setOpen] = useState<string | null>(null);
   const [opened, setOpened] = useState<Record<string, boolean>>({});
   const [edits, setEdits] = useState<Record<string, string>>({});
+  const [flash, setFlash] = useState('');
+  const [videoFile, setVideoFile] = useState<File | null>(null);
+  useEffect(() => { fetch(VIDEO.url).then((r) => r.blob()).then((b) => setVideoFile(new File([b], VIDEO.name, { type: b.type || 'video/mp4' }))).catch(() => {}); }, []);
+  function say(t: string) { setFlash(t); setTimeout(() => setFlash(''), 6000); }
+  // בטלפון: סרטון + טקסט יחד ישר לווטסאפ (בוחרים את השיחה). במחשב: מוריד את הסרטון ומעתיק את הטקסט.
+  function shareVideo(text: string) {
+    const nav = navigator as Navigator & { canShare?: (d: unknown) => boolean };
+    if (videoFile && nav.share && nav.canShare?.({ files: [videoFile] })) {
+      nav.share({ files: [videoFile], text }).catch(() => {});
+      return;
+    }
+    const a = document.createElement('a'); a.href = VIDEO.url; a.download = VIDEO.name; a.click();
+    say('הסרטון ירד למחשב. עכשיו "💬 ווטסאפ" פותח את השיחה עם הטקסט - שולחים, ואז מצרפים את הסרטון עם הסיכה 📎.');
+  }
 
   async function token() {
     const { data: { session } } = await supabase.auth.getSession();
@@ -110,6 +133,7 @@ export default function NewMembers() {
                   {!sentNow && (
                     <>
                       <a href={wa} target="_blank" rel="noreferrer" onClick={() => setOpened((o) => ({ ...o, [m.id]: true }))} style={sm('#25D366', '#fff')}>💬 ווטסאפ</a>
+                      <button onClick={() => { shareVideo(txt); setOpened((o) => ({ ...o, [m.id]: true })); }} title="בטלפון: נשלח יחד עם הטקסט. במחשב: יורד, ומצרפים בשיחה עם הסיכה" style={sm('transparent', ceo.textSecondary, ceo.border)}>🎬 עם הסרטון</button>
                       <button disabled={busy === m.id + m.stage} onClick={() => act(m, m.stage)} style={sm(opened[m.id] ? ceo.accent : 'transparent', opened[m.id] ? '#fff' : ceo.textSecondary, opened[m.id] ? undefined : ceo.border)}>✓ נשלח</button>
                       <button onClick={() => setOpen(isOpen ? null : m.id)} aria-label="ההודעה" style={sm('transparent', ceo.textSecondary, ceo.border)}>{isOpen ? '▲' : '⋯'}</button>
                     </>
@@ -126,6 +150,7 @@ export default function NewMembers() {
           );
         })}
       </div>
+      {flash && <div style={{ position: 'fixed', bottom: 70, left: '50%', transform: 'translateX(-50%)', background: '#1f1f1f', color: '#fff', padding: '10px 16px', borderRadius: 10, fontSize: 14, zIndex: 70, maxWidth: 520 }}>{flash}</div>}
     </div>
   );
 }
