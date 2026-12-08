@@ -229,6 +229,13 @@ export async function seriesStatus() {
 // הריצה היומית של הסוכן
 export async function runEmailCampaignsDaily() {
   const today = ilDate();
+  // שירן 8.12: הקמפיין לא הביא תוצאות (330 מיילים, 0 לחיצות על ההרשמה, 10 הסרות) ושרף את מכסת המיילים
+  // היומית - כך שמיילי הכניסה לאתר נחסמו. מושהה עד שהיא תחליט אחרת (admin_kv email_campaigns_paused).
+  const { data: paused } = await supabaseAdmin.from('admin_kv').select('value').eq('key', 'email_campaigns_paused').maybeSingle();
+  if (paused?.value) {
+    await supabaseAdmin.from('agent_runs').insert({ agent_key: 'email_campaigns', status: 'ok', summary: 'מושהה לבקשת שירן (8.12) - לא נשלחו מיילים', needs_shiran: false }).then(() => {}, () => {});
+    return { today, log: ['מושהה'], budgetLeft: 0 };
+  }
   const log: string[] = [];
   let budget = await campaignBudgetLeft();
 

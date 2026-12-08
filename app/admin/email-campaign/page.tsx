@@ -41,6 +41,14 @@ export default function EmailCampaignPage() {
     setData(j);
   }
   useEffect(() => { load(); }, []);
+  // השהיה (שירן 8.12): כשמושהה הסוכן לא שולח כלום, גם מיילים שאושרו
+  const [paused, setPaused] = useState<boolean | null>(null);
+  useEffect(() => { supabase.from('admin_kv').select('value').eq('key', 'email_campaigns_paused').maybeSingle().then(({ data }) => setPaused(Boolean(data?.value))); }, []);
+  async function togglePause() {
+    if (paused) await supabase.from('admin_kv').delete().eq('key', 'email_campaigns_paused');
+    else await supabase.from('admin_kv').upsert({ key: 'email_campaigns_paused', value: 'הושהה מהעמוד', updated_at: new Date().toISOString() });
+    setPaused(!paused);
+  }
 
   async function post(body: Record<string, unknown>, label: string) {
     setBusy(label); setMsg('');
@@ -59,6 +67,12 @@ export default function EmailCampaignPage() {
   return (
     <div className="wrap" style={{ maxWidth: 1100 }}>
       <header><Link href="/" className="brand">מסחר <span>אחראי</span> במניות</Link><Link href="/admin" className="nav-link">לוח בקרה</Link></header>
+      {paused !== null && (
+        <div className="ec-card" style={{ marginBottom: 18, display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, flexWrap: 'wrap', borderColor: paused ? '#FFB648' : undefined }}>
+          <div style={{ fontSize: 14 }}>{paused ? <><b>⏸ השליחה מושהית.</b> סוכן המיילים לא שולח כלום, גם לא מיילים שכבר אישרת. מיילי האתר (כניסה, ברוכים הבאים) ממשיכים כרגיל.</> : <><b>▶ השליחה פעילה.</b> מיילים שאישרת יוצאים בתאריך שלהם ב-10:07.</>}</div>
+          <button onClick={togglePause} className="btn-secondary" style={{ padding: '8px 14px', cursor: 'pointer' }}>{paused ? 'לחדש את השליחה' : 'להשהות את השליחה'}</button>
+        </div>
+      )}
       {data?.series && (
         <div className="ec-card" style={{ marginBottom: 18 }}>
           <h2 style={{ fontSize: 18, margin: '0 0 4px' }}>📬 סדרת מיילים (פעמיים בשבוע, עד 31.12)</h2>
