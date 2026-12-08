@@ -26,6 +26,7 @@ const MORE = [
   { href: '/admin/automations', label: 'אוטומציות' },
   { href: '/admin/sequences', label: 'רצפי קליטה וטיפוח' },
   { href: '/admin/agreements', label: 'הסכמים וחתימות' },
+  { href: '/admin/scanners', label: '🔎 הסורקים שלי (FINVIZ)' },
   { href: '/admin/support-bot', label: 'בוט תמיכה (דור)' },
   { href: '/admin/blocked-contacts', label: 'אנשי קשר חסומים' },
   { href: '/admin/google-calendar', label: 'חיבור יומן גוגל' },
