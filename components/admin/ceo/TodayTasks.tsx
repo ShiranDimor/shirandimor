@@ -50,7 +50,9 @@ export default function TodayTasks() {
         <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
           {now.map((t) => {
             const wa = t.note?.match(WA_RE)?.[0];
-            const note = (t.note || '').replace(WA_RE, '').split('\n').map((l) => l.replace(/לשלוח בווטסאפ[^:]*:\s*$/, '').trim()).filter(Boolean).slice(0, 2).join(' · ');
+            // קישור לדף (למשל רשימת הסווינג) - כפתור "לפתוח" במקום טקסט ארוך
+            const link = t.note?.match(/https:\/\/claude\.ai\/artifact\/\S+|https:\/\/(?:www\.)?shirandimor\.com\/\S+/)?.[0];
+            const note = (t.note || '').replace(WA_RE, '').replace(link || '\u0000', '').split('\n').map((l) => l.replace(/לשלוח בווטסאפ[^:]*:\s*$/, '').trim()).filter(Boolean).slice(0, 2).join(' · ');
             const late = t.due_date && t.due_date < today;
             return (
               <div key={t.id} style={{ background: ceo.surfaceRaised, borderRadius: '10px', padding: '10px 12px', display: 'flex', gap: '10px', alignItems: 'center', flexWrap: 'wrap' }}>
@@ -61,6 +63,11 @@ export default function TodayTasks() {
                   </div>
                   {note && <div style={{ fontSize: '12.5px', color: ceo.textSecondary, marginTop: '2px', lineHeight: 1.5 }}>{note}</div>}
                 </div>
+                {link && !wa && (
+                  <a href={link} target="_blank" rel="noopener noreferrer" style={{ background: ceo.accent, color: '#fff', borderRadius: 999, padding: '6px 14px', fontSize: '12.5px', fontWeight: 700, textDecoration: 'none', whiteSpace: 'nowrap' }}>
+                    לפתוח ←
+                  </a>
+                )}
                 {wa && (
                   <a href={wa} target="_blank" rel="noopener noreferrer" style={{ background: '#25D366', color: '#fff', borderRadius: 999, padding: '6px 14px', fontSize: '12.5px', fontWeight: 700, textDecoration: 'none', whiteSpace: 'nowrap' }}>
                     ווטסאפ עם נוסח מוכן

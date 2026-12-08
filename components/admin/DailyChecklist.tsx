@@ -35,11 +35,13 @@ export default function DailyChecklist() {
         get('/api/admin/warm-outreach'),
         get('/api/admin/new-members'),
         supabase.from('trial_watch').select('needs_shiran'),
-        supabase.from('ceo_tasks').select('id', { count: 'exact', head: true }).is('done_at', null).is('deleted_at', null).lte('due_date', today),
+        supabase.from('ceo_tasks').select('id', { count: 'exact', head: true }).is('done_at', null).is('deleted_at', null).lte('due_date', today).or('source.is.null,source.neq.swing'),
         supabase.from('tasks').select('id', { count: 'exact', head: true }).eq('claude_status', 'needs_shiran').not('status', 'in', '(done,cancelled)'),
         supabase.from('admin_dismissals').select('item_id').like('item_id', 'pushkit-%'),
         get('/api/admin/ceo-metrics'),
       ]);
+      // רשימת הסווינג של השבוע (סוכן הסווינג, חמישי בלילה → משימה לשישי)
+      const { data: swingT } = await supabase.from('ceo_tasks').select('id, note, done_at').eq('source', 'swing').is('deleted_at', null).lte('due_date', today).gte('due_date', new Date(Date.now() - 3 * 864e5).toISOString().slice(0, 10)).order('due_date', { ascending: false }).limit(1);
       try { setChecked(JSON.parse(kv.data?.value || '[]')); } catch { setChecked([]); }
 
       const list: Item[] = [];
@@ -66,6 +68,11 @@ export default function DailyChecklist() {
         const g = (metrics?.goals || []).find((x: { key: string }) => x.key === 'lead_push');
         const cur = typeof g?.current === 'number' ? g.current : null;
         list.push({ key: 'push', label: `משימת העל: 50 מקבלים התראות${cur !== null ? ` (${cur}/${PUSH_GOAL})` : ''}`, detail: due.length ? `הודעה ${due.map((id) => id.slice(1)).join(', ')} לקבוצה עוד לא סומנה כנשלחה` : 'ההודעות לקבוצה עד היום נשלחו', href: '/admin/push-campaign', count: due.length, autoDone: due.length === 0 });
+      }
+      if (swingT && swingT.length) {
+        const st = swingT[0] as { note: string | null; done_at: string | null };
+        const url = st.note?.match(/https:\/\/claude\.ai\/artifact\/\S+/)?.[0] || 'https://claude.ai/artifact/HkiRVtXLWr1qPivpwk51ZC';
+        list.push({ key: 'swing', label: 'רשימת הסווינג של השבוע - לעבור לפני הפתיחה', detail: (st.note || '').split('\n')[0].slice(0, 140), href: url, count: st.done_at ? 0 : 1, autoDone: !!st.done_at });
       }
       list.push({ key: 'today_tasks', label: 'משימות "לעשות היום"', detail: 'כל מה שנקבע להיום או באיחור', href: '#today-tasks', count: ceoT.count ?? 0, autoDone: (ceoT.count ?? 0) === 0 });
       setItems(list);
@@ -110,10 +117,13 @@ export default function DailyChecklist() {
               style={{ width: 26, height: 26, flexShrink: 0, borderRadius: 8, border: `2px ${empty ? 'dashed' : 'solid'} ${done ? ceo.success : ceo.border}`, background: done ? ceo.success : 'transparent', color: empty ? ceo.textTertiary : '#fff', fontSize: 15, fontWeight: 800, cursor: empty ? 'default' : 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 0 }}>
               {done ? '✓' : empty ? '–' : ''}
             </button>
-            {it.href.startsWith('#')
+            {it.href.startsWith('http')
+              ? <a href={it.href} target="_blank" rel="noopener noreferrer" style={{ flex: 1, minWidth: 0, textDecoration: 'none', color: 'inherit' }}>{inner}</a>
+              : it.href.startsWith('#')
               ? <a href={it.href} style={{ flex: 1, minWidth: 0, textDecoration: 'none', color: 'inherit' }}>{inner}</a>
               : <Link href={it.href} style={{ flex: 1, minWidth: 0, textDecoration: 'none', color: 'inherit' }}>{inner}</Link>}
-            {!done && !empty && <Link href={it.href.startsWith('#') ? `/admin${it.href}` : it.href} style={{ fontSize: 13, color: ceo.accent, fontWeight: 700, textDecoration: 'none', flexShrink: 0 }}>לטפל ←</Link>}
+            {!done && !empty && it.href.startsWith('http') && <a href={it.href} target="_blank" rel="noopener noreferrer" style={{ fontSize: 13, color: ceo.accent, fontWeight: 700, textDecoration: 'none', flexShrink: 0 }}>לפתוח ←</a>}
+            {!done && !empty && !it.href.startsWith('http') && <Link href={it.href.startsWith('#') ? `/admin${it.href}` : it.href} style={{ fontSize: 13, color: ceo.accent, fontWeight: 700, textDecoration: 'none', flexShrink: 0 }}>לטפל ←</Link>}
           </div>
         );
       })}
