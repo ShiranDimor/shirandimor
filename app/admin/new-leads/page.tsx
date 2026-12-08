@@ -251,9 +251,17 @@ export default function NewLeadsPage() {
 
   const steps = STEP_ORDER.map((s) => ({ s, list: (leads || []).filter((l) => l.step === s) })).filter((x) => x.list.length);
 
+  // הגעה מהצ'קליסט בלוח (#warm, #leads...) - גוללים לחלק אחרי שהנתונים נטענו
+  useEffect(() => {
+    if (leads === null || typeof window === 'undefined' || !window.location.hash) return;
+    const id = window.location.hash.slice(1);
+    const t = setTimeout(() => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' }), id === 'warm' ? 1500 : 300);
+    return () => clearTimeout(t);
+  }, [leads]);
+
   return (
     <CeoShell title="📲 לידים חדשים" subtitle="ליד שמתקרר קשה להזיז - רוב מי שמשלם מחליט ב-1-3 הימים הראשונים">
-      <NewMembers />
+      <div id="new-members" style={{ scrollMarginTop: 80 }}><NewMembers /></div>
       <details style={{ fontSize: 13, color: ceo.textSecondary, lineHeight: 1.7, margin: '0 2px 12px' }}>
         <summary style={{ cursor: 'pointer' }}>איך זה עובד?</summary>
         &quot;💬 לפתוח ווטסאפ&quot; - הצ&apos;אט נפתח עם ההודעה כבר כתובה, ושולחים. אחר כך &quot;✓ נשלח&quot;, והליד חוזר לכאן כשמגיע זמן ההודעה הבאה:
@@ -264,7 +272,7 @@ export default function NewLeadsPage() {
         <br />מי שהתחיל לשלם ולא סיים קופץ לראש הרשימה מיד, בכל שלב. אחרי 8 הודעות בלי תשובה (בערך חודש) מפסיקים לכתוב, ואת מחליטה מה הלאה.
       </details>
       {pushLeads.length > 0 && (
-        <div style={{ background: ceo.successBg, border: `1px solid ${ceo.success}`, borderRadius: 14, padding: '14px 18px', marginBottom: 14 }}>
+        <div id="on-push" style={{ scrollMarginTop: 80, background: ceo.successBg, border: `1px solid ${ceo.success}`, borderRadius: 14, padding: '14px 18px', marginBottom: 14 }}>
           <div style={{ fontSize: 15, fontWeight: 800, color: ceo.success, marginBottom: 4 }}>🔔 הפעילו התראות - להוסיף לקבוצת הווטסאפ</div>
           <div style={{ fontSize: 13, color: ceo.textSecondary, marginBottom: 10, lineHeight: 1.6 }}>בפרטי כבר לא כותבים להם - ההתראות מגיעות לבד. נשאר רק להוסיף אותם לקבוצה ידנית, ואז ללחוץ &quot;הוספתי לקבוצה&quot; - הכרטיס עובר במאנדיי ל&quot;בווטאפ אבל לא מנוי&quot;.</div>
           {pushLeads.map((p) => (
@@ -279,6 +287,7 @@ export default function NewLeadsPage() {
         </div>
       )}
       {err && <div style={{ background: ceo.dangerBg, color: ceo.danger, borderRadius: 10, padding: '10px 14px', marginBottom: 12, fontSize: 14 }}>{err} <button onClick={load} style={{ background: 'none', border: 'none', color: 'inherit', textDecoration: 'underline', cursor: 'pointer', fontFamily: 'inherit' }}>לנסות שוב</button></div>}
+      <div id="leads" style={{ scrollMarginTop: 80 }} />
       {leads === null ? (
         <div style={{ color: ceo.textTertiary, fontSize: 14 }}>טוען את הלידים ממאנדיי…</div>
       ) : leads.length === 0 && !err ? (
@@ -291,7 +300,7 @@ export default function NewLeadsPage() {
           </div>
         ))
       )}
-      <WarmOutreach />
+      <div id="warm" style={{ scrollMarginTop: 80 }}><WarmOutreach /></div>
     </CeoShell>
   );
 }

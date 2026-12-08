@@ -54,11 +54,11 @@ export default function DailyChecklist() {
 
       list.push({ key: 'requests', label: 'בקשות מהצוות שמחכות לך', detail: 'אישור, תיקון או "לא צריך" - בראש הלוח', href: '#command-inbox', count: reqT.count ?? 0, autoDone: (reqT.count ?? 0) === 0 });
       list.push({ key: 'trial', label: 'מנויי ₪1 שצריכים אותך', detail: 'ווטסאפ אישי לפני החיוב הראשון - בכרטיס "החודש הראשון ב-₪1"', href: '#trial-watch', count: trialN, autoDone: trialN === 0 });
-      list.push({ key: 'members', label: 'מנויים חדשים לקבל בברכה', detail: 'הודעת פתיחה + צירוף לקבוצת המנויים', href: '/admin/new-leads', count: membersJ ? membersN : null, autoDone: membersJ ? membersN === 0 : false });
-      list.push({ key: 'leads_first', label: 'לידים חדשים - הודעה ראשונה', detail: 'הגיעו ועוד לא קיבלו ממך ווטסאפ', href: '/admin/new-leads', count: leadsJ ? firstN : null, autoDone: leadsJ ? firstN === 0 : false });
-      list.push({ key: 'leads_follow', label: 'לידים שכבר כתבת להם - הודעה נוספת', detail: 'לא ענו להודעה הקודמת, ועברו כמה ימים - הגיע הזמן להודעה הבאה ברצף (הנוסח מוכן)', href: '/admin/new-leads', count: leadsJ ? followN : null, autoDone: leadsJ ? followN === 0 : false });
-      list.push({ key: 'group', label: 'לידים שהפעילו התראות - להוסיף לקבוצת הווטסאפ', detail: 'הפעילו התראות באתר אבל הם עוד לא בקבוצת "מדברים עסקאות" - מוסיפים אותם ידנית ומסמנים "הוספתי"', href: '/admin/new-leads', count: leadsJ ? groupN : null, autoDone: leadsJ ? groupN === 0 : false });
-      if (warmJ && !warmJ.offerOver) list.push({ key: 'warm', label: `פנייה אישית ללידים חמים - ${sentToday}/15 היום`, detail: 'הודעה אישית עם ההצעה של ₪1 עד 31.12', href: '/admin/new-leads', count: warmLeft, autoDone: warmLeft === 0 });
+      list.push({ key: 'members', label: 'מנויים חדשים לקבל בברכה', detail: 'הודעת פתיחה + צירוף לקבוצת המנויים', href: '/admin/new-leads#new-members', count: membersJ ? membersN : null, autoDone: membersJ ? membersN === 0 : false });
+      list.push({ key: 'leads_first', label: 'לידים חדשים - הודעה ראשונה', detail: 'הגיעו ועוד לא קיבלו ממך ווטסאפ', href: '/admin/new-leads#leads', count: leadsJ ? firstN : null, autoDone: leadsJ ? firstN === 0 : false });
+      list.push({ key: 'leads_follow', label: 'לידים שכבר כתבת להם - הודעה נוספת', detail: 'לא ענו להודעה הקודמת, ועברו כמה ימים - הגיע הזמן להודעה הבאה ברצף (הנוסח מוכן)', href: '/admin/new-leads#leads', count: leadsJ ? followN : null, autoDone: leadsJ ? followN === 0 : false });
+      list.push({ key: 'group', label: 'לידים שהפעילו התראות - להוסיף לקבוצת הווטסאפ', detail: 'הפעילו התראות באתר אבל הם עוד לא בקבוצת "מדברים עסקאות" - מוסיפים אותם ידנית ומסמנים "הוספתי"', href: '/admin/new-leads#on-push', count: leadsJ ? groupN : null, autoDone: leadsJ ? groupN === 0 : false });
+      if (warmJ && !warmJ.offerOver) list.push({ key: 'warm', label: `פנייה אישית ללידים חמים - ${sentToday}/15 היום`, detail: 'הודעה אישית עם ההצעה של ₪1 עד 31.12 - הרשימה בתחתית עמוד הלידים', href: '/admin/new-leads#warm', count: warmLeft, autoDone: warmLeft === 0 });
       if (today <= PUSH_CAMPAIGN_END) {
         const sent = new Set((pushKit.data || []).map((d: { item_id: string }) => d.item_id.replace('pushkit-', '')));
         const dow = new Date(`${today}T12:00:00+02:00`).getDay();
