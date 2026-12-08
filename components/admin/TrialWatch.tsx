@@ -39,7 +39,7 @@ function message(m: M): string {
   } else {
     lines.push(`עוד לא יצא לך להתחיל את *מסלול הסוחר שלי* - 10 תחנות קצרות, מהבסיס ועד העסקה הראשונה. התחנה הראשונה לוקחת כמה דקות:\n\n${SITE}/path`);
   }
-  if (!m.neverLoggedIn && m.notSeenDays !== null && m.notSeenDays >= 7 && m.pathPassed > 0) lines.push(`ובינתיים נפתחו עסקאות חדשות - הכול מחכה באתר:\n\n${SITE}/portfolio`);
+  if (!m.neverLoggedIn && m.notSeenDays !== null && m.notSeenDays >= 7) lines.push(`ובינתיים נפתחו עסקאות חדשות - הכול מחכה באתר:\n\n${SITE}/portfolio`);
   if (!m.pushOk) lines.push(`ועוד דבר קטן שעושה הבדל גדול - *להפעיל התראות*, ככה כל עסקה שאני פותחת מגיעה ישר לנייד:\n\n${SITE}/alerts`);
   else if (m.missing.includes('ההתראות לא מגיעות לטלפון')) lines.push(`שמתי לב שההתראות לא מגיעות לטלפון שלך בימים האחרונים - שווה להפעיל אותן מחדש, חצי דקה:\n\n${SITE}/alerts`);
   const charge = m.daysLeft <= 10 ? `\n\nרק שיהיה לך בראש - החודש הראשון ב-₪1 מסתיים ב-${he(m.chargeOn)}. אם משהו חסר לך או לא ברור, זה בדיוק הזמן לכתוב לי.` : '';
