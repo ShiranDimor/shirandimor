@@ -56,8 +56,8 @@ export default function DailyChecklist() {
       list.push({ key: 'trial', label: 'מנויי ₪1 שצריכים אותך', detail: 'ווטסאפ אישי לפני החיוב הראשון - בכרטיס "החודש הראשון ב-₪1"', href: '#trial-watch', count: trialN, autoDone: trialN === 0 });
       list.push({ key: 'members', label: 'מנויים חדשים לקבל בברכה', detail: 'הודעת פתיחה + צירוף לקבוצת המנויים', href: '/admin/new-leads', count: membersJ ? membersN : null, autoDone: membersJ ? membersN === 0 : false });
       list.push({ key: 'leads_first', label: 'לידים חדשים - הודעה ראשונה', detail: 'הגיעו ועוד לא קיבלו ממך ווטסאפ', href: '/admin/new-leads', count: leadsJ ? firstN : null, autoDone: leadsJ ? firstN === 0 : false });
-      list.push({ key: 'leads_follow', label: 'לידים - הודעת המשך', detail: 'מי שהגיע להודעה הבאה ברצף', href: '/admin/new-leads', count: leadsJ ? followN : null, autoDone: leadsJ ? followN === 0 : false });
-      list.push({ key: 'group', label: 'הפעילו התראות - להוסיף לקבוצת הווטסאפ', detail: 'להוסיף ידנית ולסמן "הוספתי"', href: '/admin/new-leads', count: leadsJ ? groupN : null, autoDone: leadsJ ? groupN === 0 : false });
+      list.push({ key: 'leads_follow', label: 'לידים שכבר כתבת להם - הודעה נוספת', detail: 'לא ענו להודעה הקודמת, ועברו כמה ימים - הגיע הזמן להודעה הבאה ברצף (הנוסח מוכן)', href: '/admin/new-leads', count: leadsJ ? followN : null, autoDone: leadsJ ? followN === 0 : false });
+      list.push({ key: 'group', label: 'לידים שהפעילו התראות - להוסיף לקבוצת הווטסאפ', detail: 'הפעילו התראות באתר אבל הם עוד לא בקבוצת "מדברים עסקאות" - מוסיפים אותם ידנית ומסמנים "הוספתי"', href: '/admin/new-leads', count: leadsJ ? groupN : null, autoDone: leadsJ ? groupN === 0 : false });
       if (warmJ && !warmJ.offerOver) list.push({ key: 'warm', label: `פנייה אישית ללידים חמים - ${sentToday}/15 היום`, detail: 'הודעה אישית עם ההצעה של ₪1 עד 31.12', href: '/admin/new-leads', count: warmLeft, autoDone: warmLeft === 0 });
       if (today <= PUSH_CAMPAIGN_END) {
         const sent = new Set((pushKit.data || []).map((d: { item_id: string }) => d.item_id.replace('pushkit-', '')));
@@ -79,37 +79,41 @@ export default function DailyChecklist() {
   }
 
   if (!items) return null;
-  const isDone = (it: Item) => it.autoDone || checked.includes(it.key);
-  const doneN = items.filter(isDone).length;
-  const ordered = [...items.filter((i) => !isDone(i)), ...items.filter(isDone)];
+  // וי = רק מה שהיא סימנה, או מה שהיה בו משהו היום והתרוקן. שורה שאין בה כלום כרגע = "אין כרגע" (לא וי) - שירן 8.12
+  const isDone = (it: Item) => checked.includes(it.key);
+  const isEmpty = (it: Item) => it.autoDone && !checked.includes(it.key);
+  const active = items.filter((i) => !isEmpty(i));
+  const doneN = active.filter(isDone).length;
+  const ordered = [...items.filter((i) => !isDone(i) && !isEmpty(i)), ...items.filter(isDone), ...items.filter(isEmpty)];
 
   return (
     <div style={{ background: ceo.surface, border: `1px solid ${ceo.border}`, borderRadius: 14, marginBottom: 16, overflow: 'hidden' }}>
       <div style={{ padding: '14px 16px 10px', display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: 10, flexWrap: 'wrap' }}>
         <div style={{ fontSize: 17, fontWeight: 800 }}>הצ&apos;קליסט של היום</div>
-        <div style={{ fontSize: 13.5, fontWeight: 700, color: doneN === items.length ? ceo.success : ceo.textSecondary }}>{doneN === items.length ? 'הכול בוצע - יום מעולה ✓' : `${doneN} מתוך ${items.length} בוצעו`}</div>
+        <div style={{ fontSize: 13.5, fontWeight: 700, color: doneN === items.length ? ceo.success : ceo.textSecondary }}>{doneN === active.length ? 'הכול בוצע - יום מעולה ✓' : `${doneN} מתוך ${active.length} בוצעו`}</div>
       </div>
-      <div style={{ height: 4, background: ceo.borderSoft }}><div style={{ width: `${Math.round((doneN / items.length) * 100)}%`, height: '100%', background: ceo.success }} /></div>
+      <div style={{ height: 4, background: ceo.borderSoft }}><div style={{ width: `${active.length ? Math.round((doneN / active.length) * 100) : 100}%`, height: '100%', background: ceo.success }} /></div>
       {ordered.map((it, i) => {
         const done = isDone(it);
+        const empty = isEmpty(it);
         const inner = (
           <>
-            <div style={{ fontSize: 14.5, fontWeight: 700, textDecoration: done ? 'line-through' : 'none', color: done ? ceo.textTertiary : 'inherit' }}>
+            <div style={{ fontSize: 14.5, fontWeight: 700, textDecoration: done ? 'line-through' : 'none', color: done || empty ? ceo.textTertiary : 'inherit' }}>
               {it.label}{!done && it.count !== null && it.count > 0 && <span style={{ marginInlineStart: 8, fontSize: 12.5, borderRadius: 999, padding: '1px 9px', background: ceo.accentSoft, color: ceo.accent }}>{it.count}</span>}
             </div>
-            {!done && <div style={{ fontSize: 12.5, color: ceo.textSecondary, marginTop: 1 }}>{it.detail}</div>}
+            {empty ? <div style={{ fontSize: 12.5, color: ceo.textTertiary, marginTop: 1 }}>אין כרגע מה לעשות כאן</div> : !done && <div style={{ fontSize: 12.5, color: ceo.textSecondary, marginTop: 1 }}>{it.detail}</div>}
           </>
         );
         return (
           <div key={it.key} style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '10px 16px', borderTop: i ? `1px solid ${ceo.borderSoft}` : 'none' }}>
-            <button onClick={() => !it.autoDone && toggle(it.key)} aria-label={done ? 'בוצע' : 'לסמן בוצע'} title={it.autoDone ? 'סומן לבד - אין מה לעשות כאן כרגע' : done ? 'לבטל סימון' : 'לסמן בוצע'}
-              style={{ width: 26, height: 26, flexShrink: 0, borderRadius: 8, border: `2px solid ${done ? ceo.success : ceo.border}`, background: done ? ceo.success : 'transparent', color: '#fff', fontSize: 15, fontWeight: 800, cursor: it.autoDone ? 'default' : 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 0 }}>
-              {done ? '✓' : ''}
+            <button onClick={() => !empty && toggle(it.key)} aria-label={done ? 'בוצע' : 'לסמן בוצע'} title={empty ? 'אין כרגע מה לעשות כאן' : done ? 'לבטל סימון' : 'לסמן בוצע'}
+              style={{ width: 26, height: 26, flexShrink: 0, borderRadius: 8, border: `2px ${empty ? 'dashed' : 'solid'} ${done ? ceo.success : ceo.border}`, background: done ? ceo.success : 'transparent', color: empty ? ceo.textTertiary : '#fff', fontSize: 15, fontWeight: 800, cursor: empty ? 'default' : 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 0 }}>
+              {done ? '✓' : empty ? '–' : ''}
             </button>
             {it.href.startsWith('#')
               ? <a href={it.href} style={{ flex: 1, minWidth: 0, textDecoration: 'none', color: 'inherit' }}>{inner}</a>
               : <Link href={it.href} style={{ flex: 1, minWidth: 0, textDecoration: 'none', color: 'inherit' }}>{inner}</Link>}
-            {!done && <Link href={it.href.startsWith('#') ? `/admin${it.href}` : it.href} style={{ fontSize: 13, color: ceo.accent, fontWeight: 700, textDecoration: 'none', flexShrink: 0 }}>לטפל ←</Link>}
+            {!done && !empty && <Link href={it.href.startsWith('#') ? `/admin${it.href}` : it.href} style={{ fontSize: 13, color: ceo.accent, fontWeight: 700, textDecoration: 'none', flexShrink: 0 }}>לטפל ←</Link>}
           </div>
         );
       })}
