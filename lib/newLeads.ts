@@ -82,7 +82,9 @@ function kindOf(answer: string, campaign: string, status: string): LeadKind {
   if (/התחיל תשלום|בדרך לתשלום/.test(campaign) || status === 'התחיל תשלום ולא שילם') return 'abandoned_payment';
   if (/יש לי תיק, אבל|לא באמת יודע/.test(answer)) return 'has_portfolio';
   if (/כבר משקיע|כבר_משקיע|ורוצה להשתפר|מנהל\/ת אותו באופן עצמאי/.test(answer)) return 'improving';
-  if (/אין לי תיק|מתחיל\/ה מאפס|מאפס|איך מתחילים/.test(answer)) return 'starting';
+  // טפסי ה-₪1 (שאלת "כמה ניסיון יש לך במסחר?") - נוספו לסנכרון עם טופס ה-A/B של 9.12
+  if (/סוחר פעיל|סוחר\/ת פעיל|קצת ניסיון|ניסיתי לבד/.test(answer)) return 'improving';
+  if (/אין לי תיק|מתחיל\/ה מאפס|מאפס|איך מתחילים|בלי ניסיון|אפס/.test(answer)) return 'starting';
   return 'generic';
 }
 
