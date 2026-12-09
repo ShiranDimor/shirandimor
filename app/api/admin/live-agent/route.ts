@@ -29,6 +29,21 @@ export async function POST(request: Request) {
   if (!(await requireAdmin(request))) return NextResponse.json({ error: 'אין הרשאת ניהול' }, { status: 403 });
   const body = await request.json().catch(() => ({}));
   const text = String(body.text || '').trim().slice(0, 3000);
+  // תשובה לשאלה של הסוכן (status='needs_shiran'): מחזירים את אותה בקשה לתור עם התשובה, בלי לפתוח חדשה
+  const replyTo = Number(body.replyTo) || 0;
+  if (replyTo && text) {
+    const { data: r } = await supabaseAdmin.from('live_requests').select('id, task_id').eq('id', replyTo).maybeSingle();
+    if (!r) return NextResponse.json({ error: 'הבקשה לא נמצאה' }, { status: 404 });
+    if (r.task_id) {
+      const { data: t } = await supabaseAdmin.from('tasks').select('claude_note').eq('id', r.task_id).maybeSingle();
+      await supabaseAdmin.from('tasks').update({
+        claude_status: 'queued', status: 'new', claude_requested_at: new Date().toISOString(), updated_at: new Date().toISOString(),
+        claude_note: `${t?.claude_note || ''}\n✏️ שירן ענתה (${new Date().toLocaleString('he-IL', { timeZone: 'Asia/Jerusalem' })}): ${text}`.trim(),
+      }).eq('id', r.task_id);
+    }
+    await supabaseAdmin.from('live_requests').update({ status: 'queued', result: `התשובה שלך: ${text}`, updated_at: new Date().toISOString() }).eq('id', replyTo);
+    return NextResponse.json({ ok: true, id: replyTo });
+  }
   const liveId = typeof body.liveId === 'string' && /^[0-9a-f-]{36}$/.test(body.liveId) ? body.liveId : null;
   const fileUrl = typeof body.fileUrl === 'string' && body.fileUrl.startsWith('https://') ? body.fileUrl : null;
   const fileName = fileUrl ? String(body.fileName || '').slice(0, 200) : null;

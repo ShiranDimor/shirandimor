@@ -21,6 +21,7 @@ export default function LivesAgentPanel() {
   const [file, setFile] = useState<File | null>(null);
   const [busy, setBusy] = useState('');
   const [msg, setMsg] = useState('');
+  const [reply, setReply] = useState<Record<number, string>>({});
 
   async function load() {
     const res = await fetch('/api/admin/live-agent', { headers: { Authorization: `Bearer ${await token()}` } });
@@ -47,6 +48,13 @@ export default function LivesAgentPanel() {
     setText(''); setFile(null);
     setMsg('קיבלתי. סוכן הלייבים מתחיל בריצה הקרובה (עד שעה), והתוצאה תופיע כאן.');
     load();
+  }
+
+  async function answer(id: number) {
+    const t = (reply[id] || '').trim();
+    if (!t) return;
+    const res = await fetch('/api/admin/live-agent', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${await token()}` }, body: JSON.stringify({ replyTo: id, text: t }) });
+    if (res.ok) { setReply((r) => ({ ...r, [id]: '' })); load(); }
   }
 
   const box: React.CSSProperties = { background: ceo.surfaceRaised, borderRadius: 12, padding: 14, color: ceo.textPrimary };
@@ -87,6 +95,7 @@ export default function LivesAgentPanel() {
               <span style={{ color: ceo.textTertiary, whiteSpace: 'nowrap' }}>{fmt(l.scheduled_at)}</span>
               <span style={{ flex: 1 }}>{l.title}</span>
               {l.slides_url ? <a href={l.slides_url} target="_blank" rel="noopener noreferrer" style={{ color: ceo.success, fontWeight: 600 }}>✓ מצגת</a> : <span style={{ color: ceo.textTertiary }}>אין מצגת</span>}
+              {l.prep_notes && <div style={{ flexBasis: '100%', color: ceo.textSecondary, fontSize: 12, whiteSpace: 'pre-line' }}>{l.prep_notes}</div>}
             </div>
           ))}
           {d.past.length > 0 && (
@@ -111,6 +120,14 @@ export default function LivesAgentPanel() {
               <div style={{ fontSize: 12.5, marginTop: 2, color: r.status === 'done' ? ceo.success : r.status === 'needs_shiran' ? ceo.warning : ceo.textSecondary }}>
                 {r.status === 'done' ? <>בוצע{r.result ? <>: {linkify(r.result)}</> : ''}</> : r.status === 'needs_shiran' ? `שאלה אלייך: ${r.result || ''}` : r.status === 'working' ? 'בעבודה עכשיו' : 'בתור - יבוצע בריצה הקרובה'}
               </div>
+              {r.status === 'needs_shiran' && (
+                <div style={{ display: 'flex', gap: 6, marginTop: 6 }}>
+                  <input value={reply[r.id] || ''} onChange={(e) => setReply((x) => ({ ...x, [r.id]: e.target.value }))} placeholder="התשובה שלך…"
+                    style={{ flex: 1, border: `1px solid ${ceo.border}`, borderRadius: 8, padding: '6px 10px', fontSize: 13, fontFamily: 'inherit', background: ceo.surface, color: ceo.textPrimary }} />
+                  <button type="button" onClick={() => answer(r.id)} disabled={!(reply[r.id] || '').trim()}
+                    style={{ background: ceo.accent, color: '#fff', border: 'none', borderRadius: 999, padding: '6px 14px', fontSize: 12.5, cursor: 'pointer', fontFamily: 'inherit' }}>לענות</button>
+                </div>
+              )}
             </div>
           ))}
         </div>

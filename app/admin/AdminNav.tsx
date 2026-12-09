@@ -13,7 +13,7 @@ const MAIN = [
   { href: '/admin/trades', ic: '📈', label: 'התיק שלי', badgeKey: 'trades' },
   { href: '/admin/announcements', ic: '📌', label: 'לוח מודעות' },
   { href: '/admin/lessons', ic: '🎓', label: 'שיעורים' },
-  { href: '/admin/lives', ic: '🎥', label: 'מפגשים' },
+  { href: '/admin/lives', ic: '🎥', label: 'לייבים' },
   { href: '/admin/subscribers', ic: '👥', label: 'מנויים' },
   { href: '/admin/mentoring', ic: '🧭', label: 'ליווי אישי' },
   { href: '/admin/marketing', ic: '📣', label: 'שיווק' },
