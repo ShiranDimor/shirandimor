@@ -3,6 +3,7 @@
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { supabase } from '@/lib/supabase';
+import LivesAgentPanel from '@/components/admin/LivesAgentPanel';
 
 type Live = {
   id: string;
@@ -419,6 +420,7 @@ export default function AdminLivesPage() {
       </header>
 
       <div className="section-label"><h2>ניהול מפגשים</h2><span className="count">{lives.length}</span></div>
+      <LivesAgentPanel />
 
       <div className="tp-question-card">
         <div className="tp-question-title">{editingId ? 'עריכת מפגש' : 'הוספת מפגש חדש'}</div>
