@@ -8,7 +8,7 @@ import { RETENTION_TEMPLATES, type RetentionKind } from '@/lib/retentionTemplate
 import { GOAL_LABEL } from '@/lib/memberGoals';
 import { personalWaText, waLinkFor } from '@/lib/retentionWhatsApp';
 
-type Row = { id: string; name: string; phone: string | null; dayN: number; goals: string[]; level: 'green' | 'orange' | 'red'; reasons: string[]; daysSinceSeen: number | null; pushOk: boolean; firstChargeDate: string | null; lastMessage: { kind: string; created_at: string; seen_at: string | null; clicked_at: string | null } | null };
+type Row = { id: string; name: string; phone: string | null; dayN: number; goals: string[]; level: 'green' | 'orange' | 'red'; reasons: string[]; daysSinceSeen: number | null; pushOk: boolean; firstChargeDate: string | null; lastMessage: { kind: string; created_at: string; seen_at: string | null; clicked_at: string | null } | null; lastWa: string | null };
 type Board = { autoSend: boolean; lastRun: { summary: string; ran_at: string } | null; planned: { name: string; kind: string }[]; rows: Row[] };
 const LEVEL: Record<string, { label: string; color: string; bg: string }> = {
   red: { label: 'דורש טיפול', color: ceo.danger, bg: 'rgba(220,38,38,0.10)' },
@@ -43,6 +43,21 @@ export default function RetentionPage() {
     .sort((a, b) => ({ red: 0, orange: 1, green: 2 }[a.level] - { red: 0, orange: 1, green: 2 }[b.level]) || a.dayN - b.dayN);
   const count = (l: string) => (board?.rows || []).filter((r) => r.level === l).length;
   const cell: React.CSSProperties = { padding: '10px 8px', borderBottom: `1px solid ${ceo.borderSoft}`, fontSize: 13, verticalAlign: 'top', textAlign: 'right' };
+
+  // "✓ שלחתי" - נרשם אצלנו ובעמודת "שלחתי ווטסאפ" במאנדיי (השרת לא שולח כלום בווטסאפ)
+  async function markSent(r: Row) {
+    setBusy(r.id);
+    const { data: { session } } = await supabase.auth.getSession();
+    const res = await fetch('/api/admin/trial-watch', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${session?.access_token}` },
+      body: JSON.stringify({ id: r.id }),
+    });
+    setBusy(null);
+    if (!res.ok) { setErr('הסימון לא נשמר - כדאי לנסות שוב'); return; }
+    const now = new Date().toISOString();
+    setBoard((b) => b && { ...b, rows: b.rows.map((x) => (x.id === r.id ? { ...x, lastWa: now } : x)) });
+  }
 
   async function sendTest(kind: RetentionKind) {
     setBusy(kind); setMsg('');
@@ -99,7 +114,16 @@ export default function RetentionPage() {
                       <td style={{ ...cell, color: ceo.textSecondary }}>{r.goals.length ? r.goals.map((g) => GOAL_LABEL[g] || g).join(' · ') : <span style={{ color: ceo.textTertiary }}>עוד לא ענה</span>}</td>
                       <td style={cell}>{r.daysSinceSeen === null ? '—' : r.daysSinceSeen === 0 ? 'היום' : r.daysSinceSeen === 1 ? 'אתמול' : `לפני ${r.daysSinceSeen} ימים`}{!r.pushOk && <div style={{ color: ceo.danger, fontSize: 12 }}>בלי התראות</div>}</td>
                       <td style={{ ...cell, color: ceo.textSecondary }}>{r.lastMessage ? `${KIND_LABEL[r.lastMessage.kind] || r.lastMessage.kind} · ${fmtD(r.lastMessage.created_at)}${r.lastMessage.clicked_at ? ' · לחץ' : r.lastMessage.seen_at ? ' · ראה' : ''}` : '—'}</td>
-                      <td style={cell}>{link && <a href={link} target="_blank" rel="noopener noreferrer" style={{ color: ceo.accent, fontWeight: 600, textDecoration: 'none', whiteSpace: 'nowrap' }}>לכתוב בווטסאפ</a>}</td>
+                      <td style={{ ...cell, whiteSpace: 'nowrap' }}>
+                        {r.lastWa && <div style={{ color: ceo.success, fontSize: 12, fontWeight: 600, marginBottom: 4 }}>✓ כתבת {fmtD(r.lastWa)}</div>}
+                        {link && <a href={link} target="_blank" rel="noopener noreferrer" style={{ color: ceo.accent, fontWeight: 600, textDecoration: 'none' }}>לכתוב בווטסאפ</a>}
+                        {link && (
+                          <button type="button" onClick={() => markSent(r)} disabled={busy !== null}
+                            style={{ display: 'block', marginTop: 6, background: 'none', border: `1px solid ${ceo.border}`, borderRadius: 999, padding: '3px 10px', fontSize: 12, cursor: 'pointer', fontFamily: 'inherit', color: ceo.textSecondary }}>
+                            {busy === r.id ? 'שומרים…' : '✓ שלחתי'}
+                          </button>
+                        )}
+                      </td>
                     </tr>
                   );
                 })}
