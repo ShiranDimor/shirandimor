@@ -1,0 +1,206 @@
+{
+ "theme": "light",
+ "track": 4,
+ "scenes": [
+  {
+   "dur": 3.6,
+   "items": [
+    {
+     "text": "26 ימים חיכיתי ליעד",
+     "size": 120,
+     "font": "frank",
+     "w": 800,
+     "color": "fg",
+     "at": 0,
+     "mark": true
+    }
+   ]
+  },
+  {
+   "dur": 4.2,
+   "items": [
+    {
+     "text": "CAR · נכנסתי ב-4.11",
+     "size": 58,
+     "font": "rubik",
+     "w": 700,
+     "color": "teal",
+     "at": 0,
+     "mark": false
+    },
+    {
+     "gap": 30
+    },
+    {
+     "text": "סטופ ויעד - נקבעו לפני הכניסה",
+     "size": 72,
+     "font": "rubik",
+     "w": 700,
+     "color": "fg",
+     "at": 0.5,
+     "mark": true
+    }
+   ]
+  },
+  {
+   "dur": 8.6,
+   "items": [
+    {
+     "ladder": {
+      "symbol": "CAR",
+      "entry": 120.07,
+      "stop": 95,
+      "target": 145,
+      "exit": 145.03,
+      "exit_label": "30.11 · יצאתי ביעד"
+     },
+     "at": 0
+    }
+   ]
+  },
+  {
+   "dur": 5.8,
+   "items": [
+    {
+     "text": "סווינג זה לא עסקה חדשה כל יום.",
+     "size": 72,
+     "font": "rubik",
+     "w": 700,
+     "color": "fg",
+     "at": 0,
+     "mark": false
+    },
+    {
+     "gap": 30
+    },
+    {
+     "text": "בוחרים נקודה, שמים סטופ ויעד",
+     "size": 68,
+     "font": "rubik",
+     "w": 500,
+     "color": "fg",
+     "at": 1.0,
+     "mark": false
+    },
+    {
+     "text": "ונותנים לזמן לעבוד.",
+     "size": 68,
+     "font": "rubik",
+     "w": 700,
+     "color": "fg",
+     "at": 1.6,
+     "mark": true
+    }
+   ]
+  },
+  {
+   "dur": 4.8,
+   "items": [
+    {
+     "text": "לא צריך לשבת מול המסך בזמן הזה.",
+     "size": 70,
+     "font": "rubik",
+     "w": 700,
+     "color": "fg",
+     "at": 0,
+     "mark": false
+    },
+    {
+     "gap": 30
+    },
+    {
+     "text": "כשמשהו קורה - ההתראה מגיעה לטלפון.",
+     "size": 64,
+     "font": "rubik",
+     "w": 500,
+     "color": "muted",
+     "at": 1.0,
+     "mark": false
+    }
+   ]
+  },
+  {
+   "dur": 4.8,
+   "bg": "pink",
+   "items": [
+    {
+     "text": "הסבלנות היא חלק מהתוכנית. לא תוספת.",
+     "size": 100,
+     "font": "frank",
+     "w": 800,
+     "color": "fg",
+     "at": 0,
+     "mark": true
+    }
+   ]
+  },
+  {
+   "dur": 5.6,
+   "items": [
+    {
+     "text": "כל יום אני מראה כאן עסקה אמיתית",
+     "size": 62,
+     "font": "rubik",
+     "w": 600,
+     "color": "fg",
+     "at": 0,
+     "mark": false
+    },
+    {
+     "text": "שווה לעקוב",
+     "size": 62,
+     "font": "rubik",
+     "w": 700,
+     "color": "teal",
+     "at": 0.4,
+     "mark": false
+    },
+    {
+     "gap": 70
+    },
+    {
+     "text": "חודש ראשון בקהילה ב-₪1",
+     "size": 82,
+     "font": "frank",
+     "w": 800,
+     "color": "fg",
+     "at": 1.1,
+     "mark": true
+    },
+    {
+     "text": "עד 31.12",
+     "size": 52,
+     "font": "rubik",
+     "w": 500,
+     "color": "muted",
+     "at": 1.4,
+     "mark": false
+    },
+    {
+     "gap": 50
+    },
+    {
+     "text": "Shirandimor.com",
+     "size": 76,
+     "font": "rubik",
+     "w": 800,
+     "color": "pink",
+     "at": 1.9,
+     "mark": false
+    },
+    {
+     "gap": 60
+    },
+    {
+     "text": "זו לא המלצה. זו הדרך שלי.",
+     "size": 40,
+     "font": "rubik",
+     "w": 500,
+     "color": "muted",
+     "at": 2.4,
+     "mark": false
+    }
+   ]
+  }
+ ]
+}

@@ -1,0 +1,227 @@
+{
+ "theme": "light",
+ "track": 2,
+ "scenes": [
+  {
+   "dur": 3.6,
+   "items": [
+    {
+     "text": "הפסד שאני דווקא שלמה איתו",
+     "size": 112,
+     "font": "frank",
+     "w": 800,
+     "color": "fg",
+     "at": 0,
+     "mark": true
+    }
+   ]
+  },
+  {
+   "dur": 4.4,
+   "items": [
+    {
+     "text": "ORCL · נכנסתי ב-9.11",
+     "size": 58,
+     "font": "rubik",
+     "w": 700,
+     "color": "teal",
+     "at": 0,
+     "mark": false
+    },
+    {
+     "gap": 30
+    },
+    {
+     "text": "שלושה מספרים לפני הכניסה:",
+     "size": 68,
+     "font": "rubik",
+     "w": 600,
+     "color": "fg",
+     "at": 0.3,
+     "mark": false
+    },
+    {
+     "text": "כניסה, סטופ, יעד",
+     "size": 76,
+     "font": "rubik",
+     "w": 800,
+     "color": "fg",
+     "at": 1.0,
+     "mark": true
+    }
+   ]
+  },
+  {
+   "dur": 8.6,
+   "items": [
+    {
+     "ladder": {
+      "symbol": "ORCL",
+      "entry": 118.75,
+      "stop": 95,
+      "target": 145,
+      "exit": 95,
+      "exit_label": "7.12 · יצאתי בסטופ"
+     },
+     "at": 0
+    }
+   ]
+  },
+  {
+   "dur": 5.6,
+   "items": [
+    {
+     "text": "המניה לא הגיעה ליעד.",
+     "size": 72,
+     "font": "rubik",
+     "w": 700,
+     "color": "fg",
+     "at": 0,
+     "mark": false
+    },
+    {
+     "gap": 20
+    },
+    {
+     "text": "היא ירדה לסטופ - ויצאתי בדיוק שם.",
+     "size": 72,
+     "font": "rubik",
+     "w": 700,
+     "color": "fg",
+     "at": 1.0,
+     "mark": false
+    },
+    {
+     "gap": 40
+    },
+    {
+     "text": "הפסד בגודל שתכננתי מראש. ולא יותר.",
+     "size": 62,
+     "font": "rubik",
+     "w": 500,
+     "color": "muted",
+     "at": 2.2,
+     "mark": false
+    }
+   ]
+  },
+  {
+   "dur": 4.6,
+   "items": [
+    {
+     "text": "בלי \"אולי היא עוד תעלה\"",
+     "size": 70,
+     "font": "rubik",
+     "w": 600,
+     "color": "fg",
+     "at": 0,
+     "mark": false
+    },
+    {
+     "text": "בלי להזיז את הסטופ למטה",
+     "size": 70,
+     "font": "rubik",
+     "w": 600,
+     "color": "fg",
+     "at": 0.8,
+     "mark": false
+    },
+    {
+     "gap": 30
+    },
+    {
+     "text": "זה כל הסוד",
+     "size": 100,
+     "font": "frank",
+     "w": 800,
+     "color": "fg",
+     "at": 1.8,
+     "mark": true
+    }
+   ]
+  },
+  {
+   "dur": 5.0,
+   "bg": "pink",
+   "items": [
+    {
+     "text": "עסקה לפי התוכנית היא עסקה טובה. גם כשהיא מפסידה.",
+     "size": 94,
+     "font": "frank",
+     "w": 800,
+     "color": "fg",
+     "at": 0,
+     "mark": true
+    }
+   ]
+  },
+  {
+   "dur": 5.6,
+   "items": [
+    {
+     "text": "כל יום אני מראה כאן עסקה אמיתית",
+     "size": 62,
+     "font": "rubik",
+     "w": 600,
+     "color": "fg",
+     "at": 0,
+     "mark": false
+    },
+    {
+     "text": "שווה לעקוב",
+     "size": 62,
+     "font": "rubik",
+     "w": 700,
+     "color": "teal",
+     "at": 0.4,
+     "mark": false
+    },
+    {
+     "gap": 70
+    },
+    {
+     "text": "חודש ראשון בקהילה ב-₪1",
+     "size": 82,
+     "font": "frank",
+     "w": 800,
+     "color": "fg",
+     "at": 1.1,
+     "mark": true
+    },
+    {
+     "text": "עד 31.12",
+     "size": 52,
+     "font": "rubik",
+     "w": 500,
+     "color": "muted",
+     "at": 1.4,
+     "mark": false
+    },
+    {
+     "gap": 50
+    },
+    {
+     "text": "Shirandimor.com",
+     "size": 76,
+     "font": "rubik",
+     "w": 800,
+     "color": "pink",
+     "at": 1.9,
+     "mark": false
+    },
+    {
+     "gap": 60
+    },
+    {
+     "text": "זו לא המלצה. זו הדרך שלי.",
+     "size": 40,
+     "font": "rubik",
+     "w": 500,
+     "color": "muted",
+     "at": 2.4,
+     "mark": false
+    }
+   ]
+  }
+ ]
+}

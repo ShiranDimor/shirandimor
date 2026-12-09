@@ -1,0 +1,226 @@
+{
+ "theme": "dark",
+ "track": 5,
+ "scenes": [
+  {
+   "dur": 3.8,
+   "items": [
+    {
+     "text": "הפסדתי במניה הזאת. ונכנסתי אליה שוב.",
+     "size": 106,
+     "font": "frank",
+     "w": 800,
+     "color": "fg",
+     "at": 0,
+     "mark": true
+    }
+   ]
+  },
+  {
+   "dur": 9.0,
+   "items": [
+    {
+     "text": "CBRS · ארבע כניסות מאז יולי",
+     "size": 60,
+     "font": "rubik",
+     "w": 700,
+     "color": "teal",
+     "at": 0,
+     "mark": false
+    },
+    {
+     "gap": 50
+    },
+    {
+     "text": "יולי · יצאתי ברווח",
+     "size": 70,
+     "font": "rubik",
+     "w": 600,
+     "color": "fg",
+     "at": 0.8,
+     "mark": false
+    },
+    {
+     "gap": 18
+    },
+    {
+     "text": "ספטמבר · יצאתי ברווח",
+     "size": 70,
+     "font": "rubik",
+     "w": 600,
+     "color": "fg",
+     "at": 2.0,
+     "mark": false
+    },
+    {
+     "gap": 18
+    },
+    {
+     "text": "סוף ספטמבר · סטופ אחרי יום",
+     "size": 66,
+     "font": "rubik",
+     "w": 600,
+     "color": "pink",
+     "at": 3.2,
+     "mark": false
+    },
+    {
+     "gap": 18
+    },
+    {
+     "text": "23.11 · כניסה חדשה",
+     "size": 70,
+     "font": "rubik",
+     "w": 700,
+     "color": "lav",
+     "at": 4.6,
+     "mark": true
+    }
+   ]
+  },
+  {
+   "dur": 5.4,
+   "items": [
+    {
+     "text": "הפסד לא הופך מניה ל\"אסורה\".",
+     "size": 72,
+     "font": "rubik",
+     "w": 700,
+     "color": "fg",
+     "at": 0,
+     "mark": false
+    },
+    {
+     "gap": 20
+    },
+    {
+     "text": "וגם רווח לא הופך אותה ל\"בטוחה\".",
+     "size": 72,
+     "font": "rubik",
+     "w": 700,
+     "color": "fg",
+     "at": 1.2,
+     "mark": false
+    }
+   ]
+  },
+  {
+   "dur": 6.0,
+   "items": [
+    {
+     "text": "כל כניסה נבדקת מחדש, מאפס:",
+     "size": 66,
+     "font": "rubik",
+     "w": 600,
+     "color": "fg",
+     "at": 0,
+     "mark": false
+    },
+    {
+     "gap": 30
+    },
+    {
+     "text": "איפה הרצפה, איפה התקרה",
+     "size": 88,
+     "font": "frank",
+     "w": 800,
+     "color": "fg",
+     "at": 0.9,
+     "mark": false
+    },
+    {
+     "text": "ומתי",
+     "size": 96,
+     "font": "frank",
+     "w": 800,
+     "color": "teal",
+     "at": 1.9,
+     "mark": true
+    }
+   ]
+  },
+  {
+   "dur": 4.8,
+   "bg": "pink",
+   "items": [
+    {
+     "text": "לא מתאהבים במניה. וגם לא נוטרים לה טינה.",
+     "size": 96,
+     "font": "frank",
+     "w": 800,
+     "color": "fg",
+     "at": 0,
+     "mark": true
+    }
+   ]
+  },
+  {
+   "dur": 5.6,
+   "items": [
+    {
+     "text": "כל יום אני מראה כאן עסקה אמיתית",
+     "size": 62,
+     "font": "rubik",
+     "w": 600,
+     "color": "fg",
+     "at": 0,
+     "mark": false
+    },
+    {
+     "text": "שווה לעקוב",
+     "size": 62,
+     "font": "rubik",
+     "w": 700,
+     "color": "teal",
+     "at": 0.4,
+     "mark": false
+    },
+    {
+     "gap": 70
+    },
+    {
+     "text": "חודש ראשון בקהילה ב-₪1",
+     "size": 82,
+     "font": "frank",
+     "w": 800,
+     "color": "fg",
+     "at": 1.1,
+     "mark": true
+    },
+    {
+     "text": "עד 31.12",
+     "size": 52,
+     "font": "rubik",
+     "w": 500,
+     "color": "muted",
+     "at": 1.4,
+     "mark": false
+    },
+    {
+     "gap": 50
+    },
+    {
+     "text": "Shirandimor.com",
+     "size": 76,
+     "font": "rubik",
+     "w": 800,
+     "color": "pink",
+     "at": 1.9,
+     "mark": false
+    },
+    {
+     "gap": 60
+    },
+    {
+     "text": "זו לא המלצה. זו הדרך שלי.",
+     "size": 40,
+     "font": "rubik",
+     "w": 500,
+     "color": "muted",
+     "at": 2.4,
+     "mark": false
+    }
+   ]
+  }
+ ]
+}

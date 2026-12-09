@@ -1,0 +1,225 @@
+{
+ "theme": "dark",
+ "track": 7,
+ "scenes": [
+  {
+   "dur": 3.6,
+   "items": [
+    {
+     "text": "למה אני חותכת הפסדים מהר",
+     "size": 116,
+     "font": "frank",
+     "w": 800,
+     "color": "fg",
+     "at": 0,
+     "mark": true
+    }
+   ]
+  },
+  {
+   "dur": 3.8,
+   "items": [
+    {
+     "text": "BE · אוגוסט 2026",
+     "size": 58,
+     "font": "rubik",
+     "w": 700,
+     "color": "teal",
+     "at": 0,
+     "mark": false
+    },
+    {
+     "gap": 30
+    },
+    {
+     "text": "עסקה אחת מהתיק",
+     "size": 76,
+     "font": "rubik",
+     "w": 700,
+     "color": "fg",
+     "at": 0.4,
+     "mark": true
+    }
+   ]
+  },
+  {
+   "dur": 7.8,
+   "items": [
+    {
+     "ladder": {
+      "symbol": "BE",
+      "entry": 204.78,
+      "stop": 184,
+      "exit": 267,
+      "exit_label": "8.9 · יצאתי ב-267",
+      "gain_zone": true,
+      "gain_label": "ביציאה"
+     },
+     "at": 0
+    }
+   ]
+  },
+  {
+   "dur": 6.0,
+   "items": [
+    {
+     "text": "הסיכון",
+     "size": 56,
+     "font": "rubik",
+     "w": 700,
+     "color": "pink",
+     "at": 0,
+     "mark": false
+    },
+    {
+     "text": "כ-21 דולר למניה",
+     "size": 84,
+     "font": "rubik",
+     "w": 800,
+     "color": "fg",
+     "at": 0.2,
+     "mark": false
+    },
+    {
+     "gap": 40
+    },
+    {
+     "text": "ביציאה",
+     "size": 56,
+     "font": "rubik",
+     "w": 700,
+     "color": "teal",
+     "at": 1.0,
+     "mark": false
+    },
+    {
+     "text": "כ-62 דולר למניה",
+     "size": 84,
+     "font": "rubik",
+     "w": 800,
+     "color": "fg",
+     "at": 1.2,
+     "mark": false
+    },
+    {
+     "gap": 40
+    },
+    {
+     "text": "פי 3 מהסיכון",
+     "size": 96,
+     "font": "frank",
+     "w": 800,
+     "color": "fg",
+     "at": 2.2,
+     "mark": true
+    }
+   ]
+  },
+  {
+   "dur": 5.0,
+   "items": [
+    {
+     "text": "עסקה אחת כזאת מכסה",
+     "size": 72,
+     "font": "rubik",
+     "w": 700,
+     "color": "fg",
+     "at": 0,
+     "mark": false
+    },
+    {
+     "text": "שלושה הפסדים מלאים",
+     "size": 100,
+     "font": "frank",
+     "w": 800,
+     "color": "fg",
+     "at": 0.7,
+     "mark": true
+    }
+   ]
+  },
+  {
+   "dur": 5.0,
+   "bg": "pink",
+   "items": [
+    {
+     "text": "הפסד קטן משאיר אותך במשחק עד שמגיעה העסקה הטובה.",
+     "size": 92,
+     "font": "frank",
+     "w": 800,
+     "color": "fg",
+     "at": 0,
+     "mark": true
+    }
+   ]
+  },
+  {
+   "dur": 5.6,
+   "items": [
+    {
+     "text": "כל יום אני מראה כאן עסקה אמיתית",
+     "size": 62,
+     "font": "rubik",
+     "w": 600,
+     "color": "fg",
+     "at": 0,
+     "mark": false
+    },
+    {
+     "text": "שווה לעקוב",
+     "size": 62,
+     "font": "rubik",
+     "w": 700,
+     "color": "teal",
+     "at": 0.4,
+     "mark": false
+    },
+    {
+     "gap": 70
+    },
+    {
+     "text": "חודש ראשון בקהילה ב-₪1",
+     "size": 82,
+     "font": "frank",
+     "w": 800,
+     "color": "fg",
+     "at": 1.1,
+     "mark": true
+    },
+    {
+     "text": "עד 31.12",
+     "size": 52,
+     "font": "rubik",
+     "w": 500,
+     "color": "muted",
+     "at": 1.4,
+     "mark": false
+    },
+    {
+     "gap": 50
+    },
+    {
+     "text": "Shirandimor.com",
+     "size": 76,
+     "font": "rubik",
+     "w": 800,
+     "color": "pink",
+     "at": 1.9,
+     "mark": false
+    },
+    {
+     "gap": 60
+    },
+    {
+     "text": "זו לא המלצה. זו הדרך שלי.",
+     "size": 40,
+     "font": "rubik",
+     "w": 500,
+     "color": "muted",
+     "at": 2.4,
+     "mark": false
+    }
+   ]
+  }
+ ]
+}

@@ -1,0 +1,194 @@
+{
+ "theme": "dark",
+ "track": 3,
+ "scenes": [
+  {
+   "dur": 3.6,
+   "items": [
+    {
+     "text": "הסטופ הוא לא מחיר מובטח",
+     "size": 116,
+     "font": "frank",
+     "w": 800,
+     "color": "fg",
+     "at": 0,
+     "mark": true
+    }
+   ]
+  },
+  {
+   "dur": 4.2,
+   "items": [
+    {
+     "text": "AAOI · נובמבר 2026",
+     "size": 58,
+     "font": "rubik",
+     "w": 700,
+     "color": "teal",
+     "at": 0,
+     "mark": false
+    },
+    {
+     "gap": 30
+    },
+    {
+     "text": "הסטופ שלי היה ב-38.50",
+     "size": 76,
+     "font": "rubik",
+     "w": 700,
+     "color": "fg",
+     "at": 0.4,
+     "mark": true
+    }
+   ]
+  },
+  {
+   "dur": 8.6,
+   "items": [
+    {
+     "ladder": {
+      "symbol": "AAOI",
+      "entry": 52.54,
+      "stop": 38.5,
+      "target": 80,
+      "exit": 37.48,
+      "exit_label": "18.11 · יצאתי ב-37.48"
+     },
+     "at": 0
+    }
+   ]
+  },
+  {
+   "dur": 6.0,
+   "items": [
+    {
+     "text": "היציאה בפועל הייתה קצת מתחת לסטופ.",
+     "size": 70,
+     "font": "rubik",
+     "w": 700,
+     "color": "fg",
+     "at": 0,
+     "mark": false
+    },
+    {
+     "gap": 30
+    },
+    {
+     "text": "כשהמחיר קופץ בבת אחת, הפקודה מתבצעת במחיר הבא שיש.",
+     "size": 64,
+     "font": "rubik",
+     "w": 500,
+     "color": "muted",
+     "at": 1.2,
+     "mark": false
+    }
+   ]
+  },
+  {
+   "dur": 5.2,
+   "items": [
+    {
+     "text": "בגלל זה הסיכון בכל עסקה קטן מספיק",
+     "size": 70,
+     "font": "rubik",
+     "w": 700,
+     "color": "fg",
+     "at": 0,
+     "mark": false
+    },
+    {
+     "text": "שגם יום כזה לא ישבור את התיק",
+     "size": 70,
+     "font": "rubik",
+     "w": 700,
+     "color": "fg",
+     "at": 1.0,
+     "mark": true
+    }
+   ]
+  },
+  {
+   "dur": 4.8,
+   "bg": "pink",
+   "items": [
+    {
+     "text": "סטופ לא מבטל סיכון. הוא מגביל אותו.",
+     "size": 100,
+     "font": "frank",
+     "w": 800,
+     "color": "fg",
+     "at": 0,
+     "mark": true
+    }
+   ]
+  },
+  {
+   "dur": 5.6,
+   "items": [
+    {
+     "text": "כל יום אני מראה כאן עסקה אמיתית",
+     "size": 62,
+     "font": "rubik",
+     "w": 600,
+     "color": "fg",
+     "at": 0,
+     "mark": false
+    },
+    {
+     "text": "שווה לעקוב",
+     "size": 62,
+     "font": "rubik",
+     "w": 700,
+     "color": "teal",
+     "at": 0.4,
+     "mark": false
+    },
+    {
+     "gap": 70
+    },
+    {
+     "text": "חודש ראשון בקהילה ב-₪1",
+     "size": 82,
+     "font": "frank",
+     "w": 800,
+     "color": "fg",
+     "at": 1.1,
+     "mark": true
+    },
+    {
+     "text": "עד 31.12",
+     "size": 52,
+     "font": "rubik",
+     "w": 500,
+     "color": "muted",
+     "at": 1.4,
+     "mark": false
+    },
+    {
+     "gap": 50
+    },
+    {
+     "text": "Shirandimor.com",
+     "size": 76,
+     "font": "rubik",
+     "w": 800,
+     "color": "pink",
+     "at": 1.9,
+     "mark": false
+    },
+    {
+     "gap": 60
+    },
+    {
+     "text": "זו לא המלצה. זו הדרך שלי.",
+     "size": 40,
+     "font": "rubik",
+     "w": 500,
+     "color": "muted",
+     "at": 2.4,
+     "mark": false
+    }
+   ]
+  }
+ ]
+}
