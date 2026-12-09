@@ -206,6 +206,12 @@ export default function LivesPage() {
         const calendarDescription = [live.description, effectiveJoinInfo ? `כניסה ללייב: https://www.shirandimor.com/join/${live.id}` : ''].filter(Boolean).join('\n\n');
         return (
         <div key={live.id} style={{ background: 'var(--bg-surface)', border: '1px solid var(--border-hairline-strong)', borderRight: `3px solid ${accentColor}`, borderRadius: '10px', padding: '16px', marginBottom: '14px' }}>
+          {/* בקר האיכות 9.12: מבקר/ת לא מנוי/ה לא ידע/ה איזה לייב פתוח לו/ה ואיזה רק למנויים עד אחרי מילוי הטופס */}
+          {!viewerIsSubscriber && !checkingAuth && (
+            <div style={{ display: 'inline-block', fontSize: '11.5px', fontWeight: 700, padding: '2px 9px', borderRadius: '999px', marginBottom: '6px', background: live.openToAll ? 'var(--profit-bg)' : 'var(--bg-elevated, rgba(255,255,255,0.06))', color: live.openToAll ? 'var(--profit)' : 'var(--text-secondary)', border: `1px solid ${live.openToAll ? 'var(--profit)' : 'var(--border-hairline-strong)'}` }}>
+              {live.openToAll ? 'פתוח לכולם · בחינם' : '🔒 למנויים'}
+            </div>
+          )}
           <div style={{ fontSize: '15px', fontWeight: 700, marginBottom: '4px' }}>{live.title}</div>
           <div style={{ fontSize: '12.5px', color: accentColor, fontFamily: 'var(--font-mono)', marginBottom: '8px' }}>{formatDateTime(live.scheduledAt)}</div>
           {live.description && <p style={{ fontSize: '13px', color: 'var(--text-secondary)', lineHeight: 1.6, marginBottom: '12px' }}>{live.description}</p>}
@@ -281,7 +287,7 @@ export default function LivesPage() {
                 </div>
               ) : (
                 <button type="button" className="btn-primary" style={{ background: accentColor }} onClick={() => { setOpenFormId(live.id); setError(''); }}>
-                  הרשמה למפגש ←
+                  {live.openToAll ? 'הרשמה חינם ←' : 'הרשמה למפגש ←'}
                 </button>
               )}
             </>
