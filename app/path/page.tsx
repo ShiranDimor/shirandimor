@@ -4,11 +4,11 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import SiteHeader from '@/components/SiteHeader';
 import { STATIONS, STATION_COLOR } from '@/lib/course/stations';
-import { loadAccess, type Access } from '@/lib/course/progress';
+import { loadAccess, FREE_LEAD_STATIONS, type Access } from '@/lib/course/progress';
 import PathFreeGate from '@/components/course/PathFreeGate';
 
 // "המסלול" - מפת התחנות. כל תחנה נפתחת אחרי שעוברים את הקודמת.
-// מ-6.12 פתוח בחינם לכולם: שם+נייד פותחים 4 תחנות, הפעלת התראות פותחת הכל (ר' lib/course/progress.ts)
+// מ-6.12 פתוח בחינם לכולם; מ-9.12 "סולם": תחנה 1 בלי הרשמה, שם+נייד פותחים 4 תחנות, הפעלת התראות פותחת הכל (ר' lib/course/progress.ts)
 const EMPTY: Access = { userId: null, allowed: false, isAdmin: false, passed: new Set(), tier: 'none', openCount: 0 };
 
 export default function PathPage() {
@@ -66,7 +66,7 @@ export default function PathPage() {
                 <div style={{ fontSize: 16, fontWeight: 600 }}>{s.title}</div>
                 <div style={{ fontSize: 13, color: 'var(--text-secondary)', marginTop: 2 }}>{s.short}</div>
                 {isCurrent && <div style={{ fontSize: 12.5, color: STATION_COLOR[s.key], marginTop: 6, fontWeight: 700 }}>{passedCount === 0 ? 'מתחילים כאן ←' : 'התחנה הבאה שלך ←'}</div>}
-                {lockedByPush && <div style={{ fontSize: 12, color: 'var(--text-tertiary)', marginTop: 4 }}>🔔 נפתחת עם הפעלת התראות (חינם)</div>}
+                {lockedByPush && <div style={{ fontSize: 12, color: 'var(--text-tertiary)', marginTop: 4 }}>{acc?.tier === 'none' && i < FREE_LEAD_STATIONS ? '🎁 נפתחת עם שם ונייד (חינם)' : '🔔 נפתחת עם הפעלת התראות (חינם)'}</div>}
                 {!open && !lockedByPush && acc?.allowed && <div style={{ fontSize: 12, color: 'var(--text-tertiary)', marginTop: 4 }}>נפתחת אחרי התחנה הקודמת</div>}
               </div>
             </div>

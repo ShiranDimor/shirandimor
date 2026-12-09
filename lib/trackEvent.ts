@@ -26,6 +26,9 @@ export type FunnelEvent =
   | 'path_lead'
   | 'path_push_unlock'
   | 'path_completed'
+  | 'path_guest_station1'
+  | 'path_offer_click'
+  | 'path_cert_share'
   // עמוד ההתראות /alerts (6.12, משימת העל: 50 שמפעילים התראות בלי מנוי) - כדי לראות איפה נופלים
   | 'alerts_view'
   | 'alerts_inapp_browser'

@@ -5,7 +5,6 @@
 import { useEffect, useState } from 'react';
 import { supabase } from '@/lib/supabase';
 import { ceo } from '@/lib/ceoTheme';
-import { WA_INTRO } from '@/lib/waIntro';
 
 type Segment = 'wa' | 'back' | 'updates' | 'invited';
 type Person = { id: string; name: string; firstName: string; phone: string; segment: Segment; kind: 'first' | 'last_days'; onPush: boolean; lastContact: string | null; why: string; wasMember?: boolean; cancelledAt?: string | null };
@@ -21,7 +20,9 @@ const SEG_SRC: Record<Segment, string> = { wa: 'warm_wa', back: 'warm_back', upd
 
 function message(p: Person): string {
   // שירן 7.12: "שירן כאן" לא אישי - פותחים כמו הודעה לחבר, שאלה אמיתית קודם, ההצעה אחר כך
-  const hi = ((p.firstName ? `היי ${p.firstName}, מה שלומך?` : 'היי, מה שלומך?') + '\n' + WA_INTRO);
+  // שירן 9.12: "אמרנו שאין צורך להציג את עצמי עם מי שדיברנו" - כל מי שבפנייה החמה כבר מכיר אותה (בקבוצת
+  // הווטסאפ / קבוצת העדכונים / היה מנוי), אז בלי שורת ההיכרות. היא נשארת רק בהודעה הראשונה לליד חדש.
+  const hi = p.firstName ? `היי ${p.firstName}, מה שלומך?` : 'היי, מה שלומך?';
   const src = SEG_SRC[p.segment];
   const alerts = p.onPush ? '' : `\n\nואם רוצים להתחיל בקטן - אפשר לקבל התראות בחינם לנייד על כל עסקה שאני פותחת:\n\n${SITE}/alerts?src=${src}`;
   if (p.kind === 'last_days') {

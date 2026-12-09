@@ -5,12 +5,13 @@ import { hasActiveEntitlement } from '@/lib/entitlement';
 //   member - מנוי/ה פעיל/ה או אדמין: הכל, וההתקדמות נשמרת בשרת (course_progress)
 //   push   - ליד שהשאיר שם+נייד והפעיל התראות: כל התחנות (ההתראות הן הערוץ שדרכו ממירים ל-₪1)
 //   lead   - ליד שהשאיר שם+נייד: 4 התחנות הראשונות
-//   none   - מבקר/ת: רואים את המפה, נפתח אחרי שם+נייד
+//   none   - מבקר/ת: התחנה הראשונה פתוחה בלי הרשמה (שירן 9.12: "סולם" - קודם טועמים), השאר אחרי שם+נייד
 // אצל מי שאינו מנוי ההתקדמות נשמרת בדפדפן (localStorage) - אין חשבון באתר למי שלא מנוי
 export type Tier = 'member' | 'push' | 'lead' | 'none';
-export type Access = { userId: string | null; allowed: boolean; isAdmin: boolean; passed: Set<string>; tier: Tier; openCount: number };
+export type Access = { userId: string | null; allowed: boolean; isAdmin: boolean; passed: Set<string>; tier: Tier; openCount: number; name?: string };
 
 export const FREE_LEAD_STATIONS = 4;
+export const FREE_GUEST_STATIONS = 1;
 const LEAD_KEY = 'sd_path_lead';
 const PROGRESS_KEY = 'sd_path_progress';
 
@@ -43,19 +44,19 @@ export async function loadAccess(): Promise<Access> {
   const { data: { session } } = await supabase.auth.getSession();
   if (session) {
     const [{ data: profile }, { data: rows }] = await Promise.all([
-      supabase.from('profiles').select('role, subscription_status, subscription_paid_until').eq('id', session.user.id).maybeSingle(),
+      supabase.from('profiles').select('role, subscription_status, subscription_paid_until, full_name').eq('id', session.user.id).maybeSingle(),
       supabase.from('course_progress').select('station_key, passed_at').eq('user_id', session.user.id),
     ]);
     const isAdmin = profile?.role === 'admin';
     if (isAdmin || hasActiveEntitlement(profile)) {
-      return { userId: session.user.id, allowed: true, isAdmin, passed: new Set((rows || []).filter((r: any) => r.passed_at).map((r: any) => r.station_key)), tier: 'member', openCount: 99 };
+      return { userId: session.user.id, allowed: true, isAdmin, passed: new Set((rows || []).filter((r: any) => r.passed_at).map((r: any) => r.station_key)), tier: 'member', openCount: 99, name: (profile as { full_name?: string | null } | null)?.full_name || undefined };
     }
   }
   // לא מנוי - המסלול החינמי
   const lead = getPathLead();
   const push = lead ? await hasPushSubscription() : false;
   const tier: Tier = !lead ? 'none' : push ? 'push' : 'lead';
-  return { userId: null, allowed: tier !== 'none', isAdmin: false, passed: localPassed(), tier, openCount: tier === 'push' ? 99 : tier === 'lead' ? FREE_LEAD_STATIONS : 0 };
+  return { userId: null, allowed: true, isAdmin: false, passed: localPassed(), tier, openCount: tier === 'push' ? 99 : tier === 'lead' ? FREE_LEAD_STATIONS : FREE_GUEST_STATIONS, name: lead?.name };
 }
 
 export async function saveProgress(userId: string | null, key: string, patch: { watched?: boolean; passed?: boolean; attempt?: boolean }) {

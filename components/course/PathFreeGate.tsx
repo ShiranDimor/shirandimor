@@ -89,9 +89,11 @@ export default function PathFreeGate({ tier, onChange, compact = false }: { tier
   if (tier === 'none') {
     return (
       <div style={card}>
-        <div style={{ fontSize: 17, fontWeight: 800, marginBottom: 4 }}>המסלול פתוח בחינם 🎁</div>
+        <div style={{ fontSize: compact ? 15 : 17, fontWeight: 800, marginBottom: 4 }}>{compact ? 'להמשיך לתחנות 2-4 - בחינם 🎁' : 'המסלול פתוח בחינם 🎁'}</div>
         <p style={{ margin: '0 0 12px', fontSize: 13.5, color: 'var(--text-secondary)', lineHeight: 1.6 }}>
-          10 תחנות קצרות, כל אחת כמה דקות: איך אני בוחרת עסקאות, כמה לקנות, איפה שמים סטופ ומה עושים עם הראש. משאירים שם ונייד ומתחילים עכשיו.
+          {compact
+            ? 'משאירים שם ונייד, ונפתחות מיד עוד 3 תחנות: מניה וברוקר, לונג ושורט, וסוגי פקודות.'
+            : 'התחנה הראשונה פתוחה לכולם - אפשר להתחיל עכשיו. 10 תחנות קצרות, כל אחת כמה דקות: איך אני בוחרת עסקאות, כמה לקנות, איפה שמים סטופ ומה עושים עם הראש. כדי להמשיך מתחנה 2 משאירים שם ונייד.'}
         </p>
         <input style={input} placeholder="שם" value={name} onChange={(e) => setName(e.target.value)} autoComplete="name" />
         <input style={input} placeholder="נייד (10 ספרות)" value={phone} onChange={(e) => setPhone(e.target.value)} inputMode="tel" autoComplete="tel" dir="ltr" />
@@ -126,6 +128,11 @@ export default function PathFreeGate({ tier, onChange, compact = false }: { tier
         <button type="button" className="btn-primary" disabled={busy} onClick={enablePush} style={{ width: '100%' }}>{busy ? 'רגע…' : 'להפעיל התראות ולפתוח הכל'}</button>
       )}
       {err && <div style={{ color: 'var(--loss)', fontSize: 13, marginTop: 8 }}>{err}</div>}
+      {/* שירן 9.12: בסוף 4 התחנות החינמיות - גם הזמנה לראות את זה בעסקאות אמיתיות */}
+      <div style={{ marginTop: 14, paddingTop: 12, borderTop: '1px solid var(--border-hairline-strong)', fontSize: 13.5, color: 'var(--text-secondary)', lineHeight: 1.6 }}>
+        או לראות את זה קורה בעסקאות שלי בזמן אמת - כניסה, סטופ, יעד ולמה:{' '}
+        <Link href="/subscribe?src=path_gate" onClick={() => trackFunnelEvent('path_offer_click')} style={{ color: 'var(--text-primary)', fontWeight: 700 }}>חודש ראשון ב-₪1</Link>
+      </div>
     </div>
   );
 }
