@@ -15,6 +15,7 @@ type M = {
   level: 'green' | 'orange' | 'red'; missing: string[]; good: string[]; isNew: boolean; welcomePending: boolean;
   lastShiran: string | null; events: Ev[]; needsShiran: boolean; why: string; note: string | null; snoozeUntil: string | null;
   pathPassed: number; pathTotal: number; nextStation: string | null; goals: string[]; nextLive: string | null; pushOk: boolean; neverLoggedIn: boolean; notSeenDays: number | null;
+  voiceDue?: boolean; voiceDone?: boolean; voicePoint?: string;
 };
 
 const SITE = 'shirandimor.com';
@@ -68,12 +69,13 @@ export default function TrialWatch() {
   }
   useEffect(() => { load(); }, []);
 
-  async function markSent(m: M) {
+  async function markSent(m: M, kind: 'wa' | 'voice' = 'wa') {
     setBusy(m.id);
-    const res = await fetch('/api/admin/trial-watch', { method: 'POST', headers: { Authorization: `Bearer ${await token()}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ id: m.id }) }).catch(() => null);
+    const res = await fetch('/api/admin/trial-watch', { method: 'POST', headers: { Authorization: `Bearer ${await token()}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ id: m.id, kind }) }).catch(() => null);
     setBusy(null);
     if (!res?.ok) { setErr('העדכון לא הצליח - כדאי לנסות שוב'); return; }
     setDone((d) => ({ ...d, [m.id]: true }));
+    if (kind === 'voice') setSaved((x) => ({ ...x, [m.id]: 'שלחת לו הקלטה ✓' }));
   }
 
   // הערה + "לא לטפל עד" (שירן 8.12: "תן לי איפה לשים לך הערות")
@@ -120,6 +122,12 @@ export default function TrialWatch() {
             <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', flexShrink: 0 }}>
               {m.isNew && m.welcomePending
                 ? <Link href="/admin/new-leads" style={sm(ceo.accent, '#fff')}>להודעת הפתיחה ←</Link>
+                : m.voiceDue
+                ? <>
+                    {/* שירן 9.12: הקלטה קולית - פותחים את הצ'אט שלו בלי טקסט, מקליטים דקה, ומסמנים */}
+                    <a href={`https://wa.me/${m.phone}`} target="_blank" rel="noreferrer" onClick={() => setOpened((o) => ({ ...o, [m.id]: true }))} style={sm('#25D366', '#fff')}>🎙 לפתוח צ'אט להקלטה</a>
+                    <button disabled={busy === m.id} onClick={() => markSent(m, 'voice')} style={sm(opened[m.id] ? ceo.accent : 'transparent', opened[m.id] ? '#fff' : ceo.textSecondary, opened[m.id] ? undefined : ceo.border)}>✓ הקלטתי</button>
+                  </>
                 : <>
                     <a href={`https://wa.me/${m.phone}?text=${encodeURIComponent(txt)}`} target="_blank" rel="noreferrer" onClick={() => setOpened((o) => ({ ...o, [m.id]: true }))} style={action ? sm('#25D366', '#fff') : sm('transparent', '#1a9e4f', '#25D366')}>💬 ווטסאפ</a>
                     <button disabled={busy === m.id} onClick={() => markSent(m)} style={sm(opened[m.id] ? ceo.accent : 'transparent', opened[m.id] ? '#fff' : ceo.textSecondary, opened[m.id] ? undefined : ceo.border)}>✓ נשלח</button>

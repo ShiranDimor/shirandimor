@@ -1,6 +1,6 @@
 'use client';
 
-import { rememberAlertsLead } from '@/components/AlertsSignup';
+import AlertsSignup, { rememberAlertsLead } from '@/components/AlertsSignup';
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { supabase } from '@/lib/supabase';
@@ -165,6 +165,7 @@ export default function LivesPage() {
         // מנוי שמילא את הטופס בלי להיות מחובר, או הרשמה ללייב שפתוח לכולם - מציגים ישר את
         // פרטי ההצטרפות, ושומרים בדפדפן כדי שזה יישאר גם אחרי רענון (אין חשבון מחובר לזהות לפיו)
         setGuestAccess((prev) => ({ ...prev, [liveId]: data.joinInfo ?? null }));
+        rememberAlertsLead(name, phone); // שירן 9.12: אחרי ההרשמה מציעים תזכורת בהתראה - והטופס כבר ממולא
         try { localStorage.setItem(`live_access_${liveId}`, JSON.stringify({ joinInfo: data.joinInfo ?? null })); } catch (e) {}
       } else {
         trackFunnelEvent('live_registration_lead', { phone, email });
@@ -226,15 +227,22 @@ export default function LivesPage() {
               ✓ נרשמת! פרטי ההצטרפות יישלחו בקרוב.
             </div>
           )}
+          {/* שירן 9.12: ההרשמה ללייב היא גם הדרך להתראות - תזכורת לטלפון לפני הלייב (נספר ביעד ה-50) */}
+          {isGuestAccess && !viewerIsSubscriber && (
+            <div style={{ background: 'var(--bg-elevated, rgba(255,255,255,0.04))', border: '1px solid var(--border-hairline-strong)', borderRadius: '8px', padding: '12px 14px', marginBottom: '10px' }}>
+              <div style={{ fontSize: '14px', fontWeight: 700, marginBottom: '4px' }}>🔔 רוצים תזכורת לטלפון רגע לפני שמתחילים?</div>
+              <p style={{ fontSize: '12.5px', color: 'var(--text-secondary)', lineHeight: 1.6, marginBottom: '10px' }}>מפעילים התראות בחינם - מקבלים תזכורת לפני הלייב, ועדכון בכל פעם שאני פותחת עסקה.</p>
+              <AlertsSignup compact />
+            </div>
+          )}
           {confirmedLeadIds.has(live.id) && (
             <div style={{ background: 'var(--profit-bg)', border: '1px solid var(--profit)', borderRadius: '8px', padding: '12px 14px', marginBottom: '10px', fontSize: '13px', lineHeight: 1.6 }}>
               <p style={{ marginBottom: '10px' }}>✓ הפרטים נקלטו! המפגשים האלה פתוחים למנויי &quot;מדברים עסקאות&quot; - <strong style={{ color: 'var(--lavender)' }}>לומדים לסחור לצדי, בלי ידע מוקדם</strong>. אפשר להתחיל בחודש ראשון מלא ב-₪1 ולקבל גישה מיידית:</p>
               <Link href="/subscribe" className="btn-primary" style={{ display: 'block', textAlign: 'center', textDecoration: 'none', marginBottom: '10px', background: accentColor }}>
                 חודש ראשון ב-₪1 ←
               </Link>
-              <p style={{ textAlign: 'center', marginBottom: '10px' }}>
-                <Link href="/alerts" style={{ color: 'var(--text-tertiary)', fontSize: '12px', textDecoration: 'underline' }}>עוד מתלבטים? אפשר להתחיל מעדכונים בזמן אמת, בחינם ←</Link>
-              </p>
+              <p style={{ marginBottom: '8px', fontSize: '12.5px', color: 'var(--text-secondary)' }}>עוד מתלבטים? אפשר להתחיל מהתראות בחינם - עדכון לטלפון בכל פעם שאני פותחת עסקה:</p>
+              <div style={{ marginBottom: '12px' }}><AlertsSignup compact /></div>
               <p style={{ marginBottom: '8px' }}>יש שאלות לפני שמצטרפים? אפשר לשלוח לי הודעה בוואטסאפ:</p>
               <a href="https://wa.me/972529115377" target="_blank" rel="noopener noreferrer" style={{ display: 'block', textAlign: 'center', background: '#25D366', color: '#fff', textDecoration: 'none', fontWeight: 700, padding: '10px', borderRadius: '8px' }}>
                 שליחת הודעה בוואטסאפ ←

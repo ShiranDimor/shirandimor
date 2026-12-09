@@ -37,7 +37,7 @@ export async function POST(request: Request) {
       await saveTrialNote(id, typeof b.note === 'string' ? b.note.slice(0, 1000) : null, typeof b.snoozeDays === 'number' ? Math.max(0, Math.min(60, b.snoozeDays)) : null);
       return NextResponse.json({ ok: true });
     }
-    await markTrialContact(id);
+    await markTrialContact(id, b.kind === 'voice' ? 'voice' : 'wa');
     return NextResponse.json({ ok: true });
   } catch (e) {
     console.error('trial-watch mark', e);
