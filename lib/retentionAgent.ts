@@ -87,6 +87,9 @@ function daysSinceSeen(m: Member): number {
 
 export function assess(m: Member): { level: 'green' | 'orange' | 'red'; reasons: string[] } {
   const reasons: string[] = []; let red = false; let orange = false;
+  // שבוע ראשון: מנוי חדש מטופל ב"מנויים חדשים" (הודעת פתיחה + קבוצה). אין טעם לשאול "איך הולך"
+  // או לסמן "התראות לא מגיעות" למי שהצטרף אתמול (שירן 9.12, יוסי רכמן)
+  if (m.dayN <= 7) return { level: 'green', reasons: [`הצטרף לפני ${m.dayN === 1 ? 'יום' : `${m.dayN} ימים`} - הפתיחה בעמוד "לידים חדשים"`] };
   const seenGap = daysSinceSeen(m);
   const reachable = m.pushOk && m.receivedRecently;
   const onlyTrades = m.goals.length > 0 && m.goals.every((g) => g === 'trades');
