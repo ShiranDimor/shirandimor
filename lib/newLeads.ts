@@ -169,8 +169,8 @@ export async function listNewLeads(): Promise<NewLead[]> {
       step = 6;
     } else if (inWaGroup) {
       if (touches >= 3) continue; // כבר קיבל את הודעת ה-₪1 בפרטי - מכאן הקבוצה עושה את העבודה
-      if (lastTouch && now - new Date(lastTouch).getTime() < WAIT_AFTER_TOUCH[2] * HOUR) continue;
-      step = 3;
+      if (lastTouch && now - new Date(lastTouch).getTime() < WAIT_AFTER_TOUCH[1] * HOUR) continue;
+      step = 2; // הודעת ה-₪1 (שירן 9.12: הסדר החדש)
     } else if (touches >= MAX_TOUCHES) {
       step = 9;
     } else {
