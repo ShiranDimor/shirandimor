@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { supabaseAdmin } from '@/lib/instantLogin';
+import { STATIONS } from '@/lib/course/stations';
 import { computeRetention, runRetentionAgent, RETENTION_AUTO_SEND } from '@/lib/retentionAgent';
 
 async function requireAdmin(request: Request) {
@@ -21,6 +22,15 @@ export async function GET(request: Request) {
     // מתי שירן סימנה "שלחתי" בווטסאפ (אותה טבלה כמו בכרטיס ה-₪1)
     supabaseAdmin.from('trial_contacts').select('user_id, created_at').order('created_at', { ascending: false }).limit(500),
   ]);
+  // "מה עשה" - בפועל, מאז שהצטרף: התראות, שיעור, לייב, מסלול הסוחר (שירן 9.12: "לא ברור מה הם עשו")
+  const ids = rows.map((r) => r.id);
+  const [onb, cp] = await Promise.all([
+    supabaseAdmin.from('onboarding_status').select('id, lesson_done, live_done').in('id', ids),
+    supabaseAdmin.from('course_progress').select('user_id, passed_at').in('user_id', ids).not('passed_at', 'is', null),
+  ]);
+  const onbBy = new Map((onb.data || []).map((o: any) => [o.id, o]));
+  const pathBy = new Map<string, number>();
+  (cp.data || []).forEach((c: any) => pathBy.set(c.user_id, (pathBy.get(c.user_id) || 0) + 1));
   const lastWa = new Map<string, string>();
   (wa.data || []).forEach((c: any) => { if (!lastWa.has(c.user_id)) lastWa.set(c.user_id, c.created_at); });
   const lastMsg = new Map<string, any>();
@@ -29,6 +39,7 @@ export async function GET(request: Request) {
     autoSend: RETENTION_AUTO_SEND,
     lastRun: run.data || null,
     planned: plan.planned,
-    rows: rows.map((r) => ({ ...r, lastMessage: lastMsg.get(r.id) || null, lastWa: lastWa.get(r.id) || null })),
+    rows: rows.map((r) => ({ ...r, lastMessage: lastMsg.get(r.id) || null, lastWa: lastWa.get(r.id) || null,
+      did: { lesson: !!onbBy.get(r.id)?.lesson_done, live: !!onbBy.get(r.id)?.live_done, path: pathBy.get(r.id) || 0, pathTotal: STATIONS.length } })),
   });
 }

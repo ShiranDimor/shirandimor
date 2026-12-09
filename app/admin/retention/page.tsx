@@ -8,7 +8,7 @@ import { RETENTION_TEMPLATES, type RetentionKind } from '@/lib/retentionTemplate
 import { GOAL_LABEL } from '@/lib/memberGoals';
 import { personalWaText, waLinkFor } from '@/lib/retentionWhatsApp';
 
-type Row = { id: string; name: string; phone: string | null; dayN: number; goals: string[]; level: 'green' | 'orange' | 'red'; reasons: string[]; daysSinceSeen: number | null; pushOk: boolean; firstChargeDate: string | null; lastMessage: { kind: string; created_at: string; seen_at: string | null; clicked_at: string | null } | null; lastWa: string | null };
+type Row = { id: string; name: string; phone: string | null; dayN: number; goals: string[]; level: 'green' | 'orange' | 'red'; reasons: string[]; daysSinceSeen: number | null; pushOk: boolean; firstChargeDate: string | null; lastMessage: { kind: string; created_at: string; seen_at: string | null; clicked_at: string | null } | null; lastWa: string | null; did?: { lesson: boolean; live: boolean; path: number; pathTotal: number } };
 type Board = { autoSend: boolean; lastRun: { summary: string; ran_at: string } | null; planned: { name: string; kind: string }[]; rows: Row[] };
 const LEVEL: Record<string, { label: string; color: string; bg: string }> = {
   red: { label: 'דורש טיפול', color: ceo.danger, bg: 'rgba(220,38,38,0.10)' },
@@ -16,6 +16,11 @@ const LEVEL: Record<string, { label: string; color: string; bg: string }> = {
   green: { label: 'תקין', color: ceo.success, bg: ceo.successBg },
 };
 const KIND_LABEL: Record<string, string> = { after_losses: 'אחרי הפסדים', checkin: 'איך מרגיש לך', vanished: 'נעלם מהאתר', feedback: 'שאלה אישית' };
+// "למה" בשפה קצרה - מה חסר כבר מופיע ב"מה עשה", אז כאן רק מה מדליק את הנורה
+const shortReason = (t: string) => t.startsWith('בחודש הראשון') ? 'מאחר בצעדי הפתיחה של החודש הראשון' : t;
+const Chip = ({ ok, children }: { ok: boolean; children: React.ReactNode }) => (
+  <span style={{ display: 'inline-block', margin: '0 0 4px 4px', padding: '2px 8px', borderRadius: 999, fontSize: 12, whiteSpace: 'nowrap', background: ok ? 'rgba(22,163,74,0.10)' : 'rgba(220,38,38,0.08)', color: ok ? ceo.success : ceo.danger }}>{ok ? '✓' : '✗'} {children}</span>
+);
 const fmtD = (iso: string) => { const d = new Date(iso); return `${d.getDate()}.${d.getMonth() + 1}`; };
 
 // סוכן השימור (3.12) - שלב ראשון: שירן רואה ובודקת על עצמה את ההודעות שמנויים יקבלו
@@ -91,6 +96,9 @@ export default function RetentionPage() {
             {board.autoSend ? 'שליחה אוטומטית פעילה: הסוכן שולח הודעות אישיות לבד, פעם ביום בשעות המותרות.' : `שליחה אוטומטית עדיין כבויה - מחכה לאישור שלך על הנוסחים למטה. ${board.planned.length ? `היום היו מקבלים הודעה: ${board.planned.map((p) => `${p.name} (${KIND_LABEL[p.kind] || p.kind})`).join(', ')}.` : 'היום אף אחד לא היה מקבל הודעה.'}`}
             {board.lastRun && <div style={{ color: ceo.textTertiary, marginTop: 4 }}>ריצה אחרונה {fmtD(board.lastRun.ran_at)}: {board.lastRun.summary}</div>}
           </div>
+          <div style={{ fontSize: 12.5, color: ceo.textSecondary, marginBottom: 10, lineHeight: 1.7 }}>
+            <b style={{ color: ceo.danger }}>אדום</b> = בחודש הראשון בלי התראות או מאחר בכמה צעדי פתיחה, או לא נכנס שבועיים וגם לא מקבל התראות · <b style={{ color: ceo.warning }}>כתום</b> = דבר אחד חסר (ההתראות לא מגיעות, לא נכנס שבועיים, או לא עושה את מה שאמר שחשוב לו) · <b style={{ color: ceo.success }}>ירוק</b> = בסדר, או בשבוע הראשון (שם הוא מטופל ב"לידים חדשים")
+          </div>
           {q && (
             <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 10, fontSize: 13 }}>
               <span>מציג רק את: <b>{q}</b></span>
@@ -100,7 +108,7 @@ export default function RetentionPage() {
           <div style={{ background: ceo.surface, border: `1px solid ${ceo.border}`, borderRadius: 14, overflowX: 'auto', marginBottom: 28 }}>
             <table style={{ width: '100%', borderCollapse: 'collapse', minWidth: 760 }}>
               <thead><tr style={{ background: ceo.surfaceRaised }}>
-                {['מנוי', 'מצב', 'למה', 'מה חשוב לו', 'נכנס לאתר', 'הודעה אחרונה', ''].map((h) => <th key={h} style={{ ...cell, fontWeight: 600, color: ceo.textSecondary, fontSize: 12 }}>{h}</th>)}
+                {['מנוי', 'מצב', 'מה עשה עד עכשיו', 'מה מדליק את הנורה', 'הודעה אחרונה מהאתר', ''].map((h) => <th key={h} style={{ ...cell, fontWeight: 600, color: ceo.textSecondary, fontSize: 12 }}>{h}</th>)}
               </tr></thead>
               <tbody>
                 {rows.map((r) => {
@@ -110,9 +118,14 @@ export default function RetentionPage() {
                     <tr key={r.id}>
                       <td style={cell}><b>{r.name}</b><div style={{ color: ceo.textTertiary, fontSize: 12 }}>{r.dayN < 30 ? `יום ${r.dayN} בחודש הראשון${r.firstChargeDate ? ` · חיוב ${fmtD(r.firstChargeDate)}` : ''}` : `${Math.round(r.dayN / 30)} חודשים`}</div></td>
                       <td style={cell}><span style={{ background: L.bg, color: L.color, borderRadius: 999, padding: '3px 10px', fontSize: 12, fontWeight: 600, whiteSpace: 'nowrap' }}>{L.label}</span></td>
-                      <td style={{ ...cell, color: ceo.textSecondary, maxWidth: 260 }}>{r.reasons.length ? r.reasons.join(' · ') : '—'}</td>
-                      <td style={{ ...cell, color: ceo.textSecondary }}>{r.goals.length ? r.goals.map((g) => GOAL_LABEL[g] || g).join(' · ') : <span style={{ color: ceo.textTertiary }}>עוד לא ענה</span>}</td>
-                      <td style={cell}>{r.daysSinceSeen === null ? '—' : r.daysSinceSeen === 0 ? 'היום' : r.daysSinceSeen === 1 ? 'אתמול' : `לפני ${r.daysSinceSeen} ימים`}{!r.pushOk && <div style={{ color: ceo.danger, fontSize: 12 }}>בלי התראות</div>}</td>
+                      <td style={{ ...cell, maxWidth: 300 }}>
+                        <Chip ok={r.pushOk}>התראות</Chip>
+                        <Chip ok={!!r.did?.lesson}>שיעור</Chip>
+                        <Chip ok={!!r.did?.live}>לייב</Chip>
+                        <Chip ok={(r.did?.path || 0) > 0}>מסלול {r.did?.path || 0}/{r.did?.pathTotal || 10}</Chip>
+                        <div style={{ color: ceo.textTertiary, fontSize: 12 }}>נכנס לאתר: {r.daysSinceSeen === null ? 'לא ידוע' : r.daysSinceSeen === 0 ? 'היום' : r.daysSinceSeen === 1 ? 'אתמול' : `לפני ${r.daysSinceSeen} ימים`}{r.goals.length ? ` · חשוב לו: ${r.goals.map((g) => GOAL_LABEL[g] || g).join(', ')}` : ''}</div>
+                      </td>
+                      <td style={{ ...cell, color: ceo.textSecondary, maxWidth: 240 }}>{r.reasons.length ? r.reasons.map(shortReason).join(' · ') : '—'}</td>
                       <td style={{ ...cell, color: ceo.textSecondary }}>{r.lastMessage ? `${KIND_LABEL[r.lastMessage.kind] || r.lastMessage.kind} · ${fmtD(r.lastMessage.created_at)}${r.lastMessage.clicked_at ? ' · לחץ' : r.lastMessage.seen_at ? ' · ראה' : ''}` : '—'}</td>
                       <td style={{ ...cell, whiteSpace: 'nowrap' }}>
                         {r.lastWa && <div style={{ color: ceo.success, fontSize: 12, fontWeight: 600, marginBottom: 4 }}>✓ כתבת {fmtD(r.lastWa)}</div>}
@@ -127,7 +140,7 @@ export default function RetentionPage() {
                     </tr>
                   );
                 })}
-                {!rows.length && <tr><td style={{ ...cell, textAlign: 'center', color: ceo.textTertiary }} colSpan={7}>אין עדיין נתונים להצגה</td></tr>}
+                {!rows.length && <tr><td style={{ ...cell, textAlign: 'center', color: ceo.textTertiary }} colSpan={6}>אין עדיין נתונים להצגה</td></tr>}
               </tbody>
             </table>
           </div>
