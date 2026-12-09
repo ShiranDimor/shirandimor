@@ -113,7 +113,7 @@ export default function RetentionPage() {
               <tbody>
                 {rows.map((r) => {
                   const L = LEVEL[r.level];
-                  const link = r.level !== 'green' ? waLinkFor(r.phone, personalWaText({ firstName: r.name.trim().split(/\s+/)[0] || '', pushOk: r.pushOk, daysSinceSeen: r.daysSinceSeen })) : null;
+                  const link = r.level !== 'green' ? waLinkFor(r.phone, personalWaText({ firstName: r.name.trim().split(/\s+/)[0] || '', pushOk: r.pushOk, daysSinceSeen: r.daysSinceSeen, did: r.did })) : null;
                   return (
                     <tr key={r.id}>
                       <td style={cell}><b>{r.name}</b><div style={{ color: ceo.textTertiary, fontSize: 12 }}>{r.dayN < 30 ? `יום ${r.dayN} בחודש הראשון${r.firstChargeDate ? ` · חיוב ${fmtD(r.firstChargeDate)}` : ''}` : `${Math.round(r.dayN / 30)} חודשים`}</div></td>
