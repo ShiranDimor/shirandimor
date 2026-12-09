@@ -102,8 +102,15 @@ export async function GET(request: Request) {
   const joinsMonthList = people
     .filter((p) => { const s = started(p); return s !== null && s >= monthStart && Number(p.monthly_price) <= 1; })
     .sort((a, b) => (started(b) || 0) - (started(a) || 0))
-    .map((p) => ({ id: String(p.id), name: String(p.full_name || 'ללא שם'), sub: `${short(ilDate(new Date(started(p) as number)))}${p.subscription_status === 'active' ? '' : ' · כבר לא פעיל'}` }));
-  const joinsMonth = joinsMonthList.length;
+    .map((p) => {
+      const c = cancelled(p); const s0 = started(p) as number;
+      const gone = p.subscription_status !== 'active';
+      const days = c ? Math.max(1, Math.round((c - s0) / DAY)) : null;
+      return { id: String(p.id), name: String(p.full_name || 'ללא שם'), active: !gone, sub: `${short(ilDate(new Date(s0)))}${gone ? ` · ביטל${days ? ` אחרי ${days} ימים` : ''} - לא נספר` : ''}` };
+    });
+  // נספרים רק מי שעדיין מנוי (שירן 9.12, ליאור סידס ביטל אחרי 3 ימים): היעד הוא מצטרפים שנשארים.
+  // מי שביטל מופיע ברשימה בלחיצה (שקיפות) ונספר ב"עזבו", לא פעמיים
+  const joinsMonth = joinsMonthList.filter((x) => x.active).length;
   // מנויים בחודש ₪1 (פעילים) - גם הם מנויים לכל דבר (שירן 4.12). בלחיצה על כרטיס המנויים: מי ומתי החיוב הראשון
   const trialList = active
     .filter((p) => Number(p.monthly_price) <= 1 && started(p) !== null)
