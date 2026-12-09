@@ -10,10 +10,7 @@ import Link from 'next/link';
 import { supabase } from '@/lib/supabase';
 import { ceo } from '@/lib/ceoTheme';
 
-type Item = { key: string; label: string; detail: string; href: string; count: number | null; autoDone: boolean; copyText?: string };
-
-// שירן 9.12: הודעה לקבוצת הווטסאפ אחרי כל עסקה שנפתחת (היא מעתיקה ושולחת בעצמה) - בלי פרטי העסקה
-const GROUP_TRADE_TEXT = '🔔 נפתחה עכשיו עסקה חדשה בתיק.\n\nמי שמפעיל אצלי התראות קיבל אותה ישר לטלפון, ברגע שנפתחה.\n\nההפעלה בחינם, בלי מנוי, חצי דקה:\nhttps://www.shirandimor.com/alerts?src=group_trade';
+type Item = { key: string; label: string; detail: string; href: string; count: number | null; autoDone: boolean };
 
 const todayIL = () => new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Jerusalem' });
 const PUSH_GOAL = 50;
@@ -77,15 +74,6 @@ export default function DailyChecklist() {
         const url = st.note?.match(/https:\/\/claude\.ai\/artifact\/\S+/)?.[0] || 'https://claude.ai/artifact/HkiRVtXLWr1qPivpwk51ZC';
         list.push({ key: 'swing', label: 'רשימת הסווינג של השבוע - לעבור לפני הפתיחה', detail: (st.note || '').split('\n')[0].slice(0, 140), href: url, count: st.done_at ? 0 : 1, autoDone: !!st.done_at });
       }
-      // כל עסקה שנפתחת = פרסומת להתראות בקבוצה (127 שמכירים אותה ולא מנויים)
-      const startIL = new Date(new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Jerusalem' }) + 'T00:00:00+02:00').toISOString();
-      const { data: openedToday } = await supabase.from('trades').select('id').gte('opened_at', startIL).is('parent_trade_id', null);
-      const tradesN = openedToday?.length || 0;
-      if (tradesN > 0) list.push({
-        key: 'group_trade', label: `נפתחה היום ${tradesN === 1 ? 'עסקה' : `${tradesN} עסקאות`} - הודעה קצרה לקבוצת הווטסאפ`,
-        detail: 'לוחצים "להעתיק", מדביקים בקבוצת "מדברים עסקאות" ומסמנים ✓. בלי פרטי העסקה - רק שמי שמקבל התראות ראה אותה ראשון',
-        href: '/admin/push-campaign', count: 1, autoDone: false, copyText: GROUP_TRADE_TEXT,
-      });
       list.push({ key: 'today_tasks', label: 'משימות "לעשות היום"', detail: 'כל מה שנקבע להיום או באיחור', href: '#today-tasks', count: ceoT.count ?? 0, autoDone: (ceoT.count ?? 0) === 0 });
       setItems(list);
     })();
@@ -134,9 +122,8 @@ export default function DailyChecklist() {
               : it.href.startsWith('#')
               ? <a href={it.href} style={{ flex: 1, minWidth: 0, textDecoration: 'none', color: 'inherit' }}>{inner}</a>
               : <Link href={it.href} style={{ flex: 1, minWidth: 0, textDecoration: 'none', color: 'inherit' }}>{inner}</Link>}
-            {!done && !empty && it.copyText && <button onClick={() => { navigator.clipboard?.writeText(it.copyText!).then(() => alert('הועתק - להדביק בקבוצה')).catch(() => {}); }} style={{ fontSize: 13, color: '#fff', background: '#25D366', border: 'none', borderRadius: 8, padding: '5px 10px', fontWeight: 700, cursor: 'pointer', flexShrink: 0, fontFamily: 'inherit' }}>להעתיק</button>}
-            {!done && !empty && !it.copyText && it.href.startsWith('http') && <a href={it.href} target="_blank" rel="noopener noreferrer" style={{ fontSize: 13, color: ceo.accent, fontWeight: 700, textDecoration: 'none', flexShrink: 0 }}>לפתוח ←</a>}
-            {!done && !empty && !it.copyText && !it.href.startsWith('http') && <Link href={it.href.startsWith('#') ? `/admin${it.href}` : it.href} style={{ fontSize: 13, color: ceo.accent, fontWeight: 700, textDecoration: 'none', flexShrink: 0 }}>לטפל ←</Link>}
+            {!done && !empty && it.href.startsWith('http') && <a href={it.href} target="_blank" rel="noopener noreferrer" style={{ fontSize: 13, color: ceo.accent, fontWeight: 700, textDecoration: 'none', flexShrink: 0 }}>לפתוח ←</a>}
+            {!done && !empty && !it.href.startsWith('http') && <Link href={it.href.startsWith('#') ? `/admin${it.href}` : it.href} style={{ fontSize: 13, color: ceo.accent, fontWeight: 700, textDecoration: 'none', flexShrink: 0 }}>לטפל ←</Link>}
           </div>
         );
       })}

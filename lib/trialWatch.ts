@@ -30,8 +30,6 @@ export type TrialMember = {
   pushOk: boolean; neverLoggedIn: boolean; notSeenDays: number | null;
   // לנוסח אישי מהכרטיס שלו (שירן 8.12): איפה הוא במסלול, מה חשוב לו, הלייב הבא
   pathPassed: number; pathTotal: number; nextStation: string | null; goals: string[]; nextLive: string | null;
-  // שירן 9.12: הקלטה קולית אישית ממנה בסביבות היום ה-17 - "אנשים לא עוזבים מישהי שדיברה איתם"
-  voiceDue: boolean; voiceDone: boolean; voicePoint: string;
 };
 
 async function monday<T>(query: string, variables: Record<string, unknown>): Promise<T | null> {
@@ -75,7 +73,7 @@ export async function listTrialWatch(): Promise<TrialMember[]> {
     supabaseAdmin.from('member_messages').select('user_id, title, created_at, seen_at, clicked_at').in('user_id', ids).eq('is_test', false),
     supabaseAdmin.from('sequence_progress').select('user_id, last_step_sent, last_sent_at').eq('sequence_key', 'welcome-subscriber').in('user_id', ids),
     supabaseAdmin.from('member_welcome').select('profile_id, welcome_sent_at, group_added_at, group_invited_at, nudge_sent_at').in('profile_id', ids),
-    supabaseAdmin.from('trial_contacts').select('user_id, kind, created_at').in('user_id', ids),
+    supabaseAdmin.from('trial_contacts').select('user_id, created_at').in('user_id', ids),
     supabaseAdmin.from('ceo_tasks').select('title, done_at').not('done_at', 'is', null).gte('done_at', since),
     supabaseAdmin.from('live_registrations').select('user_id, created_at').in('user_id', ids),
     supabaseAdmin.from('notification_receipts').select('push_subscription_id, received_at').gte('received_at', since7),
@@ -145,8 +143,7 @@ export async function listTrialWatch(): Promise<TrialMember[]> {
     if (w?.nudge_sent_at) events.push({ at: w.nudge_sent_at, who: 'shiran', text: 'שלחת תזכורת "נתקעת במשהו?"' });
     if (w?.group_added_at) events.push({ at: w.group_added_at, who: 'shiran', text: 'צירפת לקבוצת המנויים' });
     else if (w?.group_invited_at) events.push({ at: w.group_invited_at, who: 'shiran', text: 'שלחת הזמנה לקבוצה (עוד לא סומן שהצטרף)' });
-    for (const c of (contactsRes.data || []).filter((x) => x.user_id === m.id)) events.push({ at: c.created_at, who: 'shiran', text: (c as { kind?: string }).kind === 'voice' ? 'שלחת הקלטה קולית' : 'שלחת ווטסאפ אישי' });
-    const voiceDone = (contactsRes.data || []).some((x) => x.user_id === m.id && (x as { kind?: string }).kind === 'voice');
+    for (const c of (contactsRes.data || []).filter((x) => x.user_id === m.id)) events.push({ at: c.created_at, who: 'shiran', text: 'שלחת ווטסאפ אישי' });
     const card = p9 ? cardBy.get(p9) : undefined;
     if (card?.sent) {
       const at = new Date(`${card.sent}T12:00:00+02:00`).toISOString();
@@ -178,17 +175,6 @@ export async function listTrialWatch(): Promise<TrialMember[]> {
     else if (isNew && w?.group_invited_at && !w?.group_added_at) why = 'קיבל הזמנה לקבוצה - מחכים שיצטרף';
     else if (level !== 'green') why = lastShiranT ? `כתבת לו ב-${heDate(lastShiranT)} - האתר ממשיך לבד בינתיים` : 'האתר שולח לו תזכורות לבד - שווה לעקוב';
 
-    // הקלטה קולית אישית (שירן 9.12) - מהיום ה-17, פעם אחת, עם נקודה אישית מהכרטיס שלו
-    const goalsM = ((prefsData || []).find((x) => x.user_id === m.id && x.answered_at)?.goals as string[]) || [];
-    const nextSt = STATIONS.find((st) => !path.some((x) => x.station_key === st.key && x.passed_at))?.title || null;
-    const voicePoint = neverLoggedIn ? 'עוד לא נכנס לאתר - לשאול אם משהו הסתבך בכניסה'
-      : passed >= STATIONS.length ? 'סיים את כל מסלול הסוחר - לפרגן ולשאול מה הלאה בשבילו'
-      : passed > 0 ? `עבר ${passed} תחנות במסלול - לפרגן ולהזמין לתחנה "${nextSt}"`
-      : goalsM.length ? `סימן שחשוב לו: ${goalsM.slice(0, 2).join(', ')} - לשאול איך הולך עם זה`
-      : 'לשאול איך מרגיש לו בקהילה ומה היה עוזר לו';
-    const voiceDue = dayN >= 17 && daysLeft >= 1 && !voiceDone;
-    if (!needsShiran && voiceDue) { needsShiran = true; why = `🎙 הקלטה קולית קצרה (דקה): ${voicePoint}`; }
-
     // ההערה שלה גוברת: "לא לטפל עד" - לא מקפיץ עד התאריך (חוץ מיום החיוב עצמו כשעוד חסר משהו)
     const n = noteBy.get(m.id);
     const snoozed = !!(n?.snooze_until && n.snooze_until >= todayIL);
@@ -202,7 +188,7 @@ export async function listTrialWatch(): Promise<TrialMember[]> {
       pathPassed: passed, pathTotal: STATIONS.length,
       nextStation: STATIONS.find((st) => !path.some((x) => x.station_key === st.key && x.passed_at))?.title || null,
       goals: ((prefsData || []).find((x) => x.user_id === m.id && x.answered_at)?.goals as string[]) || [],
-      nextLive, voiceDue, voiceDone, voicePoint,
+      nextLive,
     });
   }
   const rank = (x: TrialMember) => (x.needsShiran ? 0 : x.level === 'red' ? 1 : x.level === 'orange' ? 2 : 3);
@@ -217,10 +203,10 @@ export async function storeTrialWatch(rows: TrialMember[]) {
   await supabaseAdmin.from('trial_watch').delete().not('user_id', 'in', `(${rows.map((r) => r.id).join(',') || '00000000-0000-0000-0000-000000000000'})`);
 }
 
-export async function markTrialContact(userId: string, kind: 'wa' | 'voice' = 'wa') {
-  const { error } = await supabaseAdmin.from('trial_contacts').insert({ user_id: userId, kind });
+export async function markTrialContact(userId: string) {
+  const { error } = await supabaseAdmin.from('trial_contacts').insert({ user_id: userId, kind: 'wa' });
   if (error) throw error;
-  await supabaseAdmin.from('trial_watch').update({ needs_shiran: false, summary: kind === 'voice' ? 'שלחת לו הקלטה היום' : 'כתבת לו היום' }).eq('user_id', userId);
+  await supabaseAdmin.from('trial_watch').update({ needs_shiran: false, summary: 'כתבת לו היום' }).eq('user_id', userId);
   const boardId = process.env.MONDAY_BOARD_ID;
   const { data: prof } = await supabaseAdmin.from('profiles').select('phone').eq('id', userId).single();
   const p9 = d9(prof?.phone);
