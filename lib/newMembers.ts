@@ -58,7 +58,11 @@ export async function listNewMembers(): Promise<NewMember[]> {
       .in('id', pendingIds).eq('subscription_status', 'active').gte('subscription_started_at', new Date(Date.now() - 14 * DAY).toISOString());
     profs.push(...(more || []));
   }
-  const members = profs.filter((p) => p.role !== 'admin' && !p.excluded_from_subscriber_list && !/ניסיון|בדיקה|test/i.test(p.full_name || ''));
+  // תלמידי ליווי אישי (mentoring_students) לא "מצטרפים חדשים" לקבוצה - הקליטה שלהם נעשית בליווי
+  // (שירן 10.12: "למה נטע רון נחשב כמצטרף חדש?")
+  const { data: mentees } = await supabaseAdmin.from('mentoring_students').select('user_id');
+  const menteeIds = new Set((mentees || []).map((m) => m.user_id));
+  const members = profs.filter((p) => p.role !== 'admin' && !p.excluded_from_subscriber_list && !menteeIds.has(p.id) && !/ניסיון|בדיקה|test/i.test(p.full_name || ''));
   if (!members.length) return [];
   const ids = members.map((m) => m.id);
   const [{ data: wel }, { data: pushes }] = await Promise.all([

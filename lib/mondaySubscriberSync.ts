@@ -152,6 +152,8 @@ export async function syncSubscribersBidirectional(): Promise<BidirectionalSyncR
   const placeholderEmailNames: string[] = [];
   const skippedNoContact: string[] = [];
 
+  const { data: mentees } = await supabaseAdmin.from('mentoring_students').select('user_id');
+  const menteeIds = new Set((mentees || []).map((m) => m.user_id));
   for (const s of mondaySubscribers) {
     const normPhone = s.phone ? normalizePhone(s.phone) : '';
     const normEmail = s.email ? normalizeEmail(s.email) : '';
@@ -165,7 +167,9 @@ export async function syncSubscribersBidirectional(): Promise<BidirectionalSyncR
       if (monthlyPrice !== existing.monthly_price) patch.monthly_price = monthlyPrice;
       // "תאריך הרשמה" במאנדיי מאוחר מזה שבאתר = מנוי/ה שחזר/ה (למשל שניר: נרשם ב-2025, חזר ב-5.11.2026
       // בחודש ₪1). בלי זה האתר חושב שהחודש הראשון שלו התחיל לפני שנה, והחיוב הראשון והתחזית שגויים
-      if (s.joinDate && /^\d{4}-\d{2}-\d{2}/.test(s.joinDate)) {
+      // לא לתלמידי ליווי: תאריך העסקה של הליווי במאנדיי (למשל נטע רון, עסקה חדשה ב-10.12) הוא לא
+      // הצטרפות חדשה לקבוצה, ובלי זה הוא קפץ ל"מצטרפים חדשים" ולחישוב החודש הראשון
+      if (s.joinDate && /^\d{4}-\d{2}-\d{2}/.test(s.joinDate) && !menteeIds.has(existing.id)) {
         const mondayStart = new Date(`${s.joinDate.slice(0, 10)}T12:00:00+02:00`).toISOString();
         if (!existing.subscription_started_at || mondayStart.slice(0, 10) > String(existing.subscription_started_at).slice(0, 10)) patch.subscription_started_at = mondayStart;
       }
