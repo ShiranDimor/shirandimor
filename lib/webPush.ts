@@ -129,7 +129,11 @@ async function sendToRows(rows: SubscriptionRow[], payload: PushPayload): Promis
       try {
         await webpush.sendNotification(
           { endpoint: sub.endpoint, keys: { p256dh: sub.p256dh, auth: sub.auth } },
-          JSON.stringify(payload)
+          JSON.stringify(payload),
+          // urgency high: בלי זה אנדרואיד במצב שינה (Doze) מעכב התראות "רגילות" עד שהטלפון
+          // מתעורר - כך התראת הבוקר של 08:00 לא הגיעה לטלפונים של שירן (10.12). TTL של 12 שעות:
+          // התראה שלא נמסרה תוך חצי יום כבר לא רלוונטית
+          { urgency: 'high', TTL: 12 * 60 * 60 }
         );
         outcomes.set(sub.id, 'sent');
       } catch (e: unknown) {
