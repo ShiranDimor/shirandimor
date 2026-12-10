@@ -2356,3 +2356,31 @@ html.a11y-underline-links a { text-decoration: underline !important; }
 .crs-pop { animation: crsPop .55s cubic-bezier(.2,.9,.25,1.15) both; }
 @keyframes crsPop { from { opacity: 0; transform: scale(.86); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) { .crs-scene, .crs-pop { animation: none; } }
+
+/* "השבוע אצלנו" בדף הבית (10.12) */
+.week-at-us { margin-bottom: 36px; }
+.week-at-us .wau-sub { font-size: 12.5px; color: var(--text-tertiary); margin: 0 0 14px; }
+.wau-card { background: var(--bg-surface); border: 1px solid var(--border-hairline-strong); border-radius: 16px; padding: 16px; margin-bottom: 12px; }
+.wau-tag { display: inline-block; font-size: 11px; font-weight: 700; border-radius: 20px; padding: 3px 10px; margin-bottom: 8px; }
+.wau-title { font-family: var(--font-display); font-size: 18px; font-weight: 700; margin-bottom: 2px; }
+.wau-when { font-size: 13.5px; color: var(--text-secondary); margin-bottom: 12px; }
+.wau-live { border-right: 3px solid var(--teal); background: linear-gradient(160deg, rgba(255,45,120,.12), var(--bg-surface) 70%); }
+.wau-live .wau-tag { background: rgba(255,45,120,.15); color: var(--teal); }
+.wau-btn { display: block; text-align: center; background: var(--teal); color: #fff; font-weight: 700; font-size: 14px; border-radius: 999px; padding: 10px; text-decoration: none; }
+.wau-watch { border-right: 3px solid var(--lavender); }
+.wau-watch .wau-tag { background: var(--lavender-bg); color: var(--lavender); }
+.wau-watch .wau-when { margin-bottom: 4px; }
+.wau-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 6px 0 12px; }
+.wau-mini { background: var(--bg-void); border: 1px solid var(--border-hairline); border-radius: 10px; padding: 6px 6px 2px; }
+.wau-sector { font-size: 10.5px; color: var(--text-tertiary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.wau-btn2 { display: block; width: 100%; text-align: center; background: none; border: 1.5px solid var(--lavender); color: var(--lavender); font-weight: 700; font-size: 13.5px; border-radius: 999px; padding: 9px; cursor: pointer; font-family: var(--font-body); }
+.wau-trade { border-right: 3px solid var(--profit); }
+.wau-trade .wau-tag { background: var(--profit-bg); color: var(--profit); }
+.wau-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 10px 0 8px; }
+.wau-k { background: var(--bg-void); border-radius: 10px; padding: 8px; text-align: center; }
+.wau-k .l { font-size: 11px; color: var(--text-tertiary); }
+.wau-k .v { font-size: 16px; font-weight: 700; direction: ltr; }
+.wau-k .p { font-size: 11px; font-weight: 700; direction: ltr; }
+.wau-k .p.loss { color: var(--loss); } .wau-k .p.profit { color: var(--profit); }
+.wau-note { font-size: 12.5px; color: var(--text-secondary); margin: 0; }
+.wau-risk { font-size: 12px; color: var(--text-tertiary); text-align: center; margin: 6px 0 0; }

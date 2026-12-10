@@ -13,9 +13,8 @@ import OnboardingCard from '@/components/OnboardingCard';
 import MemberMessageCard from '@/components/MemberMessageCard';
 import MemberGoalsCard from '@/components/MemberGoalsCard';
 import CountUp from '@/components/CountUp';
-import MonthlyReturnBubbles from '@/components/MonthlyReturnBubbles';
+import WeekAtUs, { type OpenTrade } from '@/components/WeekAtUs';
 import TradeDisclaimer from '@/components/TradeDisclaimer';
-import { buildMonthlyPortfolioReturns, type MonthlyReturn } from '@/lib/portfolioStats';
 import { hasPushSubscription } from '@/lib/course/progress';
 
 type Trade = {
@@ -40,7 +39,8 @@ export default function HomePage() {
   const [firstName, setFirstName] = useState('');
   // ליד שכבר מקבל/ת התראות - הכפתור הצף מזמין לשלב הבא (₪1) במקום "להפעיל התראות" שכבר פעילות
   const [pushOn, setPushOn] = useState(false);
-  const [monthlyReturns, setMonthlyReturns] = useState<MonthlyReturn[]>([]);
+  const [lastOpen, setLastOpen] = useState<OpenTrade | null>(null);
+  const [riskKept, setRiskKept] = useState<{ kept: number; total: number } | null>(null);
   useEffect(() => {
     captureSourceFromUrl();
     loadTrades();
@@ -97,9 +97,17 @@ export default function HomePage() {
 
       if (open) {
         setOpenCount(open.length);
+        // העסקה האחרונה שנפתחה (עסקת אם, לא חצי שנמכר) - לכרטיס "השבוע אצלנו"
+        const parents = (open as (OpenTrade & { parent_trade_id?: string | null })[]).filter((t) => !t.parent_trade_id);
+        setLastOpen(parents.sort((a, b) => +new Date(b.opened_at) - +new Date(a.opened_at))[0] || null);
       }
+      void initialBalance;
       if (closed && closed.length > 0) {
-        setMonthlyReturns(buildMonthlyPortfolioReturns(closed, initialBalance, 4));
+        // כמה מהעסקאות שנסגרו בשנה האחרונה נשארו בתוך הסיכון שנקבע מראש (עד 110% ממנו)
+        const yearAgo = Date.now() - 365 * 864e5;
+        const c = (closed as { closed_at: string; realized_pnl_usd: number | string | null; risk_amount_usd: number | string | null; parent_trade_id?: string | null }[])
+          .filter((t) => !t.parent_trade_id && t.closed_at && +new Date(t.closed_at) > yearAgo && t.realized_pnl_usd !== null && Number(t.risk_amount_usd) > 0);
+        setRiskKept({ kept: c.filter((t) => Number(t.realized_pnl_usd) >= -1.1 * Number(t.risk_amount_usd)).length, total: c.length });
       }
     } catch (e) {
       // בלי try/catch כאן, שגיאה הייתה משאירה את התצוגה בשקט על 0 עסקאות בלי שום סימן לבעיה
@@ -201,27 +209,7 @@ export default function HomePage() {
       </Reveal>
 
       <Reveal>
-        <div className="section-label" style={{ marginTop: '30px' }}><h2>אז איך זה נראה, תכלס?</h2></div>
-        <div className="portfolio-teaser">
-          <div className="pt-head">
-            <div className="pt-title">התיק של שירן</div>
-            <span className="pt-badge">{openCount} עסקאות פתוחות כרגע</span>
-          </div>
-
-          {monthlyReturns.length > 0 ? (
-            <>
-              <MonthlyReturnBubbles months={monthlyReturns} />
-              <p style={{ fontSize: '10.5px', color: 'var(--text-tertiary)', marginTop: '8px', marginBottom: 0 }}>
-                רווח/הפסד בפועל על התיק, ל-4 החודשים האחרונים - כולל ההפסדים, לא רק ההצלחות.
-              </p>
-            </>
-          ) : (
-            <div style={{ fontSize: '13px', color: 'var(--text-tertiary)', padding: '10px 0' }}>עדיין אין עסקאות סגורות להצגה</div>
-          )}
-
-          <Link className="teaser-cta" href="/portfolio">צפייה בתיק המסחר המלא, לפי חודש ותאריך ←</Link>
-          <div style={{ marginTop: '10px' }}><TradeDisclaimer /></div>
-        </div>
+        <WeekAtUs lastOpen={lastOpen} riskKept={riskKept} onAlerts={scrollToHeroNotify} />
       </Reveal>
 
       <Reveal>
