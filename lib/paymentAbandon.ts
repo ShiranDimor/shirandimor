@@ -97,6 +97,19 @@ async function markInMonday(phone9: string, name: string | null, source: string 
     await monday(`mutation ($i: ID!, $body: String!) { create_update(item_id: $i, body: $body) { id } }`, { i: inNewLeads.id, body: note }).catch(() => {});
     return;
   }
+  // שירן 10.12 (קובי טוביה: כרטיס ב"בווטסאפ אבל לא מנוי" + כרטיס חדש ב"לידים חדשים"): לא פותחים כפול.
+  // יש לו כבר כרטיס בקבוצה אחרת - מעבירים את אותו כרטיס ל"לידים חדשים" ומעדכנים בו את הסטטוס,
+  // כך שכל ההיסטוריה שלו נשארת בכרטיס אחד. חריג: קבוצות "הסר" - לא נוגעים ולא פונים
+  if (other && !/הסר/.test(other.group) && leadGroup) {
+    await monday(`mutation ($i: ID!, $g: String!) { move_item_to_group(item_id: $i, group_id: $g) { id } }`, { i: other.id, g: leadGroup });
+    await monday(
+      `mutation ($b: ID!, $i: ID!, $cv: JSON!) { change_multiple_column_values(board_id: $b, item_id: $i, column_values: $cv, create_labels_if_missing: true) { id } }`,
+      { b: boardId, i: other.id, cv: JSON.stringify(cv) }
+    );
+    await monday(`mutation ($i: ID!, $body: String!) { create_update(item_id: $i, body: $body) { id } }`, { i: other.id, body: `${note}\nהכרטיס הועבר מ"${other.group}" ל"לידים חדשים".` }).catch(() => {});
+    return;
+  }
+  if (other && /הסר/.test(other.group)) return;
   cv[phoneCol] = { phone: `972${phone9}`, countryShortName: 'IL' };
   if (campaignCol) cv[campaignCol] = `דף ₪1 - התחיל תשלום ולא שילם${source ? ` (${source})` : ''}`;
   const created = await monday(
