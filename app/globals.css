@@ -2384,3 +2384,30 @@ html.a11y-underline-links a { text-decoration: underline !important; }
 .wau-k .p.loss { color: var(--loss); } .wau-k .p.profit { color: var(--profit); }
 .wau-note { font-size: 12.5px; color: var(--text-secondary); margin: 0; }
 .wau-risk { font-size: 12px; color: var(--text-tertiary); text-align: center; margin: 6px 0 0; }
+
+/* השבוע אצלנו - גרסה 2 */
+.wau-head { display: flex; align-items: center; gap: 10px; margin-top: 30px; margin-bottom: 4px; }
+.wau-head h2 { margin: 0; font-family: var(--font-display); font-size: 17px; font-weight: 500; }
+.wau-pulse { display: inline-flex; align-items: center; gap: 6px; font-size: 11.5px; font-weight: 700; color: var(--profit); }
+.wau-pulse i { width: 8px; height: 8px; border-radius: 50%; background: var(--profit); box-shadow: 0 0 0 0 rgba(61,220,132,.6); animation: wauPulse 1.8s infinite; }
+@keyframes wauPulse { 0% { box-shadow: 0 0 0 0 rgba(61,220,132,.55); } 70% { box-shadow: 0 0 0 8px rgba(61,220,132,0); } 100% { box-shadow: 0 0 0 0 rgba(61,220,132,0); } }
+@media (prefers-reduced-motion: reduce) { .wau-pulse i { animation: none; } }
+.week-at-us .wau-sub { font-size: 14px; color: var(--text-secondary); }
+.wau-push { display: flex; gap: 10px; align-items: flex-start; background: var(--bg-void); border: 1px solid var(--border-hairline-strong); border-radius: 14px; padding: 10px 12px; box-shadow: 0 6px 18px rgba(0,0,0,.25); }
+.wau-push img { border-radius: 9px; flex: none; }
+.wau-push-txt { flex: 1; min-width: 0; }
+.wau-push-top { display: flex; justify-content: space-between; font-size: 11px; color: var(--text-tertiary); margin-bottom: 2px; }
+.wau-push-title { font-size: 14.5px; font-weight: 700; }
+.wau-push-body { font-size: 13px; color: var(--text-secondary); }
+.wau-live-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+.wau-cd { font-size: 12px; font-weight: 700; color: var(--teal); margin-bottom: 8px; }
+.wau-grid { gap: 10px; }
+.wau-mini { padding: 8px 6px 4px; }
+.wau-sector { font-size: 11.5px; margin-bottom: 2px; }
+.wau-more { font-size: 12px; color: var(--text-tertiary); text-align: center; margin-top: -4px; }
+.wau-close { text-align: center; padding: 18px 16px; border-radius: 16px; background: linear-gradient(160deg, rgba(255,45,120,.14), var(--bg-surface) 75%); border: 1px solid var(--border-hairline-strong); }
+.wau-close-t { font-family: var(--font-display); font-size: 18px; font-weight: 700; margin-bottom: 12px; }
+.wau-close .wau-btn { font-size: 15px; padding: 12px; }
+.wau-link { background: none; border: none; color: var(--text-secondary); text-decoration: underline; font-size: 13.5px; margin-top: 10px; cursor: pointer; font-family: var(--font-body); }
+.wau-fine { font-size: 11.5px; color: var(--text-tertiary); margin-top: 6px; }
+@media (max-width: 420px) { .wau-grid { grid-template-columns: repeat(3, 1fr); gap: 6px; } }

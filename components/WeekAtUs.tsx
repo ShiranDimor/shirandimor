@@ -5,6 +5,9 @@
 // שלושה כרטיסים שמתחלפים לבד ולא תלויים בחודש טוב או רע: הלייב הפתוח הבא (הרשמה), מניות על הכוונת
 // מסוכן הסווינג (בלי סימבולים ובלי מחירים - טבלה ציבורית swing_teaser), והעסקה האחרונה שנפתחה עם
 // כניסה/סטופ/יעד שנקבעו מראש. התיק המלא - כולל ההפסדים - נשאר בלחיצה אחת.
+// גרסה 2 (שירן 10.12: "תחשוב על לידים שנכנסים ותוך כמה שניות מחליטים"): העסקה מוצגת ראשונה כהתראת
+// טלפון - כי זה המוצר עצמו ומובן בשנייה; ספירה לאחור ללייב; 3 גרפים גדולים במקום 6 קטנים; וסגירה
+// עם שתי דרכים להצטרף (₪1 או התראות בחינם).
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { supabase } from '@/lib/supabase';
@@ -27,11 +30,12 @@ const he = (iso: string) => {
 const cleanTitle = (t: string) => t.replace(/^מפגש פתוח לכולם\s*-\s*/, '').replace(/\s*-?\s*\(\d{1,2}\.\d{1,2}\.\d{4}\)\s*$/, '').trim();
 
 function Mini({ t }: { t: Teaser }) {
-  const w = 160, h = 64, n = t.bars.length, st = w / n, bw = st * 0.55;
+  const w = 200, h = 84, n = t.bars.length, st = w / n, bw = st * 0.55;
   const Y = (v: number) => h - (v / 100) * h;
   return (
-    <svg viewBox={`0 0 ${w} ${h}`} width="100%" height={h} aria-hidden="true">
-      <rect x="0" y={Y(t.zt)} width={w} height={Math.max(2, Y(t.zb) - Y(t.zt))} fill="var(--lavender)" opacity=".2" />
+    <svg viewBox={`0 0 ${w} ${h}`} width="100%" height={h} preserveAspectRatio="none" aria-hidden="true">
+      <rect x="0" y={Y(t.zt)} width={w} height={Math.max(2, Y(t.zb) - Y(t.zt))} fill="var(--lavender)" opacity=".22" />
+      <line x1="0" x2={w} y1={Y(t.zt)} y2={Y(t.zt)} stroke="var(--lavender)" strokeWidth="1" strokeDasharray="4 3" opacity=".8" />
       {t.bars.map(([o, hi, lo, c], i) => {
         const x = st * (i + 0.5), col = c >= o ? 'var(--profit)' : 'var(--loss)';
         return <g key={i}><line x1={x} x2={x} y1={Y(hi)} y2={Y(lo)} stroke={col} strokeWidth="1" /><rect x={x - bw / 2} y={Y(Math.max(o, c))} width={bw} height={Math.max(1, Math.abs(Y(o) - Y(c)))} fill={col} /></g>;
@@ -40,9 +44,23 @@ function Mini({ t }: { t: Teaser }) {
   );
 }
 
+const ago = (iso: string) => {
+  const key = (d: Date) => d.toLocaleDateString('en-CA', { timeZone: 'Asia/Jerusalem' });
+  const days = Math.round((Date.parse(key(new Date())) - Date.parse(key(new Date(iso)))) / 864e5);
+  return days <= 0 ? 'היום' : days === 1 ? 'אתמול' : `לפני ${days} ימים`;
+};
+const countdown = (iso: string) => {
+  const m = Math.round((Date.parse(iso) - Date.now()) / 60e3);
+  if (m <= 0) return 'משודר עכשיו';
+  if (m < 60) return `מתחיל בעוד ${m} דקות`;
+  if (m < 48 * 60) { const h = Math.round(m / 60); return h === 1 ? 'מתחיל בעוד שעה' : h === 2 ? 'מתחיל בעוד שעתיים' : `מתחיל בעוד ${h} שעות`; }
+  return null;
+};
+
 export default function WeekAtUs({ lastOpen, riskKept, onAlerts }: { lastOpen: OpenTrade | null; riskKept: { kept: number; total: number } | null; onAlerts: () => void }) {
   const [live, setLive] = useState<Live | null>(null);
   const [teaser, setTeaser] = useState<Teaser[] | null>(null);
+  const [, tick] = useState(0);
 
   useEffect(() => {
     (async () => {
@@ -52,47 +70,38 @@ export default function WeekAtUs({ lastOpen, riskKept, onAlerts }: { lastOpen: O
         supabase.from('swing_teaser').select('items, week_of').gte('week_of', new Date(Date.now() - 14 * 864e5).toISOString().slice(0, 10)).order('week_of', { ascending: false }).limit(1),
       ]);
       if (l.data?.[0]) setLive(l.data[0] as Live);
-      if (t.data?.[0]) setTeaser((t.data[0].items as Teaser[]).slice(0, 6));
+      if (t.data?.[0]) setTeaser(t.data[0].items as Teaser[]);
     })();
+    const iv = setInterval(() => tick((x) => x + 1), 60e3);
+    return () => clearInterval(iv);
   }, []);
 
   const num = (v: number | string | null) => (v === null || v === undefined || v === '' ? null : Number(v));
   const e = lastOpen ? num(lastOpen.entry_price) : null, s = lastOpen ? num(lastOpen.stop_loss) : null, g = lastOpen ? num(lastOpen.target_price) : null;
   const pct = (a: number | null) => (a !== null && e ? ((a / e - 1) * 100) : null);
+  const shown = teaser ? teaser.slice(0, 3) : [];
+  const more = teaser ? teaser.length - shown.length : 0;
+  const cd = live ? countdown(live.scheduled_at) : null;
 
   if (!live && !teaser && !lastOpen) return null;
   return (
     <div className="week-at-us">
-      <div className="section-label" style={{ marginTop: '30px', marginBottom: 4 }}><h2>השבוע אצלנו</h2></div>
-      <p className="wau-sub">מתעדכן לבד - מה קורה עכשיו בקהילה</p>
-
-      {live && (
-        <div className="wau-card wau-live">
-          <span className="wau-tag">לייב פתוח לכולם · בחינם</span>
-          <div className="wau-title">{cleanTitle(live.title)}</div>
-          <div className="wau-when">{he(live.scheduled_at)}</div>
-          <Link href="/lives?src=home_week" className="wau-btn">להירשם ללייב</Link>
-        </div>
-      )}
-
-      {teaser && teaser.length > 0 && (
-        <div className="wau-card wau-watch">
-          <span className="wau-tag">סוכן הסווינג</span>
-          <div className="wau-title">{teaser.length} מניות על הכוונת</div>
-          <div className="wau-when">ירדו לתמיכה חזקה בגרף השבועי - מחכות לפריצה</div>
-          <div className="wau-grid">
-            {teaser.map((t, i) => (
-              <div key={i} className="wau-mini"><div className="wau-sector">{t.sector}</div><Mini t={t} /></div>
-            ))}
-          </div>
-          <button type="button" className="wau-btn2" onClick={onAlerts}>להפעיל התראות - לדעת כשאחת נכנסת לתיק</button>
-        </div>
-      )}
+      <div className="wau-head">
+        <h2>השבוע אצלנו</h2>
+        <span className="wau-pulse"><i />מתעדכן עכשיו</span>
+      </div>
+      <p className="wau-sub">ככה זה נראה מבפנים: כל עסקה שאני פותחת מגיעה לטלפון בזמן אמת.</p>
 
       {lastOpen && e !== null && s !== null && (
         <div className="wau-card wau-trade">
-          <span className="wau-tag">העסקה האחרונה שנפתחה</span>
-          <div className="wau-title"><b className="trade-symbol blurred">{lastOpen.symbol}</b> · נפתחה {new Date(lastOpen.opened_at).toLocaleDateString('he-IL', { day: 'numeric', month: 'numeric', timeZone: 'Asia/Jerusalem' })}</div>
+          <div className="wau-push">
+            <img src="/icons/icon-192.png" alt="" width={36} height={36} />
+            <div className="wau-push-txt">
+              <div className="wau-push-top"><span>שירן דימור</span><span>{ago(lastOpen.opened_at)}</span></div>
+              <div className="wau-push-title">🆕 עסקה חדשה נפתחה בתיק</div>
+              <div className="wau-push-body"><b className="trade-symbol blurred">{lastOpen.symbol}</b> · כניסה {e.toFixed(2)} · סטופ {s.toFixed(2)}{g !== null ? ` · יעד ${g.toFixed(2)}` : ''}</div>
+            </div>
+          </div>
           <div className="wau-row">
             <div className="wau-k"><div className="l">כניסה</div><div className="v">{e.toFixed(2)}</div></div>
             <div className="wau-k"><div className="l">סטופ</div><div className="v">{s.toFixed(2)}</div><div className="p loss">{pct(s)?.toFixed(1)}%</div></div>
@@ -106,6 +115,39 @@ export default function WeekAtUs({ lastOpen, riskKept, onAlerts }: { lastOpen: O
           <div style={{ marginTop: '8px' }}><TradeDisclaimer /></div>
         </div>
       )}
+
+      {live && (
+        <div className="wau-card wau-live">
+          <div className="wau-live-top">
+            <span className="wau-tag">לייב פתוח לכולם · בחינם</span>
+            {cd && <span className="wau-cd">{cd}</span>}
+          </div>
+          <div className="wau-title">{cleanTitle(live.title)}</div>
+          <div className="wau-when">{he(live.scheduled_at)} · סוחרים יחד בזמן אמת, אפשר לשאול הכול</div>
+          <Link href="/lives?src=home_week" className="wau-btn">לשמור לי מקום בלייב</Link>
+        </div>
+      )}
+
+      {shown.length > 0 && (
+        <div className="wau-card wau-watch">
+          <span className="wau-tag">על הכוונת השבוע</span>
+          <div className="wau-title">{teaser!.length} מניות מחכות לפריצה</div>
+          <div className="wau-when">ירדו לאזור תמיכה חזק בגרף השבועי (הפס הצהוב). כשאחת נכנסת לתיק - ההתראה יוצאת.</div>
+          <div className="wau-grid">
+            {shown.map((t, i) => (
+              <div key={i} className="wau-mini"><div className="wau-sector">{t.sector}</div><Mini t={t} /></div>
+            ))}
+          </div>
+          {more > 0 && <div className="wau-more">ועוד {more} במעקב</div>}
+        </div>
+      )}
+
+      <div className="wau-close">
+        <div className="wau-close-t">רוצים לקבל את ההתראה הבאה בזמן אמת?</div>
+        <Link href="/subscribe" className="wau-btn">חודש ראשון מלא ב-₪1 ←</Link>
+        <button type="button" className="wau-link" onClick={onAlerts}>או להתחיל בהתראות לטלפון בחינם</button>
+        <div className="wau-fine">בלי התחייבות · ביטול בהודעה אחת</div>
+      </div>
     </div>
   );
 }
