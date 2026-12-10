@@ -2411,3 +2411,10 @@ html.a11y-underline-links a { text-decoration: underline !important; }
 .wau-link { background: none; border: none; color: var(--text-secondary); text-decoration: underline; font-size: 13.5px; margin-top: 10px; cursor: pointer; font-family: var(--font-body); }
 .wau-fine { font-size: 11.5px; color: var(--text-tertiary); margin-top: 6px; }
 @media (max-width: 420px) { .wau-grid { grid-template-columns: repeat(3, 1fr); gap: 6px; } }
+
+/* פחות ורוד (שירן 10.12: "יותר מדי ורוד") - ורוד מלא רק לכפתור ה-₪1, הלייב והסגירה ניטרליים */
+.wau-live { border-right: 3px solid var(--teal); background: var(--bg-surface); }
+.wau-live .wau-btn { background: none; border: 1.5px solid var(--text-secondary); color: var(--text-primary); }
+.wau-live .wau-tag { background: var(--bg-void); color: var(--text-secondary); }
+.wau-cd { color: var(--text-secondary); }
+.wau-close { background: var(--bg-surface); }
