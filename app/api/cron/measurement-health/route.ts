@@ -27,6 +27,12 @@ export async function GET(request: Request) {
   // 2. Conversions API - מוגדר ועובד
   if (!process.env.META_CAPI_TOKEN) problems.push({ key: 'capi_token', text: 'META_CAPI_TOKEN לא מוגדר ב-Vercel - הצטרפויות לא מדווחות למטא מהשרת (רק מהפיקסל)' });
   else {
+    // המפתח עצמו תקף ושייך לפיקסל של האתר (קריאה בלבד, לא שולח אירוע)
+    try {
+      const r = await fetch(`https://graph.facebook.com/v21.0/${process.env.NEXT_PUBLIC_META_PIXEL_ID}?fields=id,name&access_token=${encodeURIComponent(process.env.META_CAPI_TOKEN)}`);
+      if (!r.ok) problems.push({ key: 'capi_token_invalid', text: `מפתח ה-CAPI נדחה על ידי מטא (${r.status}) - צריך מפתח חדש מהגדרות הפיקסל` });
+      else ok.push('מפתח CAPI תקף');
+    } catch { /* רשת - ננסה מחר */ }
     const { data: capi } = await supabaseAdmin.from('capi_log').select('ok, reason').gte('created_at', since7);
     const fails = (capi || []).filter((c) => !c.ok && c.reason !== 'no_identity');
     if (fails.length) problems.push({ key: 'capi_fail', text: `דיווח למטא (CAPI) נכשל ${fails.length} פעמים השבוע. אחרון: ${fails[fails.length - 1].reason}` });
