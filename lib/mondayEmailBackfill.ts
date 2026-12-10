@@ -3,7 +3,8 @@ import { fillMissingEmailsInMonday, type MondayEmailBackfillResult } from '@/lib
 
 // כל הטבלאות באתר ששומרות טלפון + מייל, לפי סדר אמינות: פרופיל משתמש קודם (מייל שאיתו נכנסים לאתר),
 // ואחריו טפסים שמולאו באתר. כשלאותו טלפון יש כמה מיילים - הראשון לפי הסדר הזה נשמר
-const SOURCES = ['profiles', 'trading_plan_responses', 'trial_signups', 'live_registrations', 'sales_leads'];
+// trial_signups ו-sales_leads הוסרו (10.12) - אין בהן עמודת מייל, והן רק רשמו שגיאה בכל ריצה
+const SOURCES = ['profiles', 'trading_plan_responses', 'live_registrations'];
 
 function normalizePhone(raw: string | null | undefined) {
   return (raw || '').replace(/\D/g, '').slice(-9);
