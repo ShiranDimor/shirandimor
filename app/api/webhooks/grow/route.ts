@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { sendCapiEvent } from '@/lib/metaCapi';
 import { parseGrowPayload, syncGrowPaymentToMonday, FIRST_MONTH_PRICE } from '@/lib/grow';
 import { handleReferralPayment } from '@/lib/referrals';
 import { ensureActiveSubscriberAccount } from '@/lib/subscriberStatus';
@@ -106,6 +107,10 @@ export async function POST(request: Request) {
     // של שירן: מי ששילם/ה 400 ש"ח זה מנוי/ה ותיק/ה (חידוש/תשלום רגיל), לא מצטרף/ת חדש/ה,
     // ולא צריך/ה את הודעות ה"ברוכים הבאים" - ר' lib/sequenceEngine.ts. גם מי שכבר ניצל/ה את
     // ההטבה בעבר ועכשיו משלם/ת 1 ש"ח שוב (repeatTrialAbuse) לא מקבל/ת את זה שוב - ר' lib/subscriberStatus.ts
+    // המרה מהשרת למטא (ר' lib/metaCapi.ts) - אותו event_id כמו הפיקסל, כדי שלא תיספר פעמיים
+    if (newlyActivated && userId) {
+      await sendCapiEvent({ name: 'Purchase', eventId: `purchase-${userId}`, phone: payment.phone, email: payment.email, value: payment.amount ?? null }).catch(() => {});
+    }
     if (newlyActivated && payment.amount === FIRST_MONTH_PRICE && !repeatTrialAbuse) {
       await startSequence('welcome-subscriber', { userId }).catch((e) => console.error('Grow webhook: נכשלה התחלת רצף הקליטה', e));
       // שתי תזכורות ביומן של שירן - היום (לשנות הו"ק בגרואו ל-400 ש"ח) ובעוד חודש (לוודא שהחיוב
