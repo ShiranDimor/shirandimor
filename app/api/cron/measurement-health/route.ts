@@ -30,8 +30,12 @@ export async function GET(request: Request) {
     // המפתח עצמו תקף ושייך לפיקסל של האתר (קריאה בלבד, לא שולח אירוע)
     try {
       const r = await fetch(`https://graph.facebook.com/v21.0/${process.env.NEXT_PUBLIC_META_PIXEL_ID}?fields=id,name&access_token=${encodeURIComponent(process.env.META_CAPI_TOKEN)}`);
-      if (!r.ok) problems.push({ key: 'capi_token_invalid', text: `מפתח ה-CAPI נדחה על ידי מטא (${r.status}) - צריך מפתח חדש מהגדרות הפיקסל` });
-      else ok.push('מפתח CAPI תקף');
+      // מפתח CAPI מוגבל לשליחת אירועים, אז קריאת פרטי הפיקסל יכולה להיחסם בהרשאות (קוד 10/100/200) -
+      // זה תקין. רק קוד 190 (מפתח לא תקף/פג) או 102 הם תקלה אמיתית
+      const j = r.ok ? null : await r.json().catch(() => null);
+      const code = j?.error?.code;
+      if (!r.ok && (code === 190 || code === 102)) problems.push({ key: 'capi_token_invalid', text: `מפתח ה-CAPI לא תקף לפי מטא (${code}: ${String(j?.error?.message || '').slice(0, 120)}) - צריך מפתח חדש מהגדרות הפיקסל` });
+      else ok.push(r.ok ? 'מפתח CAPI תקף' : `מפתח CAPI מזוהה (${code}: ${String(j?.error?.message || '').slice(0, 80)})`);
     } catch { /* רשת - ננסה מחר */ }
     const { data: capi } = await supabaseAdmin.from('capi_log').select('ok, reason').gte('created_at', since7);
     const fails = (capi || []).filter((c) => !c.ok && c.reason !== 'no_identity');
