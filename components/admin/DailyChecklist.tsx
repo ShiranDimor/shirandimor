@@ -29,7 +29,7 @@ export default function DailyChecklist() {
       const h = { Authorization: `Bearer ${session?.access_token}` };
       const get = (u: string) => fetch(u, { headers: h, cache: 'no-store' }).then((r) => (r.ok ? r.json() : null)).catch(() => null);
       const today = todayIL();
-      const [kv, leadsJ, warmJ, membersJ, trialJ, ceoT, reqT, pushKit, metrics] = await Promise.all([
+      const [kv, leadsJ, warmJ, membersJ, trialJ, ceoT, reqT, pushKit, metrics, dorJ] = await Promise.all([
         supabase.from('admin_kv').select('value').eq('key', kvKey).maybeSingle(),
         get('/api/admin/new-leads'),
         get('/api/admin/warm-outreach'),
@@ -39,6 +39,7 @@ export default function DailyChecklist() {
         supabase.from('tasks').select('id', { count: 'exact', head: true }).eq('claude_status', 'needs_shiran').not('status', 'in', '(done,cancelled)'),
         supabase.from('admin_dismissals').select('item_id').like('item_id', 'pushkit-%'),
         get('/api/admin/ceo-metrics'),
+        get('/api/admin/dor-followups'),
       ]);
       // רשימת הסווינג של השבוע (סוכן הסווינג, חמישי בלילה → משימה לשישי)
       const { data: swingT } = await supabase.from('ceo_tasks').select('id, note, done_at').eq('source', 'swing').is('deleted_at', null).lte('due_date', today).gte('due_date', new Date(Date.now() - 3 * 864e5).toISOString().slice(0, 10)).order('due_date', { ascending: false }).limit(1);
@@ -56,6 +57,8 @@ export default function DailyChecklist() {
 
       list.push({ key: 'requests', label: 'בקשות מהצוות שמחכות לך', detail: 'אישור, תיקון או "לא צריך" - בראש הלוח', href: '#command-inbox', count: reqT.count ?? 0, autoDone: (reqT.count ?? 0) === 0 });
       list.push({ key: 'trial', label: 'מנויי ₪1 שצריכים אותך', detail: 'ווטסאפ אישי לפני החיוב הראשון - בכרטיס "החודש הראשון ב-₪1"', href: '#trial-watch', count: trialN, autoDone: trialN === 0 });
+      const dorN = (dorJ?.conversations || []).length;
+      list.push({ key: 'dor', label: 'מי שדיבר עם דור', detail: 'מה קרה בשיחה + פתיח מוכן לווטסאפ - בכרטיס "דיברו עם דור"', href: '#dor-followups', count: dorJ ? dorN : null, autoDone: dorJ ? dorN === 0 : false });
       list.push({ key: 'members', label: 'מנויים חדשים לקבל בברכה', detail: 'הודעת פתיחה + צירוף לקבוצת המנויים', href: '/admin/new-leads#new-members', count: membersJ ? membersN : null, autoDone: membersJ ? membersN === 0 : false });
       list.push({ key: 'leads_first', label: 'לידים חדשים - הודעה ראשונה', detail: 'הגיעו ועוד לא קיבלו ממך ווטסאפ', href: '/admin/new-leads#leads', count: leadsJ ? firstN : null, autoDone: leadsJ ? firstN === 0 : false });
       list.push({ key: 'leads_follow', label: 'לידים שכבר כתבת להם - הודעה נוספת', detail: 'לא ענו להודעה הקודמת, ועברו כמה ימים - הגיע הזמן להודעה הבאה ברצף (הנוסח מוכן)', href: '/admin/new-leads#leads', count: leadsJ ? followN : null, autoDone: leadsJ ? followN === 0 : false });

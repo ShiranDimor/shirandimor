@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { supabase } from '@/lib/supabase';
 import DailyChecklist from '@/components/admin/DailyChecklist';
 import TrialWatch from '@/components/admin/TrialWatch';
+import DorFollowups from '@/components/admin/DorFollowups';
 import CeoShell from '@/components/admin/ceo/CeoShell';
 import GlobalSearch from '@/components/admin/ceo/GlobalSearch';
 import QuickCreateModal from '@/components/admin/ceo/QuickCreateModal';
@@ -350,6 +351,7 @@ export default function AdminDashboard() {
 
       {/* החודש הראשון ב-₪1 (שירן 8.12): כל מנוי ₪1 עד החיוב הראשון - מי צריך אותה, מה כבר נשלח, ווטסאפ מוכן */}
       <div id="trial-watch" style={{ scrollMarginTop: 80 }}><TrialWatch /></div>
+      <div id="dor-followups" style={{ scrollMarginTop: 80 }}><DorFollowups /></div>
       {/* הפס הירוק של הלידים והכפתור של משימת העל - נכנסו לצ'קליסט למעלה (שירן 8.12) */}
 
       {/* "היום שלך" (שירן 6.12, אחרי 11 שאלות): הדבר הכי חשוב היום, 4 מספרים בלבד (מנויים, כסף, לידים),
