@@ -23,19 +23,19 @@ async function computeRevenueNow(): Promise<RevenueSnapshotData> {
 
   if (error) throw new Error(error.message);
 
-  // תלמידי ליווי אישי (mentoring_students) מקבלים גישת מנוי, אבל התשלום שלהם הוא על הליווי ולא על
-  // קבוצת הסוחרים - לא נספרים בהכנסה מהקבוצה (שירן 10.12: "נטע רון הוא תלמיד לליווי אישי שלא צריך להיספר בכסף")
+  // תלמידי ליווי אישי (mentoring_students) הם גם מנויים בקבוצה ונספרים כאנשים, אבל המנוי ניתן להם בלי
+  // תשלום כחלק מהליווי (שירן 10.12: נטע רון - 4 חודשים ללא תשלום כי נרשם לליווי של 4 חודשים) - לכן ₪0 בהכנסה
   const { data: mentees } = await supabaseAdmin.from('mentoring_students').select('user_id');
   const menteeIds = new Set((mentees || []).map((m) => m.user_id));
 
   const missingMonthlyCost: string[] = [];
-  const items = (data || []).filter((p) => !menteeIds.has(p.id)).map((p) => {
+  const items = (data || []).map((p) => {
     // 0 הוא ערך תקין (מנוי בחינם) - null/undefined בלבד נחשב "עדיין לא נדגם ממאנדיי"
     const hasPrice = p.monthly_price !== null && p.monthly_price !== undefined;
-    if (!hasPrice) missingMonthlyCost.push(p.full_name || p.phone || p.email || 'ללא שם');
+    if (!hasPrice && !menteeIds.has(p.id)) missingMonthlyCost.push(p.full_name || p.phone || p.email || 'ללא שם');
     return {
       name: p.full_name, email: p.email, phone: p.phone, joinDate: p.subscription_started_at,
-      price: hasPrice ? Number(p.monthly_price) : DEFAULT_MONTHLY_PRICE,
+      price: menteeIds.has(p.id) ? 0 : hasPrice ? Number(p.monthly_price) : DEFAULT_MONTHLY_PRICE,
     };
   });
 
