@@ -17,8 +17,15 @@ type Metrics = {
   weekly: { label: string; joins: number; leaves: number }[];
   leadsDaily: { label: string; plan: number; live: number; pay: number; mentoring: number }[];
   funnel: { label: string; value: number }[];
+  traffic?: Traffic | null;
   agents: { key: string; name: string; lastRan: string | null; summary: string | null; state: 'ok' | 'warn' | 'late' | 'error' | 'idle' }[];
 };
+
+type Traffic = { daily: { d: string; visitors: number; views: number }[]; today: number; week: number; prevWeek: number; sources: { src: string; n: number }[]; pages: { path: string; n: number }[]; subscribePage: number; homeWeek: number; devices: Record<string, number>; since: string | null };
+const PAGE_NAMES: Record<string, string> = { '/': 'דף הבית', '/subscribe': 'דף ההרשמה', '/lives': 'לייבים', '/path': 'מסלול הסוחר', '/alerts': 'התראות', '/portfolio': 'התיק', '/lessons': 'שיעורים', '/mentoring': 'ליווי אישי', '/ad': 'דף המודעה', '/trading-plan': 'תוכנית מסחר', '/business': 'הרצאות לארגונים', '/login': 'כניסה' };
+const pageName = (p: string) => PAGE_NAMES[p] || (p.startsWith('/path/') ? 'מסלול הסוחר - תחנה' : p.startsWith('/lessons/') ? 'שיעור' : p);
+const srcName = (s: string) => s === 'ישיר' ? 'ישיר / לא ידוע' : s === 'ig' || s.startsWith('ig_') ? 'אינסטגרם' : s === 'fb' || s.startsWith('fb_') ? 'פייסבוק' : s.startsWith('meta_') ? 'מודעות מטא' : s === 'google' ? 'גוגל' : s === 'whatsapp' || s.startsWith('wa') ? 'ווטסאפ' : s === 'dm' ? 'הודעה פרטית' : s;
+function groupBy(rows: { k: string; n: number }[]) { const m = new Map<string, number>(); rows.forEach((r) => m.set(r.k, (m.get(r.k) || 0) + r.n)); return [...m.entries()].sort((a, b) => b[1] - a[1]); }
 
 const C = { pink: '#E0186A', blue: '#2563EB', green: '#15803D', orange: '#D97706', gray: '#9CA3AF', grid: 'rgba(17,24,39,0.07)' };
 const fmt = (n: number) => n.toLocaleString('he-IL');
@@ -230,6 +237,29 @@ export default function CeoCharts({ only, tilesOnly = false }: { only?: string[]
         <Card title="לידים מהאתר" sub="14 יום">
           <div style={{ fontSize: '12px', marginBottom: '4px' }}><Delta now={m.kpi.leads7} prev={m.kpi.leadsPrev7} suffix=" מהשבוע הקודם" /></div>
           <Bars data={m.leadsDaily} stacked series={[{ key: 'pay', label: 'התחילו תשלום', color: C.pink }, { key: 'plan', label: 'תוכנית מסחר', color: C.blue }, { key: 'live', label: 'נרשמו ללייב', color: C.orange }, { key: 'mentoring', label: 'ליווי אישי', color: C.green }]} />
+        </Card>
+        <Card title="מבקרים באתר" sub="14 יום · בלי מנויים">
+          {!m.traffic?.since ? <div style={{ fontSize: '13px', color: ceo.textSecondary }}>אין עדיין נתונים להצגה - המדידה התחילה ב-10.12</div> : (() => {
+            const t = m.traffic!;
+            const dev = t.devices || {}; const devTot = Object.values(dev).reduce((a, b) => a + b, 0) || 1;
+            return (<>
+              <div style={{ display: 'flex', gap: '16px', alignItems: 'baseline', marginBottom: '4px', flexWrap: 'wrap' }}>
+                <span style={{ fontSize: '22px', fontWeight: 800 }}>{fmt(t.today)}</span><span style={{ fontSize: '12px', color: ceo.textSecondary }}>היום</span>
+                <span style={{ fontSize: '22px', fontWeight: 800 }}>{fmt(t.week)}</span><span style={{ fontSize: '12px', color: ceo.textSecondary }}>ב-7 ימים</span>
+              </div>
+              {t.prevWeek > 0 && <div style={{ fontSize: '12px', marginBottom: '4px' }}><Delta now={t.week} prev={t.prevWeek} suffix=" מהשבוע הקודם" /></div>}
+              <Line data={t.daily.map((x) => ({ label: `${Number(x.d.slice(8, 10))}.${Number(x.d.slice(5, 7))}`, value: x.visitors }))} color={C.blue} height={120} />
+              <div style={{ fontSize: '12px', fontWeight: 700, margin: '10px 0 4px' }}>מאיפה הגיעו (7 ימים)</div>
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px' }}>
+                {groupBy(t.sources.map((x) => ({ k: srcName(x.src), n: x.n }))).map(([k, n]) => <span key={k} style={{ fontSize: '12px', background: ceo.bg, border: `1px solid ${ceo.border}`, borderRadius: '999px', padding: '3px 10px' }}>{k} · {fmt(n)}</span>)}
+              </div>
+              <div style={{ fontSize: '12px', fontWeight: 700, margin: '10px 0 4px' }}>העמודים שהכי נכנסים אליהם</div>
+              {groupBy(t.pages.map((x) => ({ k: pageName(x.path), n: x.n }))).slice(0, 6).map(([k, n]) => <div key={k} style={{ display: 'flex', justifyContent: 'space-between', fontSize: '12.5px', padding: '2px 0' }}><span>{k}</span><b>{fmt(n)}</b></div>)}
+              <div style={{ fontSize: '11.5px', color: ceo.textTertiary, marginTop: '8px' }}>
+                נייד {Math.round((((dev.iphone || 0) + (dev.android || 0)) / devTot) * 100)}% · לחיצות מ"השבוע אצלנו" בדף הבית: {fmt(t.homeWeek)}
+              </div>
+            </>);
+          })()}
         </Card>
         <Card title="המשפך השבוע" sub="7 ימים">
           <Funnel data={m.funnel} />

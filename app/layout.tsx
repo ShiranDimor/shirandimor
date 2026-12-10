@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import { Analytics } from '@vercel/analytics/react';
 import MetaPixel from '@/components/MetaPixel';
+import PageViewTracker from '@/components/PageViewTracker';
 import MetaPurchaseTracker from '@/components/MetaPurchaseTracker';
 import WhatsAppFloatButton from '@/components/WhatsAppFloatButton';
 import DorChatWidget from '@/components/DorChatWidget';
@@ -43,6 +44,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <SeenTracker />
         <Analytics />
         <MetaPixel />
+        <PageViewTracker />
         <MetaPurchaseTracker />
       </body>
     </html>

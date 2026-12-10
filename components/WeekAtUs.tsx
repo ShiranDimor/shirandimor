@@ -124,7 +124,7 @@ export default function WeekAtUs({ lastOpen, riskKept, onAlerts }: { lastOpen: O
           </div>
           <div className="wau-title">{cleanTitle(live.title)}</div>
           <div className="wau-when">{he(live.scheduled_at)} · סוחרים יחד בזמן אמת, אפשר לשאול הכול</div>
-          <Link href="/lives?src=home_week" className="wau-btn">לשמור לי מקום בלייב</Link>
+          <Link href="/lives?from=home_week" className="wau-btn">לשמור לי מקום בלייב</Link>
         </div>
       )}
 
@@ -144,7 +144,7 @@ export default function WeekAtUs({ lastOpen, riskKept, onAlerts }: { lastOpen: O
 
       <div className="wau-close">
         <div className="wau-close-t">רוצים לקבל את ההתראה הבאה בזמן אמת?</div>
-        <Link href="/subscribe" className="wau-btn">חודש ראשון מלא ב-₪1 ←</Link>
+        <Link href="/subscribe?from=home_week" className="wau-btn">חודש ראשון מלא ב-₪1 ←</Link>
         <button type="button" className="wau-link" onClick={onAlerts}>או להתחיל בהתראות לטלפון בחינם</button>
         <div className="wau-fine">בלי התחייבות · ביטול בהודעה אחת</div>
       </div>

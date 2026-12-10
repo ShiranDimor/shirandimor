@@ -85,7 +85,13 @@ export async function GET(request: Request) {
   const visits = fe7.filter((e) => ['social_landing_view', 'ad_landing_page_view', 'mentoring_page_view'].includes(e.event_name)).length;
   const clicks = fe7.filter((e) => e.event_name === 'payment_link_click').length;
   const joined7 = people.filter((p) => { const s = started(p); return s !== null && s >= since7; }).length;
-  const funnel = [
+  // מבקרים באתר (page_views, מ-10.12) - מחליף את "כניסות לדפי נחיתה" ברגע שיש נתונים
+  const { data: traffic } = await supabaseAdmin.rpc('traffic_summary');
+  const tr = (traffic || null) as null | { week: number; subscribePage: number; since: string | null };
+  const funnel = tr?.since ? [
+    { label: 'מבקרים באתר', value: tr.week },
+    { label: 'הגיעו לדף ההרשמה', value: tr.subscribePage },
+  ] : [
     { label: 'כניסות לדפי נחיתה', value: visits },
     { label: 'לחצו על ₪1', value: clicks },
     { label: 'הצטרפו', value: joined7 },
@@ -175,6 +181,6 @@ export async function GET(request: Request) {
     areas,
     lists: { trials_month: joinsMonthList, churn: left30List, paying: trialList },
     kpi: { mrr: cur?.mrr ?? null, mrrPrev: prev?.mrr ?? null, paying, trials, active: active.length, churnPct, left30, joinsMonth, leads7, leadsPrev7, reachPct },
-    goals, mrrSeries, subsDaily, weekly, leadsDaily, funnel, agents,
+    goals, mrrSeries, subsDaily, weekly, leadsDaily, funnel, agents, traffic: traffic || null,
   });
 }
