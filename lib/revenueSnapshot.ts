@@ -1,6 +1,8 @@
 import { supabaseAdmin } from '@/lib/instantLogin';
 
 const DEFAULT_MONTHLY_PRICE = 400;
+// תלמיד ליווי אישי משלם ₪1 לחודש על הקבוצה בזמן הליווי (שירן 10.12 - נטע רון, 4 חודשים)
+const MENTEE_GROUP_PRICE = 1;
 
 export type RevenueSnapshotData = {
   count: number;
@@ -24,7 +26,7 @@ async function computeRevenueNow(): Promise<RevenueSnapshotData> {
   if (error) throw new Error(error.message);
 
   // תלמידי ליווי אישי (mentoring_students) הם גם מנויים בקבוצה ונספרים כאנשים, אבל המנוי ניתן להם בלי
-  // תשלום כחלק מהליווי (שירן 10.12: נטע רון - 4 חודשים ללא תשלום כי נרשם לליווי של 4 חודשים) - לכן ₪0 בהכנסה
+  // תשלום מלא כחלק מהליווי - ₪1 לחודש בהכנסה
   const { data: mentees } = await supabaseAdmin.from('mentoring_students').select('user_id');
   const menteeIds = new Set((mentees || []).map((m) => m.user_id));
 
@@ -35,7 +37,7 @@ async function computeRevenueNow(): Promise<RevenueSnapshotData> {
     if (!hasPrice && !menteeIds.has(p.id)) missingMonthlyCost.push(p.full_name || p.phone || p.email || 'ללא שם');
     return {
       name: p.full_name, email: p.email, phone: p.phone, joinDate: p.subscription_started_at,
-      price: menteeIds.has(p.id) ? 0 : hasPrice ? Number(p.monthly_price) : DEFAULT_MONTHLY_PRICE,
+      price: menteeIds.has(p.id) ? MENTEE_GROUP_PRICE : hasPrice ? Number(p.monthly_price) : DEFAULT_MONTHLY_PRICE,
     };
   });
 
