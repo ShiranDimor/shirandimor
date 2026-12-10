@@ -90,7 +90,7 @@ export default function WeekAtUs({ lastOpen, riskKept, onAlerts }: { lastOpen: O
         <h2>השבוע אצלנו</h2>
         <span className="wau-pulse"><i />מתעדכן עכשיו</span>
       </div>
-      <p className="wau-sub">ככה זה נראה מבפנים: כל עסקה שאני פותחת מגיעה לטלפון בזמן אמת.</p>
+      <p className="wau-sub">ככה זה נראה אצל המנויים: כל עסקה שאני פותחת מגיעה לטלפון בזמן אמת.</p>
 
       {lastOpen && e !== null && s !== null && (
         <div className="wau-card wau-trade">
@@ -145,7 +145,7 @@ export default function WeekAtUs({ lastOpen, riskKept, onAlerts }: { lastOpen: O
       <div className="wau-close">
         <div className="wau-close-t">רוצים לקבל את ההתראה הבאה בזמן אמת?</div>
         <Link href="/subscribe?from=home_week" className="wau-btn">חודש ראשון מלא ב-₪1 ←</Link>
-        <button type="button" className="wau-link" onClick={onAlerts}>או להתחיל בהתראות לטלפון בחינם</button>
+        <button type="button" className="wau-link" onClick={onAlerts}>או בחינם: התראה לטלפון כשנפתחת עסקה (בלי הסימבול)</button>
         <div className="wau-fine">בלי התחייבות · ביטול בהודעה אחת</div>
       </div>
     </div>
