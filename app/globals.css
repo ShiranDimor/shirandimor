@@ -209,7 +209,7 @@
   .tpc-foot3-item .val { font-size: 12.5px; font-weight: 700; }
   .tpc-foot3-item.target .val { color: var(--lavender); }
   .tpc-foot3-item.stop .val { color: var(--loss); }
-  /* כש-max_entry_price מוגדר יש 4 פריטים (סטופ/כניסה/כניסה עד מחיר/יעד) - לא נכנסים בנוחות
+  /* כש-max_entry_price מוגדר יש 4 פריטים (סטופ/כניסה/מחיר כניסה מקסימלי/יעד) - לא נכנסים בנוחות
      במיקום האבסולוטי הקבוע של tpc-foot3, אז flex עם רוחב שווה במקום מיקום קבוע */
   /* row-reverse ולא row - כדי שהסדר הפיזי (סטופ בצד שמאל, יעד בצד ימין, כמו ב-tpc-foot3)
      יהיה קבוע ולא תלוי בפרשנות כיווניות (rtl) של flex בדפדפנים שונים */

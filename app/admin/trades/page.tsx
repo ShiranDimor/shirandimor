@@ -373,7 +373,7 @@ export default function AdminTradesPage() {
         if (entry !== trade.entry_price) changes.push(`מחיר כניסה: $${entry}`);
         if (stop !== trade.stop_loss) changes.push(`סטופ לוס: $${stop}`);
         if (newTarget !== trade.target_price) changes.push(newTarget !== null ? `יעד רווח: $${newTarget}` : 'יעד רווח הוסר');
-        if (newMaxEntry !== trade.max_entry_price) changes.push(newMaxEntry !== null ? `כניסה עד מחיר: $${newMaxEntry}` : 'הגבלת כניסה הוסרה');
+        if (newMaxEntry !== trade.max_entry_price) changes.push(newMaxEntry !== null ? `מחיר כניסה מקסימלי: $${newMaxEntry}` : 'הגבלת כניסה הוסרה');
 
         if (changes.length > 0) {
           const { data: { session } } = await supabase.auth.getSession();
@@ -799,7 +799,7 @@ export default function AdminTradesPage() {
               {isClosed && <th>נסגרה ב-</th>}
               <th>כניסה</th>
               <th>סטופ/יציאה</th>
-              {!isClosed && <th>כניסה עד מחיר</th>}
+              {!isClosed && <th>מחיר כניסה מקסימלי</th>}
               {!isClosed && <th>יעד רווח</th>}
               {!isClosed && <th>נוכחי</th>}
               <th>אחוז</th>

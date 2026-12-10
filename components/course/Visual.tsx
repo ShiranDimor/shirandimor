@@ -88,7 +88,7 @@ export default function Visual({ v }: { v: V }) {
             {v.half && <span style={{ fontSize: 11, fontWeight: 700, padding: '2px 8px', borderRadius: 5, color: 'var(--lavender)', border: '1px solid var(--lavender)' }}>½ חצי כמות</span>}
           </div>
           <div style={{ display: 'grid', gridTemplateColumns: `repeat(${v.maxEntry ? 4 : 3}, 1fr)`, gap: 6, textAlign: 'center' }}>
-            {[['סטופ', v.stop, 'var(--loss)'], ['כניסה', v.entry, 'var(--text-primary)'], ...(v.maxEntry ? [['כניסה עד', v.maxEntry, 'var(--text-secondary)']] : []), ['יעד', v.target, 'var(--profit)']].map(([l, n, col]) => (
+            {[['סטופ', v.stop, 'var(--loss)'], ['כניסה', v.entry, 'var(--text-primary)'], ...(v.maxEntry ? [['כניסה מקסימלית', v.maxEntry, 'var(--text-secondary)']] : []), ['יעד', v.target, 'var(--profit)']].map(([l, n, col]) => (
               <div key={String(l)} style={{ background: 'var(--bg-void)', borderRadius: 8, padding: '6px 2px' }}>
                 <div style={{ fontSize: 10.5, color: 'var(--text-tertiary)' }}>{l}</div>
                 <div style={{ fontFamily: 'var(--font-mono)', fontWeight: 600, color: String(col) }}>{num(Number(n))}</div>

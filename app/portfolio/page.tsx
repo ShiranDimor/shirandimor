@@ -624,7 +624,7 @@ export default function PortfolioPage() {
                     <div className="tpc-foot4">
                       <div className="tpc-foot4-item stop"><div className="lbl">🛡 סטופ</div><div className="val">${trade.stop_loss}</div></div>
                       <div className="tpc-foot4-item"><div className="lbl">כניסה</div><div className="val">${trade.entry_price}</div></div>
-                      <div className="tpc-foot4-item"><div className="lbl">כניסה עד מחיר</div><div className="val">${trade.max_entry_price}</div></div>
+                      <div className="tpc-foot4-item"><div className="lbl">מחיר כניסה מקסימלי</div><div className="val">${trade.max_entry_price}</div></div>
                       <div className="tpc-foot4-item target"><div className="lbl">🕐 יעד</div><div className="val">{trade.target_price !== null ? `$${trade.target_price}` : '—'}</div></div>
                     </div>
                   ) : (
