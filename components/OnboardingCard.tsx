@@ -131,8 +131,10 @@ export default function OnboardingCard() {
     sub = 'בקצב שלך, אפשר לעצור באמצע';
   } else if (next === 'live') {
     title = 'להגיע ללייב אחד';
-    desc = <>{data.nextLive ? <>הלייב הבא: {liveWhen(data.nextLive.scheduledAt)} · {data.nextLive.title}.<br /></> : null}אפשר פשוט להקשיב, לא חייבים לדבר או לשאול.</>;
-    action = <Link href="/lives" style={btn}>{data.nextLive ? 'להירשם ללייב' : 'ללוח הלייבים'}</Link>;
+    // שירן 10.12 ("בלאגן"): הלייב הבא כבר מופיע בכרטיס "הלייב הבא" ממש מתחת, עם הרשמה בלחיצה - כאן רק
+    // תזכורת קצרה בלי כפתור ורוד שני, ובלי התאריך הכפול שבשם הלייב
+    desc = <>{data.nextLive ? <>הלייב הבא: {liveWhen(data.nextLive.scheduledAt)} · {data.nextLive.title.replace(/^מפגש פתוח לכולם\s*-\s*/, '').replace(/\s*-?\s*\(\d{1,2}\.\d{1,2}\.\d{4}\)\s*$/, '')}.<br /></> : null}אפשר פשוט להקשיב, לא חייבים לדבר או לשאול. ההרשמה בלחיצה - בכרטיס הלייב למטה.</>;
+    action = data.nextLive ? null : <Link href="/lives" style={btn}>ללוח הלייבים</Link>;
     sub = 'לא מתאים? כל הלייבים מוקלטים בספרייה';
   } else if (next === 'journal') {
     title = 'לרשום עסקה ראשונה ביומן';

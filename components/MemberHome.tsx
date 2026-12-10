@@ -36,7 +36,17 @@ function pnlPct(t: Trade) {
   return ((cur - t.entry_price) / t.entry_price) * 100 * dir;
 }
 
-export default function MemberHome({ firstName }: { firstName: string }) {
+export function MemberGreeting({ firstName }: { firstName: string }) {
+  return (
+    <div style={{ marginTop: 6 }}>
+      <h1 style={{ fontSize: 24, fontWeight: 800, margin: '6px 0 4px' }}>{firstName ? `היי ${firstName} 👋` : 'היי 👋'}</h1>
+      <p style={{ fontSize: 14.5, color: 'var(--text-secondary)', margin: '0 0 6px' }}>מה קורה אצלנו עכשיו:</p>
+    </div>
+  );
+}
+
+// הברכה עלתה לראש העמוד (שירן 10.12) - ר' app/page.tsx, MemberGreeting
+export default function MemberHome() {
   const [token, setToken] = useState<string | null>(null);
   const [live, setLive] = useState<Live | null | undefined>(undefined);
   const [trades, setTrades] = useState<Trade[] | null>(null);
@@ -90,8 +100,6 @@ export default function MemberHome({ firstName }: { firstName: string }) {
 
   return (
     <div style={{ marginTop: 6 }}>
-      <h1 style={{ fontSize: 24, fontWeight: 800, margin: '6px 0 4px' }}>{firstName ? `היי ${firstName} 👋` : 'היי 👋'}</h1>
-      <p style={{ fontSize: 14.5, color: 'var(--text-secondary)', margin: '0 0 18px' }}>מה קורה אצלנו עכשיו:</p>
 
       {/* הלייב הבא */}
       <div style={{ ...card, borderRight: '3px solid var(--orange)' }}>
@@ -128,7 +136,7 @@ export default function MemberHome({ firstName }: { firstName: string }) {
           <div style={{ fontSize: 14, color: 'var(--text-secondary)' }}>אין כרגע עסקאות פתוחות. כשתיפתח עסקה חדשה - תגיע התראה.</div>
         ) : (
           <>
-            {trades.slice(0, 4).map((t) => {
+            {trades.slice(0, 6).map((t) => {
               const p = pnlPct(t);
               return (
                 <div key={t.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '7px 0', borderBottom: '1px solid var(--border-hairline)' }}>
@@ -140,6 +148,7 @@ export default function MemberHome({ firstName }: { firstName: string }) {
                 </div>
               );
             })}
+            {trades.length > 6 && <div style={{ fontSize: 13, color: 'var(--text-tertiary)', marginTop: 6 }}>ועוד {trades.length - 6} בתיק</div>}
             <Link href="/portfolio" style={{ display: 'block', fontSize: 14, color: 'var(--lavender)', marginTop: 10, fontWeight: 600 }}>לכל העסקאות - כניסה, סטופ, יעד והסבר לכל אחת ←</Link>
             <div style={{ marginTop: 8 }}><TradeDisclaimer /></div>
           </>

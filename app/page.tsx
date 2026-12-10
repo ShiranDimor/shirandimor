@@ -6,7 +6,7 @@ import { captureSourceFromUrl } from '@/lib/attribution';
 import { supabase, getResilientUser } from '@/lib/supabase';
 import { hasActiveEntitlement } from '@/lib/entitlement';
 import AlertsSignup from '@/components/AlertsSignup';
-import MemberHome from '@/components/MemberHome';
+import MemberHome, { MemberGreeting } from '@/components/MemberHome';
 import Reveal from '@/components/Reveal';
 import SiteHeader from '@/components/SiteHeader';
 import OnboardingCard from '@/components/OnboardingCard';
@@ -130,6 +130,7 @@ export default function HomePage() {
       <SiteHeader />
 
       {/* מסלול החודש הראשון - מוצג רק למנוי ב-30 הימים הראשונים (הכרטיס בודק בעצמו) */}
+      {accessChecked && hasFullAccess && <MemberGreeting firstName={firstName} />}
       <MemberMessageCard />
       <MemberGoalsCard />
       <OnboardingCard />
@@ -137,7 +138,7 @@ export default function HomePage() {
       {!accessChecked ? (
         <div style={{ minHeight: '60vh' }} />
       ) : hasFullAccess ? (
-        <MemberHome firstName={firstName} />
+        <MemberHome />
       ) : (
       <>
       <div className="hero-v2">

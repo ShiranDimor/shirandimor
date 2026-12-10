@@ -10,6 +10,8 @@ type Scanner = { id: string; title: string; description: string | null; url: str
 
 export default function ScannersCard() {
   const [scanners, setScanners] = useState<Scanner[]>([]);
+  // שירן 10.12: חמישה תיאורים טכניים ארוכים בעמוד הבית נראו מבהילים - רק שמות, וההסבר בלחיצה
+  const [info, setInfo] = useState(false);
 
   useEffect(() => {
     (async () => {
@@ -36,9 +38,14 @@ export default function ScannersCard() {
             <span style={{ fontSize: 15, fontWeight: 700 }}>{s.title}</span>
             <span style={{ fontSize: 13, color: 'var(--lavender)', whiteSpace: 'nowrap' }}>לפתיחה ←</span>
           </div>
-          {s.description && <div style={{ fontSize: 13, color: 'var(--text-secondary)', marginTop: 2 }}>{s.description}</div>}
+          {info && s.description && <div style={{ fontSize: 13, color: 'var(--text-secondary)', marginTop: 2 }}>{s.description}</div>}
         </a>
       ))}
+      {scanners.some((s) => s.description) && (
+        <button type="button" onClick={() => setInfo((v) => !v)} style={{ background: 'none', border: 'none', padding: '8px 0 0', color: 'var(--text-tertiary)', fontSize: 13, cursor: 'pointer', fontFamily: 'inherit' }}>
+          {info ? 'להסתיר את ההסברים ⌃' : 'מה כל סורק מחפש? ⌄'}
+        </button>
+      )}
     </div>
   );
 }
