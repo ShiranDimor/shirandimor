@@ -16,15 +16,20 @@ export type RevenueSnapshotData = {
 async function computeRevenueNow(): Promise<RevenueSnapshotData> {
   const { data, error } = await supabaseAdmin
     .from('profiles')
-    .select('full_name, email, phone, subscription_started_at, monthly_price')
+    .select('id, full_name, email, phone, subscription_started_at, monthly_price')
     .eq('role', 'subscriber')
     .eq('subscription_status', 'active')
     .eq('excluded_from_subscriber_list', false);
 
   if (error) throw new Error(error.message);
 
+  // תלמידי ליווי אישי (mentoring_students) מקבלים גישת מנוי, אבל התשלום שלהם הוא על הליווי ולא על
+  // קבוצת הסוחרים - לא נספרים בהכנסה מהקבוצה (שירן 10.12: "נטע רון הוא תלמיד לליווי אישי שלא צריך להיספר בכסף")
+  const { data: mentees } = await supabaseAdmin.from('mentoring_students').select('user_id');
+  const menteeIds = new Set((mentees || []).map((m) => m.user_id));
+
   const missingMonthlyCost: string[] = [];
-  const items = (data || []).map((p) => {
+  const items = (data || []).filter((p) => !menteeIds.has(p.id)).map((p) => {
     // 0 הוא ערך תקין (מנוי בחינם) - null/undefined בלבד נחשב "עדיין לא נדגם ממאנדיי"
     const hasPrice = p.monthly_price !== null && p.monthly_price !== undefined;
     if (!hasPrice) missingMonthlyCost.push(p.full_name || p.phone || p.email || 'ללא שם');
