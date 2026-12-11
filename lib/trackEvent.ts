@@ -38,7 +38,10 @@ export type FunnelEvent =
   | 'alerts_error'
   | 'alerts_enabled'
   | 'alerts_view_home'
-  | 'alerts_details_before_install';
+  | 'alerts_details_before_install'
+  // דף ההרשמה /subscribe (11.12): התחילו למלא שם/נייד, ולחצו על "להתחיל בחינם במסלול" במקום לשלם
+  | 'subscribe_form_start'
+  | 'subscribe_path_click';
 
 // מיפוי לאירועי המרה סטנדרטיים של פייסבוק/מטא, כדי שקמפיינים ממומנים ידעו לבצע אופטימיזציה
 // לפי מי שבאמת מתקדם במשפך - לא רק כניסות לעמוד. פועל רק אם ה-Pixel מוגדר (ראו components/MetaPixel).
