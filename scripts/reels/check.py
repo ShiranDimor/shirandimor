@@ -4,6 +4,9 @@
 # שימוש: python3 scripts/reels/check.py <file.mp4> [--graphic] [--short]
 #   --graphic  רילס גרפי (טקסט מונפש) - עצירות מתוכננות, לא בודקים קיפאון מצלמה
 #   --short    רילס קצר במכוון (פרומו/הכרזה) - בלי דרישת אורך מינימלית
+#   --screen   רילס מהקלטת מסך בלי מצלמה (לייב 10.12): מסך סטטי הוא תוכן ולא "קיפאון", לכן במקום בדיקת המצלמה
+#              בודקים שכל הפריימים במרווח זמן קבוע (בלי פריים שנפל/שוכפל בקידוד) ושמספר הפריימים = אורך × fps.
+#              בדיקות הפתיחה, הסוף והאורך - כרגיל.
 # הפלט: שורת JSON אחת {"pass": bool, "fails": [...], ...} - להעתיק אותה ל-marketing_posts.video_check
 #
 # מה נבדק:
@@ -20,6 +23,7 @@ import sys, json, subprocess, numpy as np
 f = sys.argv[1]
 graphic = '--graphic' in sys.argv
 short = '--short' in sys.argv
+screen = '--screen' in sys.argv
 fails = []
 
 def probe(entries, stream=None):
@@ -55,7 +59,16 @@ if not graphic and not tail_quiet:
 
 # חלקות - אזור התנועה (המצלמה)
 runs_out, dup_per_sec, first3, jumps, jumps_per10 = [], 0.0, '', [], 0.0
-if not graphic:
+pts_gaps = 0
+if screen:
+    ts = [float(x) for x in subprocess.run(['ffprobe', '-v', 'error', '-select_streams', 'v', '-show_entries', 'frame=pts_time', '-of', 'csv=p=0', f], capture_output=True, text=True).stdout.replace(',', ' ').split() if x.strip()]
+    dif = np.diff(ts)
+    pts_gaps = int((np.abs(dif - 1 / fps) > 0.25 / fps).sum())
+    if pts_gaps:
+        fails.append(f'מרווחי פריימים לא אחידים ({pts_gaps} פעמים) - פריים נפל/שוכפל בקידוד')
+    if abs(len(ts) - dur * fps) > 2:
+        fails.append(f'מספר פריימים ({len(ts)}) לא תואם לאורך ({dur:.2f}s × {fps})')
+if not graphic and not screen:
     w, h = 270, 480
     raw = subprocess.run(['ffmpeg', '-v', 'error', '-i', f, '-vf', f'scale={w}:{h}', '-f', 'rawvideo', '-pix_fmt', 'gray', '-'], capture_output=True).stdout
     a = np.frombuffer(raw, np.uint8).reshape(-1, h, w).astype(np.int16)
@@ -97,4 +110,4 @@ if dur > 90:
     fails.append(f'ארוך מדי ({dur:.0f} שנ\'; עד 90)')
 
 print(json.dumps({'file': f, 'pass': not fails, 'fails': fails, 'duration': round(dur, 1), 'fps': round(fps, 2), 'lead_in': round(lead_in, 2),
-                  'tail_quiet': bool(tail_quiet), 'freeze_runs': [[float(t), int(n)] for t, n in runs_out[:10]], 'dup_per_sec': round(dup_per_sec, 2), 'jumps_per10s': round(jumps_per10, 1), 'graphic': graphic}, ensure_ascii=False))
+                  'tail_quiet': bool(tail_quiet), 'freeze_runs': [[float(t), int(n)] for t, n in runs_out[:10]], 'dup_per_sec': round(dup_per_sec, 2), 'jumps_per10s': round(jumps_per10, 1), 'graphic': graphic, 'screen': screen, 'pts_gaps': pts_gaps}, ensure_ascii=False))
