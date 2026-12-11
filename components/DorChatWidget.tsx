@@ -75,7 +75,9 @@ export default function DorChatWidget() {
     let seen = true;
     try { seen = localStorage.getItem(CALLOUT_SEEN_KEY) === '1'; } catch {}
     if (seen) return;
-    const showTimer = setTimeout(() => setShowCallout(true), 1500);
+    // בעמוד הבית הבועה מחכה 15 שניות (בקר האיכות 11.12): אחרי 1.5 שניות היא ישבה בדיוק על הכותרת
+    // ועל כפתור ה-₪1 במסך הראשון בנייד, ברגעים שבהם מבקרים חדשים מחליטים אם להישאר
+    const showTimer = setTimeout(() => setShowCallout(true), pathname === '/' ? 15000 : 1500);
     return () => clearTimeout(showTimer);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pathname]);
