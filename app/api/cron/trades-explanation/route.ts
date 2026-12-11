@@ -1,10 +1,12 @@
 import { NextResponse } from 'next/server';
 import { runTradesExplanation } from '@/lib/automations';
 
-// רץ בימי שני ורביעי ב-13:00 (לפי התזמון ב-vercel.json) - ר' lib/automations.ts
+// רץ בימי שני ב-13:00 - דרך pg_cron ב-Supabase (trades-explanation-monday, מדויק), ו-cron של
+// Vercel כגיבוי (מגן הכפילות ב-draftAutomatedAnnouncement מונע הודעה כפולה). 7.12 ה-cron של
+// Vercel לבד דילג - ר' lib/automations.ts
 export async function GET(request: Request) {
   const authHeader = request.headers.get('authorization');
-  if (authHeader !== `Bearer ${process.env.CRON_SECRET}`) {
+  if (authHeader !== `Bearer ${process.env.CRON_SECRET}` && authHeader !== `Bearer ${process.env.PG_CRON_SECRET}`) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   }
 
