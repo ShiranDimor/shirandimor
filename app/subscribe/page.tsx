@@ -43,6 +43,14 @@ export default function SubscribePage() {
   // כבר ניצל/ה בעבר את הטבת ה-1 ש"ח - לא שולחים אותו/ה ל-Grow בשקט (יכול להיראות כמו תקלה/
   // הונאה כשמצפים ל-1 ש"ח ופתאום רואים 400), מציגים הודעה קצרה וכפתור ברור לתשלום הרגיל
   const [showRepeatNotice, setShowRepeatNotice] = useState(false);
+  // מדידה (11.12): 13 מבקרים לא-מנויים הגיעו לדף ב-10-11.12 ורק 1 לחץ על תשלום - צריך לדעת אם נופלים
+  // לפני הטופס או בתוכו. נספר פעם אחת לביקור בדף, ברגע ההקלדה הראשונה בשם או בנייד
+  const [formStarted, setFormStarted] = useState(false);
+  function markFormStart() {
+    if (formStarted) return;
+    setFormStarted(true);
+    trackFunnelEvent('subscribe_form_start');
+  }
 
   async function continueToPayment() {
     if (!canContinue) return;
@@ -246,8 +254,8 @@ export default function SubscribePage() {
             <strong style={{ color: 'var(--text-primary)' }}>לפני התשלום, הכי חשוב לי שתקבלו ממני עדכונים בזמן אמת.</strong><br />משאירים שם ונייד, ואני דואגת שזה יקרה.
           </div>
           <div style={{ display: 'flex', gap: '8px' }}>
-            <input style={{ flex: 1, minWidth: 0, background: 'var(--bg-surface)', border: '1px solid var(--border-hairline-strong)', borderRadius: '8px', padding: '11px 12px', color: 'var(--text-primary)', fontFamily: 'var(--font-body)', fontSize: '16px' }} placeholder="שם" value={leadName} onChange={(e) => setLeadName(e.target.value)} autoComplete="name" />
-            <input style={{ flex: 1, minWidth: 0, background: 'var(--bg-surface)', border: '1px solid var(--border-hairline-strong)', borderRadius: '8px', padding: '11px 12px', color: 'var(--text-primary)', fontFamily: 'var(--font-body)', fontSize: '16px' }} placeholder="נייד" inputMode="tel" dir="ltr" value={leadPhone} onChange={(e) => setLeadPhone(e.target.value)} autoComplete="tel" />
+            <input style={{ flex: 1, minWidth: 0, background: 'var(--bg-surface)', border: '1px solid var(--border-hairline-strong)', borderRadius: '8px', padding: '11px 12px', color: 'var(--text-primary)', fontFamily: 'var(--font-body)', fontSize: '16px' }} placeholder="שם" value={leadName} onChange={(e) => { markFormStart(); setLeadName(e.target.value); }} autoComplete="name" />
+            <input style={{ flex: 1, minWidth: 0, background: 'var(--bg-surface)', border: '1px solid var(--border-hairline-strong)', borderRadius: '8px', padding: '11px 12px', color: 'var(--text-primary)', fontFamily: 'var(--font-body)', fontSize: '16px' }} placeholder="נייד" inputMode="tel" dir="ltr" value={leadPhone} onChange={(e) => { markFormStart(); setLeadPhone(e.target.value); }} autoComplete="tel" />
           </div>
           {phoneLooksWrong && <p role="alert" style={{ fontSize: '12.5px', color: 'var(--text-danger, #d9534f)', marginTop: '6px' }}>נראה שחסרה ספרה בנייד - צריך 10 ספרות, למשל 0501234567</p>}
         </div>}
@@ -281,6 +289,19 @@ export default function SubscribePage() {
           <span style={{ fontSize: '11px', color: 'var(--text-tertiary)' }}>תשלום מאובטח ע"י Grow</span>
         </div>
       </div>
+
+      {/* יציאה רכה למי שעוד לא מוכנים לשלם (11.12): עד עכשיו מי שלא לחץ על ₪1 פשוט עזב ולא נשאר שום
+          קשר. במסלול התחנה הראשונה פתוחה, ומתחנה 2 משאירים שם ונייד (path_lead) - ליד במקום אובדן.
+          בכוונה קטן ומתחת לכרטיס התשלום, כדי לא להתחרות בכפתור הראשי */}
+      {!fromForm && !showRepeatNotice && (
+        <Link
+          href="/path"
+          onClick={() => trackFunnelEvent('subscribe_path_click')}
+          style={{ display: 'block', textAlign: 'center', fontSize: '13px', color: 'var(--text-secondary)', textDecoration: 'none', margin: '4px 0 16px' }}
+        >
+          עוד לא בטוחים? אפשר להתחיל בחינם ב<strong style={{ color: 'var(--lavender)' }}>מסלול הסוחר</strong>, בלי כרטיס אשראי ←
+        </Link>
+      )}
 
       <p style={{ fontSize: '11px', color: 'var(--text-tertiary)', textAlign: 'center' }}>
         אפשר לבטל בכל רגע נתון, בלי קנס ובלי שאלות - החיוב החודשי חוזר בתאריך ההרשמה שלך, וביטול לפני מועד החיוב הבא מונע את החיוב. הגישה המלאה נפתחת מיד אחרי אימות הכרטיס.
