@@ -27,15 +27,27 @@ export async function GET(request: Request) {
   // 2. Conversions API - מוגדר ועובד
   if (!process.env.META_CAPI_TOKEN) problems.push({ key: 'capi_token', text: 'META_CAPI_TOKEN לא מוגדר ב-Vercel - הצטרפויות לא מדווחות למטא מהשרת (רק מהפיקסל)' });
   else {
-    // המפתח עצמו תקף ושייך לפיקסל של האתר (קריאה בלבד, לא שולח אירוע)
+    // בדיקה אמיתית (11.12): שולחים אירוע בדיקה עם test_event_code - מופיע רק בלשונית "בדיקת
+    // אירועים" במנהל האירועים, לא נספר בנתונים ולא משפיע על הקמפיין. events_received=1 = המפתח
+    // באמת יכול לדווח הצטרפויות. (הבדיקה הקודמת קראה את פרטי הפיקסל, ו-"Missing Permission"
+    // שם היה דו-משמעי)
     try {
-      const r = await fetch(`https://graph.facebook.com/v21.0/${process.env.NEXT_PUBLIC_META_PIXEL_ID}?fields=id,name&access_token=${encodeURIComponent(process.env.META_CAPI_TOKEN)}`);
-      // מפתח CAPI מוגבל לשליחת אירועים, אז קריאת פרטי הפיקסל יכולה להיחסם בהרשאות (קוד 10/100/200) -
-      // זה תקין. רק קוד 190 (מפתח לא תקף/פג) או 102 הם תקלה אמיתית
-      const j = r.ok ? null : await r.json().catch(() => null);
-      const code = j?.error?.code;
-      if (!r.ok && (code === 190 || code === 102)) problems.push({ key: 'capi_token_invalid', text: `מפתח ה-CAPI לא תקף לפי מטא (${code}: ${String(j?.error?.message || '').slice(0, 120)}) - צריך מפתח חדש מהגדרות הפיקסל` });
-      else ok.push(r.ok ? 'מפתח CAPI תקף' : `מפתח CAPI מזוהה (${code}: ${String(j?.error?.message || '').slice(0, 80)})`);
+      const crypto = await import('crypto');
+      const r = await fetch(`https://graph.facebook.com/v21.0/${process.env.NEXT_PUBLIC_META_PIXEL_ID}/events?access_token=${encodeURIComponent(process.env.META_CAPI_TOKEN)}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          test_event_code: 'TEST_HEALTH',
+          data: [{
+            event_name: 'PageView', event_time: Math.floor(Date.now() / 1000), action_source: 'website',
+            event_source_url: 'https://www.shirandimor.com/', event_id: `health-${Date.now()}`,
+            user_data: { em: [crypto.createHash('sha256').update('health-check@shirandimor.com').digest('hex')], client_user_agent: 'measurement-health' },
+          }],
+        }),
+      });
+      const j = await r.json().catch(() => null);
+      if (r.ok && j?.events_received === 1) ok.push('מפתח CAPI עובד (אירוע בדיקה התקבל במטא)');
+      else problems.push({ key: 'capi_token_invalid', text: `מטא דחתה אירוע בדיקה עם מפתח ה-CAPI (${j?.error?.code ?? r.status}: ${String(j?.error?.message || '').slice(0, 120)}) - הצטרפויות לא מדווחות למטא מהשרת. צריך מפתח חדש: מנהל האירועים → הפיקסל → הגדרות → Conversions API → יצירת אסימון גישה` });
     } catch { /* רשת - ננסה מחר */ }
     const { data: capi } = await supabaseAdmin.from('capi_log').select('ok, reason').gte('created_at', since7);
     const fails = (capi || []).filter((c) => !c.ok && c.reason !== 'no_identity');
