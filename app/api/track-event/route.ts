@@ -9,6 +9,7 @@ const ALLOWED_EVENTS = [
   'whatsapp_group_open_click',
   'trading_plan_started',
   'trading_plan_completed',
+  'trading_plan_contact_given',
   'payment_link_click',
   'live_registered',
   'live_registration_lead',

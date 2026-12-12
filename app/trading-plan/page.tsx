@@ -199,14 +199,18 @@ export default function TradingPlanPage() {
       return;
     }
 
+    // קודם שאלה, אחר כך פרטים (מנהל האזורים 12.12): 27 מתוך 34 שנטשו ב-60 יום נעצרו במסך
+    // הפרטים שהיה לפני כל שאלה. עכשיו עונים על השלב הראשון, ורק אז "לאן לשלוח את התוכנית".
+    // current_step נשאר 0 עד שיש פרטים - כך שבלוח הניהול 0 עדיין אומר "בלי פרטים".
     const id = await autosave(null, { source, current_step: 0 });
     setLoadingNext(false);
     if (id) {
       setResponseId(id);
-      saveDraft(id, {}, 0, 'contact');
+      saveDraft(id, {}, 0, 'quiz');
       trackFunnelEvent('trading_plan_started');
     }
-    setPhase('contact');
+    setStepIndex(0);
+    setPhase('quiz');
   }
 
   function handleAnswerChange(questionId: string, value: unknown) {
@@ -234,6 +238,19 @@ export default function TradingPlanPage() {
     setLoadingNext(true);
     const isLastStep = stepIndex === effectiveSteps.length - 1;
     const nextStepIndex = stepIndex + 1;
+
+    // עדיין אין נייד ומייל תקינים - שומרים את התשובות ועוברים למסך הפרטים לפני השלב הבא
+    if (!contactValid) {
+      const draftId = await autosave(responseId, { ...answers, current_step: 0 });
+      if (draftId && !responseId) setResponseId(draftId);
+      const resumeIndex = isLastStep ? stepIndex : nextStepIndex;
+      if (draftId) saveDraft(draftId, answers, resumeIndex, 'contact');
+      setStepIndex(resumeIndex);
+      setLoadingNext(false);
+      setPhase('contact');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      return;
+    }
 
     const id = await autosave(responseId, { current_step: nextStepIndex + 1, ...answers });
     if (id && !responseId) setResponseId(id);
@@ -291,11 +308,14 @@ export default function TradingPlanPage() {
       name: answers.name || null,
       phone: answers.phone,
       email: answers.email,
-      current_step: 1,
+      current_step: stepIndex + 1,
     });
     if (id && !responseId) setResponseId(id);
 
-    if (id) saveDraft(id, answers, 0, 'quiz');
+    if (id) {
+      saveDraft(id, answers, stepIndex, 'quiz');
+      trackFunnelEvent('trading_plan_contact_given', { phone: answers.phone as string, email: answers.email as string });
+    }
     setLoadingNext(false);
     setPhase('quiz');
     window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -303,7 +323,7 @@ export default function TradingPlanPage() {
 
   function handleBack() {
     if (stepIndex === 0) {
-      setPhase('contact');
+      setPhase('intro');
       return;
     }
     const prevStepIndex = stepIndex - 1;
@@ -348,7 +368,7 @@ export default function TradingPlanPage() {
 
       {phase === 'contact' && (
         <>
-          <div className="tp-step-title">לפני שמתחילים - לאן לשלוח את התוכנית?</div>
+          <div className="tp-step-title">יופי, התחלנו 🙂 לאן לשלוח את התוכנית?</div>
           <div className="tp-step-intro">
             נייד ומייל, כדי שנוכל לשלוח את התוכנית האישית בסוף - ואם יהיה צורך לעצור באמצע, אפשר תמיד לחזור אליה יחד.
           </div>
@@ -402,9 +422,17 @@ export default function TradingPlanPage() {
           </div>
 
           <div className="tp-nav-row">
-            <button type="button" className="tp-btn-back" onClick={() => setPhase('intro')}>חזרה</button>
+            <button
+              type="button"
+              className="tp-btn-back"
+              onClick={() => {
+                if (stepIndex > 0) { setStepIndex(stepIndex - 1); setPhase('quiz'); } else { setPhase('intro'); }
+              }}
+            >
+              חזרה
+            </button>
             <button type="button" className="tp-btn-next" onClick={handleContactContinue} disabled={!contactValid || loadingNext}>
-              המשך לשאלון
+              המשך
             </button>
           </div>
         </>
