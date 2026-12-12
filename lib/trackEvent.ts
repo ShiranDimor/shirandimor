@@ -7,6 +7,8 @@ export type FunnelEvent =
   | 'whatsapp_group_open_click'
   | 'trading_plan_started'
   | 'trading_plan_completed'
+  // תוכנית המסחר (12.12): השאירו נייד ומייל אחרי השלב הראשון בשאלון
+  | 'trading_plan_contact_given'
   | 'payment_link_click'
   | 'live_registered'
   | 'live_registration_lead'
