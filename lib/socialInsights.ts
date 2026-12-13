@@ -6,7 +6,7 @@ import { supabaseAdmin } from '@/lib/instantLogin';
 const GRAPH = 'https://graph.facebook.com/v21.0';
 const MEDIA_METRICS = ['reach', 'views', 'likes', 'comments', 'saved', 'shares', 'total_interactions'];
 
-async function graph(path: string, token: string) {
+export async function graph(path: string, token: string) {
   const sep = path.includes('?') ? '&' : '?';
   const res = await fetch(`${GRAPH}/${path}${sep}access_token=${encodeURIComponent(token)}`);
   const data = await res.json().catch(() => ({}));
@@ -14,7 +14,7 @@ async function graph(path: string, token: string) {
   return data;
 }
 
-async function pageToken(): Promise<string> {
+export async function pageToken(): Promise<string> {
   const pageId = process.env.META_PAGE_ID;
   const token = process.env.META_PAGE_ACCESS_TOKEN;
   if (!pageId || !token) throw new Error('META_PAGE_ID / META_PAGE_ACCESS_TOKEN חסרים');
