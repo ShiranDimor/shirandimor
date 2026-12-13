@@ -16,6 +16,7 @@ import CountUp from '@/components/CountUp';
 import WeekAtUs, { type OpenTrade } from '@/components/WeekAtUs';
 import TradeDisclaimer from '@/components/TradeDisclaimer';
 import { hasPushSubscription } from '@/lib/course/progress';
+import { trackFunnelEvent } from '@/lib/trackEvent';
 
 type Trade = {
   id: string;
@@ -157,6 +158,20 @@ export default function HomePage() {
           <AlertsSignup compact />
         </div>
       </div>
+
+      {/* מנהל אזור המסלול (13.12): מ-10.12 רק 6 מ-69 מבקרים לא-מנויים הגיעו ל"מסלול הסוחר", ואף אחד
+          לא עבר את התחנה הראשונה - מדף הבית הכניסה היחידה הייתה כפתור קטן בשורת הקישורים. כרטיס "טעימה"
+          שמוביל ישר לתחנה 1 (פתוחה בלי הרשמה), למי שעוד לא מוכן ל-₪1 */}
+      <Link href="/path/start" onClick={() => trackFunnelEvent('home_path_click')}
+        style={{ display: 'flex', alignItems: 'center', gap: 14, textDecoration: 'none', color: 'inherit', margin: '0 0 18px', padding: '14px 16px', borderRadius: 16,
+          border: '1px solid rgba(255,45,120,0.35)', background: 'radial-gradient(120% 140% at 100% 0%, rgba(255,45,120,0.14), transparent 60%), var(--bg-surface)' }}>
+        <span aria-hidden style={{ fontSize: 26, flex: 'none' }}>🗺️</span>
+        <span style={{ flex: 1 }}>
+          <span style={{ display: 'block', fontSize: 15.5, fontWeight: 800 }}>עוד לא בטוחים? מתחילים בחינם</span>
+          <span style={{ display: 'block', fontSize: 13, color: 'var(--text-secondary)', lineHeight: 1.55, marginTop: 2 }}>מסלול הסוחר שלי - 10 תחנות קצרות, מהבסיס ועד העסקה הראשונה. התחנה הראשונה פתוחה עכשיו, בלי הרשמה, כמה דקות.</span>
+        </span>
+        <span style={{ flex: 'none', fontWeight: 800, color: 'var(--text-primary)', fontSize: 14 }}>לתחנה 1 ←</span>
+      </Link>
 
       <Reveal className="trust-strip">
         <div className="trust-item"><div className="num"><CountUp value={0} suffix="%" /></div><div className="lbl">הבטחות תשואה</div></div>

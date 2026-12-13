@@ -27,6 +27,7 @@ const ALLOWED_EVENTS = [
   'path_completed',
   'path_guest_station1',
   'path_offer_click',
+  'home_path_click',
   'path_cert_share',
   'alerts_view',
   'alerts_inapp_browser',

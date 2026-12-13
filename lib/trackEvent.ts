@@ -31,6 +31,8 @@ export type FunnelEvent =
   | 'path_guest_station1'
   | 'path_offer_click'
   | 'path_cert_share'
+  // כרטיס "עוד לא בטוחים? מתחילים בחינם" בדף הבית למבקרים (13.12) - לחיצה שמובילה ישר לתחנה 1
+  | 'home_path_click'
   // עמוד ההתראות /alerts (6.12, משימת העל: 50 שמפעילים התראות בלי מנוי) - כדי לראות איפה נופלים
   | 'alerts_view'
   | 'alerts_inapp_browser'
