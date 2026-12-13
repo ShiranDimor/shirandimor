@@ -172,12 +172,15 @@ export async function runPaymentAbandonCheck() {
     if (phone9 && (await isPhoneBlocked(phone9))) outcome = 'blocked';
     else if (phone9 && (await isPaid(phone9, name, a.created_at))) outcome = 'paid';
     else if (phone9 && (notifiedPhones.has(phone9) || (await notifiedRecently(phone9)))) outcome = 'duplicate';
-    else {
+    else if (!phone9) {
+      // שירן 13.12: התראה על מישהו שאי אפשר לזהות לא עוזרת לה - לא שולחים; מופיע בצ'קליסט בבורד כ"לא מזוהה"
+      outcome = 'unidentified';
+    } else {
       const who = name || (a.source === 'fb_form' ? 'ליד מטופס הפייסבוק' : 'מישהו');
       const phoneLine = phone9 ? ` · 0${phone9}` : '';
       const from = a.source === 'fb_form' ? ' (מטופס הלידים בפייסבוק)' : '';
       await sendPushToAdmins(
-        { title: `💳 ${who} התחיל תשלום ולא סיים`, body: `לחץ על "המשך לתשלום" לפני שעה${from} ולא השלים ב-Grow${phoneLine}.${phone9 ? ' הכרטיס שלו ב"לידים חדשים" מסומן "התחיל תשלום ולא שילם".' : ' לא הצלחתי לזהות מי - כדאי להציץ בלידים האחרונים מהטופס במאנדיי.'}`, url: '/admin' },
+        { title: `💳 ${who} התחיל תשלום ולא סיים`, body: `לחץ על "המשך לתשלום" לפני שעה${from} ולא השלים ב-Grow${phoneLine}.${' מופיע בצ\'קליסט בבורד ("התחילו תשלום ולא סיימו"), והכרטיס שלו ב"לידים חדשים" מסומן.'}`, url: '/admin' },
         'announcement',
         `abandon-${a.id}`
       );

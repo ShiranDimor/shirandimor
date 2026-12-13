@@ -42,6 +42,9 @@ export default function DailyChecklist() {
         get('/api/admin/ceo-metrics'),
         get('/api/admin/dor-followups'),
       ]);
+      // התחיל תשלום ולא שילם (שירן 13.12: "קיבלתי התראה ולא מצאתי איפה זה") - 48 השעות האחרונות
+      const { data: abandonRows } = await supabase.from('payment_attempts').select('name, phone_normalized, source, outcome, created_at')
+        .in('outcome', ['notified', 'unidentified']).gte('created_at', new Date(Date.now() - 2 * 864e5).toISOString()).order('created_at', { ascending: false });
       // רשימת הסווינג של השבוע (סוכן הסווינג, חמישי בלילה → משימה לשישי)
       const { data: swingT } = await supabase.from('ceo_tasks').select('id, note, done_at').eq('source', 'swing').is('deleted_at', null).lte('due_date', today).gte('due_date', new Date(Date.now() - 3 * 864e5).toISOString().slice(0, 10)).order('due_date', { ascending: false }).limit(1);
       try { setChecked(JSON.parse(kv.data?.value || '[]')); } catch { setChecked([]); }
@@ -60,6 +63,15 @@ export default function DailyChecklist() {
       list.push({ key: 'trial', label: 'מנויי ₪1 שצריכים אותך', detail: 'ווטסאפ אישי לפני החיוב הראשון - בכרטיס "החודש הראשון ב-₪1"', href: '#trial-watch', count: trialN, autoDone: trialN === 0 });
       const dorN = (dorJ?.conversations || []).length;
       if (!leadsJ?.groupOnly) list.push({ key: 'dor', label: 'מי שדיבר עם דור', detail: 'מה קרה בשיחה + פתיח מוכן לווטסאפ - בכרטיס "דיברו עם דור"', href: '#dor-followups', count: dorJ ? dorN : null, autoDone: dorJ ? dorN === 0 : false });
+      {
+        const ab = (abandonRows || []) as { name: string | null; phone_normalized: string | null; source: string | null; outcome: string; created_at: string }[];
+        const known = ab.filter((a) => a.outcome === 'notified' && (a.name || a.phone_normalized));
+        const unknown = ab.length - known.length;
+        const t = (iso: string) => new Date(iso).toLocaleString('he-IL', { timeZone: 'Asia/Jerusalem', day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit' });
+        const parts = known.map((a) => `${a.name || 'בלי שם'}${a.phone_normalized ? ` 0${a.phone_normalized}` : ''} (${t(a.created_at)})`);
+        if (unknown) parts.push(`${unknown} לא מזוהים - הגיעו מסוף טופס הפייסבוק ולא השאירו פרטים באתר, אין למי לפנות`);
+        if (ab.length) list.push({ key: 'abandoned', label: 'התחילו תשלום ולא סיימו', detail: parts.join(' · '), href: known.length ? '/admin/new-leads#leads' : '#', count: known.length, autoDone: known.length === 0 });
+      }
       list.push({ key: 'members', label: 'מנויים חדשים לקבל בברכה', detail: 'הודעת פתיחה + צירוף לקבוצת המנויים', href: '/admin/new-leads#new-members', count: membersJ ? membersN : null, autoDone: membersJ ? membersN === 0 : false });
       if (leadsJ?.groupOnly) {
         // שירן 13.12: קבוצה בלבד - בלי הודעות פרטיות ראשונות. רק לעדכן במאנדיי מי הצטרף לקבוצה / לא רלוונטי
