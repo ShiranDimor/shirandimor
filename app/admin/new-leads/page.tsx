@@ -192,7 +192,7 @@ export default function NewLeadsPage() {
     setOnPush((n) => Math.max(0, n - 1));
   }
 
-  async function act(l: Lead, action: 'sent' | 'replied' | 'remove' | 'to_updates') {
+  async function act(l: Lead, action: 'sent' | 'replied' | 'remove' | 'to_updates' | 'not_relevant') {
     setBusy(l.id);
     const res = await fetch('/api/admin/new-leads', {
       method: 'POST', headers: { Authorization: `Bearer ${await token()}`, 'Content-Type': 'application/json' },
@@ -223,14 +223,7 @@ export default function NewLeadsPage() {
         <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
           <button disabled={busy === l.id} onClick={async () => { await addedToGroup(l.id); setLeads((cur) => (cur || []).filter((x) => x.id !== l.id)); }} style={btn(ceo.success, '#fff')}>{busy === l.id ? 'מעדכן…' : '✓ הצטרף לקבוצה'}</button>
           <button disabled={busy === l.id} onClick={() => act(l, 'replied')} style={btn('transparent', ceo.success, ceo.success)}>💬 כתב לי</button>
-          {confirmRemove === l.id ? (
-            <>
-              <button onClick={() => act(l, 'remove')} style={btn(ceo.dangerBg, ceo.danger)}>כן, להעביר להסר</button>
-              <button onClick={() => setConfirmRemove(null)} style={btn('transparent', ceo.textTertiary)}>ביטול</button>
-            </>
-          ) : (
-            <button onClick={() => setConfirmRemove(l.id)} style={btn('transparent', ceo.textTertiary)}>🚫 לא לפנות שוב</button>
-          )}
+          <button disabled={busy === l.id} onClick={() => act(l, 'not_relevant')} style={btn('transparent', ceo.textTertiary, ceo.border)}>לא רלוונטי</button>
         </div>
       </div>
     );
@@ -321,7 +314,8 @@ export default function NewLeadsPage() {
         <div style={{ background: ceo.surface, border: `1px solid ${ceo.accent}`, borderRadius: 14, padding: '14px 18px', marginBottom: 14, fontSize: 13.5, color: ceo.textSecondary, lineHeight: 1.75 }}>
           <div style={{ fontSize: 15, fontWeight: 800, color: ceo.textPrimary, marginBottom: 4 }}>מצב קבוצה בלבד - בלי הודעות פרטיות</div>
           בפרטי עונים רק למי שכתב לך קודם. המטרה מכל ליד: הרשמה לחודש ב-₪1, ואם לא - הפעלת התראות באתר.
-          <br />כאן רואים את כל הלידים הפתוחים ומה ידוע עליהם. ראית בקבוצה שמישהו הצטרף - &quot;✓ הצטרף לקבוצה&quot;. כתב לך - &quot;💬 כתב לי&quot; וממשיכים איתו בשיחה.
+          <br />הרשימה נקראת ממאנדיי - רק מי שבקבוצת &quot;לידים חדשים&quot;. הצטרף לווטסאפ - &quot;✓ הצטרף לקבוצה&quot; (עובר ל&quot;בווטאפ אבל לא מנוי&quot;). לא רלוונטי - עובר ל&quot;לידים לא רלוונטים&quot;. העברת כרטיסים במאנדיי בעצמך? &quot;🔄 סנכרון עם מאנדיי&quot; מרענן את הרשימה.
+          <div style={{ marginTop: 10 }}><button onClick={() => { setLeads(null); load(); }} style={btn(ceo.accent, '#fff')}>🔄 סנכרון עם מאנדיי</button></div>
         </div>
       )}
       {!groupOnly && pushLeads.length > 0 && (

@@ -32,6 +32,7 @@ const WAIT_AFTER_TOUCH = [0, 20, 44, 68, 116];
 export type Step = 1 | 2 | 3 | 4 | 5 | 6 | 9;
 const PAY_COL = 'date_mm9jt3k7';
 const UPDATES_GROUP = 'group_mkt2qgws';
+const NOT_RELEVANT_GROUP = 'group_mkp6khf3'; // לידים לא רלוונטים
 // "בווטאפ אבל לא מנוי": מי ששירן העבירה לשם אחרי שנכנס לקבוצה. את ההתראות הוא כבר רואה בקבוצה (משימת ה-50),
 // אז בפרטי הוא מקבל רק את הודעת ה-₪1 (שלב 3) - הודעה אישית נקראת הרבה יותר מהודעה בקבוצה - ואת "נתקעת
 // בתשלום?" אם צריך. רק מי שכבר התחיל את הסדרה בלוח; 120+ הוותיקים בקבוצה לא נכנסים לכאן.
@@ -220,7 +221,7 @@ export async function listNewLeads(): Promise<NewLead[]> {
   return leads;
 }
 
-export async function markLeadSent(itemId: string, action: 'sent' | 'replied' | 'remove' | 'to_updates' | 'to_wa_group', step?: number): Promise<void> {
+export async function markLeadSent(itemId: string, action: 'sent' | 'replied' | 'remove' | 'to_updates' | 'to_wa_group' | 'not_relevant', step?: number): Promise<void> {
   const boardId = process.env.MONDAY_BOARD_ID;
   if (!boardId) throw new Error('no board');
   const today = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Jerusalem' });
@@ -229,6 +230,11 @@ export async function markLeadSent(itemId: string, action: 'sent' | 'replied' | 
   if (action === 'to_updates') {
     // שירן לחצה בעצמה "להעביר לקבוצת עדכונים" - ההחלטה שלה, הלוח רק מבצע את הלחיצה
     await monday(`mutation ($item: ID!, $group: String!) { move_item_to_group (item_id: $item, group_id: $group) { id } }`, { item: itemId, group: UPDATES_GROUP });
+    return;
+  }
+  if (action === 'not_relevant') {
+    // שירן 13.12: מי שכבר לא רלוונטי עובר לקבוצת "לידים לא רלוונטים" במאנדיי
+    await monday(`mutation ($item: ID!, $group: String!) { move_item_to_group (item_id: $item, group_id: $group) { id } }`, { item: itemId, group: NOT_RELEVANT_GROUP });
     return;
   }
   if (action === 'to_wa_group') {
