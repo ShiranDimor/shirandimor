@@ -14,11 +14,14 @@
 #    לכל היותר 2 רצפים של 2 פריימים, ופריימים כפולים לא יותר מ-0.5 לשנייה.
 # 3ב. קפיצות (שירן 7.12, רילס 26.11 עלה מקוטע למרות PASS): פריים בודד שהתנועה בו פי 2.8+ מהשכנים = פריים שנפל במקור
 #    (הקלטת Meet עם ניתוקי רשת). נכשל אם יותר מ-2 קפיצות ל-10 שניות, או קפיצה חזקה (פי 4+) ב-3 השניות הראשונות.
+# 3ג. הופעה פתאומית בהתחלה (שירן 13.12, רילס 12.12 "קפץ בשניות הראשונות" למרות PASS): כותרת/שקופית שקופצת לתוך
+#    הפריים ב-1.2 השניות הראשונות. נבדק בכל סוג רילס (גם מסך וגרפי). תיקון: להחזיק את הפריים שאחרי ההופעה מ-0
+#    (scripts/reels/fixpop.sh IN OUT T) כך שהכותרת כבר מופיעה בפריים הראשון.
 # 4. אורך: רילס שמלמד משהו - 40 עד 90 שניות (שירן 6.12: "יותר ארוכים טיפה שבאמת ילמדו מזה משהו"). פחות מ-40 = נכשל.
 import sys, json, subprocess, numpy as np
 
 f = sys.argv[1]
-graphic = '--graphic' in sys.argv
+graphic = '--graphic' in sys.argv or '--screen' in sys.argv  # --screen = הקלטת מסך (שקופיות/גרפים) - כמו גרפי
 short = '--short' in sys.argv
 fails = []
 
@@ -91,10 +94,25 @@ if not graphic:
     if dup_per_sec > 0.5:
         fails.append(f'יותר מדי פריימים כפולים ({dup_per_sec:.2f} לשנייה) - לתקן עם drop.py ממקור ב-fps המקורי')
 
+# 3ג - הופעה פתאומית בתחילת הרילס (כל הסוגים)
+_w, _h = 108, 192
+_raw = subprocess.run(['ffmpeg', '-v', 'error', '-t', '1.3', '-i', f, '-vf', f'scale={_w}:{_h},format=gray', '-f', 'rawvideo', '-'], capture_output=True).stdout
+_n = len(_raw) // (_w * _h)
+pop_in = []
+if _n > 2:
+    _fr = np.frombuffer(_raw[:_n * _w * _h], np.uint8).reshape(_n, _h, _w).astype(np.int16)
+    _rate = _n / 1.3
+    for i in range(_n - 1):
+        pct = float((np.abs(_fr[i + 1] - _fr[i]) > 30).mean() * 100)
+        if pct > 0.3 and (i + 1) / _rate <= 1.2:
+            pop_in.append((round((i + 1) / _rate, 2), round(pct, 1)))
+if pop_in:
+    fails.append(f'משהו קופץ לתוך הפריים ב-1.2 השניות הראשונות {pop_in[:3]} - להחזיק את הפריים שאחרי ההופעה מההתחלה (scripts/reels/fixpop.sh)')
+
 if not short and dur < 40:
     fails.append(f'קצר מדי ללמד משהו ({dur:.0f} שנ\'; צריך 40-90)')
 if dur > 90:
     fails.append(f'ארוך מדי ({dur:.0f} שנ\'; עד 90)')
 
 print(json.dumps({'file': f, 'pass': not fails, 'fails': fails, 'duration': round(dur, 1), 'fps': round(fps, 2), 'lead_in': round(lead_in, 2),
-                  'tail_quiet': bool(tail_quiet), 'freeze_runs': [[float(t), int(n)] for t, n in runs_out[:10]], 'dup_per_sec': round(dup_per_sec, 2), 'jumps_per10s': round(jumps_per10, 1), 'graphic': graphic}, ensure_ascii=False))
+                  'tail_quiet': bool(tail_quiet), 'freeze_runs': [[float(t), int(n)] for t, n in runs_out[:10]], 'dup_per_sec': round(dup_per_sec, 2), 'jumps_per10s': round(jumps_per10, 1), 'pop_in': pop_in, 'graphic': graphic}, ensure_ascii=False))
