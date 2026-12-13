@@ -16,7 +16,7 @@
 #    (הקלטת Meet עם ניתוקי רשת). נכשל אם יותר מ-2 קפיצות ל-10 שניות, או קפיצה חזקה (פי 4+) ב-3 השניות הראשונות.
 # 3ג. הופעה פתאומית בהתחלה (שירן 13.12, רילס 12.12 "קפץ בשניות הראשונות" למרות PASS): כותרת/שקופית שקופצת לתוך
 #    הפריים ב-1.2 השניות הראשונות. נבדק בכל סוג רילס (גם מסך וגרפי). תיקון: להחזיק את הפריים שאחרי ההופעה מ-0
-#    (scripts/reels/fixpop.sh IN OUT T) כך שהכותרת כבר מופיעה בפריים הראשון.
+#    (קודם: הכותרת מופיעה כבר בפריים הראשון, ואז scripts/reels/motion_open.py לתנועה רכה - לא להחזיק פריים)
 # 4. אורך: רילס שמלמד משהו - 40 עד 90 שניות (שירן 6.12: "יותר ארוכים טיפה שבאמת ילמדו מזה משהו"). פחות מ-40 = נכשל.
 import sys, json, subprocess, numpy as np
 
@@ -107,7 +107,26 @@ if _n > 2:
         if pct > 0.3 and (i + 1) / _rate <= 1.2:
             pop_in.append((round((i + 1) / _rate, 2), round(pct, 1)))
 if pop_in:
-    fails.append(f'משהו קופץ לתוך הפריים ב-1.2 השניות הראשונות {pop_in[:3]} - להחזיק את הפריים שאחרי ההופעה מההתחלה (scripts/reels/fixpop.sh)')
+    fails.append(f'משהו קופץ לתוך הפריים ב-1.2 השניות הראשונות {pop_in[:3]} - שהכותרת תופיע כבר בפריים הראשון, ואז scripts/reels/motion_open.py')
+
+# 3ד. פתיחה תקועה (שירן 13.12: "הסרטונים שעולים תקועים בשניות הראשונות"). נמדד: אינסטגרם מגיש את הקובץ כמו שהוא -
+#     ה"תקוע" הוא תמונה סטטית לגמרי בפתיחה (כותרת/שקופית בלי תנועה 1.7-3.4 שנ'). בכל סוג רילס: ב-2.5 השניות הראשונות
+#     אין רגע של 0.4 שנ' ומעלה בלי תנועה. תיקון: scripts/reels/motion_open.py (zoom רך מהפריים הראשון). לא להחזיק פריים.
+_w2, _h2 = 216, 384
+_raw2 = subprocess.run(['ffmpeg', '-v', 'error', '-t', '2.6', '-i', f, '-vf', f'scale={_w2}:{_h2},format=gray', '-f', 'rawvideo', '-'], capture_output=True).stdout
+_n2 = len(_raw2) // (_w2 * _h2)
+still_open = 0.0
+if _n2 > 6 and fps > 0:
+    _g = np.frombuffer(_raw2[:_n2 * _w2 * _h2], np.uint8).reshape(_n2, _h2, _w2).astype(np.float32)
+    _k = max(1, int(round(fps / 10)))
+    _still = [float(np.abs(_g[i + _k] - _g[i]).mean()) < 0.05 for i in range(_n2 - _k)]
+    run = best = 0
+    for s in _still:
+        run = run + 1 if s else 0
+        best = max(best, run)
+    still_open = round((best + _k) / fps, 2) if best else 0.0
+    if still_open >= 0.4:
+        fails.append(f'הפתיחה תקועה - {still_open} שנ\' בלי שום תנועה ב-2.5 השניות הראשונות (נראה כמו סרטון תקוע) - להריץ scripts/reels/motion_open.py ולבדוק שוב')
 
 if not short and dur < 40:
     fails.append(f'קצר מדי ללמד משהו ({dur:.0f} שנ\'; צריך 40-90)')
@@ -115,4 +134,4 @@ if dur > 90:
     fails.append(f'ארוך מדי ({dur:.0f} שנ\'; עד 90)')
 
 print(json.dumps({'file': f, 'pass': not fails, 'fails': fails, 'duration': round(dur, 1), 'fps': round(fps, 2), 'lead_in': round(lead_in, 2),
-                  'tail_quiet': bool(tail_quiet), 'freeze_runs': [[float(t), int(n)] for t, n in runs_out[:10]], 'dup_per_sec': round(dup_per_sec, 2), 'jumps_per10s': round(jumps_per10, 1), 'pop_in': pop_in, 'graphic': graphic}, ensure_ascii=False))
+                  'tail_quiet': bool(tail_quiet), 'freeze_runs': [[float(t), int(n)] for t, n in runs_out[:10]], 'dup_per_sec': round(dup_per_sec, 2), 'jumps_per10s': round(jumps_per10, 1), 'pop_in': pop_in, 'still_open': still_open, 'graphic': graphic}, ensure_ascii=False))

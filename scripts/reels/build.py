@@ -106,11 +106,13 @@ for r in job['reels']:
     json.dump(spec, open(sp, 'w'), ensure_ascii=False)
     subprocess.run([sys.executable, f'{here}/compose3.py', sp], check=True)
     final = f'{OUT}/{name}.mp4'
-    subprocess.run([sys.executable, f'{here}/drop.py', f'{OUT}/raw_{name}.mp4', final], check=True)
+    subprocess.run([sys.executable, f'{here}/drop.py', f'{OUT}/raw_{name}.mp4', f'{OUT}/dr_{name}.mp4'], check=True)
+    # פתיחה בתנועה (13.12) - בלי רגע קפוא בפתיחה
+    subprocess.run([sys.executable, f'{here}/motion_open.py', f'{OUT}/dr_{name}.mp4', final], check=True)
     chk = subprocess.run([sys.executable, f'{here}/check.py', final], capture_output=True, text=True).stdout.strip().splitlines()[-1]
     open(f'{OUT}/{name}.check.json', 'w').write(chk)
     summary.append(json.loads(chk))
-    for f in parts + [pre, lst, f'{OUT}/raw_{name}.mp4']:
+    for f in parts + [pre, lst, f'{OUT}/raw_{name}.mp4', f'{OUT}/dr_{name}.mp4']:
         try: os.remove(f)
         except OSError: pass
     print(name, 'PASS' if summary[-1]['pass'] else 'FAIL', summary[-1]['fails'])
