@@ -21,7 +21,6 @@ type Lead = {
   answer: string; campaign: string; step: 1 | 2 | 3 | 4 | 5 | 6 | 9; touches: number; kind: Kind; lastTouch: string | null;
   onPush?: boolean; startedPay?: boolean;
 };
-const GROUP_LINK = 'shirandimor.com/go/group';
 
 // הכתובת בלי https:// - ווטסאפ הופך אותה לקישור לבד, וזה נראה נקי יותר. כל קישור מוביל ישר לעמוד הפעולה
 // (ההתראות / ההצטרפות / התיק) ולא לדף הבית - צעד אחד פחות; ה-src מראה איזו הודעה הביאה את מי שנרשם.
@@ -321,7 +320,7 @@ export default function NewLeadsPage() {
       {groupOnly && (
         <div style={{ background: ceo.surface, border: `1px solid ${ceo.accent}`, borderRadius: 14, padding: '14px 18px', marginBottom: 14, fontSize: 13.5, color: ceo.textSecondary, lineHeight: 1.75 }}>
           <div style={{ fontSize: 15, fontWeight: 800, color: ceo.textPrimary, marginBottom: 4 }}>מצב קבוצה בלבד - בלי הודעות פרטיות</div>
-          לידים חדשים מצטרפים לקבוצת הווטסאפ בעצמם, מהכפתור במסך הסיום של טופס הלידים ({GROUP_LINK}). בפרטי עונים רק למי שכתב לך קודם.
+          בפרטי עונים רק למי שכתב לך קודם. המטרה מכל ליד: הרשמה לחודש ב-₪1, ואם לא - הפעלת התראות באתר.
           <br />כאן רואים את כל הלידים הפתוחים ומה ידוע עליהם. ראית בקבוצה שמישהו הצטרף - &quot;✓ הצטרף לקבוצה&quot;. כתב לך - &quot;💬 כתב לי&quot; וממשיכים איתו בשיחה.
         </div>
       )}
