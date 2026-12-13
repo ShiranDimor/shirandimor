@@ -1,0 +1,32 @@
+{"id":"17939376255416349","err":null,"has":true}
+{"id":"18123205853020728","err":null,"has":true}
+{"id":"18184074559448081","err":null,"has":true}
+{"id":"18157142482550337","err":null,"has":true}
+===== e3b59d10-dd08-4c6d-b1c6-02aa5c46e944
+-- r1_ours: 1080,1920,30/1,30/1,1122 | a: 44100,0.000000 | fmt dur 37.400000
+   freeze(first 6s): freeze_start: 0 freeze_duration: 3.4 freeze_start: 3.6 freeze_duration: 0.366667 freeze_start: 4.2 freeze_duration: 0.466667 freeze_start: 4.9 
+   pts first 2s: 0.033 0.033 0.033 0.033 0.033 0.033 0.033 0.033 0.033 0.033 0.033 0.033 0.033 0.033 0.033 0.033 0.033 0.033 0.033 0.033 0.033 0.033 0.033 0.033 0.033 0.033 0.033 0.033 0.033 0.033 0.033 0.033 0.033 0.033 0.033 0.033 0.033 0.033 0.033 0.033 0.033 0.033 0.033 0.033 0.033 0.033 0.033 0.033 0.033 0.033 0.033 0.033 0.033 0.033 0.033 0.033 0.033 0.033 0.033 
+-- r1_ig: 720,1280,30/1,30/1,1122 | a: 44100,0.000000 | fmt dur 37.522041
+   freeze(first 6s): freeze_start: 0 freeze_duration: 3.4 freeze_start: 3.6 freeze_duration: 0.366667 freeze_start: 4.2 freeze_duration: 0.466667 freeze_start: 4.9 
+   pts first 2s: 0.033 0.033 0.033 0.033 0.033 0.033 0.033 0.033 0.033 0.033 0.033 0.033 0.033 0.033 0.033 0.033 0.033 0.033 0.033 0.033 0.033 0.033 0.033 0.033 0.033 0.033 0.033 0.033 0.033 0.033 0.033 0.033 0.033 0.033 0.033 0.033 0.033 0.033 0.033 0.033 0.033 0.033 0.033 0.033 0.033 0.033 0.033 0.033 0.033 0.033 0.033 0.033 0.033 0.033 0.033 0.033 
+===== 40c860fe-3b63-445b-9cc8-0d56e6ef5725
+-- r2_ours: 1080,1920,30/1,30/1,1396 | a: 48000,0.000000 | fmt dur 46.550000
+   freeze(first 6s): freeze_start: 0 freeze_duration: 0.666667 freeze_start: 0.666667 freeze_duration: 3.066667 freeze_start: 3.733333 freeze_duration: 2.2 
+   pts first 2s: 0.033 0.033 0.033 0.033 0.033 0.033 0.033 0.033 0.033 0.033 0.033 0.033 0.033 0.033 0.033 0.033 0.033 0.033 0.033 0.033 0.033 0.033 0.033 0.033 0.033 0.033 0.033 0.033 0.033 0.033 0.033 0.033 0.033 0.033 0.033 0.033 0.033 0.033 0.033 0.033 0.033 0.033 0.033 0.033 0.033 0.033 0.033 0.033 0.033 0.033 0.033 0.033 0.033 0.033 0.033 0.033 0.033 0.033 0.033 
+-- r2_ig: 720,1280,30/1,30/1,1396 | a: 48000,0.000000 | fmt dur 46.612042
+   freeze(first 6s): freeze_start: 0 freeze_duration: 0.666667 freeze_start: 0.666667 freeze_duration: 3.066667 freeze_start: 3.733333 freeze_duration: 2.2 
+   pts first 2s: 0.033 0.033 0.033 0.033 0.033 0.033 0.033 0.033 0.033 0.033 0.033 0.033 0.033 0.033 0.033 0.033 0.033 0.033 0.033 0.033 0.033 0.033 0.033 0.033 0.033 0.033 0.033 0.033 0.033 0.033 0.033 0.033 0.033 0.033 0.033 0.033 0.033 0.033 0.033 0.033 0.033 0.033 0.033 0.033 0.033 0.033 0.033 0.033 0.033 0.033 0.033 0.033 0.033 0.033 0.033 0.033 
+===== 1a97cbca-9901-4340-8789-e8c8c838f5ad
+-- r3_ours: 1080,1920,24/1,24/1,2070 | a: 48000,0.000000 | fmt dur 86.272000
+   freeze(first 6s): freeze_start: 0 freeze_duration: 0.166667 freeze_start: 0.166667 freeze_duration: 0.166667 freeze_start: 0.333333 freeze_duration: 0.125 freeze_start: 0.625 freeze_duration: 0.166667 freeze_start: 0.791667 freeze_duration: 0.208333 freeze_start: 1 freeze_duration: 0.166667 freeze_start: 1.166667 freeze_duration: 0.166667 freeze_start: 1.333333 freeze_duration: 0.125 freeze_start: 1.458333 freeze_duration: 0.208333 freeze_start: 1.666667 freeze_duration: 0.166667 freeze_start: 1.833333 freeze_duration: 0.166667 freeze_start: 2 freeze_duration: 0.125 freeze_start: 2.125 freeze_duration: 0.166667 freeze_start: 2.291667 freeze_duration: 0.208333 freeze_start: 3.416667 freeze_duration: 0.125 freeze_start: 4 freeze_duration: 0.166667 freeze_start: 4.5 freeze_duration: 0.125 
+   pts first 2s: 0.042 0.042 0.042 0.042 0.042 0.042 0.042 0.042 0.042 0.042 0.042 0.042 0.042 0.042 0.042 0.042 0.042 0.042 0.042 0.042 0.042 0.042 0.042 0.042 0.042 0.042 0.042 0.042 0.042 0.042 0.042 0.042 0.042 0.042 0.042 0.042 0.042 0.042 0.042 0.042 0.042 0.042 0.042 0.042 0.042 0.042 0.042 
+-- r3_ig: 720,1280,24/1,24/1,2070 | a: 48000,0.000000 | fmt dur 86.377375
+   freeze(first 6s): freeze_start: 0 freeze_duration: 0.166667 freeze_start: 0.166667 freeze_duration: 0.166667 freeze_start: 0.333333 freeze_duration: 0.166667 freeze_start: 0.5 freeze_duration: 0.125 freeze_start: 0.625 freeze_duration: 0.208333 freeze_start: 0.833333 freeze_duration: 0.25 freeze_start: 1.166667 freeze_duration: 0.166667 freeze_start: 1.333333 freeze_duration: 0.125 freeze_start: 1.458333 freeze_duration: 0.208333 freeze_start: 1.666667 freeze_duration: 0.291667 freeze_start: 1.958333 freeze_duration: 0.125 freeze_start: 2.083333 freeze_duration: 0.166667 freeze_start: 2.25 freeze_duration: 0.208333 freeze_start: 3.333333 freeze_duration: 0.125 freeze_start: 3.458333 freeze_duration: 0.166667 freeze_start: 4 freeze_duration: 0.166667 freeze_start: 4.166667 freeze_duration: 0.125 freeze_start: 4.5 freeze_duration: 0.125 freeze_start: 4.791667 freeze_duration: 0.125 freeze_start: 5.791667 freeze_duration: 0.125 
+   pts first 2s: 0.042 0.042 0.042 0.042 0.042 0.042 0.042 0.042 0.042 0.042 0.042 0.042 0.042 0.042 0.042 0.042 0.042 0.042 0.042 0.042 0.042 0.042 0.042 0.042 0.042 0.042 0.042 0.042 0.042 0.042 0.042 0.042 0.042 0.042 0.042 0.042 0.042 0.042 0.042 0.042 0.042 0.042 0.042 0.042 
+===== 27e1afc1-2e02-498a-a9cb-4f67dea32983
+-- r4_ours: 1080,1920,30/1,30/1,2121 | a: 48000,0.000000 | fmt dur 70.710000
+   freeze(first 6s): freeze_start: 0 freeze_duration: 1.7 freeze_start: 1.7 
+   pts first 2s: 0.033 0.033 0.033 0.033 0.033 0.033 0.033 0.033 0.033 0.033 0.033 0.033 0.033 0.033 0.033 0.033 0.033 0.033 0.033 0.033 0.033 0.033 0.033 0.033 0.033 0.033 0.033 0.033 0.033 0.033 0.033 0.033 0.033 0.033 0.033 0.033 0.033 0.033 0.033 0.033 0.033 0.033 0.033 0.033 0.033 0.033 0.033 0.033 0.033 0.033 0.033 0.033 0.033 0.033 0.033 0.033 0.033 0.033 0.033 
+-- r4_ig: 720,1280,30/1,30/1,2121 | a: 48000,0.000000 | fmt dur 70.761375
+   freeze(first 6s): freeze_start: 0 freeze_duration: 1.7 freeze_start: 1.7 
+   pts first 2s: 0.033 0.033 0.033 0.033 0.033 0.033 0.033 0.033 0.033 0.033 0.033 0.033 0.033 0.033 0.033 0.033 0.033 0.033 0.033 0.033 0.033 0.033 0.033 0.033 0.033 0.033 0.033 0.033 0.033 0.033 0.033 0.033 0.033 0.033 0.033 0.033 0.033 0.033 0.033 0.033 0.033 0.033 0.033 0.033 0.033 0.033 0.033 0.033 0.033 0.033 0.033 0.033 0.033 0.033 0.033 0.033 
