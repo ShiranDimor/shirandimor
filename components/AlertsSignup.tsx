@@ -74,6 +74,9 @@ export default function AlertsSignup({ compact = false }: { compact?: boolean })
   const [token, setToken] = useState<string | null>(null);
   // באייפון/בתוך אפליקציה: האם כבר השאירו שם ונייד (אז מציגים ישר את ההוראות)
   const [detailsSaved, setDetailsSaved] = useState(false);
+  // הופעל בלי שם ונייד - אחרי ההפעלה מבקשים אותם (לא חובה)
+  const [askAfter, setAskAfter] = useState(false);
+  const [afterSaved, setAfterSaved] = useState(false);
 
   useEffect(() => {
     const ua = navigator.userAgent || '';
@@ -142,13 +145,13 @@ export default function AlertsSignup({ compact = false }: { compact?: boolean })
   }
 
   // ההרשאה חייבת להתבקש ישר מהלחיצה (בלי await לפני) - אחרת ספארי דוחה בשקט
+  // 13.12 (שירן: "להקל כמה שיותר"): מפעילים בלחיצה אחת, בלי למלא כלום קודם. אם יש שם ונייד שמורים
+  // מטופס אחר באתר - הם נשלחים; אחרת מבקשים אותם רק אחרי שההתראות פועלות, ולא חובה
   function enable() {
     let digits = '';
     if (!member) {
-      const d = validDetails();
-      if (!d) return;
-      digits = d;
-      saveLocal(name.trim(), digits);
+      const d = phone.replace(/\D/g, '');
+      if (name.trim() && /^05\d{8}$/.test(d)) digits = d;
     }
     setErr('');
     setBusy(true);
@@ -163,14 +166,18 @@ export default function AlertsSignup({ compact = false }: { compact?: boolean })
         if (!vapid) throw new Error('no vapid');
         const sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: urlBase64ToUint8Array(vapid) });
         const j = sub.toJSON();
-        const payload = member ? { endpoint: j.endpoint, keys: j.keys } : { endpoint: j.endpoint, keys: j.keys, name: name.trim(), phone: digits };
+        const payload = member || !digits ? { endpoint: j.endpoint, keys: j.keys } : { endpoint: j.endpoint, keys: j.keys, name: name.trim(), phone: digits };
         const res = await fetch('/api/push/subscribe', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) },
           body: JSON.stringify(payload),
         });
         if (!res.ok) throw new Error('save failed');
-        if (!member) {
+        if (!member && !digits) {
+          setAskAfter(true);
+          setPathLead({ name: '', phone: '', at: new Date().toISOString() });
+        }
+        if (!member && digits) {
           // הליד גם נכנס למאנדיי כמו כל טופס באתר, ומסלול הסוחר נפתח לגמרי (התראות = כל התחנות)
           fetch('/api/lead', {
             method: 'POST', credentials: 'include', headers: { 'Content-Type': 'application/json' },
@@ -186,6 +193,30 @@ export default function AlertsSignup({ compact = false }: { compact?: boolean })
       }
       setBusy(false);
     }).catch(() => { setErr('הדפדפן לא אפשר לבקש הרשאה - כדאי לנסות שוב'); setBusy(false); });
+  }
+
+  // אחרי הפעלה אנונימית: שם ונייד (לא חובה) - מעדכנים את אותו מינוי, ונכנסים למאנדיי כליד
+  async function saveAfter() {
+    const digits = validDetails();
+    if (!digits) return;
+    setBusy(true);
+    try {
+      const reg = await navigator.serviceWorker.getRegistration();
+      const sub = reg ? await reg.pushManager.getSubscription() : null;
+      if (sub) {
+        const j = sub.toJSON();
+        await fetch('/api/push/subscribe', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ endpoint: j.endpoint, keys: j.keys, name: name.trim(), phone: digits }) });
+      }
+      fetch('/api/lead', {
+        method: 'POST', credentials: 'include', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ name: name.trim(), phone: digits, source: compact ? 'הפעלת התראות - עמוד הבית' : 'הפעלת התראות - /alerts', refSrc: getJoinSource() }),
+      }).catch(() => {});
+      saveLocal(name.trim(), digits);
+      setPathLead({ name: name.trim(), phone: digits, at: new Date().toISOString() });
+      trackFunnelEvent('alerts_details_before_install', { phone: digits });
+      setAfterSaved(true);
+    } catch { setErr('לא נשמר - אפשר לנסות שוב'); }
+    setBusy(false);
   }
 
   // 13.12: כפתור אחד שפותח ישר בדפדפן הרגיל, במקום הוראות. אנדרואיד: intent לכרום. אייפון: x-safari-https
@@ -226,7 +257,8 @@ export default function AlertsSignup({ compact = false }: { compact?: boolean })
   );
 
   // באייפון/בתוך אפליקציה, ליד שעוד לא השאיר פרטים: קודם שם ונייד, אחר כך ההוראות
-  const needDetailsFirst = !member && !detailsSaved && (env === 'inapp' || env === 'ios-install');
+  // 13.12: בוטל - כל שלב לפני ההוראות מאבד אנשים. שם ונייד מבקשים רק אחרי שההתראות פועלות
+  const needDetailsFirst = false && !detailsSaved;
 
   // בעמוד הבית של מנוי/ה, בטלפון שעוד לא מוכן (אייפון בלי מסך הבית / בתוך אפליקציה) - שורה אחת לעמוד
   // ההתראות במקום בלוק הוראות באמצע העמוד האישי
@@ -248,7 +280,15 @@ export default function AlertsSignup({ compact = false }: { compact?: boolean })
       )}
 
       {env === 'done' ? (
-        compact ? (
+        askAfter && !afterSaved ? (
+          <div style={card}>
+            <div style={{ fontSize: 19, fontWeight: 800, marginBottom: 6 }}>מעולה, ההתראות פועלות 🎉</div>
+            <p style={{ margin: '0 0 12px', fontSize: 15, color: 'var(--text-secondary)', lineHeight: 1.6 }}>רוצים שאכיר? שם ונייד, ואדע מי הצטרף (לא חובה):</p>
+            {detailsForm('שמירה', saveAfter)}
+            <button type="button" onClick={() => setAfterSaved(true)} style={{ width: '100%', marginTop: 8, background: 'transparent', border: 'none', color: 'var(--text-tertiary)', fontFamily: 'inherit', fontSize: 14, cursor: 'pointer' }}>דילוג</button>
+            {err && <div style={{ color: 'var(--loss)', fontSize: 13.5, marginTop: 8 }}>{err}</div>}
+          </div>
+        ) : compact ? (
           <p style={{ fontSize: 14, color: 'var(--profit)', fontWeight: 700, textAlign: 'center', margin: '4px 0 12px' }}>✓ ההתראות שלך פעילות במכשיר הזה</p>
         ) : (
           <div style={card}>
@@ -282,7 +322,7 @@ export default function AlertsSignup({ compact = false }: { compact?: boolean })
 
           {env === 'inapp' && !needDetailsFirst && (
             <div style={box}>
-              <b>{member ? '' : 'נשמר ✓ '}נשאר צעד אחד: לפתוח את העמוד בדפדפן הרגיל.</b>
+              <b>נשאר צעד אחד: לפתוח את העמוד בדפדפן הרגיל.</b>
               <div style={{ marginTop: 4, fontSize: 13.5, color: 'var(--text-secondary)' }}>בתוך ווטסאפ, אינסטגרם או פייסבוק הטלפון לא מאפשר התראות.</div>
               <button type="button" onClick={openInBrowser} className="btn-primary" style={{ width: '100%', marginTop: 10, fontSize: 17, padding: '14px' }}>{android ? 'לפתוח בכרום' : 'לפתוח בספארי'}</button>
               <div style={{ marginTop: 10, fontSize: 13.5 }}>
@@ -296,7 +336,7 @@ export default function AlertsSignup({ compact = false }: { compact?: boolean })
 
           {env === 'ios-install' && !needDetailsFirst && (
             <div style={box}>
-              <b>{member ? '' : 'נשמר ✓ '}באייפון אפל מאפשרת התראות רק מהמסך הבית. עושים את זה פעם אחת:</b>
+              <b>באייפון אפל מאפשרת התראות רק מהמסך הבית. עושים את זה פעם אחת:</b>
               <div style={{ display: 'grid', gap: 10, marginTop: 10 }}>
                 {[
                   { n: 1, icon: <ShareIcon />, text: <>לוחצים על כפתור השיתוף <b>{iosChrome ? 'למעלה, ליד הכתובת' : 'בפס התחתון'}</b> (ריבוע עם חץ למעלה)</> },
@@ -331,9 +371,7 @@ export default function AlertsSignup({ compact = false }: { compact?: boolean })
 
           {env === 'ok' && (
             <>
-              {member ? (
-                <button type="button" className="btn-primary" disabled={busy} onClick={enable} style={{ width: '100%', fontSize: 17, padding: '14px' }}>{busy ? 'רגע…' : 'להפעיל התראות'}</button>
-              ) : detailsForm('להפעיל התראות', enable)}
+              <button type="button" className="btn-primary" disabled={busy} onClick={enable} style={{ width: '100%', fontSize: 17, padding: '14px' }}>{busy ? 'רגע…' : 'להפעיל התראות'}</button>
               <div style={{ fontSize: 12.5, color: 'var(--text-tertiary)', marginTop: 8, textAlign: 'center' }}>אחרי הלחיצה הטלפון ישאל אם לאפשר התראות - לוחצים &quot;אישור&quot;. אפשר לבטל בכל רגע.</div>
             </>
           )}

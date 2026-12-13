@@ -87,9 +87,14 @@ export async function POST(request: Request) {
     return NextResponse.json({ ok: true });
   }
 
-  // מסלול לא-מחובר - שער הרשמה: צריך שם+נייד
+  // מסלול לא-מחובר בלי שם ונייד (שירן 13.12: להקל כמה שיותר - קודם מפעילים בלחיצה אחת, שם ונייד
+  // מבקשים רק אחרי, ולא חובה). נשמר אנונימי; אם ימלאו אחר כך - אותו endpoint מתעדכן במסלול הרגיל למטה
   if (!name || !phone) {
-    return NextResponse.json({ error: 'חסרים פרטים' }, { status: 400 });
+    const { error } = await supabaseAdmin
+      .from('push_subscriptions')
+      .upsert({ user_id: null, endpoint, p256dh: keys.p256dh, auth: keys.auth, invalid_at: null, invalid_reason: null }, { onConflict: 'endpoint' });
+    if (error) return NextResponse.json({ error: 'שגיאה בשמירת המינוי' }, { status: 500 });
+    return NextResponse.json({ ok: true, anonymous: true });
   }
 
   if (await isPhoneBlocked(phone)) {
