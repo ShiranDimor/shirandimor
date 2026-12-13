@@ -23,6 +23,7 @@ export type MentoringStudent = {
   concerns: string | null;
   risk_usd: number | null;
   goal_monthly_usd: number | null;
+  goal_starts_on?: string | null;
   active: boolean;
 };
 
@@ -80,6 +81,8 @@ export type MentoringTrade = {
   mental_note?: string | null;
   stress_level?: number | null;
   entry_time?: string | null;
+  current_price?: number | null;
+  current_price_updated_at?: string | null;
   chart_paths: string[];
   is_example?: boolean;
   coach_comment: string | null;

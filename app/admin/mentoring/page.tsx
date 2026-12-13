@@ -587,6 +587,7 @@ export default function AdminMentoringPage() {
                   trades={trades}
                   riskLimit={student.risk_usd != null ? Number(student.risk_usd) : null}
                   goalMonthly={student.goal_monthly_usd != null ? Number(student.goal_monthly_usd) : null}
+                  goalStartsOn={student.goal_starts_on || null}
                   defaultStyle={student.default_style || 'swing'}
                   reviewMode
                   renderFooter={(t, close, next) => (
@@ -715,6 +716,7 @@ export default function AdminMentoringPage() {
                 <div><label className="mt-label">תיק לסווינג (₪)</label><input className="mt-input" type="number" defaultValue={student.capital_ils ?? ''} onBlur={(e) => updateStudent({ capital_ils: e.target.value ? Number(e.target.value) : null })} /></div>
                 <div><label className="mt-label">סיכון לעסקה ($)</label><input className="mt-input" type="number" defaultValue={student.risk_usd ?? ''} onBlur={(e) => updateStudent({ risk_usd: e.target.value ? Number(e.target.value) : null })} /></div>
                 <div><label className="mt-label">מטרה חודשית ($)</label><input className="mt-input" type="number" defaultValue={student.goal_monthly_usd ?? ''} onBlur={(e) => updateStudent({ goal_monthly_usd: e.target.value ? Number(e.target.value) : null })} /></div>
+                <div><label className="mt-label">המטרה נכנסת לתוקף מחודש</label><input className="mt-input" type="month" defaultValue={(student.goal_starts_on || '').slice(0, 7)} onBlur={(e) => updateStudent({ goal_starts_on: e.target.value ? `${e.target.value}-01` : null })} /></div>
               </div>
               <label className="mt-label">על מה עובדים (חששות / קשיים)</label>
               <textarea className="mt-textarea" style={{ minHeight: 56 }} defaultValue={student.concerns || ''} onBlur={(e) => updateStudent({ concerns: e.target.value.trim() || null })} />

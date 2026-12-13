@@ -288,6 +288,7 @@ export default function MyMentoringPage() {
               onStyleChange={setJournalStyle}
               riskLimit={student.risk_usd != null ? Number(student.risk_usd) : null}
               goalMonthly={student.goal_monthly_usd != null ? Number(student.goal_monthly_usd) : null}
+                  goalStartsOn={student.goal_starts_on || null}
               onOpenTrade={(t) => markTradeSeen(t)}
               top={!(showForm || editing) ? (
                 readOnly

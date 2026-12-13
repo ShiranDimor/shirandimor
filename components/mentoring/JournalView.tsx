@@ -10,6 +10,80 @@ import { BAD_MENTAL, MENTAL_TAGS, STRESS_LABEL, STYLE_LABEL, VERDICT_META, fmtDa
 
 type Filter = 'all' | 'new' | 'pending' | 'open' | 'win' | 'loss';
 
+const FUT = ['MNQ', 'NQ', 'MES', 'ES', 'MGC', 'STOCK'];
+
+function px(v: number | null | undefined) {
+  if (v == null) return '—';
+  const n = Number(v);
+  return n >= 100 ? n.toFixed(2).replace(/\.00$/, '') : n >= 1 ? n.toFixed(2) : n.toFixed(4);
+}
+
+// כרטיס פוזיציה פתוחה: כל המספרים במבט אחד + פס מסטופ ליעד עם הכניסה והמחיר עכשיו
+function OpenPosition({ t, onOpen, isNew }: { t: MentoringTrade; onOpen: () => void; isNew: boolean }) {
+  const pv = pointValue(t.instrument);
+  const qty = t.contracts || 1;
+  const sign = t.direction === 'long' ? 1 : -1;
+  const cur = t.current_price != null ? Number(t.current_price) : null;
+  const risk = t.entry_price != null && t.stop_price != null ? Math.abs(t.entry_price - t.stop_price) * qty * pv : null;
+  const pnl = cur != null && t.entry_price != null ? (cur - t.entry_price) * sign * qty * pv : null;
+  const r = pnl != null && risk ? pnl / risk : null;
+  const pct = cur != null && t.entry_price ? ((cur - t.entry_price) / t.entry_price) * 100 * sign : null;
+  const toStop = cur != null && t.stop_price != null ? Math.abs((cur - t.stop_price) / cur) * 100 : null;
+  const days = Math.max(0, Math.round((Date.now() - new Date(t.traded_at).getTime()) / 86400000));
+  const symbol = t.instrument === 'STOCK' ? 'מניה' : t.instrument;
+  const verdict = t.coach_verdict ? VERDICT_META[t.coach_verdict] : null;
+
+  // מיקום על הפס: סטופ = 0%, יעד = 100% (אם אין יעד - כניסה + 2R)
+  let bar: { e: number; c: number | null } | null = null;
+  if (t.entry_price != null && t.stop_price != null && t.entry_price !== t.stop_price) {
+    const tgt = t.target_price ?? t.entry_price + (t.entry_price - t.stop_price) * 2;
+    const span = tgt - t.stop_price;
+    const pos = (v: number) => Math.max(0, Math.min(100, ((v - t.stop_price!) / span) * 100));
+    bar = { e: pos(t.entry_price), c: cur != null ? pos(cur) : null };
+  }
+  const tone = pnl == null ? '' : pnl >= 0 ? 'up' : 'down';
+  return (
+    <button className={`mj-pos${isNew ? ' new' : ''}`} onClick={onOpen}>
+      <div className="mj-pos-top">
+        <span className={`mj-side ${t.direction}`}>{t.direction === 'long' ? 'L' : 'S'}</span>
+        <b className="mj-sym num">{symbol}</b>
+        <span className="mj-sub">{qty} {FUT.slice(0, 5).includes(t.instrument) ? 'חוזים' : 'מניות'} · מ-{fmtDate(t.traded_at)} · {days === 0 ? 'היום' : `${days} ימים`}</span>
+        <span className="mj-pos-st" title={verdict ? verdict.label : t.reviewed_at ? 'נבדקה' : 'ממתינה לניתוח'}>{isNew ? <i className="mj-newdot" /> : null}{verdict ? verdict.icon : t.reviewed_at ? '💬' : '⏳'}</span>
+      </div>
+      <div className="mj-pos-pnl">
+        {pnl != null ? (
+          <>
+            <b className={`num ${tone}`}>{fmtUsd(Math.round(pnl))}</b>
+            <span className={`num ${tone}`}>{r != null ? rTxt(r) : ''}{pct != null ? ` · ${pct >= 0 ? '+' : '−'}${Math.abs(pct).toFixed(1)}%` : ''}</span>
+            <small>רווח/הפסד פתוח</small>
+          </>
+        ) : (
+          <small>{FUT.includes(t.instrument) ? 'אין מחיר חי לחוזים - מעדכנים יציאה כשנסגרת' : 'המחיר הנוכחי נטען...'}</small>
+        )}
+      </div>
+      {bar && (
+        <div className="mj-pos-bar" aria-hidden>
+          <i className="track" />
+          {bar.c != null && <i className={`fill ${tone}`} style={{ insetInlineStart: `${Math.min(bar.e, bar.c)}%`, width: `${Math.abs(bar.c - bar.e)}%` }} />}
+          <i className="m-entry" style={{ insetInlineStart: `${bar.e}%` }} />
+          {bar.c != null && <i className={`m-cur ${tone}`} style={{ insetInlineStart: `${bar.c}%` }} />}
+        </div>
+      )}
+      <div className="mj-pos-grid">
+        <div><span>סטופ</span><b className="num down">{px(t.stop_price)}</b></div>
+        <div><span>כניסה</span><b className="num">{px(t.entry_price)}</b></div>
+        <div><span>עכשיו</span><b className={`num ${tone}`}>{px(cur)}</b></div>
+        <div><span>יעד</span><b className="num up">{px(t.target_price)}</b></div>
+      </div>
+      <div className="mj-pos-foot">
+        <span>סיכון <b className="num">{risk != null ? `$${Math.round(risk)}` : '—'}</b></span>
+        {toStop != null && <span>מרחק לסטופ <b className="num">{toStop.toFixed(1)}%</b></span>}
+        {t.current_price_updated_at && <span className="mj-sub" style={{ marginInlineStart: 'auto' }}>מחיר מ-{new Date(t.current_price_updated_at).toLocaleString('he-IL', { day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit' })}</span>}
+      </div>
+    </button>
+  );
+}
+
 const MONTHS = ['ינואר', 'פברואר', 'מרץ', 'אפריל', 'מאי', 'יוני', 'יולי', 'אוגוסט', 'ספטמבר', 'אוקטובר', 'נובמבר', 'דצמבר'];
 
 function rValue(t: MentoringTrade): number | null {
@@ -206,8 +280,9 @@ function TradeSheet({ trade, onClose, footer, riskLimit }: { trade: MentoringTra
 }
 
 export default function JournalView({
-  trades: allTrades, newIds, onOpenTrade, renderFooter, top, riskLimit, goalMonthly, defaultStyle, onStyleChange, reviewMode,
+  trades: rawTrades, newIds, onOpenTrade, renderFooter, top, riskLimit, goalMonthly, goalStartsOn, defaultStyle, onStyleChange, reviewMode,
 }: {
+  goalStartsOn?: string | null;
   trades: MentoringTrade[];
   defaultStyle?: TradeStyle;
   onStyleChange?: (s: TradeStyle) => void;
@@ -221,6 +296,16 @@ export default function JournalView({
 }) {
   const [filter, setFilter] = useState<Filter>('all');
   const [openId, setOpenId] = useState<string | null>(null);
+  // מחיר נוכחי לפוזיציות מניות פתוחות - נמשך כשהיומן נפתח
+  const [live, setLive] = useState<Record<string, { price: number; at: string }>>({});
+  const hasOpenStock = rawTrades.some((t) => isOpenTrade(t) && !FUT.includes(t.instrument) && !t.is_example);
+  useEffect(() => {
+    if (!hasOpenStock) return;
+    let alive = true;
+    fetch('/api/mentoring/prices').then((r) => r.json()).then((j) => { if (alive && j?.prices) setLive(j.prices); }).catch(() => {});
+    return () => { alive = false; };
+  }, [hasOpenStock]);
+  const allTrades = useMemo(() => rawTrades.map((t) => (live[t.id] ? { ...t, current_price: live[t.id].price, current_price_updated_at: live[t.id].at } : t)), [rawTrades, live]);
   const styleCount = (st: TradeStyle) => allTrades.filter((t) => (t.trade_style || 'swing') === st).length;
   // סווינג ותוך-יומי הם שני משחקים שונים - כל אחד עם הנתונים, העקומה והתובנות שלו
   const [style, setStyleState] = useState<TradeStyle>(() => {
@@ -267,6 +352,7 @@ export default function JournalView({
   });
 
   const openList = style === 'swing' && filter === 'all' ? trades.filter((t) => isOpenTrade(t)) : [];
+  const openPnl = openList.reduce((s, t) => s + (t.current_price != null && t.entry_price != null ? (Number(t.current_price) - t.entry_price) * (t.direction === 'long' ? 1 : -1) * (t.contracts || 1) * pointValue(t.instrument) : 0), 0);
   const openRisk = Math.round(openList.reduce((s, t) => s + (t.entry_price != null && t.stop_price != null ? Math.abs(t.entry_price - t.stop_price) * (t.contracts || 1) * pointValue(t.instrument) : 0), 0));
   const groups = useMemo(() => {
     const m = new Map<string, MentoringTrade[]>();
@@ -301,6 +387,7 @@ export default function JournalView({
         <span className={`mj-side ${t.direction}`}>{t.direction === 'long' ? 'L' : 'S'}</span>
         <span className="mj-main">
           <span className="mj-sym num">{symbol}{t.entry_time ? <small className="mj-time">{t.entry_time.slice(0, 5)}</small> : null}</span>
+          <span className="mj-prices num">{px(t.entry_price)} → {isOpenTrade(t) ? px(t.current_price) : px(t.exit_price)}<span> · סטופ {px(t.stop_price)}</span></span>
           <span className="mj-meta">
             {t.setup && <span>{t.setup}</span>}
             {t.followed_plan === false && <span className="bad">מחוץ לתוכנית</span>}
@@ -345,7 +432,7 @@ export default function JournalView({
       <div className="mj-hero">
         <div className="mj-hero-main">
           <span>רווח נטו</span>
-          <b className={`num ${stats.net > 0 ? 'up' : stats.net < 0 ? 'down' : ''}`}>{real.length ? fmtUsd(stats.net) : '—'}</b>
+          <b className={`num ${stats.net > 0 ? 'up' : stats.net < 0 ? 'down' : ''}`}>{real.some((t) => !isOpenTrade(t)) ? fmtUsd(stats.net) : '—'}</b>
           <small>{stats.count} עסקאות {STYLE_LABEL[style]} · {rTxt(real.length ? totalR : null)}</small>
         </div>
         <div><span>הצלחה</span><b className="num">{stats.winRate == null ? '—' : `${stats.winRate}%`}</b></div>
@@ -353,7 +440,15 @@ export default function JournalView({
         <div><span>לפי התוכנית</span><b className={`num ${(stats.planPct ?? 0) >= 80 ? 'up' : ''}`}>{stats.planPct == null ? '—' : `${stats.planPct}%`}</b></div>
       </div>
 
-      {goalMonthly ? (
+      {goalMonthly && goalStartsOn && monthKey < goalStartsOn.slice(0, 7) ? (
+        <div className="mj-goal">
+          <div className="mj-goal-top">
+            <span>🎯 המטרה החודשית <b className="num">${goalMonthly.toLocaleString('en-US')}</b> מתחילה ב{MONTHS[parseInt(goalStartsOn.slice(5, 7), 10) - 1]} {goalStartsOn.slice(0, 4)}</span>
+            <span className="mj-sub">עד אז - שלב הלמידה: תהליך, משמעת וסיכון קבוע</span>
+          </div>
+          {overRiskCount > 0 && <div className="mj-sub" style={{ marginTop: 8, color: 'var(--loss)' }}>⚠️ {overRiskCount} {overRiskCount === 1 ? 'עסקה חרגה' : 'עסקאות חרגו'} מהסיכון של ${riskLimit} לעסקה</div>}
+        </div>
+      ) : goalMonthly ? (
         <div className="mj-goal">
           <div className="mj-goal-top">
             <span>המטרה החודשית · {MONTHS[new Date().getMonth()]} · סווינג + תוך יומי</span>
@@ -401,9 +496,12 @@ export default function JournalView({
           <div className="mj-month-h">
             <b>פוזיציות פתוחות</b>
             <span className="mj-sub">{openList.length}</span>
-            {openRisk > 0 && <span className="mj-sub" style={{ marginInlineStart: 'auto' }}>סיכון פתוח כולל <b className={`num${riskLimit && openRisk > riskLimit * 3 ? ' down' : ''}`}>${openRisk.toLocaleString('en-US')}</b></span>}
+            <span className="mj-sub" style={{ marginInlineStart: 'auto' }}>
+              {openList.some((t) => t.current_price != null) && <>פתוח <b className={`num ${openPnl >= 0 ? 'up' : 'down'}`}>{fmtUsd(Math.round(openPnl))}</b> · </>}
+              סיכון כולל <b className={`num${riskLimit && openRisk > riskLimit * 3 ? ' down' : ''}`}>${openRisk.toLocaleString('en-US')}</b>
+            </span>
           </div>
-          <div className="mj-rows">{openList.map(row)}</div>
+          <div className="mj-pos-list">{openList.map((t) => <OpenPosition key={t.id} t={t} isNew={!!newIds?.has(t.id)} onOpen={() => open(t)} />)}</div>
         </section>
       )}
 

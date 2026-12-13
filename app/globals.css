@@ -2462,3 +2462,34 @@ html.a11y-underline-links a { text-decoration: underline !important; }
 .mj-mental-note { margin-top: 8px; }
 .mj-review-go { all: unset; box-sizing: border-box; display: block; width: 100%; text-align: center; padding: 12px; border-radius: 12px; cursor: pointer; font-family: var(--font-body); font-size: 14px; background: rgba(255,45,120,.12); border: 1px solid rgba(255,45,120,.5); color: var(--text-primary); }
 .mj-time { font-size: 11px; color: var(--text-tertiary); margin-inline-start: 6px; font-weight: 400; }
+
+/* פוזיציות פתוחות - כרטיס עם כל המספרים */
+.mj-pos-list { display: grid; gap: 10px; padding: 10px; }
+.mj-pos { all: unset; box-sizing: border-box; display: block; width: 100%; padding: 14px 16px; border-radius: 14px; border: 1px solid var(--border-hairline); background: var(--bg-surface-raised); cursor: pointer; }
+.mj-pos:hover { border-color: var(--border-hairline-strong); }
+.mj-pos:focus-visible { outline: 2px solid var(--teal); }
+.mj-pos.new { border-color: rgba(255,45,120,.5); }
+.mj-pos-top { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.mj-pos-top .mj-sym { font-size: 17px; }
+.mj-pos-st { margin-inline-start: auto; display: inline-flex; align-items: center; gap: 4px; }
+.mj-pos-pnl { display: flex; align-items: baseline; gap: 10px; margin: 10px 0 4px; flex-wrap: wrap; }
+.mj-pos-pnl b { font-size: 24px; }
+.mj-pos-pnl small, .mj-pos-pnl > span { font-size: 12.5px; color: var(--text-tertiary); }
+.mj-pos-pnl > span.up { color: var(--profit); } .mj-pos-pnl > span.down { color: var(--loss); }
+.mj-pos .up { color: var(--profit); } .mj-pos .down { color: var(--loss); }
+.mj-pos-bar { position: relative; height: 18px; margin: 10px 0 6px; }
+.mj-pos-bar i { position: absolute; display: block; }
+.mj-pos-bar .track { inset-inline: 0; top: 7px; height: 4px; border-radius: 2px; background: linear-gradient(to left, rgba(255,92,92,.4), rgba(255,255,255,.08) 50%, rgba(61,220,132,.4)); }
+.mj-pos-bar .fill { top: 7px; height: 4px; border-radius: 2px; }
+.mj-pos-bar .fill.up { background: var(--profit); } .mj-pos-bar .fill.down { background: var(--loss); }
+.mj-pos-bar .m-entry { top: 2px; width: 2px; height: 14px; margin-inline-start: -1px; background: var(--text-secondary); }
+.mj-pos-bar .m-cur { top: 3px; width: 12px; height: 12px; margin-inline-start: -6px; border-radius: 50%; border: 2px solid var(--bg-surface-raised); background: var(--text-primary); }
+.mj-pos-bar .m-cur.up { background: var(--profit); } .mj-pos-bar .m-cur.down { background: var(--loss); }
+.mj-pos-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; text-align: center; }
+.mj-pos-grid div { display: grid; gap: 2px; }
+.mj-pos-grid span { font-size: 11px; color: var(--text-tertiary); }
+.mj-pos-grid b { font-size: 14px; font-weight: 600; }
+.mj-pos-foot { display: flex; gap: 14px; flex-wrap: wrap; margin-top: 10px; padding-top: 8px; border-top: 1px solid var(--border-hairline); font-size: 12px; color: var(--text-secondary); }
+.mj-pos-foot b { color: var(--text-primary); font-weight: 600; }
+.mj-prices { display: block; font-size: 11.5px; color: var(--text-secondary); margin-top: 1px; }
+.mj-prices span { color: var(--text-tertiary); }
