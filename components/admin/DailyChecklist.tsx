@@ -16,6 +16,7 @@ const todayIL = () => new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/J
 const PUSH_GOAL = 50;
 const PUSH_CAMPAIGN_END = '2026-12-31';
 // הודעות משימת העל לפי תאריך (ר' app/admin/push-campaign) - הודעה נחשבת "צריך לשלוח" מהתאריך שלה
+const UPD_MSG_DATE: Record<string, string> = { u1: '2026-12-13', u4: '2026-12-15', u2: '2026-12-16', u3: '2026-12-18' };
 const PUSH_MSG_DATE: Record<string, string> = { m1: '2026-12-06', m2: '2026-12-08', m3: '2026-12-09', m4: '2026-12-10', m5: '2026-12-11', m6: '2026-12-13', m7: '2026-12-14', m8: '2026-12-16', m9: '2026-12-18', m10: '2026-12-27' };
 
 export default function DailyChecklist() {
@@ -37,7 +38,7 @@ export default function DailyChecklist() {
         supabase.from('trial_watch').select('needs_shiran'),
         supabase.from('ceo_tasks').select('id', { count: 'exact', head: true }).is('done_at', null).is('deleted_at', null).lte('due_date', today).or('source.is.null,source.neq.swing'),
         supabase.from('tasks').select('id', { count: 'exact', head: true }).eq('claude_status', 'needs_shiran').not('status', 'in', '(done,cancelled)'),
-        supabase.from('admin_dismissals').select('item_id').like('item_id', 'pushkit-%'),
+        supabase.from('admin_dismissals').select('item_id').or('item_id.like.pushkit-%,item_id.like.updgroup-%'),
         get('/api/admin/ceo-metrics'),
         get('/api/admin/dor-followups'),
       ]);
@@ -70,11 +71,19 @@ export default function DailyChecklist() {
         if (warmJ && !warmJ.offerOver) list.push({ key: 'warm', label: `פנייה אישית ללידים חמים - ${sentToday}/15 היום`, detail: 'הודעה אישית עם ההצעה של ₪1 עד 31.12 - הרשימה בתחתית עמוד הלידים', href: '/admin/new-leads#warm', count: warmLeft, autoDone: warmLeft === 0 });
       }
       if (today <= PUSH_CAMPAIGN_END) {
-        const sent = new Set((pushKit.data || []).map((d: { item_id: string }) => d.item_id.replace('pushkit-', '')));
+        const sent = new Set((pushKit.data || []).filter((d: { item_id: string }) => d.item_id.startsWith('pushkit-')).map((d: { item_id: string }) => d.item_id.replace('pushkit-', '')));
         const due = Object.entries(PUSH_MSG_DATE).filter(([id, d]) => d <= today && !sent.has(id)).map(([id]) => id);
         const g = (metrics?.goals || []).find((x: { key: string }) => x.key === 'lead_push');
         const cur = typeof g?.current === 'number' ? g.current : null;
         list.push({ key: 'push', label: `קבוצת מדברים עסקאות - ₪1 או התראות${cur !== null ? ` (${cur}/${PUSH_GOAL})` : ''}`, detail: due.length ? `הודעה ${due.map((id) => id.slice(1)).join(', ')} לקבוצה עוד לא סומנה כנשלחה` : 'ההודעות לקבוצה עד היום נשלחו', href: '/admin/push-campaign', count: due.length, autoDone: due.length === 0 });
+      }
+      {
+        // קבוצת העדכונים הישנה - הודעה מופיעה כאן מהיום שלה עד שמסמנים "✓ נשלח" (app/admin/updates-group)
+        const sentU = new Set((pushKit.data || []).filter((d: { item_id: string }) => d.item_id.startsWith('updgroup-')).map((d: { item_id: string }) => d.item_id.replace('updgroup-', '')));
+        const dueU = Object.entries(UPD_MSG_DATE).filter(([id, d]) => d <= today && !sentU.has(id)).map(([id]) => id);
+        if (dueU.length || Object.values(UPD_MSG_DATE).some((d) => d >= today)) {
+          list.push({ key: 'updgroup', label: 'קבוצת העדכונים הישנה - הזמנה ל"מדברים עסקאות"', detail: dueU.length ? `הודעה ${dueU.map((id) => id.slice(1)).join(', ')} מחכה לשליחה` : 'ההודעות עד היום נשלחו', href: '/admin/updates-group', count: dueU.length, autoDone: dueU.length === 0 });
+        }
       }
       if (swingT && swingT.length) {
         const st = swingT[0] as { note: string | null; done_at: string | null };

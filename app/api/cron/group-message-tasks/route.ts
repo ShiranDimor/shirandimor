@@ -2,8 +2,9 @@ import { NextResponse } from 'next/server';
 import { supabaseAdmin } from '@/lib/instantLogin';
 import { sendPushToAdmins } from '@/lib/webPush';
 
-// שירן (13.12): כל הודעה מוכנה לקבוצות ווטסאפ (שהיא שולחת בעצמה) תופיע כמשימה ביום שמגיע הזמן לשלוח אותה,
-// עם התראה אחת לטלפון. כשהיא מסמנת "✓ נשלח" בעמוד ההודעות - המשימה נסגרת לבד.
+// שירן (13.12): כשמגיע הזמן לשלוח הודעה מוכנה לקבוצות ווטסאפ (שהיא שולחת בעצמה) - התראה אחת לטלפון.
+// ההודעה עצמה מופיעה ב"מה לעשות היום" בבורד (DailyChecklist) - בלי משימות נפרדות (היא לא רוצה אזור משימות).
+// ניקוי: משימות ישנות מהגרסה הראשונה נסגרות כשמסמנים "✓ נשלח".
 // לא שולח שום דבר לווטסאפ - רק משימה בבורד וקישור לעמוד עם כפתור ההעתקה.
 // רץ כל שעה (pg_cron); נפתחת משימה רק מהשעה שבה כדאי לשלוח (שעון ישראל).
 
@@ -61,18 +62,16 @@ export async function GET(request: Request) {
         continue;
       }
       const due = m.date < now.date || (m.date === now.date && now.hour >= m.hour);
-      if (!due || existing) continue;
-      const title = `💬 לשלוח ב${g.group}: ${m.label}`;
-      await supabaseAdmin.from('tasks').insert({
-        title,
-        description: `מתי כדאי: ${m.when}.\nההודעה מוכנה עם כפתור העתקה: https://www.shirandimor.com${g.page}\nאחרי השליחה ללחוץ שם "✓ נשלח" - המשימה תיסגר לבד.`,
-        owner_name: 'שירן', status: 'new', priority: 'high', source_ref: ref,
-        due_at: new Date(`${m.date}T${String(m.hour).padStart(2, '0')}:00:00+02:00`).toISOString(),
-      });
+      if (!due) continue;
+      // התראה אחת לכל הודעה (בלי משימה - ההודעה מופיעה ב"מה לעשות היום" בבורד)
+      const flag = `groupmsg-pushed-${key}`;
+      const { data: already } = await supabaseAdmin.from('admin_kv').select('key').eq('key', flag).maybeSingle();
+      if (already) continue;
+      await supabaseAdmin.from('admin_kv').upsert({ key: flag, value: new Date().toISOString(), updated_at: new Date().toISOString() });
       opened.push(key);
       try {
-        await sendPushToAdmins({ title: 'הגיע הזמן לשלוח הודעה בקבוצה', body: `${g.group}: ${m.label}`, url: g.page }, 'announcement', ref);
-      } catch { /* המשימה נפתחה גם בלי ההתראה */ }
+        await sendPushToAdmins({ title: 'הגיע הזמן לשלוח הודעה בקבוצה', body: `${g.group}: ${m.label} (ההודעה מוכנה להעתקה)`, url: g.page }, 'announcement', ref);
+      } catch { /* בלי התראה - עדיין מופיע בבורד */ }
     }
   }
   return NextResponse.json({ ok: true, opened, closed });
