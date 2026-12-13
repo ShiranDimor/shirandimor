@@ -93,24 +93,35 @@ async function newLessonVars(): Promise<VarsResult> {
   };
 }
 
-// --- 3. הלייבים השבוע ---------------------------------------------------------------------
+// --- 3. השבוע באתר (שירן 13.12: "להראות לכולם כמה ומה יש באתר") ---------------------------------
+// יוצא בראשון לכולם (מנויים ולא-מנויים): מה יצא בשבוע שעבר (עדכוני עסקאות, עסקאות חדשות, שיעורים
+// חדשים - רק מה שבאמת קרה, בלי הפסדים/רווחים) + הלייבים של השבוע
 async function weeklyLivesVars(): Promise<VarsResult> {
   const now = new Date();
   const weekFromNow = new Date(now.getTime() + 7 * 24 * 60 * 60 * 1000);
+  const weekAgo = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000).toISOString();
 
-  const { data: lives } = await supabaseAdmin
-    .from('lives')
-    .select('title, scheduled_at')
-    .eq('published', true)
-    .gte('scheduled_at', now.toISOString())
-    .lte('scheduled_at', weekFromNow.toISOString())
-    .order('scheduled_at', { ascending: true });
+  const [{ data: lives }, tradeAlerts, newTrades, newLessons] = await Promise.all([
+    supabaseAdmin.from('lives').select('title, scheduled_at').eq('published', true)
+      .gte('scheduled_at', now.toISOString()).lte('scheduled_at', weekFromNow.toISOString()).order('scheduled_at', { ascending: true }),
+    supabaseAdmin.from('notification_log').select('id', { count: 'exact', head: true }).eq('kind', 'trade').eq('audience', 'subscribers').gte('created_at', weekAgo),
+    supabaseAdmin.from('trades').select('id', { count: 'exact', head: true }).gte('opened_at', weekAgo),
+    supabaseAdmin.from('lessons').select('id', { count: 'exact', head: true }).eq('published', true).gte('created_at', weekAgo),
+  ]);
 
-  if (!lives || lives.length === 0) return { reason: 'no_lives_this_week' };
+  const lines: string[] = [];
+  if ((tradeAlerts.count ?? 0) > 0) lines.push(`• ${tradeAlerts.count} עדכוני עסקאות שיצאו לטלפון בזמן אמת`);
+  if ((newTrades.count ?? 0) > 0) lines.push(`• ${newTrades.count === 1 ? 'עסקה חדשה אחת נפתחה' : `${newTrades.count} עסקאות חדשות נפתחו`} בתיק`);
+  if ((newLessons.count ?? 0) > 0) lines.push(`• ${newLessons.count === 1 ? 'שיעור חדש עלה' : `${newLessons.count} שיעורים חדשים עלו`} לספרייה`);
+
+  if ((!lives || lives.length === 0) && lines.length === 0) return { reason: 'no_lives_this_week' };
 
   return {
     vars: {
-      lives_list: lives.map((l) => `*${israelDateLabel(new Date(l.scheduled_at))}, ${israelTimeLabel(new Date(l.scheduled_at))}* - ${l.title}`).join('\n'),
+      last_week: lines.length ? lines.join('\n') : '• שבוע שקט - בלי עסקאות חדשות',
+      lives_list: lives && lives.length
+        ? lives.map((l) => `*${israelDateLabel(new Date(l.scheduled_at))}, ${israelTimeLabel(new Date(l.scheduled_at))}* - ${l.title}`).join('\n')
+        : 'השבוע אין לייב מתוכנן - נעדכן כשייקבע',
     },
   };
 }
@@ -187,19 +198,21 @@ https://www.shirandimor.com/lessons
   },
 
   'weekly-lives-reminder': {
-    title: 'הלייבים שלנו השבוע',
+    title: 'השבוע באתר: מה היה ומה מחכה לנו',
     content: `{greeting}
 
-אלו הלייבים שמחכים לנו השבוע:
+מה יצא אצלנו בשבוע שעבר:
+{last_week}
 
+ומה מחכה השבוע:
 {lives_list}
 
-כדאי להכניס ליומן מראש כדי שלא תפספסו - כשתוסיפו את הזימון ליומן, תקבלו בתוכו גם את הלינק לכניסה ללייב עצמו:
+כדאי להכניס את הלייב ליומן מראש - בזימון יש גם את הלינק לכניסה:
 https://www.shirandimor.com/lives
 
 {closing}`,
-    placeholders: { lives_list: 'רשימת הלייבים של השבוע (שורה לכל לייב)', ...GREETING_CLOSING_PLACEHOLDERS },
-    sample: { lives_list: '*יום שני, 9.11, 16:30* - ניתוח שוק שבועי\n*יום רביעי, 11.11, 20:00* - שאלות ותשובות' },
+    placeholders: { last_week: 'מה יצא בשבוע שעבר (עדכוני עסקאות, עסקאות חדשות, שיעורים חדשים)', lives_list: 'רשימת הלייבים של השבוע (שורה לכל לייב)', ...GREETING_CLOSING_PLACEHOLDERS },
+    sample: { last_week: '• 5 עדכוני עסקאות שיצאו לטלפון בזמן אמת\n• 2 עסקאות חדשות נפתחו בתיק\n• שיעור חדש עלה לספרייה', lives_list: '*יום שני, 9.11, 16:30* - ניתוח שוק שבועי' },
     getVars: weeklyLivesVars,
     scheduledHour: 12,
     closingPlan: 'sunday',
