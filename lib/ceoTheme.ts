@@ -42,6 +42,7 @@ export const CEO_NAV = [
   { href: '/admin', label: 'לוח המנכ"לית', icon: 'dashboard' },
   { href: '/admin/new-leads', label: '📲 לידים חדשים', icon: 'goals' },
   { href: '/admin/push-campaign', label: '🎯 משימת העל: 50 התראות', icon: 'goals' },
+  { href: '/admin/updates-group', label: '📣 קבוצת העדכונים הישנה', icon: 'goals' },
   { href: '/admin/projects', label: 'משימות', icon: 'projects' },
   { href: '/admin/agents', label: 'הצוות שלי (הסוכנים)', icon: 'team' },
   { href: '/admin/goals', label: 'יעדים', icon: 'goals' },
