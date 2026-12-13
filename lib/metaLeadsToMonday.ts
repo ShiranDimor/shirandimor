@@ -84,7 +84,8 @@ export async function syncMetaLeadsToMonday(dryRun = false) {
 
   // למאנדיי יש מכסת קריאות יומית (נגמרה ב-24.11 וחסמה גם לידים מהאתר). פונים למאנדיי רק אם
   // הגיע ליד ב-6 השעות האחרונות - אחרת אין מה להשלים
-  const fresh = leads.some((l) => Date.now() - new Date(l.created_time).getTime() < 6 * 3600_000);
+  // (13.12) הסנכרון רץ כל 10 דקות - פונים למאנדיי רק אם הגיע ליד בשעה וחצי האחרונות
+  const fresh = leads.some((l) => Date.now() - new Date(l.created_time).getTime() < 90 * 60_000);
   if (!fresh && !dryRun) return { leads: leads.length, skipped: 'no fresh leads', dryRun };
 
   const board = await monday(
@@ -102,16 +103,16 @@ export async function syncMetaLeadsToMonday(dryRun = false) {
 
   // כל הכרטיסים בלוח עם הערכים הנוכחיים של העמודות הרלוונטיות
   const wanted = [phoneCol, knowledgeCol, formNameCol, platformCol, campaignCol].filter(Boolean) as string[];
-  const items: { id: string; group: string; created: string; values: Record<string, string> }[] = [];
+  const items: { id: string; name: string; group: string; created: string; values: Record<string, string> }[] = [];
   let cursor: string | null = null;
   do {
     const d: any = await monday(
-      `query ($b: ID!, $c: String, $ids: [String!]) { boards(ids: [$b]) { items_page(limit: 200, cursor: $c) { cursor items { id created_at group { title } column_values(ids: $ids) { id text } } } } }`,
+      `query ($b: ID!, $c: String, $ids: [String!]) { boards(ids: [$b]) { items_page(limit: 200, cursor: $c) { cursor items { id name created_at group { title } column_values(ids: $ids) { id text } } } } }`,
       { b: BOARD_ID, c: cursor, ids: wanted }
     );
     const page = d.boards[0].items_page;
     for (const it of page.items) {
-      items.push({ id: it.id, group: it.group?.title || '', created: it.created_at || '', values: Object.fromEntries(it.column_values.map((v: { id: string; text: string | null }) => [v.id, v.text || ''])) });
+      items.push({ id: it.id, name: it.name || '', group: it.group?.title || '', created: it.created_at || '', values: Object.fromEntries(it.column_values.map((v: { id: string; text: string | null }) => [v.id, v.text || ''])) });
     }
     cursor = page.cursor;
   } while (cursor);
@@ -128,7 +129,7 @@ export async function syncMetaLeadsToMonday(dryRun = false) {
 
   const updates: { itemId: string; changes: Record<string, string> }[] = [];
   let notInMonday = 0;
-  const missing: { name: string; phone: string; email?: string; knowledge: string; ad?: string }[] = [];
+  const missing: { name: string; phone: string; email?: string; knowledge: string; ad?: string; form?: string }[] = [];
   const recent: { name: string; created: string; ad?: string; monday: string | null }[] = [];
   // לידים "פנימיים" שלא פותחים להם כרטיס: הטלפון של שירן/אדמינים (בדיקות של הטופס מחשבון הפייסבוק שלה,
   // קרה ב-28.11) ואנשי קשר חסומים
@@ -162,15 +163,15 @@ export async function syncMetaLeadsToMonday(dryRun = false) {
     }
     if (!item) {
       notInMonday++;
-      // האוטומציה של מאנדיי לפעמים לא יוצרת כרטיס (קרה ב-24.11). ליד חדש בלי כרטיס אחרי 30 דקות -
+      // האוטומציה של מאנדיי לפעמים לא יוצרת כרטיס (קרה ב-24.11), ולגרסה חדשה של טופס (13.12) היא לא מחוברת בכלל. ליד חדש בלי כרטיס אחרי 8 דקות -
       // יוצרים לו כרטיס ב"לידים חדשים" בעצמנו. רק לידים מ-24.11 והלאה, כדי לא לפתוח מחדש ישנים
       const age = Date.now() - new Date(lead.created_time).getTime();
-      if (new Date(lead.created_time) >= CREATE_FROM && age > 30 * 60_000 && fields.phone_number && !skipPhones.has(norm(fields.phone_number))) {
+      if (new Date(lead.created_time) >= CREATE_FROM && age > 8 * 60_000 && fields.phone_number && !skipPhones.has(norm(fields.phone_number))) {
         const form = forms.get(lead.formId)!;
         const answers = form.questions
           .filter((q) => fields[q.key] && !['full_name', 'phone_number', 'email', 'first_name', 'last_name', 'שם_מלא', 'מספר_טלפון', 'מספר_whatsapp'].includes(q.key))
           .map((q) => q.options.get(fields[q.key]) || fields[q.key]);
-        missing.push({ name: fields.full_name || fields.phone_number, phone: fields.phone_number, email: fields.email, knowledge: answers.join(' · '), ad: lead.ad_name });
+        missing.push({ name: fields.full_name || fields.phone_number, phone: fields.phone_number, email: fields.email, knowledge: answers.join(' · '), ad: lead.ad_name, form: form.name });
       }
       continue;
     }
@@ -219,10 +220,17 @@ export async function syncMetaLeadsToMonday(dryRun = false) {
       if (emailCol && m.email) vals[emailCol] = { email: m.email, text: m.email };
       if (knowledgeCol && m.knowledge) vals[knowledgeCol] = m.knowledge;
       if (campaignCol) vals[campaignCol] = m.ad ? `${GENERIC_CAMPAIGN_VALUE} · ${m.ad}` : GENERIC_CAMPAIGN_VALUE;
-      await monday(
+      if (formNameCol && m.form) vals[formNameCol] = m.form;
+      const res = await monday(
         `mutation ($b: ID!, $g: String, $n: String!, $v: JSON) { create_item(board_id: $b, group_id: $g, item_name: $n, column_values: $v) { id } }`,
         { b: BOARD_ID, g: groupId || null, n: m.name, v: JSON.stringify(vals) }
       );
+      // אותו שם מלא (2 מילים+) כבר קיים בלוח עם נייד אחר - כנראה אותו אדם עם מספר נוסף (איתן פאר, 13.12). מסמנים בכרטיס
+      const nm = m.name.trim();
+      const twin = nm.split(/\s+/).length >= 2 ? items.find((i) => i.name.trim() === nm) : undefined;
+      if (twin && res?.create_item?.id) {
+        await monday(`mutation ($i: ID!, $t: String!) { create_update(item_id: $i, body: $t) { id } }`, { i: res.create_item.id, t: `ייתכן ליד כפול: כבר יש כרטיס בשם "${nm}" בקבוצה "${twin.group.trim()}" עם נייד אחר (${twin.values[phoneCol || ''] || ''}).` }).catch(() => {});
+      }
       created++;
     }
   }
