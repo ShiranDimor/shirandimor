@@ -152,8 +152,10 @@ export async function listWarm(): Promise<{ people: WarmPerson[]; sentToday: num
     const wasMember = segment === 'back' || !!cancelledAt || /מנוי וביטל|נרשם וביטל|נרשם פעם/.test(it.name);
     const reasons: [number, string][] = [];
     if (pay) reasons.push([100, 'התחיל לשלם ולא סיים']);
-    if (onPush.has(p9)) reasons.push([30, 'מקבל התראות']);
-    if (wasMember) reasons.push([25, cancelledAt ? `היה מנוי, עזב ב-${new Date(cancelledAt).toLocaleDateString('he-IL', { day: 'numeric', month: 'numeric', timeZone: 'Asia/Jerusalem' })}` : 'היה מנוי']);
+    // ניקוד לפי הסדר של שירן (7.12). עד 13.12 "היה מנוי" (25) קיבל פחות מ"בווטסאפ + הגיע החודש" (40), אז
+    // הוותיקים שעזבו נדחקו לסוף התור - למרות שמ-8 הודעות לחוזרים נרשם אחד ועוד אחד ענה, ומ-30 בקבוצת הווטסאפ אף אחד
+    if (onPush.has(p9)) reasons.push([50, 'מקבל התראות']);
+    if (wasMember) reasons.push([45, cancelledAt ? `היה מנוי, עזב ב-${new Date(cancelledAt).toLocaleDateString('he-IL', { day: 'numeric', month: 'numeric', timeZone: 'Asia/Jerusalem' })}` : 'היה מנוי']);
     if (segment === 'wa') reasons.push([20, 'בקבוצת הווטסאפ']);
     if (ageDays <= 30) reasons.push([20, 'הגיע בחודש האחרון']);
     else if (ageDays <= 90) reasons.push([10, 'הגיע ב-3 החודשים האחרונים']);
