@@ -13,7 +13,7 @@ export default function WhatsAppFloatButton() {
   // עצמה. DorChatWidget כבר מוחרג כאן - זה היה הכפתור הצף היחיד שעדיין לא
   if (pathname?.startsWith('/admin')) return null;
   // עמוד ההתראות (13.12): מסך אחד עם מטרה אחת - בלי כפתורים צפים שמסתירים את הוראות ההפעלה
-  if (pathname?.startsWith('/alerts')) return null;
+  if (pathname?.startsWith('/alerts') || pathname?.startsWith('/subscribe')) return null;
 
   return (
     <a href="https://wa.me/972529115377" target="_blank" rel="noopener noreferrer" className="wa-float-btn">

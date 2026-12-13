@@ -47,6 +47,7 @@ export type FunnelEvent =
   | 'subscribe_form_start'
   | 'subscribe_path_click'
   | 'subscribe_alerts_click'
+  | 'subscribe_bottom_cta'
   | 'alerts_open_browser_click';
 
 // מיפוי לאירועי המרה סטנדרטיים של פייסבוק/מטא, כדי שקמפיינים ממומנים ידעו לבצע אופטימיזציה

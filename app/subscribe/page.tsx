@@ -210,48 +210,28 @@ export default function SubscribePage() {
         <Link href="/" className="nav-link">בית</Link>
       </header>
 
-      <div className="form-title">הצטרפות ל&quot;מדברים עסקאות&quot;</div>
-      <div className="form-sub">מנוי חודשי · ללא התחייבות</div>
-      <p style={{ fontSize: '13px', color: 'var(--text-secondary)', textAlign: 'center', lineHeight: 1.6, marginBottom: '20px' }}>
-        <strong style={{ color: 'var(--lavender)' }}>לומדים לסחור לצדי, בונים תיק השקעות משלכם, בלי ידע מוקדם</strong> - בקצב שלך.
+      {/* 13.12 (שירן: "מה הכי טוב שיכול להמיר"): לפי ההיגיון של הורמוזי - הבטחה ברורה, ₪1 מול ₪400,
+          והכפתור כבר במסך הראשון. ההסבר על מה מקבלים, למה אני, ביטול ושאלות - מתחת לכרטיס, לא לפניו */}
+      <h1 style={{ fontSize: '29px', lineHeight: 1.2, fontWeight: 900, margin: '8px 0 10px', textAlign: 'right' }}>חודש שלם בתוך התיק שלי, ב-₪1</h1>
+      <p style={{ fontSize: '16px', color: 'var(--text-secondary)', lineHeight: 1.6, margin: '0 0 18px', textAlign: 'right' }}>
+        כל עסקה שאני פותחת מגיעה אליך לטלפון ברגע שהיא נפתחת: הסימבול, הכניסה, הסטופ והיעד. בלי לנחש, ובלי לשבת מול המסך כל היום.
       </p>
 
-      <div className="price-card">
-        <div style={{ display: 'inline-block', background: 'var(--profit-bg)', color: 'var(--profit)', fontSize: '11.5px', fontWeight: 700, padding: '4px 12px', borderRadius: '20px', marginBottom: '14px' }}>
-          חודש ראשון מלא
-        </div>
-        <div className="amount">₪1<span>/חודש ראשון</span></div>
-        <div style={{ fontSize: '12px', color: 'var(--text-tertiary)', marginBottom: '4px' }}>לא הנחה - אימות בלבד</div>
+      <div className="price-card" id="join">
         {/* מועד אחרון אמיתי להטבה (החלטת שירן 26.11.2026) - לעדכן/להסיר אחרי 31.12 */}
-        <div style={{ fontSize: '12.5px', color: 'var(--loss)', fontWeight: 700, marginBottom: '6px' }}>ההטבה בתוקף עד 31.12.2026</div>
-        <div className="period">לאחר מכן ₪400/חודש · ללא התחייבות וללא תקופת מינימום</div>
-
-        <div className="perk-list">
-          <div><strong>מסחר תוך-יומי לייב</strong> - כניסות ויציאות בזמן אמת</div>
-          <div><strong>מסחר סווינג</strong> - עסקאות Short Squeeze עם הנימוק המלא</div>
-          <div><strong>השקעות לטווח ארוך</strong> - בניית תיק שיטתית, לא "טיפים"</div>
-          <div><strong>ליווי אישי ממני</strong> - לצד קהילה סגורה לדיון מעמיק</div>
-          <div><strong>יומן מסחר שקוף</strong> - כולל עסקאות מפסידות</div>
-          <div><strong>כלי תוכנית מסחר אישית</strong> - לבנות את השיטה שלך</div>
+        <div style={{ display: 'inline-block', background: 'rgba(255,179,71,0.15)', color: '#ffb347', fontSize: '13px', fontWeight: 700, padding: '4px 12px', borderRadius: '20px', marginBottom: '12px' }}>
+          ⏳ ההטבה בתוקף עד 31.12
         </div>
-
-        <p style={{ fontSize: '11.5px', color: 'var(--text-tertiary)', lineHeight: 1.6, textAlign: 'center', marginBottom: '14px' }}>
-          <strong style={{ color: 'var(--text-primary)' }}>למה ₪1, ולא ₪0 או ₪400 ישר?</strong> כי בחינם (₪0) נרשמים גם בוטים, גם מי שסוגר טאב אחרי חמש שניות, וגם אותו בחור מאיראן שבטוח רוצה ללמוד ניהול סיכונים. ₪1 מוכיח שיש בן אדם אמיתי מהצד השני, עם כרטיס אשראי אמיתי - ובתמורה מקבלים <strong style={{ color: 'var(--profit)' }}>גישה מלאה וזהה לכל מנוי אחר, לחודש שלם</strong>, לא גרסה מצומצמת. בסוף החודש, אם לא בוטל - ממשיכים אוטומטית ב-₪400, בדיוק כמו כל מנוי חודשי רגיל. <strong style={{ color: 'var(--profit)' }}>ביטול בהודעה אחת, בכל רגע לפני החיוב הבא</strong> - בלי שיחת מכירות, בלי שאלות, בלי דרמה.
-        </p>
-
-        {/* שלושה צעדים קצרים ממש לפני הכפתור: 3 מכל 4 שלחצו על ₪1 לא השלימו תשלום (נוב׳ 2026),
-            אז מורידים אי-ודאות - מה קורה בדף הבא, מתי מקבלים גישה, ואיך יוצאים. לשמור מדויק מול
-            מדיניות הביטול ב-lib/supportBot.ts (ביטול = הודעת וואטסאפ/מייל לשירן, לא כפתור) */}
-        <div style={{ background: 'var(--bg-elevated, rgba(255,255,255,0.04))', borderRadius: '12px', padding: '12px 14px', marginBottom: '14px', fontSize: '12.5px', lineHeight: 1.7, color: 'var(--text-secondary)' }}>
-          {!fromForm && <div><strong style={{ color: 'var(--text-primary)' }}>1.</strong> משאירים שם ונייד, כדי שתקבלו ממני עדכונים בזמן אמת.</div>}
-          <div><strong style={{ color: 'var(--text-primary)' }}>{fromForm ? '1.' : '2.'}</strong> בדף הבא (Grow, מאובטח): לוחצים &quot;לתשלום מאובטח&quot;, בוחרים כרטיס אשראי או PayBox, ממלאים שם, נייד ומייל, ומשלמים <strong style={{ color: 'var(--profit)' }}>₪1</strong>. מיד מגיע למייל קישור כניסה עם <strong style={{ color: 'var(--profit)' }}>גישה מלאה</strong>.</div>
-          <div style={{ marginTop: '4px' }}>💡 ב-Grow כתוב <strong style={{ color: 'var(--text-primary)' }}>&quot;הוראת קבע ללא הגבלה&quot;</strong>. זה לא מחייב אתכם לכלום: זה פשוט המנוי החודשי, שרץ עד שמבטלים. היום ₪1, מהחודש השני ₪400.</div>
-          <div><strong style={{ color: 'var(--text-primary)' }}>{fromForm ? '2.' : '3.'}</strong> לא מתאים? הודעה אחת אליי בוואטסאפ או במייל לפני החיוב הבא, <strong style={{ color: 'var(--profit)' }}>ולא תחויבו ב-₪400</strong>.</div>
+        <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'center', gap: '10px', marginBottom: '6px' }}>
+          <span style={{ fontSize: '52px', fontWeight: 900, lineHeight: 1 }}>₪1</span>
+          <span style={{ fontSize: '20px', color: 'var(--text-tertiary)', textDecoration: 'line-through' }}>₪400</span>
+          <span style={{ fontSize: '14px', color: 'var(--text-secondary)' }}>לחודש הראשון</span>
         </div>
+        <div style={{ fontSize: '13.5px', color: 'var(--text-secondary)', lineHeight: 1.6, marginBottom: '14px' }}>גישה מלאה, בדיוק כמו כל מנוי. אחר כך ₪400 לחודש, ואפשר לעצור בכל רגע.</div>
 
         {!fromForm && <div style={{ marginBottom: '12px' }}>
           <div style={{ fontSize: '13px', lineHeight: 1.6, color: 'var(--text-secondary)', marginBottom: '8px', textAlign: 'center' }}>
-            <strong style={{ color: 'var(--text-primary)' }}>לפני התשלום, הכי חשוב לי שתקבלו ממני עדכונים בזמן אמת.</strong><br />משאירים שם ונייד, ואני דואגת שזה יקרה.
+            שם ונייד - כדי שהעסקאות יגיעו אליך גם בהודעה ממני:
           </div>
           <div style={{ display: 'flex', gap: '8px' }}>
             <input style={{ flex: 1, minWidth: 0, background: 'var(--bg-surface)', border: '1px solid var(--border-hairline-strong)', borderRadius: '8px', padding: '11px 12px', color: 'var(--text-primary)', fontFamily: 'var(--font-body)', fontSize: '16px' }} placeholder="שם" value={leadName} onChange={(e) => { markFormStart(); setLeadName(e.target.value); }} autoComplete="name" />
@@ -275,7 +255,7 @@ export default function SubscribePage() {
           </div>
         ) : (
           <button type="button" className="btn-primary" style={{ display: 'block', width: '100%', textAlign: 'center', opacity: canContinue ? 1 : 0.5, cursor: canContinue ? 'pointer' : 'default' }} onClick={continueToPayment} disabled={!canContinue}>
-            {sending ? 'רגע...' : 'המשך לתשלום - חודש ראשון ב-₪1 ←'}
+            {sending ? 'רגע...' : 'להתחיל עכשיו ב-₪1 ←'}
           </button>
         )}
         {/* שורת ביטחון צמודה לכפתור - ברגע ההחלטה, לא רק בפסקה למעלה. לשמור מדויק מול מדיניות הביטול */}
@@ -288,7 +268,60 @@ export default function SubscribePage() {
           <span style={{ fontSize: '10px' }}>🔒</span>
           <span style={{ fontSize: '11px', color: 'var(--text-tertiary)' }}>תשלום מאובטח ע"י Grow</span>
         </div>
+        {/* מה קורה בדף הבא - 3 מכל 4 שלחצו על ₪1 לא השלימו תשלום (נוב׳ 2026), בעיקר בגלל "הוראת קבע".
+            קצר וצמוד לכפתור. לשמור מדויק מול מדיניות הביטול ב-lib/supportBot.ts */}
+        <div style={{ background: 'var(--bg-elevated, rgba(255,255,255,0.04))', borderRadius: '12px', padding: '10px 12px', marginTop: '12px', fontSize: '12.5px', lineHeight: 1.7, color: 'var(--text-secondary)', textAlign: 'right' }}>
+          <strong style={{ color: 'var(--text-primary)' }}>מה קורה בדף הבא:</strong> בוחרים אשראי או PayBox ומשלמים ₪1, ומיד מגיע למייל קישור כניסה. כתוב שם &quot;הוראת קבע ללא הגבלה&quot; - זה פשוט המנוי החודשי, שרץ עד שמבטלים.
+        </div>
       </div>
+
+      <h2 style={{ fontSize: '20px', fontWeight: 800, margin: '26px 0 12px', textAlign: 'right' }}>מה מקבלים מהרגע הראשון</h2>
+      {[
+        { ic: '🔔', t: 'כל עסקה בזמן אמת', d: 'הודעה לטלפון עם הסימבול, הכניסה, הסטופ והיעד, וגם כשמזיזים סטופ או סוגרים.' },
+        { ic: '📂', t: 'התיק המלא שלי, פתוח', d: 'כל עסקה פתוחה, למה נכנסתי ואיפה אני יוצאת. מעקב עד שהעסקה נסגרת.' },
+        { ic: '🎥', t: 'מסחר תוך-יומי בלייב', d: 'סוחרים יחד בזמן אמת - רואים איך אני נכנסת ויוצאת, ולמה.' },
+        { ic: '🤝', t: 'ליווי אישי ממני', d: 'שאלות על עסקה, על התיק שלך או על השיטה - אני עונה אישית.' },
+        { ic: '🎓', t: 'ספריית השיעורים המלאה', d: 'עשרות שיעורים מוקלטים, מהבסיס ועד ניהול סיכונים.' },
+        { ic: '🧭', t: 'מסלול הסוחר שלי', d: '10 תחנות קצרות, מהצעד הראשון ועד העסקה הראשונה שלך.' },
+      ].map((it) => (
+        <div key={it.t} style={{ display: 'flex', gap: '12px', background: 'var(--bg-surface)', border: '1px solid var(--border-hairline-strong)', borderRadius: '14px', padding: '12px 14px', marginBottom: '9px', textAlign: 'right' }}>
+          <div style={{ fontSize: '24px', flex: '0 0 30px', textAlign: 'center' }} aria-hidden>{it.ic}</div>
+          <div><div style={{ fontWeight: 700, fontSize: '15.5px' }}>{it.t}</div><div style={{ fontSize: '13.5px', color: 'var(--text-secondary)', lineHeight: 1.55 }}>{it.d}</div></div>
+        </div>
+      ))}
+
+      <h2 style={{ fontSize: '20px', fontWeight: 800, margin: '24px 0 12px', textAlign: 'right' }}>למה אני ולא עוד קבוצה</h2>
+      <div style={{ background: 'var(--bg-surface)', borderRight: '3px solid var(--accent, #ff2d78)', borderRadius: '12px', padding: '14px 16px', fontSize: '15.5px', lineHeight: 1.6, textAlign: 'right' }}>
+        &quot;אני לא מבטיחה עולמות. אני סוחרת 14 שנה, ואני מראה לכם גם את העסקאות שהפסידו. ככה נראה מסחר אמיתי.&quot;
+        <div style={{ fontSize: '13px', color: 'var(--text-tertiary)', marginTop: '6px' }}>שירן דימור</div>
+      </div>
+
+      <h2 style={{ fontSize: '20px', fontWeight: 800, margin: '24px 0 12px', textAlign: 'right' }}>אין פה סיכון</h2>
+      {[
+        <><strong style={{ color: 'var(--profit)' }}>₪1</strong> - לא הנחה, רק כדי לוודא שיש אדם אמיתי מהצד השני. בתמורה - גישה מלאה לחודש שלם.</>,
+        <><strong style={{ color: 'var(--profit)' }}>לא מתאים?</strong> הודעה אחת אליי בוואטסאפ או במייל לפני החיוב הבא, ולא תחויבו ב-₪400. בלי שאלות.</>,
+        <><strong style={{ color: 'var(--profit)' }}>גישה מיד</strong> - קישור כניסה מגיע למייל ברגע שהתשלום עובר.</>,
+      ].map((t, i) => (
+        <div key={i} style={{ background: 'var(--bg-surface)', border: '1px solid var(--border-hairline-strong)', borderRadius: '12px', padding: '11px 14px', marginBottom: '8px', fontSize: '14.5px', lineHeight: 1.6, textAlign: 'right' }}>{t}</div>
+      ))}
+
+      <h2 style={{ fontSize: '20px', fontWeight: 800, margin: '24px 0 12px', textAlign: 'right' }}>שאלות שחוזרות</h2>
+      {[
+        { q: 'אין לי ניסיון בכלל. זה מתאים לי?', a: 'כן. מסלול הסוחר מתחיל מאפס, ואת העסקאות אפשר קודם רק לעקוב ולהבין, בלי להשקיע שקל.' },
+        { q: 'כמה כסף צריך כדי להתחיל?', a: 'לא הרבה. קובעים סכום שמוכנים לסכן בכל עסקה, ולפיו מחשבים כמה מניות לקנות.' },
+        { q: 'צריך לשבת מול המסך כל היום?', a: 'לא. העסקאות הן סווינג, וכשיש עדכון הוא מגיע לטלפון.' },
+      ].map((f, i) => (
+        <details key={f.q} open={i === 0} style={{ background: 'var(--bg-surface)', border: '1px solid var(--border-hairline-strong)', borderRadius: '12px', padding: '12px 14px', marginBottom: '8px', fontSize: '14.5px', textAlign: 'right' }}>
+          <summary style={{ fontWeight: 700, cursor: 'pointer' }}>{f.q}</summary>
+          <p style={{ color: 'var(--text-secondary)', margin: '8px 0 0', lineHeight: 1.6 }}>{f.a}</p>
+        </details>
+      ))}
+
+      {!showRepeatNotice && (
+        <a href="#join" onClick={() => trackFunnelEvent('subscribe_bottom_cta')} className="btn-primary" style={{ display: 'block', textAlign: 'center', textDecoration: 'none', margin: '18px 0 10px' }}>
+          להתחיל עכשיו ב-₪1 ←
+        </a>
+      )}
 
       {/* יציאה רכה למי שעוד לא מוכנים לשלם (11.12): עד עכשיו מי שלא לחץ על ₪1 פשוט עזב ולא נשאר שום
           קשר. במסלול התחנה הראשונה פתוחה, ומתחנה 2 משאירים שם ונייד (path_lead) - ליד במקום אובדן.

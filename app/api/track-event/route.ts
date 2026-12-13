@@ -41,6 +41,7 @@ const ALLOWED_EVENTS = [
   'subscribe_form_start',
   'subscribe_path_click',
   'subscribe_alerts_click',
+  'subscribe_bottom_cta',
   'alerts_open_browser_click',
 ] as const;
 
