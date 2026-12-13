@@ -33,7 +33,8 @@ export async function GET(request: Request) {
     // שם היה דו-משמעי)
     try {
       const crypto = await import('crypto');
-      const r = await fetch(`https://graph.facebook.com/v21.0/${process.env.NEXT_PUBLIC_META_PIXEL_ID}/events?access_token=${encodeURIComponent(process.env.META_CAPI_TOKEN)}`, {
+      // ניסיון שני אחרי 20 שניות - ב-13.12 מטא החזירה 400 חד-פעמי, ובבדיקה חוזרת המפתח עבד
+      const send = () => fetch(`https://graph.facebook.com/v21.0/${process.env.NEXT_PUBLIC_META_PIXEL_ID}/events?access_token=${encodeURIComponent(process.env.META_CAPI_TOKEN || '')}`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -45,6 +46,8 @@ export async function GET(request: Request) {
           }],
         }),
       });
+      let r = await send();
+      if (!r.ok) { await new Promise((res) => setTimeout(res, 20000)); r = await send(); }
       const j = await r.json().catch(() => null);
       if (r.ok && j?.events_received === 1) ok.push('מפתח CAPI עובד (אירוע בדיקה התקבל במטא)');
       else problems.push({ key: 'capi_token_invalid', text: `מטא דחתה אירוע בדיקה עם מפתח ה-CAPI (${j?.error?.code ?? r.status}: ${String(j?.error?.message || '').slice(0, 120)}) - הצטרפויות לא מדווחות למטא מהשרת. צריך מפתח חדש: מנהל האירועים → הפיקסל → הגדרות → Conversions API → יצירת אסימון גישה` });
