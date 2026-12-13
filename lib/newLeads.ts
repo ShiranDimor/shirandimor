@@ -52,6 +52,8 @@ export type NewLead = {
   touches: number; // כמה כבר נשלחו
   kind: LeadKind;
   lastTouch: string | null;
+  onPush?: boolean; // הפעיל התראות באתר
+  startedPay?: boolean; // התחיל תשלום ולא סיים
 };
 
 type MondayItem = { id: string; name: string; created_at: string; updated_at: string; group?: { id: string }; column_values: { id: string; text: string | null }[] };
@@ -106,6 +108,11 @@ export let onPushNames: string[] = [];
 // לידים מקבוצת "לידים חדשים" שהפעילו התראות - עוד לא בקבוצת הווטסאפ (מי שנכנס, שירן מעבירה ל"בווטאפ אבל לא מנוי")
 export let onPushLeads: { id: string; name: string; phone: string }[] = [];
 
+// מצב "קבוצה בלבד" (שירן 13.12.2026): ווטסאפ הגביל אותה על פניות פרטיות לזרים, אז הלוח מפסיק להציע הודעות
+// פרטיות. הלידים מצטרפים לקבוצה בעצמם (כפתור במסך הסיום של טופס הלידים → shirandimor.com/go/group), והלוח
+// רק מראה את כל הלידים הפתוחים בקבוצת "לידים חדשים" עם מה שידוע עליהם, כדי שהיא תסמן מי הצטרף / מי כתב לה.
+export const GROUP_ONLY_MODE = true;
+
 export async function listNewLeads(): Promise<NewLead[]> {
   const boardId = process.env.MONDAY_BOARD_ID;
   if (!boardId) return [];
@@ -142,7 +149,7 @@ export async function listNewLeads(): Promise<NewLead[]> {
     if (blocked.has(p9) || seen.has(p9)) continue;
     // השורה הירוקה בעמוד מדברת על קבוצת "לידים חדשים" בלבד - מי שבקבוצת "בווטאפ אבל לא מנוי" ומקבל התראות פשוט מדולג בשקט
     if (onPush.has(p9) && it.group?.id === WA_GROUP_MEMBERS) { seen.add(p9); continue; }
-    if (onPush.has(p9)) {
+    if (onPush.has(p9) && !GROUP_ONLY_MODE) {
       const nm = it.name.replace(/\(.*?\)/g, '').trim();
       onPushCount++; onPushNames.push(nm); onPushLeads.push({ id: it.id, name: nm, phone: '0' + p9 });
       seen.add(p9); continue;
@@ -166,6 +173,20 @@ export async function listNewLeads(): Promise<NewLead[]> {
     const payCol = col(it, PAY_COL);
     const payDate = /^\d{4}-\d{2}-\d{2}/.test(payCol) ? payCol.slice(0, 10) : null;
     let step: Step;
+    if (GROUP_ONLY_MODE) {
+      if (inWaGroup) continue; // כבר בקבוצה
+      seen.add(p9);
+      const answer0 = col(it, KNOW_COL).replace(/_/g, ' ');
+      const campaign0 = col(it, CAMPAIGN_COL);
+      const name0 = it.name.replace(/\(.*?\)/g, '').trim();
+      if (onPush.has(p9)) { onPushCount++; onPushNames.push(name0); }
+      leads.push({
+        id: it.id, name: name0, firstName: name0.split(/\s+/)[0] || '', phone: '972' + p9, createdAt: it.created_at,
+        status, answer: answer0, campaign: campaign0, step: 1, touches, kind: kindOf(answer0, campaign0, status), lastTouch,
+        onPush: onPush.has(p9), startedPay: !!payDate,
+      });
+      continue;
+    }
     if (payDate && !t?.pay_help_at && (!lastTouch || payDate >= lastTouch.slice(0, 10))) {
       // התחיל תשלום ולא סיים אחרי ההודעה האחרונה - הכי חם שיש: עוזרים לו לסיים, מיד, בלי לחכות לתור
       step = 6;
@@ -193,6 +214,7 @@ export async function listNewLeads(): Promise<NewLead[]> {
       status, answer, campaign, step, touches, kind: kindOf(answer, campaign, status), lastTouch,
     });
   }
+  if (GROUP_ONLY_MODE) { leads.sort((a, b) => b.createdAt.localeCompare(a.createdAt)); return leads; }
   // ההודעה הראשונה קודם (הכי חשוב לתפוס בשעות הראשונות), ובתוך כל שלב - החדשים קודם
   leads.sort((a, b) => (a.step === b.step ? b.createdAt.localeCompare(a.createdAt) : a.step - b.step));
   return leads;

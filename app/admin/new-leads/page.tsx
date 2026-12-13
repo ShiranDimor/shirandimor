@@ -19,7 +19,9 @@ type Kind = 'has_portfolio' | 'starting' | 'improving' | 'abandoned_payment' | '
 type Lead = {
   id: string; name: string; firstName: string; phone: string; createdAt: string; status: string;
   answer: string; campaign: string; step: 1 | 2 | 3 | 4 | 5 | 6 | 9; touches: number; kind: Kind; lastTouch: string | null;
+  onPush?: boolean; startedPay?: boolean;
 };
+const GROUP_LINK = 'shirandimor.com/go/group';
 
 // הכתובת בלי https:// - ווטסאפ הופך אותה לקישור לבד, וזה נראה נקי יותר. כל קישור מוביל ישר לעמוד הפעולה
 // (ההתראות / ההצטרפות / התיק) ולא לדף הבית - צעד אחד פחות; ה-src מראה איזו הודעה הביאה את מי שנרשם.
@@ -160,6 +162,7 @@ export default function NewLeadsPage() {
   const [busy, setBusy] = useState<string | null>(null);
   const [opened, setOpened] = useState<Record<string, boolean>>({});
   const [confirmRemove, setConfirmRemove] = useState<string | null>(null);
+  const [groupOnly, setGroupOnly] = useState(false);
 
   async function token() {
     const { data: { session } } = await supabase.auth.getSession();
@@ -174,6 +177,7 @@ export default function NewLeadsPage() {
     setLeads(j.leads || []);
     setOnPush(j.onPush || 0);
     setPushLeads(j.onPushLeads || []);
+    setGroupOnly(!!j.groupOnly);
   }
   useEffect(() => { load(); }, []);
 
@@ -202,6 +206,36 @@ export default function NewLeadsPage() {
   }
 
   const btn = (bg: string, color: string, border?: string): React.CSSProperties => ({ background: bg, color, border: border ? `1px solid ${border}` : 'none', borderRadius: 10, padding: '10px 14px', fontSize: 14, fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit', textDecoration: 'none', display: 'inline-block' });
+
+  // מצב "קבוצה בלבד" (שירן 13.12): בלי הודעות פרטיות - הלידים מצטרפים לקבוצה בעצמם מהקישור
+  function groupCard(l: Lead) {
+    return (
+      <div key={l.id} style={{ background: ceo.surface, border: `1px solid ${ceo.border}`, borderRadius: 14, padding: '14px 18px', marginBottom: 10 }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', gap: 10, flexWrap: 'wrap', alignItems: 'baseline' }}>
+          <div style={{ fontSize: 16, fontWeight: 800 }}>{l.name}</div>
+          <div style={{ fontSize: 12.5, color: ceo.textTertiary }}>השאיר פרטים {ago(l.createdAt)}{l.touches > 0 ? ` · קיבל בעבר ${l.touches === 1 ? 'הודעה אחת' : `${l.touches} הודעות`}` : ''}</div>
+        </div>
+        <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', margin: '6px 0 8px' }}>
+          <span style={{ fontSize: 12, fontWeight: 700, background: ceo.accentSoft, color: ceo.accent, borderRadius: 999, padding: '3px 10px' }}>{KIND_LABEL[l.kind]}</span>
+          {l.onPush && <span style={{ fontSize: 12, fontWeight: 700, background: ceo.successBg, color: ceo.success, borderRadius: 999, padding: '3px 10px' }}>🔔 הפעיל התראות</span>}
+          {l.startedPay && <span style={{ fontSize: 12, fontWeight: 700, background: ceo.warningBg, color: ceo.warning, borderRadius: 999, padding: '3px 10px' }}>💳 התחיל תשלום ולא סיים</span>}
+        </div>
+        {l.answer && <div style={{ fontSize: 13, color: ceo.textSecondary, marginBottom: 10, lineHeight: 1.6 }}>ענה בטופס: {l.answer}</div>}
+        <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+          <button disabled={busy === l.id} onClick={async () => { await addedToGroup(l.id); setLeads((cur) => (cur || []).filter((x) => x.id !== l.id)); }} style={btn(ceo.success, '#fff')}>{busy === l.id ? 'מעדכן…' : '✓ הצטרף לקבוצה'}</button>
+          <button disabled={busy === l.id} onClick={() => act(l, 'replied')} style={btn('transparent', ceo.success, ceo.success)}>💬 כתב לי</button>
+          {confirmRemove === l.id ? (
+            <>
+              <button onClick={() => act(l, 'remove')} style={btn(ceo.dangerBg, ceo.danger)}>כן, להעביר להסר</button>
+              <button onClick={() => setConfirmRemove(null)} style={btn('transparent', ceo.textTertiary)}>ביטול</button>
+            </>
+          ) : (
+            <button onClick={() => setConfirmRemove(l.id)} style={btn('transparent', ceo.textTertiary)}>🚫 לא לפנות שוב</button>
+          )}
+        </div>
+      </div>
+    );
+  }
 
   function card(l: Lead) {
     if (l.step === 9) {
@@ -284,7 +318,14 @@ export default function NewLeadsPage() {
         <br />העברת ליד לקבוצת &quot;בווטאפ אבל לא מנוי&quot;? את ההתראות הוא רואה בקבוצה, אז בפרטי הוא מקבל רק את הודעת ה-₪1 (יומיים אחרי ההודעה האחרונה) - ומשם הקבוצה ממשיכה.
         <br />מי שהתחיל לשלם ולא סיים קופץ לראש הרשימה מיד, בכל שלב. אחרי 8 הודעות בלי תשובה (בערך חודש) מפסיקים לכתוב, ואת מחליטה מה הלאה.
       </details>
-      {pushLeads.length > 0 && (
+      {groupOnly && (
+        <div style={{ background: ceo.surface, border: `1px solid ${ceo.accent}`, borderRadius: 14, padding: '14px 18px', marginBottom: 14, fontSize: 13.5, color: ceo.textSecondary, lineHeight: 1.75 }}>
+          <div style={{ fontSize: 15, fontWeight: 800, color: ceo.textPrimary, marginBottom: 4 }}>מצב קבוצה בלבד - בלי הודעות פרטיות</div>
+          לידים חדשים מצטרפים לקבוצת הווטסאפ בעצמם, מהכפתור במסך הסיום של טופס הלידים ({GROUP_LINK}). בפרטי עונים רק למי שכתב לך קודם.
+          <br />כאן רואים את כל הלידים הפתוחים ומה ידוע עליהם. ראית בקבוצה שמישהו הצטרף - &quot;✓ הצטרף לקבוצה&quot;. כתב לך - &quot;💬 כתב לי&quot; וממשיכים איתו בשיחה.
+        </div>
+      )}
+      {!groupOnly && pushLeads.length > 0 && (
         <div id="on-push" style={{ scrollMarginTop: 80, background: ceo.successBg, border: `1px solid ${ceo.success}`, borderRadius: 14, padding: '14px 18px', marginBottom: 14 }}>
           <div style={{ fontSize: 15, fontWeight: 800, color: ceo.success, marginBottom: 4 }}>🔔 הפעילו התראות - להוסיף לקבוצת הווטסאפ</div>
           <div style={{ fontSize: 13, color: ceo.textSecondary, marginBottom: 10, lineHeight: 1.6 }}>בפרטי כבר לא כותבים להם - ההתראות מגיעות לבד. נשאר רק להוסיף אותם לקבוצה ידנית, ואז ללחוץ &quot;הוספתי לקבוצה&quot; - הכרטיס עובר במאנדיי ל&quot;בווטאפ אבל לא מנוי&quot;.</div>
@@ -303,6 +344,11 @@ export default function NewLeadsPage() {
       <div id="leads" style={{ scrollMarginTop: 80 }} />
       {leads === null ? (
         <div style={{ color: ceo.textTertiary, fontSize: 14 }}>טוען את הלידים ממאנדיי…</div>
+      ) : groupOnly ? (
+        <>
+          <h2 style={{ fontSize: 16, margin: '14px 2px 10px' }}>לידים פתוחים ({leads.length})</h2>
+          {leads.length === 0 && !err ? <div style={{ color: ceo.textSecondary, fontSize: 14 }}>אין כרגע לידים פתוחים</div> : leads.map(groupCard)}
+        </>
       ) : leads.length === 0 && !err ? (
         <div style={{ background: ceo.surface, border: `1px solid ${ceo.border}`, borderRadius: 14, padding: '22px', textAlign: 'center', color: ceo.textSecondary }}>אין כרגע לידים שמחכים להודעה 🎉</div>
       ) : (
@@ -313,7 +359,7 @@ export default function NewLeadsPage() {
           </div>
         ))
       )}
-      <div id="warm" style={{ scrollMarginTop: 80 }}><WarmOutreach /></div>
+      {!groupOnly && <div id="warm" style={{ scrollMarginTop: 80 }}><WarmOutreach /></div>}
     </CeoShell>
   );
 }
