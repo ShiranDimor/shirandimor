@@ -18,7 +18,8 @@ function px(v: number | null | undefined) {
   return n >= 100 ? n.toFixed(2).replace(/\.00$/, '') : n >= 1 ? n.toFixed(2) : n.toFixed(4);
 }
 
-// כרטיס פוזיציה פתוחה: כל המספרים במבט אחד + פס מסטופ ליעד עם הכניסה והמחיר עכשיו
+// כרטיס פוזיציה פתוחה - באותו עיצוב כמו העסקאות הפתוחות בתיק של שירן (/portfolio), ובנוסף
+// בתוך הכרטיס: הסיבה לכניסה והצד המנטלי שלו, וההערה של שירן - בלי לפתוח כלום
 function OpenPosition({ t, onOpen, isNew }: { t: MentoringTrade; onOpen: () => void; isNew: boolean }) {
   const pv = pointValue(t.instrument);
   const qty = t.contracts || 1;
@@ -27,60 +28,95 @@ function OpenPosition({ t, onOpen, isNew }: { t: MentoringTrade; onOpen: () => v
   const risk = t.entry_price != null && t.stop_price != null ? Math.abs(t.entry_price - t.stop_price) * qty * pv : null;
   const pnl = cur != null && t.entry_price != null ? (cur - t.entry_price) * sign * qty * pv : null;
   const r = pnl != null && risk ? pnl / risk : null;
-  const pct = cur != null && t.entry_price ? ((cur - t.entry_price) / t.entry_price) * 100 * sign : null;
-  const toStop = cur != null && t.stop_price != null ? Math.abs((cur - t.stop_price) / cur) * 100 : null;
+  const pct = cur != null && t.entry_price ? ((cur - t.entry_price) / t.entry_price) * 100 * sign : 0;
+  const isPositive = pct >= 0;
   const days = Math.max(0, Math.round((Date.now() - new Date(t.traded_at).getTime()) / 86400000));
   const symbol = t.instrument === 'STOCK' ? 'מניה' : t.instrument;
   const verdict = t.coach_verdict ? VERDICT_META[t.coach_verdict] : null;
+  const isFut = FUT.slice(0, 5).includes(t.instrument);
 
-  // מיקום על הפס: סטופ = 0%, יעד = 100% (אם אין יעד - כניסה + 2R)
-  let bar: { e: number; c: number | null } | null = null;
-  if (t.entry_price != null && t.stop_price != null && t.entry_price !== t.stop_price) {
-    const tgt = t.target_price ?? t.entry_price + (t.entry_price - t.stop_price) * 2;
-    const span = tgt - t.stop_price;
-    const pos = (v: number) => Math.max(0, Math.min(100, ((v - t.stop_price!) / span) * 100));
-    bar = { e: pos(t.entry_price), c: cur != null ? pos(cur) : null };
+  // 0% = סטופ (שמאל), 100% = יעד (ימין) - בדיוק כמו בתיק
+  let barPos = Math.min(100, Math.max(0, 50 + pct));
+  if (t.entry_price != null && t.stop_price != null && t.target_price != null && t.target_price !== t.stop_price) {
+    const price = cur ?? t.entry_price;
+    barPos = Math.min(100, Math.max(0, ((price - t.stop_price) / (t.target_price - t.stop_price)) * 100));
   }
-  const tone = pnl == null ? '' : pnl >= 0 ? 'up' : 'down';
+  const col = isPositive ? 'var(--profit)' : 'var(--loss)';
+  const tags = t.mental_tags || [];
+  const usd = (v: number | null | undefined) => (v == null ? '—' : `$${px(v)}`);
+
   return (
-    <button className={`mj-pos${isNew ? ' new' : ''}`} onClick={onOpen}>
-      <div className="mj-pos-top">
-        <span className={`mj-side ${t.direction}`}>{t.direction === 'long' ? 'L' : 'S'}</span>
-        <b className="mj-sym num">{symbol}</b>
-        <span className="mj-sub">{qty} {FUT.slice(0, 5).includes(t.instrument) ? 'חוזים' : 'מניות'} · מ-{fmtDate(t.traded_at)} · {days === 0 ? 'היום' : `${days} ימים`}</span>
-        <span className="mj-pos-st" title={verdict ? verdict.label : t.reviewed_at ? 'נבדקה' : 'ממתינה לניתוח'}>{isNew ? <i className="mj-newdot" /> : null}{verdict ? verdict.icon : t.reviewed_at ? '💬' : '⏳'}</span>
-      </div>
-      <div className="mj-pos-pnl">
-        {pnl != null ? (
-          <>
-            <b className={`num ${tone}`}>{fmtUsd(Math.round(pnl))}</b>
-            <span className={`num ${tone}`}>{r != null ? rTxt(r) : ''}{pct != null ? ` · ${pct >= 0 ? '+' : '−'}${Math.abs(pct).toFixed(1)}%` : ''}</span>
-            <small>רווח/הפסד פתוח</small>
-          </>
-        ) : (
-          <small>{FUT.includes(t.instrument) ? 'אין מחיר חי לחוזים - מעדכנים יציאה כשנסגרת' : 'המחיר הנוכחי נטען...'}</small>
-        )}
-      </div>
-      {bar && (
-        <div className="mj-pos-bar" aria-hidden>
-          <i className="track" />
-          {bar.c != null && <i className={`fill ${tone}`} style={{ insetInlineStart: `${Math.min(bar.e, bar.c)}%`, width: `${Math.abs(bar.c - bar.e)}%` }} />}
-          <i className="m-entry" style={{ insetInlineStart: `${bar.e}%` }} />
-          {bar.c != null && <i className={`m-cur ${tone}`} style={{ insetInlineStart: `${bar.c}%` }} />}
+    <div className={`tpc-card mj-tpc ${isPositive ? 'win' : 'lose'}${isNew ? ' new' : ''}`} role="button" tabIndex={0} onClick={onOpen} onKeyDown={(e) => { if (e.key === 'Enter') onOpen(); }}>
+      <div className="tpc-glow"></div>
+      <div className="tpc-inner">
+        <div className="tpc-head">
+          <div className="tpc-sym-wrap">
+            <div className="tpc-sym"><b>{symbol}</b></div>
+            <div style={{ display: 'flex', gap: 6 }}>
+              <span className={`direction-mark ${t.direction}`} style={{ border: `1px solid ${isPositive ? 'rgba(61,220,132,0.4)' : 'rgba(255,92,92,0.4)'}`, borderRadius: 5, padding: '2px 7px', fontSize: 9.5 }}>
+                {t.direction === 'long' ? 'LONG' : 'SHORT'}
+              </span>
+              <span className="mj-qty">{qty} {isFut ? 'חוזים' : 'מניות'}</span>
+            </div>
+          </div>
+          <div className="tpc-pct-wrap">
+            {cur != null ? (
+              <>
+                <div className={`tpc-pct ${isPositive ? 'pos' : 'neg'}`} dir="ltr">{isPositive ? '+' : '-'}{Math.abs(pct).toFixed(2)}%</div>
+                <div className="tpc-pct-label"><span dir="ltr"><b style={{ color: col }}>{fmtUsd(Math.round(pnl as number))}</b>{r != null ? ` · ${rTxt(r)}` : ''}</span></div>
+              </>
+            ) : (
+              <div className="tpc-pct-label">{isFut ? 'אין מחיר חי לחוזים' : 'טוען מחיר...'}</div>
+            )}
+          </div>
         </div>
-      )}
-      <div className="mj-pos-grid">
-        <div><span>סטופ</span><b className="num down">{px(t.stop_price)}</b></div>
-        <div><span>כניסה</span><b className="num">{px(t.entry_price)}</b></div>
-        <div><span>עכשיו</span><b className={`num ${tone}`}>{px(cur)}</b></div>
-        <div><span>יעד</span><b className="num up">{px(t.target_price)}</b></div>
+
+        <div className="tpc-meta-line">נפתחה <b>{fmtDate(t.traded_at)}</b> · {days === 0 ? 'היום' : `${days} ימים בעסקה`} · סיכון <b>{risk != null ? `$${Math.round(risk)}` : '—'}</b></div>
+        {cur != null && (
+          <div style={{ display: 'flex', alignItems: 'center', gap: 5, fontSize: 12, fontWeight: 700, color: 'var(--text-primary)', marginBottom: 4 }}>
+            <span className="tpc-live-dot" style={{ background: col, boxShadow: `0 0 5px ${col}` }}></span>
+            מחיר נוכחי: ${px(cur)}
+          </div>
+        )}
+
+        <div className="tpc-bar">
+          <div className="tpc-risk" style={{ width: '100%', background: isPositive ? 'rgba(61,220,132,0.12)' : 'rgba(255,92,92,0.12)' }}></div>
+          <div className="tpc-fill" style={{ left: '0%', width: `${barPos}%`, background: col, boxShadow: 'none' }}></div>
+          <div className="tpc-now" style={{ left: `${barPos}%`, boxShadow: '0 0 0 2px var(--teal)' }}></div>
+          <div className="tpc-now-label" style={{ left: `${barPos}%` }}>${px(cur ?? t.entry_price)}</div>
+        </div>
+
+        <div className="tpc-foot3">
+          <div className="tpc-foot3-item stop"><div className="lbl">🛡 סטופ</div><div className="val">{usd(t.stop_price)}</div></div>
+          <div className="tpc-foot3-item entry"><div className="lbl">כניסה</div><div className="val">{usd(t.entry_price)}</div></div>
+          <div className="tpc-foot3-item target"><div className="lbl">🕐 יעד</div><div className="val">{usd(t.target_price)}</div></div>
+        </div>
+
+        <div className="mj-conv">
+          <div className="mj-conv-row">
+            <span className="mj-conv-who me">הסיבה לכניסה</span>
+            <p>{t.entry_reason || '—'}</p>
+          </div>
+          {(t.stress_level || tags.length > 0 || t.mental_note) ? (
+            <div className="mj-conv-row">
+              <span className="mj-conv-who me">🧠 מנטלי</span>
+              <div>
+                {t.stress_level ? <span className="mj-conv-stress">לחץ {t.stress_level}/5 · {STRESS_LABEL[t.stress_level]}</span> : null}
+                {tags.length > 0 && <span className="mt-mental-tags" style={{ marginTop: 4 }}>{tags.map((m) => <span key={m} className={BAD_MENTAL.has(m) ? 'bad' : 'good'}>{m}</span>)}</span>}
+                {t.mental_note && <p>{t.mental_note}</p>}
+              </div>
+            </div>
+          ) : (
+            <div className="mj-conv-row"><span className="mj-conv-who me">🧠 מנטלי</span><p className="mj-conv-empty">עוד לא מולא - אפשר להשלים בעריכה</p></div>
+          )}
+          <div className={`mj-conv-row coach${t.coach_comment ? '' : ' empty'}`}>
+            <span className="mj-conv-who"><span className="mt-avatar" style={{ width: 20, height: 20, fontSize: 10 }}>ש</span> שירן{verdict ? ` · ${verdict.icon} ${verdict.label}` : ''}{isNew ? <i className="mj-newdot" style={{ marginInlineStart: 6 }} /> : null}</span>
+            <p>{t.coach_comment || '⏳ ממתינה להערה'}</p>
+          </div>
+        </div>
+        <div className="mj-tpc-more">לכל הפרטים, הגרפים והעריכה ←</div>
       </div>
-      <div className="mj-pos-foot">
-        <span>סיכון <b className="num">{risk != null ? `$${Math.round(risk)}` : '—'}</b></span>
-        {toStop != null && <span>מרחק לסטופ <b className="num">{toStop.toFixed(1)}%</b></span>}
-        {t.current_price_updated_at && <span className="mj-sub" style={{ marginInlineStart: 'auto' }}>מחיר מ-{new Date(t.current_price_updated_at).toLocaleString('he-IL', { day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit' })}</span>}
-      </div>
-    </button>
+    </div>
   );
 }
 
@@ -396,6 +432,7 @@ export default function JournalView({
             {badTags.length > 0 && <span className="warn">🧠 {badTags[0]}{badTags.length > 1 ? ` +${badTags.length - 1}` : ''}</span>}
             {t.is_example && <span className="lv">דוגמה</span>}
           </span>
+          {t.coach_comment && <span className="mj-row-coach">💬 שירן: {t.coach_comment}</span>}
         </span>
         <span className="mj-status" title={verdict ? verdict.label : t.reviewed_at ? 'נבדקה' : 'ממתינה לניתוח'}>
           {isNew ? <i className="mj-newdot" aria-label="משוב חדש" /> : null}
@@ -491,19 +528,42 @@ export default function JournalView({
         </div>
       )}
 
-      {openList.length > 0 && (
-        <section className="mj-month">
-          <div className="mj-month-h">
-            <b>פוזיציות פתוחות</b>
-            <span className="mj-sub">{openList.length}</span>
-            <span className="mj-sub" style={{ marginInlineStart: 'auto' }}>
-              {openList.some((t) => t.current_price != null) && <>פתוח <b className={`num ${openPnl >= 0 ? 'up' : 'down'}`}>{fmtUsd(Math.round(openPnl))}</b> · </>}
-              סיכון כולל <b className={`num${riskLimit && openRisk > riskLimit * 3 ? ' down' : ''}`}>${openRisk.toLocaleString('en-US')}</b>
-            </span>
-          </div>
-          <div className="mj-pos-list">{openList.map((t) => <OpenPosition key={t.id} t={t} isNew={!!newIds?.has(t.id)} onOpen={() => open(t)} />)}</div>
-        </section>
-      )}
+      {openList.length > 0 && (() => {
+        const priced = openList.filter((t) => t.current_price != null && t.entry_price);
+        const pctOf = (t: MentoringTrade) => ((Number(t.current_price) - (t.entry_price as number)) / (t.entry_price as number)) * 100 * (t.direction === 'long' ? 1 : -1);
+        const win = priced.filter((t) => pctOf(t) >= 0).length;
+        const lose = priced.length - win;
+        const n = openList.length;
+        return (
+          <section className="mj-open">
+            <div className="tpc-summary">
+              <div className="tpc-ring-wrap">
+                <svg width="78" height="78" viewBox="0 0 78 78">
+                  <circle cx="39" cy="39" r="32" fill="none" stroke="var(--border-hairline-strong)" strokeWidth="9" />
+                  {n > 0 && (
+                    <>
+                      <circle cx="39" cy="39" r="32" fill="none" stroke="var(--profit)" strokeWidth="9" strokeDasharray={`${(win / n) * 201} 201`} strokeLinecap="round" />
+                      <circle cx="39" cy="39" r="32" fill="none" stroke="var(--loss)" strokeWidth="9" strokeDasharray={`${(lose / n) * 201} 201`} strokeDashoffset={`-${(win / n) * 201}`} strokeLinecap="round" />
+                    </>
+                  )}
+                </svg>
+                <div className="tpc-ring-center"><b>{n}</b><span>עסקאות<br />פתוחות</span></div>
+              </div>
+              <div className="tpc-legend">
+                <div className="tpc-legend-row"><span className="tpc-legend-dot" style={{ background: 'var(--profit)' }}></span><b>{win}</b> ברווח</div>
+                <div className="tpc-legend-row"><span className="tpc-legend-dot" style={{ background: 'var(--loss)' }}></span><b>{lose}</b> בהפסד</div>
+              </div>
+              <div className="tpc-summary-div"></div>
+              <div className="tpc-summary-right">
+                <div className="lbl">רווח/הפסד פתוח</div>
+                <div className="pct" dir="ltr" style={{ color: openPnl >= 0 ? 'var(--profit)' : 'var(--loss)' }}>{priced.length ? fmtUsd(Math.round(openPnl)) : '—'}</div>
+                <div className="lbl" style={{ marginTop: 6 }}>סיכון פתוח כולל ${openRisk.toLocaleString('en-US')}</div>
+              </div>
+            </div>
+            <div className="tpc-list">{openList.map((t) => <OpenPosition key={t.id} t={t} isNew={!!newIds?.has(t.id)} onOpen={() => open(t)} />)}</div>
+          </section>
+        );
+      })()}
 
       {groups.map(([month, list]) => {
         const [y, m] = month.split('-');
