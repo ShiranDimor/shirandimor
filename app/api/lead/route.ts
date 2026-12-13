@@ -73,8 +73,22 @@ async function getBoardSchema(token: string, boardId: string) {
 // כרטיס נוסף: בעבר הבדיקה הזו רק *סימנה* את הכרטיס החדש כ"ליד כפול" אבל עדיין יצרה אותו -
 // כך שאיש קשר שכבר יש לו כרטיס בקבוצה אחרת (למשל "לידים חדשים - בידרנט") קיבל כרטיס שני
 // מכופל בכל פעם שנרשם להתראות, במקום שהכרטיס הקיים שלו יתעדכן
-async function findExistingItemByPhone(token: string, boardId: string, phoneColumnId: string, targetNormalized: string): Promise<string | null> {
+// שירן 13.12 (אבי אגם): הקליד בדף ה-₪1 נייד עם ספרה אחת שונה מהכרטיס הקיים שלו, ונפתח לו כרטיס חדש בלי סימון
+// כפול. לכן גם: אותו שם מלא (לפחות שתי מילים) + נייד שונה בספרה אחת לכל היותר = אותו אדם
+function sameNameNearPhone(itemName: string, name: string, itemPhone: string, targetNormalized: string): boolean {
+  const n1 = itemName.replace(/\(.*?\)/g, '').trim().replace(/\s+/g, ' ');
+  const n2 = (name || '').trim().replace(/\s+/g, ' ');
+  if (!n2 || n2.split(' ').length < 2 || n1 !== n2) return false;
+  const a = normalizePhone(itemPhone).slice(-9), b = targetNormalized.slice(-9);
+  if (a.length !== 9 || b.length !== 9) return false;
+  let diff = 0;
+  for (let i = 0; i < 9; i++) if (a[i] !== b[i]) diff++;
+  return diff <= 1;
+}
+
+async function findExistingItemByPhone(token: string, boardId: string, phoneColumnId: string, targetNormalized: string, name = ''): Promise<string | null> {
   let cursor: string | null = null;
+  let nearMatch: string | null = null;
 
   do {
     const itemsData: any = await mondayRequest(
@@ -83,7 +97,7 @@ async function findExistingItemByPhone(token: string, boardId: string, phoneColu
         boards (ids: [$boardId]) {
           items_page (limit: 100, cursor: $cursor) {
             cursor
-            items { id column_values (ids: $columnIds) { text } }
+            items { id name column_values (ids: $columnIds) { text } }
           }
         }
       }`,
@@ -91,18 +105,22 @@ async function findExistingItemByPhone(token: string, boardId: string, phoneColu
     );
 
     const page = itemsData?.data?.boards?.[0]?.items_page;
-    const items: { id: string; column_values: { text: string | null }[] }[] = page?.items || [];
+    const items: { id: string; name: string; column_values: { text: string | null }[] }[] = page?.items || [];
 
     const found = items.find((item) => {
       const text = item.column_values?.[0]?.text;
       return text && normalizePhone(text) === targetNormalized;
     });
     if (found) return found.id;
+    if (!nearMatch) {
+      const near = items.find((item) => item.column_values?.[0]?.text && sameNameNearPhone(item.name || '', name, item.column_values[0].text as string, targetNormalized));
+      if (near) nearMatch = near.id;
+    }
 
     cursor = page?.cursor || null;
   } while (cursor);
 
-  return null;
+  return nearMatch;
 }
 
 export async function POST(request: Request) {
@@ -193,7 +211,7 @@ export async function POST(request: Request) {
     }
 
     const existingItemId = phoneColumnId
-      ? await findExistingItemByPhone(token, boardId, phoneColumnId, normalizePhone(phone)).catch(() => null)
+      ? await findExistingItemByPhone(token, boardId, phoneColumnId, normalizePhone(phone), name || '').catch(() => null)
       : null;
 
     let itemId: string | undefined;
