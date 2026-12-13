@@ -309,7 +309,8 @@ export default function AlertsSignup({ compact = false }: { compact?: boolean })
       ) : (
         <div style={card}>
           {compact && <div style={{ fontSize: 18, fontWeight: 800, marginBottom: 8 }}>{member ? 'התראות על כל עסקה, ישר לטלפון 🔔' : 'התראות ממני, ישר לטלפון 🔔'}</div>}
-          {value}
+          {/* באייפון/בתוך אפליקציה ההוראות הן הדבר הראשון שרואים (13.12) - מה מקבלים עובר למטה */}
+          {env !== 'ios-install' && env !== 'inapp' && value}
 
           {env === 'checking' && <div style={{ fontSize: 14, color: 'var(--text-tertiary)' }}>רגע…</div>}
 
@@ -334,12 +335,21 @@ export default function AlertsSignup({ compact = false }: { compact?: boolean })
             </div>
           )}
 
+          {env === 'ios-install' && !compact && !iosChrome && (
+            <div aria-hidden style={{ position: 'fixed', left: '50%', bottom: 'calc(env(safe-area-inset-bottom, 0px) + 10px)', transform: 'translateX(-50%)', zIndex: 60, background: '#0A84FF', color: '#fff', fontWeight: 800, fontSize: 14.5, borderRadius: 999, padding: '9px 16px', boxShadow: '0 4px 16px rgba(0,0,0,0.35)', animation: 'sd-bounce 1.4s ease-in-out infinite', whiteSpace: 'nowrap' }}>
+              כפתור השיתוף נמצא כאן למטה ⬇
+              <style>{'@keyframes sd-bounce{0%,100%{transform:translate(-50%,0)}50%{transform:translate(-50%,6px)}}@media (prefers-reduced-motion: reduce){[style*="sd-bounce"]{animation:none!important}}'}</style>
+            </div>
+          )}
+
           {env === 'ios-install' && !needDetailsFirst && (
             <div style={box}>
               <b>באייפון אפל מאפשרת התראות רק מהמסך הבית. עושים את זה פעם אחת:</b>
               <div style={{ display: 'grid', gap: 10, marginTop: 10 }}>
                 {[
-                  { n: 1, icon: <ShareIcon />, text: <>לוחצים על כפתור השיתוף <b>{iosChrome ? 'למעלה, ליד הכתובת' : 'בפס התחתון'}</b> (ריבוע עם חץ למעלה)</> },
+                  { n: 1, icon: <ShareIcon />, text: iosChrome
+                    ? <>לוחצים על כפתור השיתוף <b>למעלה, ליד הכתובת</b> (ריבוע עם חץ למעלה)</>
+                    : <>לוחצים על כפתור השיתוף (ריבוע עם חץ למעלה) - <b>בפס הכי תחתון של המסך, ליד החיצים ‹ ›</b>. לא רואים אותו? לוחצים על <b>שלוש הנקודות ⋯</b> ליד הכתובת, ושם <b>&quot;שיתוף&quot;</b></> },
                   { n: 2, icon: <AddIcon />, text: <>גוללים קצת למטה ובוחרים <b>&quot;הוספה למסך הבית&quot;</b>, ואז <b>&quot;הוסף&quot;</b></> },
                   { n: 3, icon: <span style={{ fontSize: 22 }} aria-hidden>🔔</span>, text: <>פותחים את האייקון <b>&quot;שירן דימור&quot;</b> שנוסף למסך הבית - העמוד הזה נפתח, ולוחצים <b>&quot;להפעיל התראות&quot;</b></> },
                 ].map((st) => (
@@ -376,6 +386,7 @@ export default function AlertsSignup({ compact = false }: { compact?: boolean })
             </>
           )}
           {err && <div style={{ color: 'var(--loss)', fontSize: 13.5, marginTop: 8 }}>{err}</div>}
+          {(env === 'ios-install' || env === 'inapp') && <div style={{ marginTop: 14 }}>{value}</div>}
         </div>
       )}
 

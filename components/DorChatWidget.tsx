@@ -71,7 +71,8 @@ export default function DorChatWidget() {
   // לב למי שמגיע/ה לאתר בפעם הראשונה ולא בהכרח שם/ה לב שיש בכלל צ'אט. נשארת עד שלוחצים עליה/על
   // הכפתור או על ה-X שלה - לא נעלמת לבד, כדי לא לפספס מי שלא הספיק/ה לשים לב מיד
   useEffect(() => {
-    if (pathname?.startsWith('/admin') || pathname?.startsWith('/dor-english')) return;
+    // 13.12: לא בעמוד ההתראות - הבועה ישבה בדיוק על הוראות ההפעלה באייפון
+    if (pathname?.startsWith('/admin') || pathname?.startsWith('/dor-english') || pathname?.startsWith('/alerts')) return;
     let seen = true;
     try { seen = localStorage.getItem(CALLOUT_SEEN_KEY) === '1'; } catch {}
     if (seen) return;

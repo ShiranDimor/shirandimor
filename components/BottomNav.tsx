@@ -80,7 +80,8 @@ export default function BottomNav() {
   }, []);
 
   // עמוד המשחק הפרטי של דור ועמודי אדמין - בלי שום רכיב גלובלי צף, כמו שאר הרכיבים הגלובליים
-  if (pathname?.startsWith('/dor-english') || pathname?.startsWith('/admin')) return null;
+  // /alerts (13.12): באייפון כפתור השיתוף של ספארי נמצא בדיוק מתחת לפס הזה - בלי הפס, החץ "כאן למטה" מצביע עליו
+  if (pathname?.startsWith('/dor-english') || pathname?.startsWith('/admin') || pathname?.startsWith('/alerts')) return null;
 
   const items = [loggedIn ? PROFILE_ITEM : LOGIN_ITEM, ...BASE_ITEMS];
 
