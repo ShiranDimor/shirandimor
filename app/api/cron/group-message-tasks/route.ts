@@ -25,7 +25,6 @@ const GROUPS: { prefix: string; page: string; group: string; msgs: Msg[] }[] = [
     prefix: 'updgroup', page: '/admin/updates-group', group: 'קבוצת העדכונים הישנה',
     msgs: [
       { id: 'u1', date: '2026-12-14', hour: 10, label: 'הודעה 1 - הזמנה ל"מדברים עסקאות"', when: 'שני 14.12' },
-      { id: 'u4', date: '2026-12-15', hour: 10, label: 'הודעה 4 - הלייב היום ב-16:30', when: 'שלישי 15.12, בבוקר' },
       { id: 'u2', date: '2026-12-16', hour: 10, label: 'הודעה 2 - מה יש באתר בחינם', when: 'רביעי 16.12' },
       { id: 'u3', date: '2026-12-18', hour: 10, label: 'הודעה 3 - חודש ב-₪1 עד 31.12', when: 'שישי 18.12' },
     ],
