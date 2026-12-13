@@ -16,7 +16,7 @@ const todayIL = () => new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/J
 const PUSH_GOAL = 50;
 const PUSH_CAMPAIGN_END = '2026-12-31';
 // הודעות משימת העל לפי תאריך (ר' app/admin/push-campaign) - הודעה נחשבת "צריך לשלוח" מהתאריך שלה
-const PUSH_MSG_DATE: Record<string, string> = { m1: '2026-12-06', m2: '2026-12-08', m3: '2026-12-09', m4: '2026-12-10', m5: '2026-12-11', m6: '2026-12-13' };
+const PUSH_MSG_DATE: Record<string, string> = { m1: '2026-12-06', m2: '2026-12-08', m3: '2026-12-09', m4: '2026-12-10', m5: '2026-12-11', m6: '2026-12-13', m7: '2026-12-14', m8: '2026-12-16', m9: '2026-12-18', m10: '2026-12-27' };
 
 export default function DailyChecklist() {
   const [items, setItems] = useState<Item[] | null>(null);
@@ -74,7 +74,7 @@ export default function DailyChecklist() {
         const due = Object.entries(PUSH_MSG_DATE).filter(([id, d]) => d <= today && !sent.has(id)).map(([id]) => id);
         const g = (metrics?.goals || []).find((x: { key: string }) => x.key === 'lead_push');
         const cur = typeof g?.current === 'number' ? g.current : null;
-        list.push({ key: 'push', label: `משימת העל: 50 מקבלים התראות${cur !== null ? ` (${cur}/${PUSH_GOAL})` : ''}`, detail: due.length ? `הודעה ${due.map((id) => id.slice(1)).join(', ')} לקבוצה עוד לא סומנה כנשלחה` : 'ההודעות לקבוצה עד היום נשלחו', href: '/admin/push-campaign', count: due.length, autoDone: due.length === 0 });
+        list.push({ key: 'push', label: `קבוצת מדברים עסקאות - ₪1 או התראות${cur !== null ? ` (${cur}/${PUSH_GOAL})` : ''}`, detail: due.length ? `הודעה ${due.map((id) => id.slice(1)).join(', ')} לקבוצה עוד לא סומנה כנשלחה` : 'ההודעות לקבוצה עד היום נשלחו', href: '/admin/push-campaign', count: due.length, autoDone: due.length === 0 });
       }
       if (swingT && swingT.length) {
         const st = swingT[0] as { note: string | null; done_at: string | null };

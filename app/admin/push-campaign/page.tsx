@@ -12,6 +12,7 @@ import { ceo } from '@/lib/ceoTheme';
 
 const GROUP_URL = 'https://chat.whatsapp.com/KTeIptI2rAY0gyBEGpwVrh';
 const LINK = (src: string) => `https://www.shirandimor.com/alerts?source=${src}`;
+const SUB = (src: string) => `https://www.shirandimor.com/subscribe?src=${src}`;
 const GOAL = 50;
 
 type Msg = { id: string; day: string; when: string; why: string; media?: { url: string; type: 'image' | 'video'; name: string }; text: (n: number | null) => string };
@@ -82,11 +83,61 @@ ${LINK('wa_group5')}`,
 יצאו 5 עדכוני עסקאות, ביניהם 2 עסקאות חדשות שנפתחו בתיק.
 מי שהפעיל התראות קיבל כל אחד מהם לטלפון באותה דקה, בלי לשבת מול המסך.
 
-והשבוע: ביום שלישי ב-16:30 לייב פתיחת יום המסחר - וגם עליו מגיעה תזכורת לטלפון.
+והשבוע: ביום שלישי ב-16:30 לייב פתיחת יום המסחר למנויים - עוברים יחד על השוק בזמן אמת.
 
 להפעלת התראות, חצי דקה:
 
 ${LINK('wa_group6')}`,
+  },
+  // שבוע 2-3 (שירן 13.12: "המקום הכי טוב להמיר" - ~130 בקבוצה שאינם מנויים). המטרה: ₪1 עד 31.12, ואם לא - התראות.
+  // אבי אגם (13.12) הצטרף ב-₪1 מתוך הקבוצה. כל הודעה מבקשת דבר אחד, בלי הפסדים ובלי הבטחות.
+  {
+    id: 'm7', day: 'שבוע 2 · שני', when: 'שני 14.12, 12:00-13:00',
+    why: 'מה בדיוק מקבלים במנוי - בשפה פשוטה, וההצעה של ₪1 עד 31.12.',
+    text: () => `הרבה שואלים אותי מה בעצם יש במנוי, אז בקצרה 👇
+
+📲 כל עסקה שלי ישר לטלפון - המניה, מחיר הכניסה, הסטופ והיעד
+📂 תיק המסחר המלא באתר, עם מעקב אחרי כל עסקה עד שהיא נסגרת
+🎥 לייבים שבועיים - עוברים יחד על השוק
+🧭 מסלול הסוחר והספרייה המלאה
+
+*עד 31.12 החודש הראשון עולה ₪1*, ואפשר לבטל בהודעה אחת:
+
+${SUB('wa_group7')}`,
+  },
+  {
+    id: 'm8', day: 'שבוע 2 · רביעי', when: 'רביעי 16.12, 12:00-13:00',
+    why: 'עונה על 3 ההתלבטויות הנפוצות - ומשם ל-₪1.',
+    text: () => `שלוש שאלות ששואלים אותי לפני שמצטרפים:
+
+*"צריך הרבה כסף כדי להתחיל?"*
+לא. קובעים סכום שמוכנים לסכן בכל עסקה, ולפיו מחשבים כמה מניות.
+
+*"צריך לשבת מול המסך כל היום?"*
+לא. העסקאות הן סווינג, וכשיש עדכון - הוא מגיע לטלפון.
+
+*"ואם זה לא בשבילי?"*
+מבטלים בהודעה אחת. בשביל זה החודש הראשון עולה ₪1 (עד 31.12):
+
+${SUB('wa_group8')}`,
+  },
+  {
+    id: 'm9', day: 'שבוע 2 · שישי', when: 'שישי 18.12, 09:00-10:00',
+    why: 'למי שעוד לא מוכן לשלם: לפחות התראות בחינם.',
+    text: () => `למי שעוד מתלבט - אפשר להתחיל בלי לשלם כלום 🙂
+
+מפעילים התראות באתר (חצי דקה), ומקבלים הודעה לטלפון בכל פעם שנפתחת אצלי עסקה חדשה. בנוסף נפתח *מסלול הסוחר* - תחנות קצרות מהבסיס ועד העסקה הראשונה.
+
+${LINK('wa_group9')}`,
+  },
+  {
+    id: 'm10', day: 'הימים האחרונים', when: 'ראשון 27.12',
+    why: 'סוף ההטבה - תזכורת אחת, עניינית.',
+    text: () => `תזכורת אחת ואחרונה: ההטבה של *חודש ראשון ב-₪1* נגמרת ב-31.12.
+
+מי שרצה לראות מבפנים איך אני עובדת - כל עסקה בזמן אמת, התיק, הלייבים והמסלול - זה הזמן:
+
+${SUB('wa_group10')}`,
   },
 ];
 
@@ -165,7 +216,7 @@ export default function PushCampaignPage() {
   const pct = count === null ? 0 : Math.min(100, Math.round((count / GOAL) * 100));
 
   return (
-    <CeoShell title="משימת העל עד 31.12: 50 מקבלים התראות" subtitle="מי שלא מנוי ומפעיל התראות - שומע ממך על כל עסקה חדשה, והוא הכי קרוב להצטרף">
+    <CeoShell title="🎯 קבוצת מדברים עסקאות - עד 31.12" subtitle="כ-130 בקבוצה שאינם מנויים: המטרה - חודש ב-₪1, ואם לא - לפחות התראות באתר">
       <div style={{ background: ceo.surface, border: `1px solid ${ceo.border}`, borderRadius: 14, padding: '18px 22px', marginBottom: 18 }}>
         <div style={{ display: 'flex', alignItems: 'baseline', gap: 10, flexWrap: 'wrap' }}>
           <div style={{ fontSize: 34, fontWeight: 800 }}>{count ?? '…'}<span style={{ fontSize: 18, color: ceo.textTertiary, fontWeight: 600 }}> / {GOAL}</span></div>
@@ -180,7 +231,7 @@ export default function PushCampaignPage() {
         </div>
       </div>
 
-      <details style={{ fontSize: 14, color: ceo.textSecondary, margin: '0 2px 10px', lineHeight: 1.7 }}><summary style={{ cursor: 'pointer', fontWeight: 700 }}>איך שולחים? ({MSGS.filter((m) => !sent[m.id]).length} מתוך {MSGS.length} הודעות עוד לא נשלחו)</summary>5 הודעות לקבוצה לאורך השבוע. בכל אחת: מעתיקים ופותחים את הקבוצה, מדביקים ושולחים, ואז מסמנים &quot;✓ נשלח&quot;.<br />ווטסאפ לא מאפשר לפתוח קבוצה עם טקסט מוכן, לכן הכפתור מעתיק את הטקסט ופותח את הקבוצה - שם מדביקים (Ctrl+V במחשב, לחיצה ארוכה ← הדבקה בטלפון).<br />תמונה או סרטון: במחשב - &quot;⬇️ להוריד&quot; ומצרפים בקבוצה עם הסיכה 📎; בטלפון - &quot;לשתף&quot; ובוחרים את הקבוצה (הטקסט נכנס יחד).<br />לבדיקה קודם: &quot;📤 לשלוח לעצמי&quot; פותח את ווטסאפ עם הטקסט כבר כתוב - בוחרים בשיחה &quot;אני (את עצמך)&quot;.</details>
+      <details style={{ fontSize: 14, color: ceo.textSecondary, margin: '0 2px 10px', lineHeight: 1.7 }}><summary style={{ cursor: 'pointer', fontWeight: 700 }}>איך שולחים? ({MSGS.filter((m) => !sent[m.id]).length} מתוך {MSGS.length} הודעות עוד לא נשלחו)</summary>הודעות לקבוצה עד 31.12, כל אחת ביום שלה. בכל אחת: מעתיקים ופותחים את הקבוצה, מדביקים ושולחים, ואז מסמנים &quot;✓ נשלח&quot;.<br />ווטסאפ לא מאפשר לפתוח קבוצה עם טקסט מוכן, לכן הכפתור מעתיק את הטקסט ופותח את הקבוצה - שם מדביקים (Ctrl+V במחשב, לחיצה ארוכה ← הדבקה בטלפון).<br />תמונה או סרטון: במחשב - &quot;⬇️ להוריד&quot; ומצרפים בקבוצה עם הסיכה 📎; בטלפון - &quot;לשתף&quot; ובוחרים את הקבוצה (הטקסט נכנס יחד).<br />לבדיקה קודם: &quot;📤 לשלוח לעצמי&quot; פותח את ווטסאפ עם הטקסט כבר כתוב - בוחרים בשיחה &quot;אני (את עצמך)&quot;.</details>
 
       {MSGS.map((m, i) => sent[m.id] && !expanded[m.id] ? (
         <div key={m.id} onClick={() => setExpanded((x) => ({ ...x, [m.id]: true }))} style={{ background: ceo.surface, border: `1px solid ${ceo.borderSoft}`, borderRadius: 12, padding: '10px 16px', marginBottom: 8, display: 'flex', justifyContent: 'space-between', gap: 10, alignItems: 'center', cursor: 'pointer', color: ceo.textSecondary, fontSize: 14 }}>
