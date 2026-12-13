@@ -14,9 +14,9 @@ type Item = { key: string; label: string; detail: string; href: string; count: n
 
 const todayIL = () => new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Jerusalem' });
 const PUSH_GOAL = 50;
-const PUSH_CAMPAIGN_END = '2026-12-12';
-// הודעות משימת העל לפי ימים (ר' app/admin/push-campaign): 0=ראשון
-const PUSH_MSG_DAY: Record<string, number> = { m1: 0, m2: 2, m3: 3, m4: 4, m5: 5 };
+const PUSH_CAMPAIGN_END = '2026-12-31';
+// הודעות משימת העל לפי תאריך (ר' app/admin/push-campaign) - הודעה נחשבת "צריך לשלוח" מהתאריך שלה
+const PUSH_MSG_DATE: Record<string, string> = { m1: '2026-12-06', m2: '2026-12-08', m3: '2026-12-09', m4: '2026-12-10', m5: '2026-12-11', m6: '2026-12-13' };
 
 export default function DailyChecklist() {
   const [items, setItems] = useState<Item[] | null>(null);
@@ -58,16 +58,20 @@ export default function DailyChecklist() {
       list.push({ key: 'requests', label: 'בקשות מהצוות שמחכות לך', detail: 'אישור, תיקון או "לא צריך" - בראש הלוח', href: '#command-inbox', count: reqT.count ?? 0, autoDone: (reqT.count ?? 0) === 0 });
       list.push({ key: 'trial', label: 'מנויי ₪1 שצריכים אותך', detail: 'ווטסאפ אישי לפני החיוב הראשון - בכרטיס "החודש הראשון ב-₪1"', href: '#trial-watch', count: trialN, autoDone: trialN === 0 });
       const dorN = (dorJ?.conversations || []).length;
-      list.push({ key: 'dor', label: 'מי שדיבר עם דור', detail: 'מה קרה בשיחה + פתיח מוכן לווטסאפ - בכרטיס "דיברו עם דור"', href: '#dor-followups', count: dorJ ? dorN : null, autoDone: dorJ ? dorN === 0 : false });
+      if (!leadsJ?.groupOnly) list.push({ key: 'dor', label: 'מי שדיבר עם דור', detail: 'מה קרה בשיחה + פתיח מוכן לווטסאפ - בכרטיס "דיברו עם דור"', href: '#dor-followups', count: dorJ ? dorN : null, autoDone: dorJ ? dorN === 0 : false });
       list.push({ key: 'members', label: 'מנויים חדשים לקבל בברכה', detail: 'הודעת פתיחה + צירוף לקבוצת המנויים', href: '/admin/new-leads#new-members', count: membersJ ? membersN : null, autoDone: membersJ ? membersN === 0 : false });
-      list.push({ key: 'leads_first', label: 'לידים חדשים - הודעה ראשונה', detail: 'הגיעו ועוד לא קיבלו ממך ווטסאפ', href: '/admin/new-leads#leads', count: leadsJ ? firstN : null, autoDone: leadsJ ? firstN === 0 : false });
-      list.push({ key: 'leads_follow', label: 'לידים שכבר כתבת להם - הודעה נוספת', detail: 'לא ענו להודעה הקודמת, ועברו כמה ימים - הגיע הזמן להודעה הבאה ברצף (הנוסח מוכן)', href: '/admin/new-leads#leads', count: leadsJ ? followN : null, autoDone: leadsJ ? followN === 0 : false });
-      list.push({ key: 'group', label: 'לידים שהפעילו התראות - להוסיף לקבוצת הווטסאפ', detail: 'הפעילו התראות באתר אבל הם עוד לא בקבוצת "מדברים עסקאות" - מוסיפים אותם ידנית ומסמנים "הוספתי"', href: '/admin/new-leads#on-push', count: leadsJ ? groupN : null, autoDone: leadsJ ? groupN === 0 : false });
-      if (warmJ && !warmJ.offerOver) list.push({ key: 'warm', label: `פנייה אישית ללידים חמים - ${sentToday}/15 היום`, detail: 'הודעה אישית עם ההצעה של ₪1 עד 31.12 - הרשימה בתחתית עמוד הלידים', href: '/admin/new-leads#warm', count: warmLeft, autoDone: warmLeft === 0 });
+      if (leadsJ?.groupOnly) {
+        // שירן 13.12: קבוצה בלבד - בלי הודעות פרטיות ראשונות. רק לעדכן במאנדיי מי הצטרף לקבוצה / לא רלוונטי
+        list.push({ key: 'leads_sort', label: 'לידים חדשים - לסמן מי הצטרף לקבוצה', detail: 'בלי הודעות פרטיות. מי שהצטרף לקבוצה - "✓ הצטרף לקבוצה", מי שלא רלוונטי - "לא רלוונטי"', href: '/admin/new-leads#leads', count: leads.length, autoDone: leads.length === 0 });
+      } else {
+        list.push({ key: 'leads_first', label: 'לידים חדשים - הודעה ראשונה', detail: 'הגיעו ועוד לא קיבלו ממך ווטסאפ', href: '/admin/new-leads#leads', count: leadsJ ? firstN : null, autoDone: leadsJ ? firstN === 0 : false });
+        list.push({ key: 'leads_follow', label: 'לידים שכבר כתבת להם - הודעה נוספת', detail: 'לא ענו להודעה הקודמת, ועברו כמה ימים - הגיע הזמן להודעה הבאה ברצף (הנוסח מוכן)', href: '/admin/new-leads#leads', count: leadsJ ? followN : null, autoDone: leadsJ ? followN === 0 : false });
+        list.push({ key: 'group', label: 'לידים שהפעילו התראות - להוסיף לקבוצת הווטסאפ', detail: 'הפעילו התראות באתר אבל הם עוד לא בקבוצת "מדברים עסקאות" - מוסיפים אותם ידנית ומסמנים "הוספתי"', href: '/admin/new-leads#on-push', count: leadsJ ? groupN : null, autoDone: leadsJ ? groupN === 0 : false });
+        if (warmJ && !warmJ.offerOver) list.push({ key: 'warm', label: `פנייה אישית ללידים חמים - ${sentToday}/15 היום`, detail: 'הודעה אישית עם ההצעה של ₪1 עד 31.12 - הרשימה בתחתית עמוד הלידים', href: '/admin/new-leads#warm', count: warmLeft, autoDone: warmLeft === 0 });
+      }
       if (today <= PUSH_CAMPAIGN_END) {
         const sent = new Set((pushKit.data || []).map((d: { item_id: string }) => d.item_id.replace('pushkit-', '')));
-        const dow = new Date(`${today}T12:00:00+02:00`).getDay();
-        const due = Object.entries(PUSH_MSG_DAY).filter(([id, d]) => d <= dow && !sent.has(id)).map(([id]) => id);
+        const due = Object.entries(PUSH_MSG_DATE).filter(([id, d]) => d <= today && !sent.has(id)).map(([id]) => id);
         const g = (metrics?.goals || []).find((x: { key: string }) => x.key === 'lead_push');
         const cur = typeof g?.current === 'number' ? g.current : null;
         list.push({ key: 'push', label: `משימת העל: 50 מקבלים התראות${cur !== null ? ` (${cur}/${PUSH_GOAL})` : ''}`, detail: due.length ? `הודעה ${due.map((id) => id.slice(1)).join(', ')} לקבוצה עוד לא סומנה כנשלחה` : 'ההודעות לקבוצה עד היום נשלחו', href: '/admin/push-campaign', count: due.length, autoDone: due.length === 0 });

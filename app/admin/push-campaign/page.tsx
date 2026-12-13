@@ -165,12 +165,12 @@ export default function PushCampaignPage() {
   const pct = count === null ? 0 : Math.min(100, Math.round((count / GOAL) * 100));
 
   return (
-    <CeoShell title="משימת העל של השבוע: 50 מקבלים התראות" subtitle="מי שלא מנוי ומפעיל התראות - שומע ממך על כל עסקה חדשה, והוא הכי קרוב להצטרף">
+    <CeoShell title="משימת העל עד 31.12: 50 מקבלים התראות" subtitle="מי שלא מנוי ומפעיל התראות - שומע ממך על כל עסקה חדשה, והוא הכי קרוב להצטרף">
       <div style={{ background: ceo.surface, border: `1px solid ${ceo.border}`, borderRadius: 14, padding: '18px 22px', marginBottom: 18 }}>
         <div style={{ display: 'flex', alignItems: 'baseline', gap: 10, flexWrap: 'wrap' }}>
           <div style={{ fontSize: 34, fontWeight: 800 }}>{count ?? '…'}<span style={{ fontSize: 18, color: ceo.textTertiary, fontWeight: 600 }}> / {GOAL}</span></div>
           <div style={{ fontSize: 14, color: ceo.textSecondary }}>מקבלים התראות בלי מנוי (מתעדכן לבד)</div>
-          {count !== null && <div style={{ fontSize: 14, fontWeight: 700, color: count >= GOAL ? ceo.success : ceo.accent }}>{count >= GOAL ? 'הגענו ליעד 🎉' : `חסרים עוד ${GOAL - count} עד יום שישי (12.12)`}</div>}
+          {count !== null && <div style={{ fontSize: 14, fontWeight: 700, color: count >= GOAL ? ceo.success : ceo.accent }}>{count >= GOAL ? 'הגענו ליעד 🎉' : `חסרים עוד ${GOAL - count} עד 31.12`}</div>}
         </div>
         <div style={{ height: 8, background: ceo.borderSoft, borderRadius: 8, marginTop: 10, overflow: 'hidden' }}><div style={{ width: `${pct}%`, height: '100%', background: ceo.accent }} /></div>
         <div style={{ fontSize: 13, color: ceo.textSecondary, marginTop: 12, lineHeight: 1.7 }}>
