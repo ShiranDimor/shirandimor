@@ -116,6 +116,8 @@ export default function SubscribePage() {
   }, []);
 
   async function checkEligibility() {
+    // ?preview=1 - שירן (מחוברת כמנהלת) רואה את העמוד כמו ליד חדש
+    try { if (new URLSearchParams(window.location.search).get('preview') === '1') { setStatus('eligible'); return; } } catch {}
     try {
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) { setStatus('eligible'); return; }
