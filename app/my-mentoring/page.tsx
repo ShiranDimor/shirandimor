@@ -10,7 +10,7 @@ import TradeForm from '@/components/mentoring/TradeForm';
 import SessionCard from '@/components/mentoring/SessionCard';
 import {
   TASK_STATUS_META, daysLeft, groupTasksBySession, fmtDate, fmtR, fmtUsd, journalStats,
-  type MentoringEvent, type MentoringMessage, type MentoringSession, type MentoringStudent, type MentoringTask, type MentoringTrade,
+  type MentoringEvent, type TradeStyle, type MentoringMessage, type MentoringSession, type MentoringStudent, type MentoringTask, type MentoringTrade,
 } from '@/lib/mentoring';
 
 // אזור הליווי האישי של התלמיד/ה - נכנסים אליו מכרטיס מודגש בראש /account (אותו חשבון, אותה
@@ -56,6 +56,7 @@ export default function MyMentoringPage() {
   const [firstName, setFirstName] = useState('');
   const [readOnly, setReadOnly] = useState(false);
   const [student, setStudent] = useState<MentoringStudent | null>(null);
+  const [journalStyle, setJournalStyle] = useState<TradeStyle>('swing');
   const [sessions, setSessions] = useState<MentoringSession[]>([]);
   const [trades, setTrades] = useState<MentoringTrade[]>([]);
   const [tasks, setTasks] = useState<MentoringTask[]>([]);
@@ -262,7 +263,7 @@ export default function MyMentoringPage() {
             <TradeForm
               userId={userId}
               defaultInstrument={student.instruments || 'MNQ'}
-              defaultStyle={student.default_style || 'swing'}
+              defaultStyle={journalStyle}
               riskLimit={student.risk_usd != null ? Number(student.risk_usd) : null}
               initial={editing}
               onCancel={() => { setShowForm(false); setEditing(null); }}
@@ -283,6 +284,8 @@ export default function MyMentoringPage() {
             <JournalView
               trades={trades}
               newIds={newIds}
+              defaultStyle={student.default_style || 'swing'}
+              onStyleChange={setJournalStyle}
               riskLimit={student.risk_usd != null ? Number(student.risk_usd) : null}
               goalMonthly={student.goal_monthly_usd != null ? Number(student.goal_monthly_usd) : null}
               onOpenTrade={(t) => markTradeSeen(t)}

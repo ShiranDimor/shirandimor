@@ -3,7 +3,7 @@
 import { useMemo, useState } from 'react';
 import { supabase } from '@/lib/supabase';
 import {
-  INSTRUMENTS, SETUP_OPTIONS, EMOTION_OPTIONS, STYLE_LABEL, computeTradeNumbers, fmtR, fmtUsd, type MentoringTrade, type TradeStyle,
+  INSTRUMENTS, SETUP_OPTIONS, EMOTION_OPTIONS, MENTAL_TAGS, STRESS_LABEL, STYLE_LABEL, computeTradeNumbers, fmtR, fmtUsd, type MentoringTrade, type TradeStyle,
 } from '@/lib/mentoring';
 
 function num(v: string): number | null {
@@ -49,6 +49,10 @@ export default function TradeForm({
   const [emotion, setEmotion] = useState(initial?.emotion || '');
   const [discipline, setDiscipline] = useState<number | null>(initial?.discipline_score ?? null);
   const [lesson, setLesson] = useState(initial?.lesson_learned || '');
+  const [mentalTags, setMentalTags] = useState<string[]>(initial?.mental_tags || []);
+  const [mentalNote, setMentalNote] = useState(initial?.mental_note || '');
+  const [stress, setStress] = useState<number | null>(initial?.stress_level ?? null);
+  const [entryTime, setEntryTime] = useState((initial?.entry_time || '').slice(0, 5));
   const [existingCharts, setExistingCharts] = useState<string[]>(initial?.chart_paths || []);
   const [files, setFiles] = useState<File[]>([]);
   const [saving, setSaving] = useState(false);
@@ -69,8 +73,9 @@ export default function TradeForm({
   async function save() {
     setError('');
     if (num(entry) == null) { setError('חסר מחיר כניסה'); return; }
-    if (!entryReason.trim()) { setError('כתוב/כתבי במשפט אחד למה נכנסת - זה הדבר הכי חשוב לניתוח'); return; }
+    if (!entryReason.trim()) { setError('חסר משפט אחד על למה נכנסת - זה הדבר הכי חשוב לניתוח'); return; }
     if (followedPlan == null) { setError('נשאר לסמן אם עמדת בתוכנית'); return; }
+    if (stress == null) { setError('נשאר לסמן ברמת הלחץ איך היה לך בעסקה'); return; }
     if (existingCharts.length + files.length > 3) { setError('עד 3 צילומי גרף לעסקה'); return; }
 
     setSaving(true);
@@ -106,6 +111,10 @@ export default function TradeForm({
       emotion: emotion || null,
       discipline_score: discipline,
       lesson_learned: lesson.trim() || null,
+      mental_tags: mentalTags,
+      mental_note: mentalNote.trim() || null,
+      stress_level: stress,
+      entry_time: tradeStyle === 'intraday' && entryTime ? entryTime : null,
       chart_paths: [...existingCharts, ...uploaded],
     };
 
@@ -132,7 +141,12 @@ export default function TradeForm({
       <div className="mt-row">
         <div>
           <label className="mt-label">{tradeStyle === 'swing' ? 'תאריך כניסה' : 'תאריך'}</label>
-          <input className="mt-input" type="date" value={tradedAt} max={today} onChange={(e) => setTradedAt(e.target.value)} />
+          <div style={{ display: 'flex', gap: 6 }}>
+            <input className="mt-input" type="date" value={tradedAt} max={today} onChange={(e) => setTradedAt(e.target.value)} />
+            {tradeStyle === 'intraday' && (
+              <input className="mt-input" style={{ maxWidth: 110 }} type="time" aria-label="שעת כניסה" value={entryTime} onChange={(e) => setEntryTime(e.target.value)} />
+            )}
+          </div>
         </div>
         <div>
           <label className="mt-label">כיוון</label>
@@ -190,6 +204,8 @@ export default function TradeForm({
         <div><span>שווי נקודה</span><b>${instrumentMeta?.pointValue ?? 1}</b></div>
       </div>
 
+      <div className="mt-form-sec">📈 הצד הטכני</div>
+
       <label className="mt-label">סטאפ</label>
       <div className="mt-pills">
         {SETUP_OPTIONS.map((s) => (
@@ -209,12 +225,37 @@ export default function TradeForm({
         <button type="button" className={`mt-pill${followedPlan === false ? ' on red' : ''}`} onClick={() => setFollowedPlan(false)}>❌ לא</button>
       </div>
 
-      <label className="mt-label">איך הרגשתי</label>
+      <div className="mt-form-sec">🧠 הצד המנטלי</div>
+      <p className="mt-sub" style={{ margin: '2px 0 0' }}>החלק הזה חשוב לא פחות מהגרף - ככה רואים דפוסים ועובדים עליהם.</p>
+
+      <label className="mt-label">איך הרגשתי לפני הכניסה</label>
       <div className="mt-pills">
         {EMOTION_OPTIONS.map((em) => (
           <button key={em} type="button" className={`mt-pill${emotion === em ? ' on' : ''}`} onClick={() => setEmotion(emotion === em ? '' : em)}>{em}</button>
         ))}
       </div>
+
+      <label className="mt-label">כמה לחץ הרגשתי בזמן העסקה? *</label>
+      <div className="mt-stress">
+        {[1, 2, 3, 4, 5].map((n) => (
+          <button key={n} type="button" className={`mt-stress-b s${n}${stress === n ? ' on' : ''}`} onClick={() => setStress(n)} aria-label={STRESS_LABEL[n]}>{n}</button>
+        ))}
+        <span className="mt-sub">{stress ? STRESS_LABEL[stress] : '1 = רגוע לגמרי · 5 = מאוד לחוץ'}</span>
+      </div>
+
+      <label className="mt-label">מה קרה לי בראש (אפשר כמה)</label>
+      <div className="mt-pills">
+        {MENTAL_TAGS.map((m) => {
+          const on = mentalTags.includes(m.label);
+          return (
+            <button key={m.label} type="button" className={`mt-pill${on ? ` on ${m.tone === 'good' ? 'green' : 'red'}` : ''}`}
+              onClick={() => setMentalTags(on ? mentalTags.filter((x) => x !== m.label) : [...mentalTags, m.label])}>{m.label}</button>
+          );
+        })}
+      </div>
+
+      <label className="mt-label">במילים שלי - מה עבר לי בראש</label>
+      <textarea className="mt-textarea" style={{ minHeight: 64 }} value={mentalNote} onChange={(e) => setMentalNote(e.target.value)} placeholder="מחשבות, פחדים, מה הרגשתי כשהמחיר התקרב לסטופ או ליעד, מה עזר לי להירגע" />
 
       <label className="mt-label">ציון משמעת עצמי</label>
       <div className="mt-pills">

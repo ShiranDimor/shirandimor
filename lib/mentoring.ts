@@ -76,6 +76,10 @@ export type MentoringTrade = {
   emotion: string | null;
   discipline_score: number | null;
   lesson_learned: string | null;
+  mental_tags?: string[];
+  mental_note?: string | null;
+  stress_level?: number | null;
+  entry_time?: string | null;
   chart_paths: string[];
   is_example?: boolean;
   coach_comment: string | null;
@@ -122,6 +126,24 @@ export function pointValue(instrument: string): number {
 
 export const SETUP_OPTIONS = ['פריצה', 'פולבק', 'היפוך', 'פתיחת מסחר', 'טווח / VWAP', 'אחר'];
 export const EMOTION_OPTIONS = ['רוגע', 'מיקוד', 'לחץ', 'FOMO', 'נקמה', 'שעמום', 'ביטחון יתר'];
+
+// החלק המנטלי: מה קרה בראש בזמן העסקה. good=התנהגות שרוצים לחזק, bad=דפוס שעובדים עליו
+export const MENTAL_TAGS: { label: string; tone: 'good' | 'bad' }[] = [
+  { label: 'נתתי לעסקה לעבוד בשקט', tone: 'good' },
+  { label: 'סגרתי את המסך ושחררתי', tone: 'good' },
+  { label: 'קיבלתי את ההפסד בשלום', tone: 'good' },
+  { label: 'חיכיתי בסבלנות לסטאפ', tone: 'good' },
+  { label: 'בדקתי את הגרף שוב ושוב', tone: 'bad' },
+  { label: 'פחדתי להפסיד', tone: 'bad' },
+  { label: 'יצאתי מוקדם מפחד', tone: 'bad' },
+  { label: 'הזזתי סטופ', tone: 'bad' },
+  { label: 'היססתי ופספסתי כניסה', tone: 'bad' },
+  { label: 'נכנסתי בלי סטאפ ברור', tone: 'bad' },
+  { label: 'רציתי להחזיר הפסד', tone: 'bad' },
+  { label: 'הגדלתי כמות מעבר לתוכנית', tone: 'bad' },
+];
+export const BAD_MENTAL = new Set(MENTAL_TAGS.filter((m) => m.tone === 'bad').map((m) => m.label));
+export const STRESS_LABEL = ['', 'רגוע לגמרי', 'די רגוע', 'בינוני', 'לחוץ', 'מאוד לחוץ'];
 
 export const VERDICT_META: Record<Verdict, { label: string; icon: string; color: string }> = {
   great: { label: 'מעולה', icon: '🔥', color: 'var(--profit)' },

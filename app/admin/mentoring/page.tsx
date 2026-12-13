@@ -172,20 +172,20 @@ function TaskEditor({ task, onSaved, onCancel }: { task: MentoringTask; onSaved:
   );
 }
 
-function ReviewBox({ trade, onSaved }: { trade: MentoringTrade; onSaved: (t: MentoringTrade, taskTitle: string | null) => void }) {
+function ReviewBox({ trade, onSaved, hasNext }: { trade: MentoringTrade; hasNext?: boolean; onSaved: (t: MentoringTrade, taskTitle: string | null, goNext: boolean) => void }) {
   const [verdict, setVerdict] = useState<Verdict | null>(trade.coach_verdict);
   const [comment, setComment] = useState(trade.coach_comment || '');
   const [taskTitle, setTaskTitle] = useState('');
   const [saving, setSaving] = useState(false);
 
-  async function save() {
+  async function save(goNext = false) {
     if (!comment.trim()) return;
     setSaving(true);
     const { data } = await supabase.from('mentoring_trades').update({
       coach_comment: comment.trim(), coach_verdict: verdict, reviewed_at: new Date().toISOString(), seen_by_student: false,
     }).eq('id', trade.id).select().single();
     setSaving(false);
-    if (data) onSaved(data as MentoringTrade, taskTitle.trim() || null);
+    if (data) onSaved(data as MentoringTrade, taskTitle.trim() || null, goNext);
   }
 
   return (
@@ -197,10 +197,11 @@ function ReviewBox({ trade, onSaved }: { trade: MentoringTrade; onSaved: (t: Men
           </button>
         ))}
       </div>
-      <textarea className="mt-textarea" style={{ marginTop: 8, minHeight: 90 }} value={comment} onChange={(e) => setComment(e.target.value)} placeholder="מה היה טוב, מה לתקן, ומה לעשות בפעם הבאה" />
+      <textarea className="mt-textarea" style={{ marginTop: 8, minHeight: 90 }} value={comment} onChange={(e) => setComment(e.target.value)} placeholder="טכני: מה היה טוב ומה לתקן · מנטלי: מה ראיתי בדרך שבה הוא ניהל את העסקה · ומה עושים בפעם הבאה" />
       <input className="mt-input" style={{ marginTop: 8 }} value={taskTitle} onChange={(e) => setTaskTitle(e.target.value)} placeholder="➕ משימה מהעסקה הזו (לא חובה)" />
       <div className="mt-actions">
-        <button className="mt-btn-small" onClick={save} disabled={saving || !comment.trim()}>{saving ? 'שולחת...' : trade.reviewed_at ? 'עדכון הערה' : 'שליחת הערה'}</button>
+        <button className="mt-btn-small" onClick={() => save(false)} disabled={saving || !comment.trim()}>{saving ? 'שולחת...' : trade.reviewed_at ? 'עדכון הערה' : 'שליחת הערה'}</button>
+        {hasNext && !trade.reviewed_at && <button className="mt-btn-ghost" onClick={() => save(true)} disabled={saving || !comment.trim()}>שליחה ומעבר לבאה ←</button>}
       </div>
     </div>
   );
@@ -586,17 +587,24 @@ export default function AdminMentoringPage() {
                   trades={trades}
                   riskLimit={student.risk_usd != null ? Number(student.risk_usd) : null}
                   goalMonthly={student.goal_monthly_usd != null ? Number(student.goal_monthly_usd) : null}
-                  renderFooter={(t, close) => (
+                  defaultStyle={student.default_style || 'swing'}
+                  reviewMode
+                  renderFooter={(t, close, next) => (
                     <>
                       <div className="mt-actions">
                         <button className="mt-btn-ghost" onClick={() => { close(); setEditingTrade(t); window.scrollTo({ top: 0, behavior: 'smooth' }); }}>✏️ עריכת העסקה</button>
                         <button className="mt-btn-ghost" style={{ color: 'var(--loss)' }} onClick={() => { close(); deleteTrade(t); }}>🗑 מחיקה</button>
                       </div>
-                      <ReviewBox trade={t} onSaved={(updated) => {
+                      <ReviewBox key={t.id} trade={t} hasNext={!!next} onSaved={async (updated, taskTitle, goNext) => {
                         setTrades((prev) => prev.map((x) => (x.id === updated.id ? updated : x)));
+                        if (taskTitle) {
+                          const { data: k } = await supabase.from('mentoring_tasks').insert({ student_id: t.student_id, title: taskTitle, trade_id: t.id }).select().single();
+                          if (k) setTasks((prev) => [k as MentoringTask, ...prev]);
+                        }
                         notify('trade_reviewed', t.student_id, `${t.instrument} ${fmtDate(t.traded_at)}`);
                         showFlash('נשמר ✓');
                         loadStudents();
+                        if (goNext && next) next(); else if (goNext) close();
                       }} />
                     </>
                   )}

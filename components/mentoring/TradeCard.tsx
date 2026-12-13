@@ -2,7 +2,7 @@
 
 import { useEffect, useState, type ReactNode } from 'react';
 import { supabase } from '@/lib/supabase';
-import { STYLE_LABEL, VERDICT_META, fmtDate, fmtR, fmtUsd, isOpenTrade, pointValue, type MentoringTrade } from '@/lib/mentoring';
+import { BAD_MENTAL, STRESS_LABEL, STYLE_LABEL, VERDICT_META, fmtDate, fmtR, fmtUsd, isOpenTrade, pointValue, type MentoringTrade } from '@/lib/mentoring';
 
 // צילומי הגרף ב-bucket פרטי - מייצרים כתובות חתומות לשעה, רק כשהכרטיס נפתח
 function useSignedUrls(paths: string[], enabled: boolean) {
@@ -108,6 +108,25 @@ export function TradeDetail({ trade, footer, riskLimit }: { trade: MentoringTrad
               <small>{trade.discipline_score ? `${trade.discipline_score}/5` : '—'}</small>
             </div>
           </div>
+
+          {(trade.stress_level || (trade.mental_tags || []).length > 0 || trade.mental_note) && (
+            <div className="mt-mental">
+              <div className="mt-note-h">🧠 הצד המנטלי</div>
+              {trade.stress_level ? (
+                <div className="mt-mental-stress">
+                  <span>לחץ בעסקה</span>
+                  <span className="mt-stress-bar">{[1, 2, 3, 4, 5].map((n) => <i key={n} className={n <= (trade.stress_level || 0) ? `on s${trade.stress_level}` : ''} />)}</span>
+                  <b>{STRESS_LABEL[trade.stress_level]}</b>
+                </div>
+              ) : null}
+              {(trade.mental_tags || []).length > 0 && (
+                <div className="mt-mental-tags">
+                  {(trade.mental_tags || []).map((m) => <span key={m} className={BAD_MENTAL.has(m) ? 'bad' : 'good'}>{m}</span>)}
+                </div>
+              )}
+              {trade.mental_note && <p>{trade.mental_note}</p>}
+            </div>
+          )}
 
           {(trade.entry_reason || trade.exit_reason || trade.lesson_learned) && (
             <div className="mt-notes">
