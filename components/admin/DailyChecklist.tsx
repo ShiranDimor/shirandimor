@@ -63,7 +63,7 @@ export default function DailyChecklist() {
       list.push({ key: 'members', label: 'מנויים חדשים לקבל בברכה', detail: 'הודעת פתיחה + צירוף לקבוצת המנויים', href: '/admin/new-leads#new-members', count: membersJ ? membersN : null, autoDone: membersJ ? membersN === 0 : false });
       if (leadsJ?.groupOnly) {
         // שירן 13.12: קבוצה בלבד - בלי הודעות פרטיות ראשונות. רק לעדכן במאנדיי מי הצטרף לקבוצה / לא רלוונטי
-        list.push({ key: 'leads_sort', label: 'לידים חדשים - לסמן מי הצטרף לקבוצה', detail: 'בלי הודעות פרטיות. מי שהצטרף לקבוצה - "✓ הצטרף לקבוצה", מי שלא רלוונטי - "לא רלוונטי"', href: '/admin/new-leads#leads', count: leads.length, autoDone: leads.length === 0 });
+        list.push({ key: 'leads_sort', label: 'לידים חדשים - הודעה ראשונה ואז לקבוצה', detail: 'הודעה אחת בפרטי (מוכנה בכרטיס), מצרפים לקבוצה ומסמנים "✓ הצטרף לקבוצה". לא רלוונטי - "לא רלוונטי"', href: '/admin/new-leads#leads', count: leads.length, autoDone: leads.length === 0 });
       } else {
         list.push({ key: 'leads_first', label: 'לידים חדשים - הודעה ראשונה', detail: 'הגיעו ועוד לא קיבלו ממך ווטסאפ', href: '/admin/new-leads#leads', count: leadsJ ? firstN : null, autoDone: leadsJ ? firstN === 0 : false });
         list.push({ key: 'leads_follow', label: 'לידים שכבר כתבת להם - הודעה נוספת', detail: 'לא ענו להודעה הקודמת, ועברו כמה ימים - הגיע הזמן להודעה הבאה ברצף (הנוסח מוכן)', href: '/admin/new-leads#leads', count: leadsJ ? followN : null, autoDone: leadsJ ? followN === 0 : false });

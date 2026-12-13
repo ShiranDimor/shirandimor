@@ -67,6 +67,21 @@ function message(l: Lead): string {
   return nl < 0 ? body : `${body.slice(0, nl)}\n${WA_INTRO}${body.slice(nl)}`;
 }
 
+// מצב קבוצה (שירן 13.12): לליד חדש הודעה אחת בפרטי - שידע מי היא ומה זה - ואז היא מצרפת אותו לקבוצה.
+// בלי לינק לקבוצה (היא מצרפת בעצמה), לינק אחד לאתר
+function groupFirstMessage(l: Lead): string {
+  const hi = l.firstName ? `היי ${l.firstName}, מה שלומך?` : 'היי, מה שלומך?';
+  return `${hi}
+${WA_INTRO}
+ראיתי שהשארת אצלי פרטים, אז רציתי לכתוב לך אישית.
+
+אני מצרפת אותך לקבוצה שלנו *"מדברים עסקאות"* - שם אני משתפת מה קורה בשוק, את העסקאות ואת הלייבים.
+
+ובינתיים מתנה קטנה: מפעילים אצלי התראות בחינם (חצי דקה), ונפתח לך *מסלול הסוחר שלי* - 10 תחנות קצרות, מהבסיס ועד העסקה הראשונה:
+
+${SITE}/alerts?src=wa1`;
+}
+
 function messageBody(l: Lead): string {
   const hi0 = l.firstName ? `היי ${l.firstName},` : 'היי,';
   switch (l.step) {
@@ -201,12 +216,14 @@ export default function NewLeadsPage() {
     setBusy(null);
     setConfirmRemove(null);
     if (!res?.ok) { setErr('העדכון במאנדיי לא הצליח - כדאי לנסות שוב'); return; }
+    // במצב קבוצה, אחרי ההודעה הראשונה הליד נשאר ברשימה עד שמצרפים אותו לקבוצה
+    if (groupOnly && action === 'sent') { setLeads((cur) => (cur || []).map((x) => (x.id === l.id ? { ...x, touches: x.touches + 1 } : x))); return; }
     setLeads((cur) => (cur || []).filter((x) => x.id !== l.id));
   }
 
   const btn = (bg: string, color: string, border?: string): React.CSSProperties => ({ background: bg, color, border: border ? `1px solid ${border}` : 'none', borderRadius: 10, padding: '10px 14px', fontSize: 14, fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit', textDecoration: 'none', display: 'inline-block' });
 
-  // מצב "קבוצה בלבד" (שירן 13.12): בלי הודעות פרטיות - הלידים מצטרפים לקבוצה בעצמם מהקישור
+  // מצב קבוצה (שירן 13.12): הודעה ראשונה אחת בפרטי, ואז היא מצרפת לקבוצה - משם הכול דרך הקבוצה והאתר
   function groupCard(l: Lead) {
     return (
       <div key={l.id} style={{ background: ceo.surface, border: `1px solid ${ceo.border}`, borderRadius: 14, padding: '14px 18px', marginBottom: 10 }}>
@@ -220,6 +237,22 @@ export default function NewLeadsPage() {
           {l.startedPay && <span style={{ fontSize: 12, fontWeight: 700, background: ceo.warningBg, color: ceo.warning, borderRadius: 999, padding: '3px 10px' }}>💳 התחיל תשלום ולא סיים</span>}
         </div>
         {l.answer && <div style={{ fontSize: 13, color: ceo.textSecondary, marginBottom: 10, lineHeight: 1.6 }}>ענה בטופס: {l.answer}</div>}
+        {l.touches === 0 && (() => {
+          const txt = edits[l.id] ?? groupFirstMessage(l);
+          const wa = `https://wa.me/${l.phone}?text=${encodeURIComponent(txt)}`;
+          return (
+            <div style={{ marginBottom: 10 }}>
+              <div style={{ fontSize: 13, fontWeight: 700, marginBottom: 6 }}>1. הודעה ראשונה בפרטי (שיידע מי את), ואז לצרף לקבוצה:</div>
+              <textarea value={txt} onChange={(e) => setEdits((m) => ({ ...m, [l.id]: e.target.value }))} rows={Math.min(12, txt.split('\n').length + 1)}
+                style={{ width: '100%', resize: 'vertical', fontFamily: 'inherit', fontSize: 14, lineHeight: 1.6, background: ceo.bg, border: `1px solid ${ceo.borderSoft}`, borderRadius: 10, padding: '10px 12px', direction: 'rtl', color: 'inherit', boxSizing: 'border-box' }} />
+              <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: 8 }}>
+                <a href={wa} target="_blank" rel="noreferrer" onClick={() => setOpened((m) => ({ ...m, [l.id]: true }))} style={btn('#25D366', '#fff')}>💬 לפתוח ווטסאפ עם ההודעה</a>
+                <button disabled={busy === l.id} onClick={() => act(l, 'sent')} style={btn(opened[l.id] ? ceo.accent : 'transparent', opened[l.id] ? '#fff' : ceo.textSecondary, opened[l.id] ? undefined : ceo.border)}>{busy === l.id ? 'מעדכן…' : '✓ נשלח'}</button>
+              </div>
+            </div>
+          );
+        })()}
+        {l.touches > 0 && <div style={{ fontSize: 13, fontWeight: 700, marginBottom: 6 }}>{l.touches === 0 ? '' : '2. לצרף לקבוצה ולסמן:'}</div>}
         <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
           <button disabled={busy === l.id} onClick={async () => { await addedToGroup(l.id); setLeads((cur) => (cur || []).filter((x) => x.id !== l.id)); }} style={btn(ceo.success, '#fff')}>{busy === l.id ? 'מעדכן…' : '✓ הצטרף לקבוצה'}</button>
           <button disabled={busy === l.id} onClick={() => act(l, 'replied')} style={btn('transparent', ceo.success, ceo.success)}>💬 כתב לי</button>
@@ -312,8 +345,8 @@ export default function NewLeadsPage() {
       </details>
       {groupOnly && (
         <div style={{ background: ceo.surface, border: `1px solid ${ceo.accent}`, borderRadius: 14, padding: '14px 18px', marginBottom: 14, fontSize: 13.5, color: ceo.textSecondary, lineHeight: 1.75 }}>
-          <div style={{ fontSize: 15, fontWeight: 800, color: ceo.textPrimary, marginBottom: 4 }}>מצב קבוצה בלבד - בלי הודעות פרטיות</div>
-          בפרטי עונים רק למי שכתב לך קודם. המטרה מכל ליד: הרשמה לחודש ב-₪1, ואם לא - הפעלת התראות באתר.
+          <div style={{ fontSize: 15, fontWeight: 800, color: ceo.textPrimary, marginBottom: 4 }}>ליד חדש: הודעה אחת בפרטי, ואז לקבוצה</div>
+          לכל ליד חדש הודעה ראשונה אחת בפרטי (מוכנה בכרטיס), ואז מצרפים אותו לקבוצת &quot;מדברים עסקאות&quot; - ומשם הכול ממשיך דרך הקבוצה והאתר. בלי הודעות המשך בפרטי. המטרה: הרשמה לחודש ב-₪1, ואם לא - הפעלת התראות באתר.
           <br />הרשימה נקראת ממאנדיי - רק מי שבקבוצת &quot;לידים חדשים&quot;. הצטרף לווטסאפ - &quot;✓ הצטרף לקבוצה&quot; (עובר ל&quot;בווטאפ אבל לא מנוי&quot;). לא רלוונטי - עובר ל&quot;לידים לא רלוונטים&quot;. העברת כרטיסים במאנדיי בעצמך? &quot;🔄 סנכרון עם מאנדיי&quot; מרענן את הרשימה.
           <div style={{ marginTop: 10 }}><button onClick={() => { setLeads(null); load(); }} style={btn(ceo.accent, '#fff')}>🔄 סנכרון עם מאנדיי</button></div>
         </div>
