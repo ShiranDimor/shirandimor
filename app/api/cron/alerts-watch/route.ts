@@ -5,8 +5,8 @@ import { sendPushToAdmins } from '@/lib/webPush';
 export const dynamic = 'force-dynamic';
 
 // שירן (13.12): "תשלח לי עדכון כל פעם שמישהו מדליק התראות עד שנגיע ליעד במקום שאני אכנס לבדוק כל הזמן".
-// כל 5 דקות: סופר מי שהפעיל התראות ואינו מנוי (אותו חישוב כמו lead_push בבורד), ועל כל אחד חדש - התראה אחת
-// לטלפון שלה עם השם (אם השאיר) והמונה מול היעד. כשמגיעים ליעד - התראה אחת אחרונה ומפסיק.
+// פעם בשעה (שירן 13.12): סופר מי שהפעיל התראות ואינו מנוי (אותו חישוב כמו lead_push בבורד), ואם יש חדשים - עדכון אחד מרוכז
+// לטלפון שלה עם השמות (אם השאירו) והמונה מול היעד. כשמגיעים ליעד - התראה אחת אחרונה ומפסיק.
 const SEEN = 'alerts-watch-seen';
 const DONE = 'alerts-watch-goal-reached';
 
@@ -48,18 +48,17 @@ export async function GET(request: Request) {
   const seenSet = new Set(seen);
   const fresh = [...current.keys()].filter((k) => !seenSet.has(k));
   const count = current.size;
-  let i = 0;
-  for (const k of fresh) {
-    i++;
-    const name = current.get(k);
-    const n = count - fresh.length + i;
+  // שירן (13.12): פעם בשעה, ורק אם יש מישהו חדש - עדכון אחד מרוכז
+  if (fresh.length) {
+    const names = fresh.map((k) => current.get(k)).filter(Boolean) as string[];
+    const who = names.length ? `${names.slice(0, 4).join(', ')}${fresh.length > names.length ? ` ועוד ${fresh.length - names.length} בלי שם` : ''}` : `${fresh.length} בלי שם`;
     try {
       await sendPushToAdmins({
-        title: `🔔 עוד מישהו הפעיל התראות (${n}/${goal})`,
-        body: `${name ? `התראות הופעלו אצל ${name}.` : 'התראות הופעלו (בלי שם).'} ${n >= goal ? 'הגענו ליעד! 🎉' : `נשארו עוד ${goal - n} עד היעד.`}`,
+        title: `🔔 ${fresh.length === 1 ? 'עוד אחד הפעיל' : `עוד ${fresh.length} הפעילו`} התראות (${count}/${goal})`,
+        body: `${who}. ${count >= goal ? 'הגענו ליעד! 🎉' : `נשארו עוד ${goal - count} עד היעד.`}`,
         url: '/admin',
-      }, 'announcement', `alerts-watch:${k.slice(-40)}`);
-    } catch { /* ננסה בפעם הבאה רק על מי שעוד לא נשמר */ }
+      }, 'announcement', `alerts-watch:${now.slice(0, 13)}`);
+    } catch { /* העדכון יחכה לשעה הבאה */ return NextResponse.json({ ok: false, error: 'push_failed' }); }
   }
   await save([...new Set([...seen, ...current.keys()])]);
   if (count >= goal) await supabaseAdmin.from('admin_kv').upsert({ key: DONE, value: now, updated_at: now });
