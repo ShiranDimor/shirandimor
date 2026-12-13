@@ -4,6 +4,7 @@ on:
     branches: ['reel-diag/**']
 permissions:
   contents: write
+  id-token: write
 jobs:
   diag:
     if: "!contains(github.event.head_commit.message, 'diag-out')"
@@ -14,4 +15,4 @@ jobs:
       - run: bash diag.sh > diag-out.txt 2>&1 || true
       - run: |
           git config user.name diag; git config user.email diag@users.noreply.github.com
-          git add diag-out.txt; git commit -qm diag-out; git push -q origin HEAD:${GITHUB_REF_NAME}
+          git add diag-out.txt sheets; git commit -qm diag-out; git push -q origin HEAD:${GITHUB_REF_NAME}
