@@ -293,13 +293,15 @@ export default function SubscribePage() {
       {/* יציאה רכה למי שעוד לא מוכנים לשלם (11.12): עד עכשיו מי שלא לחץ על ₪1 פשוט עזב ולא נשאר שום
           קשר. במסלול התחנה הראשונה פתוחה, ומתחנה 2 משאירים שם ונייד (path_lead) - ליד במקום אובדן.
           בכוונה קטן ומתחת לכרטיס התשלום, כדי לא להתחרות בכפתור הראשי */}
-      {!fromForm && !showRepeatNotice && (
+      {/* יציאה רכה (שירן 13.12: "המטרה - ₪1, ואם לא אז שיפעילו לפחות התראות"): מי שלא משלם עכשיו מפעיל
+          התראות בחינם - מקבל הודעה על כל עסקה חדשה, ונפתח לו מסלול הסוחר. גם למי שהגיע מטופס הלידים */}
+      {!showRepeatNotice && (
         <Link
-          href="/path"
-          onClick={() => trackFunnelEvent('subscribe_path_click')}
+          href="/alerts?source=subscribe_exit"
+          onClick={() => trackFunnelEvent('subscribe_alerts_click')}
           style={{ display: 'block', textAlign: 'center', fontSize: '13px', color: 'var(--text-secondary)', textDecoration: 'none', margin: '4px 0 16px' }}
         >
-          עוד לא בטוחים? אפשר להתחיל בחינם ב<strong style={{ color: 'var(--lavender)' }}>מסלול הסוחר</strong>, בלי כרטיס אשראי ←
+          לא עכשיו? <strong style={{ color: 'var(--lavender)' }}>להפעיל התראות בחינם</strong> - הודעה לטלפון על כל עסקה חדשה, ומסלול הסוחר נפתח ←
         </Link>
       )}
 
