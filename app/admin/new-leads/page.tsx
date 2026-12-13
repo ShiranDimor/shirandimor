@@ -347,7 +347,7 @@ export default function NewLeadsPage() {
         <div style={{ background: ceo.surface, border: `1px solid ${ceo.accent}`, borderRadius: 14, padding: '14px 18px', marginBottom: 14, fontSize: 13.5, color: ceo.textSecondary, lineHeight: 1.75 }}>
           <div style={{ fontSize: 15, fontWeight: 800, color: ceo.textPrimary, marginBottom: 4 }}>ליד חדש: הודעה אחת בפרטי, ואז לקבוצה</div>
           לכל ליד חדש הודעה ראשונה אחת בפרטי (מוכנה בכרטיס), ואז מצרפים אותו לקבוצת &quot;מדברים עסקאות&quot; - ומשם הכול ממשיך דרך הקבוצה והאתר. בלי הודעות המשך בפרטי. המטרה: הרשמה לחודש ב-₪1, ואם לא - הפעלת התראות באתר.
-          <br />הרשימה נקראת ממאנדיי - רק מי שבקבוצת &quot;לידים חדשים&quot;. הצטרף לווטסאפ - &quot;✓ הצטרף לקבוצה&quot; (עובר ל&quot;בווטאפ אבל לא מנוי&quot;). לא רלוונטי - עובר ל&quot;לידים לא רלוונטים&quot;. העברת כרטיסים במאנדיי בעצמך? &quot;🔄 סנכרון עם מאנדיי&quot; מרענן את הרשימה.
+          <br />הרשימה נקראת ממאנדיי - רק מי שבקבוצת &quot;לידים חדשים&quot;. הצטרף לווטסאפ - &quot;✓ הצטרף לקבוצה&quot; (עובר ל&quot;בווטאפ אבל לא מנוי&quot;). לא רלוונטי - עובר ל&quot;לידים לא רלוונטים&quot;. העברת כרטיסים במאנדיי בעצמך? הכפתור למטה מרענן את הרשימה.
           <div style={{ marginTop: 10 }}><button onClick={() => { setLeads(null); load(); }} style={btn(ceo.accent, '#fff')}>🔄 סנכרון עם מאנדיי</button></div>
         </div>
       )}
