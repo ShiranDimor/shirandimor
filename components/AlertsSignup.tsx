@@ -35,6 +35,22 @@ const box: React.CSSProperties = { fontSize: 14.5, lineHeight: 1.75, background:
 
 const LS_KEY = 'sd_alerts_lead';
 
+// סמלים כמו שהם נראים באייפון - שיזהו מה לחפש על המסך
+function ShareIcon() {
+  return (
+    <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#0A84FF" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+      <path d="M12 3v12" /><path d="M8 7l4-4 4 4" /><path d="M6 11H5a1 1 0 0 0-1 1v8a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-8a1 1 0 0 0-1-1h-1" />
+    </svg>
+  );
+}
+function AddIcon() {
+  return (
+    <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden>
+      <rect x="4" y="4" width="16" height="16" rx="4" /><path d="M12 8v8M8 12h8" />
+    </svg>
+  );
+}
+
 // טפסים אחרים באתר (שער הספרייה, הרשמה ללייב, מסלול הסוחר) שומרים כאן שם ונייד, כדי שכרטיס ההתראות
 // לא יבקש אותם שוב - לחיצה אחת ומפעילים
 export function rememberAlertsLead(name: string, phone: string) {
@@ -53,6 +69,7 @@ export default function AlertsSignup({ compact = false }: { compact?: boolean })
   const [busy, setBusy] = useState(false);
   const [copied, setCopied] = useState(false);
   const [android, setAndroid] = useState(false);
+  const [iosChrome, setIosChrome] = useState(false);
   const [member, setMember] = useState(false);
   const [token, setToken] = useState<string | null>(null);
   // באייפון/בתוך אפליקציה: האם כבר השאירו שם ונייד (אז מציגים ישר את ההוראות)
@@ -62,6 +79,7 @@ export default function AlertsSignup({ compact = false }: { compact?: boolean })
     const ua = navigator.userAgent || '';
     const isIos = /iPad|iPhone|iPod/.test(ua);
     setAndroid(/Android/i.test(ua));
+    setIosChrome(isIos && /CriOS/i.test(ua));
     const standalone = window.matchMedia('(display-mode: standalone)').matches || (navigator as unknown as { standalone?: boolean }).standalone;
     const inApp = /FBAN|FBAV|FB_IAB|Instagram|WhatsApp|Line\/|; wv\)/i.test(ua);
     try {
@@ -170,6 +188,16 @@ export default function AlertsSignup({ compact = false }: { compact?: boolean })
     }).catch(() => { setErr('הדפדפן לא אפשר לבקש הרשאה - כדאי לנסות שוב'); setBusy(false); });
   }
 
+  // 13.12: כפתור אחד שפותח ישר בדפדפן הרגיל, במקום הוראות. אנדרואיד: intent לכרום. אייפון: x-safari-https
+  // (נתמך מ-iOS 17). אם לא נפתח - נשארים עם העתקת הקישור
+  function openInBrowser() {
+    trackFunnelEvent('alerts_open_browser_click');
+    const path = window.location.host + '/alerts' + (window.location.search || '');
+    window.location.href = android
+      ? `intent://${path}#Intent;scheme=https;package=com.android.chrome;S.browser_fallback_url=${encodeURIComponent('https://' + path)};end`
+      : `x-safari-https://${path}`;
+  }
+
   async function copyLink() {
     const url = 'https://www.shirandimor.com/alerts';
     try { await navigator.clipboard.writeText(url); setCopied(true); } catch { setCopied(false); }
@@ -254,24 +282,34 @@ export default function AlertsSignup({ compact = false }: { compact?: boolean })
 
           {env === 'inapp' && !needDetailsFirst && (
             <div style={box}>
-              <b>{member ? '' : 'נשמר ✓ '}הקישור נפתח בתוך אפליקציה, ושם התראות לא עובדות.</b>
-              <div style={{ marginTop: 6 }}>
-                {android
-                  ? <>לוחצים על שלוש הנקודות ⋮ למעלה ← &quot;פתיחה בכרום&quot;.</>
-                  : <>לוחצים על הקישור ← &quot;פתיחה בספארי&quot; (או מעתיקים את הקישור ומדביקים בספארי).</>}
+              <b>{member ? '' : 'נשמר ✓ '}נשאר צעד אחד: לפתוח את העמוד בדפדפן הרגיל.</b>
+              <div style={{ marginTop: 4, fontSize: 13.5, color: 'var(--text-secondary)' }}>בתוך ווטסאפ, אינסטגרם או פייסבוק הטלפון לא מאפשר התראות.</div>
+              <button type="button" onClick={openInBrowser} className="btn-primary" style={{ width: '100%', marginTop: 10, fontSize: 17, padding: '14px' }}>{android ? 'לפתוח בכרום' : 'לפתוח בספארי'}</button>
+              <div style={{ marginTop: 10, fontSize: 13.5 }}>
+                לא נפתח? {android
+                  ? <>לוחצים על שלוש הנקודות <b>⋮</b> למעלה ← <b>&quot;פתיחה בכרום&quot;</b>.</>
+                  : <>לוחצים על סמל המצפן <b>🧭</b> או על <b>&quot;פתיחה בספארי&quot;</b>, או מעתיקים את הקישור ומדביקים בספארי:</>}
               </div>
-              <button type="button" onClick={copyLink} className="btn-primary" style={{ width: '100%', marginTop: 10 }}>{copied ? 'הקישור הועתק ✓ עכשיו להדביק בדפדפן' : 'להעתיק את הקישור'}</button>
+              <button type="button" onClick={copyLink} style={{ width: '100%', marginTop: 8, padding: '10px', borderRadius: 10, border: '1px solid var(--border-hairline-strong)', background: 'transparent', color: 'var(--text-primary)', fontFamily: 'inherit', fontSize: 14.5, cursor: 'pointer' }}>{copied ? 'הקישור הועתק ✓ עכשיו להדביק בדפדפן' : 'להעתיק את הקישור'}</button>
             </div>
           )}
 
           {env === 'ios-install' && !needDetailsFirst && (
             <div style={box}>
               <b>{member ? '' : 'נשמר ✓ '}באייפון אפל מאפשרת התראות רק מהמסך הבית. עושים את זה פעם אחת:</b>
-              <ol style={{ margin: '8px 0 0', paddingInlineStart: 20 }}>
-                <li>לוחצים למטה על כפתור השיתוף <span aria-hidden>⬆️</span> (ריבוע עם חץ)</li>
-                <li>גוללים ובוחרים <b>&quot;הוספה למסך הבית&quot;</b> ← &quot;הוסף&quot;</li>
-                <li>פותחים את האייקון החדש של שירן דימור במסך הבית - נפתח ישר עמוד ההפעלה, ולוחצים &quot;להפעיל התראות&quot;</li>
-              </ol>
+              <div style={{ display: 'grid', gap: 10, marginTop: 10 }}>
+                {[
+                  { n: 1, icon: <ShareIcon />, text: <>לוחצים על כפתור השיתוף <b>{iosChrome ? 'למעלה, ליד הכתובת' : 'בפס התחתון'}</b> (ריבוע עם חץ למעלה)</> },
+                  { n: 2, icon: <AddIcon />, text: <>גוללים קצת למטה ובוחרים <b>&quot;הוספה למסך הבית&quot;</b>, ואז <b>&quot;הוסף&quot;</b></> },
+                  { n: 3, icon: <span style={{ fontSize: 22 }} aria-hidden>🔔</span>, text: <>פותחים את האייקון <b>&quot;שירן דימור&quot;</b> שנוסף למסך הבית - העמוד הזה נפתח, ולוחצים <b>&quot;להפעיל התראות&quot;</b></> },
+                ].map((st) => (
+                  <div key={st.n} style={{ display: 'flex', gap: 10, alignItems: 'center', border: '1px solid var(--border-hairline-strong)', borderRadius: 10, padding: '10px 12px' }}>
+                    <div style={{ flex: '0 0 28px', height: 28, borderRadius: 999, background: 'rgba(255,45,120,0.18)', color: 'var(--text-primary)', fontWeight: 800, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>{st.n}</div>
+                    <div style={{ flex: '0 0 30px', display: 'flex', justifyContent: 'center' }}>{st.icon}</div>
+                    <div style={{ fontSize: 14.5, lineHeight: 1.6 }}>{st.text}</div>
+                  </div>
+                ))}
+              </div>
               <div style={{ fontSize: 13, color: 'var(--text-tertiary)', marginTop: 8 }}>לא רואים את כפתור השיתוף? כנראה שהקישור נפתח בתוך ווטסאפ - לוחצים על סמל המצפן או &quot;פתיחה בספארי&quot;.</div>
             </div>
           )}
