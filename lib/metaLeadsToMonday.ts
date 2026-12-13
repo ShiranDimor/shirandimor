@@ -61,11 +61,12 @@ export async function syncMetaLeadsToMonday(dryRun = false) {
   const forms = new Map<string, { name: string; questions: { key: string; label: string; options: Map<string, string> }[] }>();
   const leads: (Lead & { formId: string })[] = [];
   // מלבד הטפסים הקבועים - כל טופס פעיל בעמוד ששמו מתחיל ב"מדברים עסקאות ₪1" (כשמשכפלים טופס
-  // לשינוי, למשל מסך הסיום ב-26.11, הוא מקבל מזהה חדש - וכך הוא נקלט אוטומטית בלי לעדכן הגדרות)
+  // לשינוי, למשל מסך הסיום ב-26.11, הוא מקבל מזהה חדש - וכך הוא נקלט אוטומטית בלי לעדכן הגדרות).
+  // מ-13.12 גם "קמפיין לידים שירן..." - עריכת הטופס במודעה המנצחת (מסך סיום ₪1) יצרה גרסה חדשה עם מזהה חדש
   const formIds = new Set(FORM_IDS);
   try {
     const list = await graph(`${process.env.META_PAGE_ID}/leadgen_forms?fields=id,name,status&limit=50`, token);
-    for (const f of list.data || []) if (f.status === 'ACTIVE' && String(f.name || '').startsWith('מדברים עסקאות ₪1')) formIds.add(f.id);
+    for (const f of list.data || []) if (f.status === 'ACTIVE' && /^(מדברים עסקאות ₪1|קמפיין לידים שירן)/.test(String(f.name || ''))) formIds.add(f.id);
   } catch { /* נשארים עם הרשימה הקבועה */ }
   for (const formId of formIds) {
     const f = await graph(`${formId}?fields=name,questions`, token);
