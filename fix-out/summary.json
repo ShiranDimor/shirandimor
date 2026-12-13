@@ -1,0 +1,190 @@
+[
+ {
+  "id": "4229cc44-9df9-4c81-9cb4-8dbd2c128c81",
+  "flags": [
+   "--screen"
+  ],
+  "before_still": 1.9,
+  "after_still": 0.0,
+  "pass": true,
+  "fails": [],
+  "finalize": {
+   "ok": true,
+   "url": "https://vpkujbccfqevylsdpbyh.supabase.co/storage/v1/object/public/marketing-media/reels/4229cc44-9df9-4c81-9cb4-8dbd2c128c81-m1797179727306.mp4"
+  }
+ },
+ {
+  "id": "cfb3183f-3b5d-41c4-8449-7ff99c0799a1",
+  "flags": [
+   "--graphic",
+   "--short"
+  ],
+  "before_still": 2.6,
+  "after_still": 0.0,
+  "pass": true,
+  "fails": [],
+  "finalize": {
+   "ok": true,
+   "url": "https://vpkujbccfqevylsdpbyh.supabase.co/storage/v1/object/public/marketing-media/reels/cfb3183f-3b5d-41c4-8449-7ff99c0799a1-m1797179746452.mp4"
+  }
+ },
+ {
+  "id": "fc6c2ad1-1cbf-4150-9bf9-f710f40af79e",
+  "flags": [
+   "--screen"
+  ],
+  "before_still": 1.67,
+  "after_still": 0.0,
+  "pass": true,
+  "fails": [],
+  "finalize": {
+   "ok": true,
+   "url": "https://vpkujbccfqevylsdpbyh.supabase.co/storage/v1/object/public/marketing-media/reels/fc6c2ad1-1cbf-4150-9bf9-f710f40af79e-m1797179774861.mp4"
+  }
+ },
+ {
+  "id": "6ba57937-fe3f-4b61-9e0f-faa0dc36a79c",
+  "flags": [
+   "--graphic",
+   "--short"
+  ],
+  "before_still": 2.6,
+  "after_still": 0.0,
+  "pass": true,
+  "fails": [],
+  "finalize": {
+   "ok": true,
+   "url": "https://vpkujbccfqevylsdpbyh.supabase.co/storage/v1/object/public/marketing-media/reels/6ba57937-fe3f-4b61-9e0f-faa0dc36a79c-m1797179794112.mp4"
+  }
+ },
+ {
+  "id": "30d0ca71-225d-4ce8-ab4b-34acba69b194",
+  "flags": [
+   "--screen"
+  ],
+  "before_still": 2.6,
+  "after_still": 0.0,
+  "pass": true,
+  "fails": [],
+  "finalize": {
+   "ok": true,
+   "url": "https://vpkujbccfqevylsdpbyh.supabase.co/storage/v1/object/public/marketing-media/reels/30d0ca71-225d-4ce8-ab4b-34acba69b194-m1797179818784.mp4"
+  }
+ },
+ {
+  "id": "56de23a3-8659-41cc-9b9b-cece34765c6d",
+  "flags": [
+   "--graphic",
+   "--short"
+  ],
+  "before_still": 2.6,
+  "after_still": 0.0,
+  "pass": true,
+  "fails": [],
+  "finalize": {
+   "ok": true,
+   "url": "https://vpkujbccfqevylsdpbyh.supabase.co/storage/v1/object/public/marketing-media/reels/56de23a3-8659-41cc-9b9b-cece34765c6d-m1797179836327.mp4"
+  }
+ },
+ {
+  "id": "19fedcf2-b2b9-4ad2-b85b-b338276dc66e",
+  "flags": [
+   "--screen"
+  ],
+  "before_still": 2.6,
+  "after_still": 0.0,
+  "pass": true,
+  "fails": [],
+  "finalize": {
+   "ok": true,
+   "url": "https://vpkujbccfqevylsdpbyh.supabase.co/storage/v1/object/public/marketing-media/reels/19fedcf2-b2b9-4ad2-b85b-b338276dc66e-m1797179861813.mp4"
+  }
+ },
+ {
+  "id": "aed5fd90-6063-41db-8a45-f6408a8bdab3",
+  "flags": [
+   "--graphic",
+   "--short"
+  ],
+  "before_still": 2.6,
+  "after_still": 0.0,
+  "pass": true,
+  "fails": [],
+  "finalize": {
+   "ok": true,
+   "url": "https://vpkujbccfqevylsdpbyh.supabase.co/storage/v1/object/public/marketing-media/reels/aed5fd90-6063-41db-8a45-f6408a8bdab3-m1797179878868.mp4"
+  }
+ },
+ {
+  "id": "f575ce80-ca50-4cb9-805f-5479f86abfb3",
+  "flags": [
+   "--screen"
+  ],
+  "before_still": 2.6,
+  "after_still": 0.0,
+  "pass": true,
+  "fails": [],
+  "finalize": {
+   "ok": true,
+   "url": "https://vpkujbccfqevylsdpbyh.supabase.co/storage/v1/object/public/marketing-media/reels/f575ce80-ca50-4cb9-805f-5479f86abfb3-m1797179905087.mp4"
+  }
+ },
+ {
+  "id": "6cdb02e6-84f2-4063-a431-93bb89560527",
+  "flags": [
+   "--graphic",
+   "--short"
+  ],
+  "before_still": 2.6,
+  "after_still": 0.0,
+  "pass": true,
+  "fails": [],
+  "finalize": {
+   "ok": true,
+   "url": "https://vpkujbccfqevylsdpbyh.supabase.co/storage/v1/object/public/marketing-media/reels/6cdb02e6-84f2-4063-a431-93bb89560527-m1797179923802.mp4"
+  }
+ },
+ {
+  "id": "cd208c5a-a851-4f22-b544-ee5d4824dd0d",
+  "flags": [
+   "--screen"
+  ],
+  "before_still": 2.6,
+  "after_still": 0.0,
+  "pass": true,
+  "fails": [],
+  "finalize": {
+   "ok": true,
+   "url": "https://vpkujbccfqevylsdpbyh.supabase.co/storage/v1/object/public/marketing-media/reels/cd208c5a-a851-4f22-b544-ee5d4824dd0d-m1797179952349.mp4"
+  }
+ },
+ {
+  "id": "c8e50cfe-7410-431b-ae27-6e7c926b5558",
+  "flags": [
+   "--graphic",
+   "--short"
+  ],
+  "before_still": 2.6,
+  "after_still": 0.0,
+  "pass": true,
+  "fails": [],
+  "finalize": {
+   "ok": true,
+   "url": "https://vpkujbccfqevylsdpbyh.supabase.co/storage/v1/object/public/marketing-media/reels/c8e50cfe-7410-431b-ae27-6e7c926b5558-m1797179970161.mp4"
+  }
+ },
+ {
+  "id": "59679636-6abb-4e34-a23c-f5c99f9ea0b9",
+  "flags": [
+   "--screen"
+  ],
+  "before_still": 2.6,
+  "after_still": 0.0,
+  "pass": true,
+  "fails": [],
+  "finalize": {
+   "ok": true,
+   "url": "https://vpkujbccfqevylsdpbyh.supabase.co/storage/v1/object/public/marketing-media/reels/59679636-6abb-4e34-a23c-f5c99f9ea0b9-m1797179995163.mp4"
+  }
+ }
+]
