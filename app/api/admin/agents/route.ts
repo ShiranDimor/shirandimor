@@ -18,10 +18,12 @@ export async function GET(request: Request) {
     supabaseAdmin.from('agent_notes').select('id, agent_key, kind, text, status, result, created_at, updated_at').order('created_at', { ascending: false }).limit(300),
   ]);
   const runsBy = new Map<string, any[]>();
-  (runs.data || []).forEach((r: any) => { const a = runsBy.get(r.agent_key) || []; if (a.length < 5) a.push(r); runsBy.set(r.agent_key, a); });
+  (runs.data || []).forEach((r: any) => { const a = runsBy.get(r.agent_key) || []; a.push(r); runsBy.set(r.agent_key, a); });
+  const runsOf = (a: (typeof AGENTS)[number]) => (a.runKey ? [a.runKey, ...(a.alsoRuns || [])] : [])
+    .flatMap((k) => runsBy.get(k) || []).sort((x: any, y: any) => (x.ran_at < y.ran_at ? 1 : -1)).slice(0, 5);
   const notesBy = new Map<string, any[]>();
   (notes.data || []).forEach((n: any) => { const a = notesBy.get(n.agent_key) || []; a.push(n); notesBy.set(n.agent_key, a); });
-  return NextResponse.json({ agents: AGENTS.map((a) => ({ ...a, runs: a.runKey ? runsBy.get(a.runKey) || [] : [], notes: notesBy.get(a.key) || [] })), allNotes: notesBy.get('all') || [] });
+  return NextResponse.json({ agents: AGENTS.map((a) => ({ ...a, runs: runsOf(a), notes: notesBy.get(a.key) || [] })), allNotes: notesBy.get('all') || [] });
 }
 
 const KIND_LABEL: Record<string, string> = { note: 'הערה', add: 'להוסיף', remove: 'להוריד', pause: 'להשהות' };
@@ -37,7 +39,7 @@ export async function POST(request: Request) {
     const { data: note, error } = await supabaseAdmin.from('agent_notes').insert({ agent_key: 'all', kind: 'note', text: clean }).select('id').single();
     if (error || !note) return NextResponse.json({ error: 'השמירה נכשלה' }, { status: 500 });
     const { data: area } = await supabaseAdmin.from('business_areas').select('id').eq('name', 'תפעול וטכנולוגיה').maybeSingle();
-    const list = AGENTS.map((a) => `- ${a.name}${a.runKey ? ` (agent_runs.agent_key=${a.runKey})` : ''}`).join('\n');
+    const list = AGENTS.map((a) => `- ${a.name}${a.runKey ? ` (agent_runs.agent_key in ${[a.runKey, ...(a.alsoRuns || [])].join(', ')})` : ''}`).join('\n');
     const { data: task } = await supabaseAdmin.from('tasks').insert({
       title: `כל הסוכנים: ${clean.slice(0, 90)}`,
       description: `שירן כתבה לכל הצוות: ${clean}\n\nלעבור על כל סוכן ברשימה, לבדוק את הריצות שלו מהשבוע האחרון (agent_runs), ההערות הפתוחות שלו (agent_notes) וההוראות שלו (משימה מתוזמנת / קוד), וליישם את הבקשה בכל אחד מהם. לא לשנות כללים קשיחים (ווטסאפ, כסף, הסר, אישורי מיילים).\n\n${list}\n\nבסוף: update agent_notes set status='applied', result='<שורה קצרה: מה השתפר אצל כל סוכן>', updated_at=now() where id=${note.id};`,

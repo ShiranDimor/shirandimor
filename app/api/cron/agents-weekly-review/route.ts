@@ -25,7 +25,11 @@ export async function GET(request: Request) {
 
   const { data: note, error } = await supabaseAdmin.from('agent_notes').insert({ agent_key: 'all', kind: 'note', text: TEXT }).select('id').single();
   if (error || !note) return NextResponse.json({ error: 'note_failed', detail: error?.message }, { status: 500 });
-  const list = AGENTS.map((a) => `- ${a.name}${a.runKey ? ` (agent_runs.agent_key=${a.runKey}${failed.get(a.runKey) ? `, ${failed.get(a.runKey)} ריצות לא תקינות השבוע` : ''})` : ''}`).join('\n');
+  const list = AGENTS.map((a) => {
+    const keys = a.runKey ? [a.runKey, ...(a.alsoRuns || [])] : [];
+    const bad = keys.reduce((n, k) => n + (failed.get(k) || 0), 0);
+    return `- ${a.name}${keys.length ? ` (agent_runs.agent_key in ${keys.join(', ')}${bad ? `, ${bad} ריצות לא תקינות השבוע` : ''})` : ''}`;
+  }).join('\n');
   const { data: area } = await supabaseAdmin.from('business_areas').select('id').eq('name', 'תפעול וטכנולוגיה').maybeSingle();
   const { data: task } = await supabaseAdmin.from('tasks').insert({
     title: 'בדיקה שבועית של כל הצוות - לבדוק ולשפר',
