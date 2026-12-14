@@ -15,7 +15,7 @@ type Note = { id: number; kind: string; text: string; status: string; result: st
 type Agent = AgentDef & { runs: Run[]; notes: Note[] };
 
 // שירן 14.12: "תעצב את זה אולי בעיגולים עם צבעים" - כל סוכן עיגול בצבע המחלקה, טבעת = 5 הריצות האחרונות
-const ICON: Record<string, string> = { swing_scanner: '📈', retention: '💗', monday_sync: '🔄', daily_review: '🧭', claude_tasks: '⚡', qa: '🛡️', receipts: '🧾', lessons: '📚', dor: '💬', social: '📱', content: '☀️', live_reels: '🎬', comments: '✉️', areas: '🗺️', lives_agent: '🎙️', competitors: '🔭', measurement: '📏', campaigns: '🎯', email_campaigns: '📧', weekly_calendar: '🗓️' };
+const ICON: Record<string, string> = { swing_scanner: '📈', retention: '💗', monday_sync: '🔄', daily_review: '🧭', claude_tasks: '⚡', qa: '🛡️', receipts: '🧾', lessons: '📚', dor: '💬', social: '📱', content: '☀️', live_reels: '🎬', comments: '✉️', areas: '🗺️', lives_agent: '🎙️', competitors: '🔭', measurement: '📏', campaigns: '🎯', email_campaigns: '📧', weekly_calendar: '🗓️', mentoring: '🎓' };
 const DEPT_C: Record<string, [string, string]> = { 'מנויים ושימור': ['#FF5C9A', '#E0186A'], 'שיווק ותוכן': ['#9B7BFF', '#6D4AFF'], 'תפעול ושירות': ['#3CC8D8', '#1479B8'], 'מסחר': ['#FFC24B', '#E07A10'] };
 const RUN_C: Record<string, string> = { ok: '#12A150', warn: '#D97706', error: '#DC2626' };
 function ring(runs: { status: string }[]) {
