@@ -1,0 +1,57 @@
+[
+ {
+  "file": "/home/runner/work/shirandimor/shirandimor/reels-out/r1211_whosells.mp4",
+  "pass": true,
+  "fails": [],
+  "duration": 64.6,
+  "fps": 24.0,
+  "lead_in": 0.5,
+  "tail_quiet": false,
+  "freeze_runs": [],
+  "dup_per_sec": 0.0,
+  "jumps_per10s": 0.0,
+  "pop_in": [],
+  "still_open": 0.0,
+  "still_any": 0.0,
+  "graphic": true
+ },
+ {
+  "file": "/home/runner/work/shirandimor/shirandimor/reels-out/r1211_stop95.mp4",
+  "pass": false,
+  "fails": [
+   "משהו קופץ לתוך הפריים ב-1.2 השניות הראשונות [(0.98, 1.4)] - שהכותרת תופיע כבר בפריים הראשון, ואז scripts/reels/motion_open.py"
+  ],
+  "duration": 55.2,
+  "fps": 24.0,
+  "lead_in": 0.2,
+  "tail_quiet": true,
+  "freeze_runs": [],
+  "dup_per_sec": 0.0,
+  "jumps_per10s": 0.0,
+  "pop_in": [
+   [
+    0.98,
+    1.4
+   ]
+  ],
+  "still_open": 0.0,
+  "still_any": 0.0,
+  "graphic": true
+ },
+ {
+  "file": "/home/runner/work/shirandimor/shirandimor/reels-out/r1211_bottleneck.mp4",
+  "pass": true,
+  "fails": [],
+  "duration": 54.3,
+  "fps": 24.0,
+  "lead_in": 0.65,
+  "tail_quiet": true,
+  "freeze_runs": [],
+  "dup_per_sec": 0.0,
+  "jumps_per10s": 0.0,
+  "pop_in": [],
+  "still_open": 0.0,
+  "still_any": 0.0,
+  "graphic": true
+ }
+]
