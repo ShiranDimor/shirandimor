@@ -41,6 +41,9 @@ export async function POST(request: Request) {
       scheduled_at: sched.toISOString(), video_url: url, video_check: { ...check, file: `${slug}.mp4` }, video_checked_at: now,
     }).select('id').single();
     if (error) return NextResponse.json({ error: 'insert_failed', detail: error.message }, { status: 500 });
+    // שירן 14.12: "למה סוכן הרילסים עוד לא רץ?" - כל רילס שנכנס לסטודיו מדווח ללוח
+    await supabaseAdmin.from('agent_runs').insert({ agent_key: 'live_reels', status: 'ok', needs_shiran: false,
+      summary: `רילס חדש בסטודיו לאישור: "${hook.slice(0, 80)}" - עבר את כל הבדיקות (שוטף, בלי משתתפים, בלי מספר חשבון)` });
     return NextResponse.json({ ok: true, id: data.id });
   }
   return NextResponse.json({ error: 'bad_action' }, { status: 400 });
