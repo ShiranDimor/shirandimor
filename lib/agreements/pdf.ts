@@ -46,3 +46,32 @@ export async function renderPdf(html: string): Promise<Buffer> {
     await browser.close();
   }
 }
+
+// מצגת שיעור (סוכן הליווי האישי, 14.12): שקפים של 1920x1080, דף לכל שקף. הקבצים של מצגת Slides בנויים
+// משמאל לימין (הטקסט עצמו מימין לשמאל עם סימוני כיוון) - לכן dir=ltr במסמך
+export function deckPdfHtml(sectionsHtml: string, css: string) {
+  return `<!doctype html><html dir="ltr" lang="he"><head><meta charset="utf-8">
+<style>@import url('https://fonts.googleapis.com/css2?family=Rubik:wght@300..800&display=swap');
+@page{size:1920px 1080px;margin:0} html,body{margin:0;padding:0;background:#1A181C} body{counter-reset:page}
+section{width:1920px;height:1080px;position:relative;overflow:hidden;page-break-after:always;break-after:page}
+h1,h2,h3,p{margin:0} *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+${css}</style></head><body>${sectionsHtml}</body></html>`;
+}
+
+export async function renderDeckPdf(html: string): Promise<Buffer> {
+  const executablePath = await chromium.executablePath();
+  const fontsDir = path.join(os.tmpdir(), 'fonts');
+  await waitForFonts(fontsDir);
+  const browser = await puppeteer.launch({ args: chromium.args, executablePath, headless: true, env: { ...process.env, FONTCONFIG_PATH: fontsDir, HOME: os.tmpdir() } });
+  try {
+    const page = await browser.newPage();
+    await page.setViewport({ width: 1920, height: 1080 });
+    await page.setContent(html, { waitUntil: 'load' });
+    await new Promise((r) => setTimeout(r, 800));
+    await page.evaluate(() => document.fonts.ready);
+    const pdf = await page.pdf({ width: '1920px', height: '1080px', printBackground: true, margin: { top: '0', bottom: '0', left: '0', right: '0' } });
+    return Buffer.from(pdf);
+  } finally {
+    await browser.close();
+  }
+}
