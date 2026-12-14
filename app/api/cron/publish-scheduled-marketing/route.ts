@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { supabaseAdmin } from '@/lib/instantLogin';
 import { MAX_PUBLISH_ATTEMPTS, ensureVideoUploaded, publishMarketingPost, renderSlidesIfNeeded } from '@/lib/marketingPublisher';
+import { uploadNextShort } from '@/lib/youtubeShorts';
 
 export const maxDuration = 60;
 
@@ -112,5 +113,11 @@ export async function GET(request: Request) {
     }
   }
 
-  return NextResponse.json({ ok: true, published, rendered, importedVideos });
+  // 3. יוטיוב שורטס (תוכנית הצמיחה 14.12): רילס אחד שכבר פורסם באינסטגרם עולה גם ליוטיוב, אם נשאר זמן בסבב
+  let short = null;
+  if (Date.now() - startedAt < 30_000) {
+    short = await uploadNextShort().catch((e) => ({ id: '', error: e instanceof Error ? e.message : 'שגיאה' }));
+  }
+
+  return NextResponse.json({ ok: true, published, rendered, importedVideos, short });
 }
