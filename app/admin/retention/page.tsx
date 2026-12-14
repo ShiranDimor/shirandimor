@@ -1,5 +1,6 @@
 'use client';
 
+import { ACTIVATION_KIND_LABEL } from '@/lib/activationLabels';
 import { useEffect, useState } from 'react';
 import { supabase } from '@/lib/supabase';
 import CeoShell from '@/components/admin/ceo/CeoShell';
@@ -15,7 +16,7 @@ const LEVEL: Record<string, { label: string; color: string; bg: string }> = {
   orange: { label: 'לשים לב', color: ceo.warning, bg: 'rgba(180,83,9,0.10)' },
   green: { label: 'תקין', color: ceo.success, bg: ceo.successBg },
 };
-const KIND_LABEL: Record<string, string> = { after_losses: 'אחרי הפסדים', checkin: 'איך מרגיש לך', vanished: 'נעלם מהאתר', feedback: 'שאלה אישית' };
+const KIND_LABEL: Record<string, string> = { after_losses: 'אחרי הפסדים', checkin: 'איך מרגיש לך', vanished: 'נעלם מהאתר', feedback: 'שאלה אישית', ...ACTIVATION_KIND_LABEL };
 // "למה" בשפה קצרה - מה חסר כבר מופיע ב"מה עשה", אז כאן רק מה מדליק את הנורה
 const shortReason = (t: string) => t.startsWith('בחודש הראשון') ? 'מאחר בצעדי הפתיחה של החודש הראשון' : t;
 const Chip = ({ ok, children }: { ok: boolean; children: React.ReactNode }) => (

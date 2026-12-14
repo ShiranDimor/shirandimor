@@ -23,3 +23,18 @@ export async function sendRetentionMessage(userId: string, kind: RetentionKind, 
   }
   return { ok: true, pushed };
 }
+
+// מסלול ההפעלה למנויי ₪1 (שירן 14.12): הודעה אישית שנבנית מהנתונים של המנוי (מה בחר כחשוב לו, מה כבר עשה)
+// על הצעד הבא שחסר לו. אותו ערוץ כמו שאר הודעות השימור: הודעה באתר + התראה רק בשעות המותרות
+export async function sendCustomMemberMessage(userId: string, kind: string, m: { title: string; body: string; push: string; ctaLabel: string; ctaUrl: string }) {
+  const { data: row, error } = await supabaseAdmin.from('member_messages').insert({
+    user_id: userId, kind, title: m.title, body: m.body, cta_label: m.ctaLabel, cta_url: m.ctaUrl, is_test: false,
+  }).select('id').single();
+  if (error || !row) return { ok: false, error: error?.message || 'insert_failed' };
+  let pushed = false;
+  if (!isQuietNow()) {
+    const r = await sendPushToUser(userId, { title: m.title, body: m.push, url: `/message/${row.id}` });
+    pushed = (r as { sent?: number }).sent ? true : false;
+  }
+  return { ok: true, pushed };
+}

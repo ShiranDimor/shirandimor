@@ -3,6 +3,7 @@ import { supabaseAdmin } from '@/lib/instantLogin';
 import { sendRetentionMessage, type RetentionKind } from '@/lib/retentionMessages';
 import { isQuietNow } from '@/lib/quietHours';
 import { GOAL_LABEL } from '@/lib/memberGoals';
+import { runActivation } from '@/lib/activationTrack';
 
 // סוכן השימור (שירן 3.12): פעם ביום עובר על כל המנויים הפעילים - לא רק החדשים - ומחליט לכל אחד
 // ירוק / כתום / אדום, לפי מה שחשוב לו (השאלה "מה הכי חשוב לך") ולפי מה שהוא עושה בפועל.
@@ -188,6 +189,9 @@ export async function runRetentionAgent(opts: { dryRun?: boolean } = {}) {
     }
   }
 
+  // מסלול ההפעלה למנויי ₪1 (שירן 14.12) - אחרי הודעות השימור, כדי לא לשלוח שתי הודעות לאותו אדם באותו יום
+  const activation = await runActivation({ dryRun: opts.dryRun || !RETENTION_AUTO_SEND }).catch((e) => ({ line: `מסלול הפעלה: שגיאה - ${e instanceof Error ? e.message : 'לא ידוע'}`, plan: [], sent: 0 }));
+
   // משימות לשירן - רק לאדומים שהאתר לא מגיע אליהם בהתראות, בלי כפילויות (אותו אדם ב-14 הימים האחרונים), עד 4 בריצה
   let tasks = 0;
   if (!opts.dryRun && reds.length) {
@@ -220,11 +224,12 @@ export async function runRetentionAgent(opts: { dryRun?: boolean } = {}) {
   const counts = { green: statusRows.filter((r) => r.level === 'green').length, orange: statusRows.filter((r) => r.level === 'orange').length, red: reds.length };
   const answered = members.filter((m) => m.goals.length).length;
   const sentDetail = sent > 0 ? ` - ${sentNames.join(', ')}` : '';
-  const summary = `${members.length} מנויים: ${counts.green} ירוק · ${counts.orange} כתום · ${counts.red} אדום. ${RETENTION_AUTO_SEND ? `נשלחו ${sent} הודעות אישיות${sentDetail}${quiet && toSend.length ? ' (שעות שקטות - נדחה)' : ''}` : `${toSend.length} היו מקבלים הודעה (השליחה עוד כבויה)`}, ${tasks} משימות חדשות. ${answered} ענו "מה חשוב לי".`;
+  const summary = `${members.length} מנויים: ${counts.green} ירוק · ${counts.orange} כתום · ${counts.red} אדום. ${RETENTION_AUTO_SEND ? `נשלחו ${sent} הודעות אישיות${sentDetail}${quiet && toSend.length ? ' (שעות שקטות - נדחה)' : ''}` : `${toSend.length} היו מקבלים הודעה (השליחה עוד כבויה)`}, ${tasks} משימות חדשות. ${answered} ענו "מה חשוב לי". ${activation.line}`;
   if (!opts.dryRun) {
     await supabaseAdmin.from('agent_runs').insert({ agent_key: 'retention', status: 'ok', summary, needs_shiran: tasks > 0 });
   }
-  return { ok: true, summary, counts, sent, sentNames, tasks, planned: toSend.map((s) => ({ name: s.m.name, kind: s.kind })), lossStreak: streak.active };
+  return { ok: true, summary, counts, sent, sentNames, tasks, planned: toSend.map((s) => ({ name: s.m.name, kind: s.kind })), lossStreak: streak.active,
+    activation: activation.plan.map((p) => ({ name: p.name, kind: p.kind, title: p.message.title, body: p.message.body, cta: p.message.ctaUrl })) };
 }
 
 export { GOAL_LABEL };
