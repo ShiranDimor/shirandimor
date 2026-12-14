@@ -3,7 +3,9 @@
 # הפלט: reels-out/<name>.mp4 + reels-out/<name>.check.json
 # מפרט רילס: {"name", "title", "kicker", "cam":[w,h,x,y], "chart_x", "chart_w", "chart_y", "fps",
 #              "segments": [[a,b],...] (שניות בהקלטה, כל קטע מתחיל ~0.5 שנ' לפני המילה הראשונה ונגמר אחרי סוף משפט),
-#              "chunks": [[a,b,"כתובית"], ...] (שניות בהקלטה)}
+#              "chunks": [[a,b,"כתובית"], ...] (שניות בהקלטה),
+#              "layout": "cam" (ברירת מחדל: גרף + המצלמה שלה) | "chart" (14.12: בלי מצלמה - הגרף גדול עם zoom רציף, הקול שלה + כתוביות.
+#               לכל הקלטה שהמצלמה בה קופצת. chart_x/chart_w/chart_y = אזור הגרף בלבד, בלי משבצות משתתפים)}
 import json, os, subprocess, sys
 import numpy as np
 
@@ -106,10 +108,16 @@ for r in job['reels']:
     json.dump(spec, open(sp, 'w'), ensure_ascii=False)
     subprocess.run([sys.executable, f'{here}/compose3.py', sp], check=True)
     final = f'{OUT}/{name}.mp4'
-    subprocess.run([sys.executable, f'{here}/drop.py', f'{OUT}/raw_{name}.mp4', f'{OUT}/dr_{name}.mp4'], check=True)
-    # פתיחה בתנועה (13.12) - בלי רגע קפוא בפתיחה
-    subprocess.run([sys.executable, f'{here}/motion_open.py', f'{OUT}/dr_{name}.mp4', final], check=True)
-    chk = subprocess.run([sys.executable, f'{here}/check.py', final], capture_output=True, text=True).stdout.strip().splitlines()[-1]
+    if r.get('layout') == 'chart':
+        # בלי מצלמה אין מה ש-drop.py ינקה; התנועה הרציפה (zoom איטי על הגרף לכל האורך) מונעת "תקוע"
+        subprocess.run([sys.executable, f'{here}/kenburns.py', f'{OUT}/raw_{name}.mp4', final, '430', '880'], check=True)
+        flags = ['--screen']
+    else:
+        subprocess.run([sys.executable, f'{here}/drop.py', f'{OUT}/raw_{name}.mp4', f'{OUT}/dr_{name}.mp4'], check=True)
+        # פתיחה בתנועה (13.12) - בלי רגע קפוא בפתיחה
+        subprocess.run([sys.executable, f'{here}/motion_open.py', f'{OUT}/dr_{name}.mp4', final], check=True)
+        flags = []
+    chk = subprocess.run([sys.executable, f'{here}/check.py', final] + flags, capture_output=True, text=True).stdout.strip().splitlines()[-1]
     open(f'{OUT}/{name}.check.json', 'w').write(chk)
     summary.append(json.loads(chk))
     for f in parts + [pre, lst, f'{OUT}/raw_{name}.mp4', f'{OUT}/dr_{name}.mp4']:

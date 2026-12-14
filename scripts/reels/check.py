@@ -128,10 +128,28 @@ if _n2 > 6 and fps > 0:
     if still_open >= 0.4:
         fails.append(f'הפתיחה תקועה - {still_open} שנ\' בלי שום תנועה ב-2.5 השניות הראשונות (נראה כמו סרטון תקוע) - להריץ scripts/reels/motion_open.py ולבדוק שוב')
 
+# 3ה. תקוע באמצע (14.12): ברילסים מהקלטת OBS השקופית עמדה 3-7 שנ' בלי תנועה (רק הכתוביות התחלפו) - נראה תקוע לכל האורך.
+#     בכל סוג רילס: אין רגע של 1.5 שנ' ומעלה בלי תנועה בתמונה (כתוביות לא נחשבות - נמדד באזור שמעל הכתוביות)
+_raw3 = subprocess.run(['ffmpeg', '-v', 'error', '-i', f, '-vf', f'crop=iw:ih*0.62:0:ih*0.1,scale={_w2}:{_h2},format=gray', '-f', 'rawvideo', '-'], capture_output=True).stdout
+_n3 = len(_raw3) // (_w2 * _h2)
+still_any = 0.0
+if _n3 > 10 and fps > 0:
+    _g3 = np.frombuffer(_raw3[:_n3 * _w2 * _h2], np.uint8).reshape(_n3, _h2, _w2).astype(np.float32)
+    _k3 = max(1, int(round(fps / 10)))
+    run = best = 0
+    for i in range(_n3 - _k3):
+        if float(np.abs(_g3[i + _k3] - _g3[i]).mean()) < 0.05:
+            run += 1; best = max(best, run)
+        else:
+            run = 0
+    still_any = round((best + _k3) / fps, 2) if best else 0.0
+    if still_any >= 1.5:
+        fails.append(f'תמונה עומדת {still_any} שנ\' באמצע הרילס (נראה תקוע) - פורמט "chart" עם תנועה רציפה, או קטע אחר')
+
 if not short and dur < 40:
     fails.append(f'קצר מדי ללמד משהו ({dur:.0f} שנ\'; צריך 40-90)')
 if dur > 90:
     fails.append(f'ארוך מדי ({dur:.0f} שנ\'; עד 90)')
 
 print(json.dumps({'file': f, 'pass': not fails, 'fails': fails, 'duration': round(dur, 1), 'fps': round(fps, 2), 'lead_in': round(lead_in, 2),
-                  'tail_quiet': bool(tail_quiet), 'freeze_runs': [[float(t), int(n)] for t, n in runs_out[:10]], 'dup_per_sec': round(dup_per_sec, 2), 'jumps_per10s': round(jumps_per10, 1), 'pop_in': pop_in, 'still_open': still_open, 'graphic': graphic}, ensure_ascii=False))
+                  'tail_quiet': bool(tail_quiet), 'freeze_runs': [[float(t), int(n)] for t, n in runs_out[:10]], 'dup_per_sec': round(dup_per_sec, 2), 'jumps_per10s': round(jumps_per10, 1), 'pop_in': pop_in, 'still_open': still_open, 'still_any': still_any, 'graphic': graphic}, ensure_ascii=False))

@@ -9,10 +9,15 @@ from playwright.sync_api import sync_playwright
 OUT = os.environ.get('REELS_OUT', '/tmp/claude-0/rec/out')
 INK, PAPER, MUTE, RULE, PINK = '#1A181C', '#F3EFE8', '#9A949C', '#3A353D', '#FF2D78'
 FONTS = 'https://fonts.googleapis.com/css2?family=Frank+Ruhl+Libre:wght@700;900&family=Rubik:wght@400;500;600;700&display=swap'
-CHART_Y, CHART_H = 470, 400
-VIDEO_Y, VIDEO_H = 880, 420  # camera tile scaled to 1080 wide, under the chart
-
 spec = json.load(open(sys.argv[1]))
+# layout "chart" (14.12): בלי המצלמה (ב-Meet היא נקלטת בקפיצות) - הגרף גדול באמצע, והתנועה נוספת אחר כך ב-kenburns.py
+LAYOUT = spec.get('layout', 'cam')
+if LAYOUT == 'chart':
+    CHART_Y, CHART_H = 430, 880
+    VIDEO_Y, VIDEO_H = CHART_Y + CHART_H, 0
+else:
+    CHART_Y, CHART_H = 470, 400
+    VIDEO_Y, VIDEO_H = 880, 420  # camera tile scaled to 1080 wide, under the chart
 SRC = spec.get('src', '/tmp/claude-0/rec/live1211.mp4')
 CAM = spec.get('cam', [476, 207, 1443, 412])
 name = spec['name']
@@ -65,7 +70,12 @@ for k, (a, b) in enumerate(segments):
     parts.append(f'[1:a]atrim=start={a - base}:end={b - base},asetpts=PTS-STARTPTS[sa{k}]')
 parts.append(''.join(f'[sv{k}][sa{k}]' for k in range(len(segments))) + f'concat=n={len(segments)}:v=1:a=1[srcv][rawa]')
 parts.append('[rawa]loudnorm=I=-16:TP=-1.5:LRA=11[srca]')
-fc = parts + [f'[srcv]split[s1][s2]',
+if LAYOUT == 'chart':
+    ch = int(CW * CHART_H / 1080) // 2 * 2
+    fc = parts + [f'[srcv]crop={CW}:{ch}:{CX}:{cy},scale=1080:{CHART_H}:flags=lanczos,unsharp=5:5:0.5,setsar=1[chart]',
+                  f'[0:v][chart]overlay=0:{CHART_Y}[v0]']
+else:
+    fc = parts + [f'[srcv]split[s1][s2]',
       f'[s1]crop={CW}:{int(CW*CHART_H/1080)}:{CX}:{cy},scale=1080:{CHART_H}:flags=lanczos,setsar=1[chart]',
       f'[s2]crop={CAM[0]}:{CAM[1]}:{CAM[2]}:{CAM[3]},scale=1080:{VIDEO_H}:flags=lanczos,unsharp=5:5:0.6,eq=brightness=0.05:contrast=1.05:saturation=1.05,setsar=1[cam]',
       f'[0:v][chart]overlay=0:{CHART_Y}[c0]',
