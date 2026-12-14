@@ -344,7 +344,7 @@ export default function AlertsSignup({ compact = false }: { compact?: boolean })
 
           {env === 'ios-install' && !needDetailsFirst && (
             <div style={box}>
-              <b>באייפון אפל מאפשרת התראות רק מהמסך הבית. עושים את זה פעם אחת:</b>
+              <b>באייפון אפל מאפשרת התראות רק ממסך הבית. עושים את זה פעם אחת:</b>
               <div style={{ display: 'grid', gap: 10, marginTop: 10 }}>
                 {[
                   { n: 1, icon: <ShareIcon />, text: iosChrome
