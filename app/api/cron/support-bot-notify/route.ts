@@ -59,7 +59,7 @@ async function sendSummaryEmail(conversation: {
 // סיכום, ושולח לשירן מייל עם תמצית השיחה ופרטי הקשר - כדי שהיא תדע על כל שיחה בלי לבדוק ידנית
 export async function GET(request: Request) {
   const authHeader = request.headers.get('authorization');
-  if (authHeader !== `Bearer ${process.env.CRON_SECRET}`) {
+  if (authHeader !== `Bearer ${process.env.CRON_SECRET}` && authHeader !== `Bearer ${process.env.PG_CRON_SECRET}`) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   }
 
