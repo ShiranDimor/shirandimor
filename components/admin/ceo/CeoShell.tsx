@@ -55,6 +55,8 @@ export default function CeoShell({
 
   // סוגרים את תפריט הניווט הנייד אוטומטית בכל מעבר דף - בלי זה הוא נשאר פתוח מעל התוכן החדש
   useEffect(() => { setMobileNavOpen(false); }, [pathname]);
+  // שירן 14.12 ("מה בשימוש"): רושמים כל כניסה לעמוד בחדר הבקרה - הבדיקה השבועית יודעת מה באמת בשימוש ומה אפשר לקפל
+  useEffect(() => { if (pathname) supabase.from('admin_page_views').insert({ path: pathname }).then(() => {}, () => {}); }, [pathname]);
 
   async function handleLogout() {
     await supabase.auth.signOut();

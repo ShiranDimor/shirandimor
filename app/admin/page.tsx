@@ -205,7 +205,8 @@ export default function AdminDashboard() {
     const agentIssues: { key: string; text: string; at: string }[] = [];
     latestRun.forEach((r) => { if (r.status === 'error') agentIssues.push({ key: r.agent_key, text: `סוכן נכשל: ${r.summary || r.agent_key}`, at: r.ran_at }); });
     const ilDay = new Date(new Date().toLocaleString('en-US', { timeZone: 'Asia/Jerusalem' })).getDay();
-    if (ilDay !== 6) {
+    // הסוכנים רצים גם בשבת (שירן 5.12) - בודקים כל יום
+    if (ilDay >= 0) {
       AGENT_EXPECT.forEach((a) => {
         const r = latestRun.get(a.key);
         // סוכן שעוד לא רץ אף פעם (חדש) - לא תקלה; רק מי שרץ בעבר והפסיק
@@ -259,7 +260,7 @@ export default function AdminDashboard() {
     }));
     agentIssues.forEach((a) => items.push({
       id: `agent-${a.key}`, text: a.text, source: 'בינה מלאכותית ואוטומציות',
-      owner: 'שירן דימור', createdAt: a.at, badge: 'דורש בדיקה', badgeColor: ceo.danger, badgeBg: ceo.dangerBg, href: '/admin/automations',
+      owner: 'שירן דימור', createdAt: a.at, badge: 'דורש בדיקה', badgeColor: ceo.danger, badgeBg: ceo.dangerBg, href: '/admin/agents',
     }));
     openTasks.filter((t: any) => t.priority === 'critical' && !overdueTasks.includes(t)).forEach((t) => items.push({
       id: `urgent-${t.id}`, text: `דחוף: ${t.title}`, source: 'ביצוע וניהול פרויקטים',

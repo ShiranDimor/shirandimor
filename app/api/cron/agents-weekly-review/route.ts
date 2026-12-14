@@ -33,7 +33,7 @@ export async function GET(request: Request) {
   const { data: area } = await supabaseAdmin.from('business_areas').select('id').eq('name', 'תפעול וטכנולוגיה').maybeSingle();
   const { data: task } = await supabaseAdmin.from('tasks').insert({
     title: 'בדיקה שבועית של כל הצוות - לבדוק ולשפר',
-    description: `${TEXT}.\n\nלכל סוכן: (1) ריצות 7 הימים האחרונים ב-agent_runs - כשלים, ריצות שלא קרו, תוצאות ריקות; (2) הערות פתוחות שלו ב-agent_notes; (3) מה שירן כתבה/תיקנה השבוע בבורד ובצ'אט; (4) לשפר הוראות/קוד בהתאם, בלי לשנות כללים קשיחים (ווטסאפ, כסף, הסר, אישורי מיילים לרשימות, CLAUDE.md).\nלא להטריד את שירן - רק אם משהו דורש החלטה שלה (כסף/מייל לרשימה/שינוי באתר).\n\n${list}\n\nבסוף: update agent_notes set status='applied', result='<שורה לכל סוכן: מה השתפר>', updated_at=now() where id=${note.id};`,
+    description: `${TEXT}.\n\nלכל סוכן: (1) ריצות 7 הימים האחרונים ב-agent_runs - כשלים, ריצות שלא קרו, תוצאות ריקות; (2) הערות פתוחות שלו ב-agent_notes; (3) מה שירן כתבה/תיקנה השבוע בבורד ובצ'אט, ובאילו עמודים בחדר הבקרה היא באמת נכנסת (admin_page_views) - עמוד שלא נפתח שבועיים: להציע לקפל; (4) לשפר הוראות/קוד בהתאם, בלי לשנות כללים קשיחים (ווטסאפ, כסף, הסר, אישורי מיילים לרשימות, CLAUDE.md).\nלא להטריד את שירן - רק אם משהו דורש החלטה שלה (כסף/מייל לרשימה/שינוי באתר).\n\n${list}\n\nבסוף: update agent_notes set status='applied', result='<שורה לכל סוכן: מה השתפר>', updated_at=now() where id=${note.id};`,
     business_area_id: area?.id || null, owner_name: 'Claude', status: 'new', priority: 'medium',
     source_ref: `agent_notes:${note.id}`, claude_status: 'queued', claude_requested_at: new Date().toISOString(),
   }).select('id').single();
