@@ -315,6 +315,9 @@ export async function callSupportBot(
 
   if (!res.ok) {
     const text = await res.text().catch(() => '');
+    // 14.12: ה-auto-reload בחשבון Anthropic הושהה אחרי חיוב שנכשל - אם הקרדיט נגמר דור מפסיקה לענות.
+    // התראה אחת ביום לשירן, כדי שלא תגלה את זה רק מהמבקרים
+    if (/credit|billing|balance/i.test(text)) await alertAnthropicCredit().catch(() => {});
     throw new Error(`שגיאה מ-Anthropic API (${res.status}): ${text}`);
   }
 
@@ -374,4 +377,15 @@ export async function summarizeConversation(messages: { role: 'user' | 'assistan
   const data = await res.json();
   const textBlock = data?.content?.find((b: { type: string }) => b.type === 'text');
   return stripMarkdown(textBlock?.text || 'לא הופק סיכום.');
+}
+
+
+async function alertAnthropicCredit() {
+  const { supabaseAdmin } = await import('@/lib/instantLogin');
+  const { sendPushToAdmins } = await import('@/lib/webPush');
+  const key = `anthropic-credit-alert-${new Date().toISOString().slice(0, 10)}`;
+  const { data } = await supabaseAdmin.from('admin_kv').select('key').eq('key', key).maybeSingle();
+  if (data) return;
+  await supabaseAdmin.from('admin_kv').upsert({ key, value: new Date().toISOString(), updated_at: new Date().toISOString() });
+  await sendPushToAdmins({ title: '⚠️ דור הפסיקה לענות - נגמר הקרדיט ב-Anthropic', body: 'צריך להוסיף קרדיט ולעדכן אמצעי תשלום ב-console.anthropic.com (Settings → Billing).', url: '/admin' }, 'announcement', key);
 }
