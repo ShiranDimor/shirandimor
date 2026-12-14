@@ -17,7 +17,7 @@ enc = subprocess.Popen(['ffmpeg', '-v', 'error', '-y', '-f', 'rawvideo', '-pix_f
                         '-i', src, '-map', '0:v', '-map', '1:a?', '-c:v', 'libx264', '-preset', 'medium', '-profile:v', 'high', '-level', '4.1',
                         '-crf', '17', '-maxrate', '9M', '-bufsize', '12M', '-g', str(gop), '-keyint_min', str(gop), '-sc_threshold', '0', '-bf', '0',
                         '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-b:a', '192k', '-ar', '48000', '-shortest', '-movflags', '+faststart', tmp], stdin=subprocess.PIPE)
-size, i, period = W * H * 3, 0, 24.0
+size, i, period = W * H * 3, 0, 20.0
 while True:
     buf = dec.stdout.read(size)
     if len(buf) < size:
@@ -25,7 +25,7 @@ while True:
     t = i / fps
     # 1.0 → zmax → 1.0 בגל סינוס איטי, והמרכז נע מעט לרוחב - תנועה בכל פריים, בלי עצירה
     z = 1 + (zmax - 1) * (0.5 - 0.5 * np.cos(2 * np.pi * (t + 3) / period))
-    cx = W / 2 + 0.04 * W * np.sin(2 * np.pi * t / (period * 1.7))
+    cx = W / 2 + 0.06 * W * np.sin(2 * np.pi * (t + 7) / (period * 1.37))  # מחזור אחר מה-zoom - אף פעם לא נעצרים שניהם יחד
     cy = h / 2
     f = np.frombuffer(buf, np.uint8).reshape(H, W, 3).copy()
     reg = f[y0:y0 + h]

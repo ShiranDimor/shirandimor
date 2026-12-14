@@ -119,7 +119,7 @@ for r in job['reels']:
     final = f'{OUT}/{name}.mp4'
     if r.get('layout') == 'chart':
         # בלי מצלמה אין מה ש-drop.py ינקה; התנועה הרציפה (zoom איטי על הגרף לכל האורך) מונעת "תקוע"
-        subprocess.run([sys.executable, f'{here}/kenburns.py', f'{OUT}/raw_{name}.mp4', final, '430', '880'], check=True)
+        subprocess.run([sys.executable, f'{here}/kenburns.py', f'{OUT}/raw_{name}.mp4', final, '480', '820'], check=True)
         flags = ['--screen']
     else:
         subprocess.run([sys.executable, f'{here}/drop.py', f'{OUT}/raw_{name}.mp4', f'{OUT}/dr_{name}.mp4'], check=True)

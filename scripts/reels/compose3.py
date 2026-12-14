@@ -13,7 +13,7 @@ spec = json.load(open(sys.argv[1]))
 # layout "chart" (14.12): בלי המצלמה (ב-Meet היא נקלטת בקפיצות) - הגרף גדול באמצע, והתנועה נוספת אחר כך ב-kenburns.py
 LAYOUT = spec.get('layout', 'cam')
 if LAYOUT == 'chart':
-    CHART_Y, CHART_H = 430, 880
+    CHART_Y, CHART_H = 480, 820  # מתחת לכותרת של שתי שורות
     VIDEO_Y, VIDEO_H = CHART_Y + CHART_H, 0
 else:
     CHART_Y, CHART_H = 470, 400
