@@ -433,7 +433,10 @@ export default function PortfolioPage() {
             <p className="lb-sub">הסימבולים מוסתרים כדי לשמור על פרטיות המנויים - ההצטרפות פותחת גישה לתמונה המלאה: מספרים אמיתיים, כולל הפסדים, ותיק השקעות שאתם בונים <strong style={{ color: 'var(--lavender)' }}>לצדי</strong>.</p>
           </div>
           <div className="lb-cta-row">
-            <Link href="/#step2-full-access" className="lb-cta">לגישה מלאה ←</Link>
+            {/* ישר לדף ההרשמה (שירן, 14.12) - קודם זה הוביל ל-/#step2-full-access בעמוד הבית, עוד קפיצה
+                ועוד לחיצה. from=portfolio_banner נרשם ב-page_views.came_from (לא דורס את מקור ההגעה ב-src) -
+                כך מודדים כמה מגיעים להרשמה מהתיק */}
+            <Link href="/subscribe?from=portfolio_banner" className="lb-cta">חודש ראשון ב-₪1 ←</Link>
           </div>
         </div>
       )}
