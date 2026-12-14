@@ -103,7 +103,9 @@ if _n > 2:
     _fr = np.frombuffer(_raw[:_n * _w * _h], np.uint8).reshape(_n, _h, _w).astype(np.int16)
     _rate = _n / 1.3
     for i in range(_n - 1):
-        pct = float((np.abs(_fr[i + 1] - _fr[i]) > 30).mean() * 100)
+        # רק אזורי הכותרת והכתוביות (14.12): תנועה של הגרף/המצלמה באמצע היא תנועה רצויה, לא "קפיצה" של טקסט
+        _dd = np.abs(_fr[i + 1] - _fr[i]) > 30
+        pct = float(np.concatenate([_dd[:42].ravel(), _dd[136:].ravel()]).mean() * 100)
         if pct > 0.3 and (i + 1) / _rate <= 1.2:
             pop_in.append((round((i + 1) / _rate, 2), round(pct, 1)))
 if pop_in:
