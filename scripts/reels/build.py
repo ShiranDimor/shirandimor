@@ -103,7 +103,11 @@ for r in job['reels']:
     subprocess.run(['ffmpeg', '-v', 'error', '-y', '-f', 'concat', '-safe', '0', '-i', lst, '-c', 'copy', pre], check=True)
     dur = sum(b - a for a, b in segs)
     spec = {k: r[k] for k in ('cam', 'chart_x', 'chart_w', 'chart_y', 'fps', 'kicker', 'title') if k in r}
-    spec.update({'src': pre, 'name': f'raw_{name}', 'segments': [[1, round(1 + dur + 0.25, 2)]], 'chunks': rel(segs, r['chunks'])})
+    chunks = rel(segs, r['chunks'])
+    # הכתובית הראשונה מופיעה כבר מהפריים הראשון (14.12) - אחרת היא "קופצת" לתוך הפריים בשנייה הראשונה (pop_in)
+    if chunks:
+        chunks[0][0] = 0
+    spec.update({'src': pre, 'name': f'raw_{name}', 'segments': [[1, round(1 + dur + 0.25, 2)]], 'chunks': chunks})
     sp = f'{OUT}/spec_{name}.json'
     json.dump(spec, open(sp, 'w'), ensure_ascii=False)
     subprocess.run([sys.executable, f'{here}/compose3.py', sp], check=True)
@@ -114,9 +118,14 @@ for r in job['reels']:
         flags = ['--screen']
     else:
         subprocess.run([sys.executable, f'{here}/drop.py', f'{OUT}/raw_{name}.mp4', f'{OUT}/dr_{name}.mp4'], check=True)
-        # פתיחה בתנועה (13.12) - בלי רגע קפוא בפתיחה
-        subprocess.run([sys.executable, f'{here}/motion_open.py', f'{OUT}/dr_{name}.mp4', final], check=True)
         flags = []
+        # עם המצלמה שלה יש תנועה מהפריים הראשון. zoom פתיחה (motion_open) רק אם הבדיקה מוצאת פתיחה עומדת -
+        # zoom מיותר מזיז את כל הכותרות וגורם ל"קפיצה" (pop_in) בבדיקה (14.12)
+        pre_chk = json.loads(subprocess.run([sys.executable, f'{here}/check.py', f'{OUT}/dr_{name}.mp4'], capture_output=True, text=True).stdout.strip().splitlines()[-1])
+        if (pre_chk.get('still_open') or 0) >= 0.4:
+            subprocess.run([sys.executable, f'{here}/motion_open.py', f'{OUT}/dr_{name}.mp4', final], check=True)
+        else:
+            os.replace(f'{OUT}/dr_{name}.mp4', final)
     chk = subprocess.run([sys.executable, f'{here}/check.py', final] + flags, capture_output=True, text=True).stdout.strip().splitlines()[-1]
     open(f'{OUT}/{name}.check.json', 'w').write(chk)
     summary.append(json.loads(chk))
