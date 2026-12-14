@@ -14,6 +14,14 @@ type Run = { agent_key: string; status: string; summary: string | null; ran_at: 
 type Note = { id: number; kind: string; text: string; status: string; result: string | null; created_at: string };
 type Agent = AgentDef & { runs: Run[]; notes: Note[] };
 
+// שירן 14.12: "תעצב את זה אולי בעיגולים עם צבעים" - כל סוכן עיגול בצבע המחלקה, טבעת = 5 הריצות האחרונות
+const ICON: Record<string, string> = { swing_scanner: '📈', retention: '💗', monday_sync: '🔄', daily_review: '🧭', claude_tasks: '⚡', qa: '🛡️', receipts: '🧾', lessons: '📚', dor: '💬', social: '📱', content: '☀️', live_reels: '🎬', comments: '✉️', areas: '🗺️', lives_agent: '🎙️', competitors: '🔭', measurement: '📏', campaigns: '🎯', email_campaigns: '📧', weekly_calendar: '🗓️' };
+const DEPT_C: Record<string, [string, string]> = { 'מנויים ושימור': ['#FF5C9A', '#E0186A'], 'שיווק ותוכן': ['#9B7BFF', '#6D4AFF'], 'תפעול ושירות': ['#3CC8D8', '#1479B8'], 'מסחר': ['#FFC24B', '#E07A10'] };
+const RUN_C: Record<string, string> = { ok: '#12A150', warn: '#D97706', error: '#DC2626' };
+function ring(runs: { status: string }[]) {
+  const seg = 360 / 5, gap = 6, slots = Array.from({ length: 5 }, (_, i) => runs[i]?.status);
+  return `conic-gradient(${slots.map((st, i) => { const a = i * seg + gap / 2, b = (i + 1) * seg - gap / 2; return `transparent ${i * seg}deg ${a}deg, ${st ? RUN_C[st] || '#A3A8B5' : 'rgba(21,24,33,.10)'} ${a}deg ${b}deg, transparent ${b}deg ${(i + 1) * seg}deg`; }).join(', ')})`;
+}
 const KIND: Record<string, string> = { note: 'הערה', add: 'להוסיף', remove: 'להוריד', pause: 'להשהות' };
 const fmt = (iso: string) => new Date(iso).toLocaleString('he-IL', { day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Jerusalem' });
 
@@ -161,6 +169,22 @@ export default function AgentsPage() {
         .ag-ticks { display:flex; gap:3px; direction:ltr; }
         .ag-ticks i { width:6px; height:14px; border-radius:2px; background:rgba(21,24,33,.08); display:block; }
         .ag-ticks .t-ok { background:var(--ok); } .ag-ticks .t-warn { background:var(--warn); } .ag-ticks .t-error { background:var(--bad); }
+        .ag-orbs { display:grid; grid-template-columns:repeat(auto-fill,minmax(150px,1fr)); gap:18px 12px; }
+        .ag-orb { font:inherit; color:var(--ink); background:none; border:none; cursor:pointer; display:flex; flex-direction:column; align-items:center; gap:8px; padding:6px 4px; border-radius:18px; text-align:center; }
+        .ag-orb:focus-visible { outline:2px solid var(--violet); outline-offset:2px; }
+        .ag-ring { width:108px; height:108px; border-radius:50%; display:grid; place-items:center; position:relative; transition:transform .18s ease; }
+        .ag-orb:hover .ag-ring { transform:translateY(-3px) scale(1.04); }
+        .ag-core { width:88px; height:88px; border-radius:50%; display:grid; place-items:center; font-size:34px; position:relative;
+          box-shadow: inset 0 -10px 18px rgba(0,0,0,.12), inset 0 8px 14px rgba(255,255,255,.35), 0 10px 22px -12px var(--glow); }
+        .ag-core::after { content:''; position:absolute; top:10px; left:22px; width:30px; height:14px; border-radius:50%; background:rgba(255,255,255,.35); filter:blur(2px); }
+        .ag-orb.sel .ag-ring { box-shadow:0 0 0 4px rgba(109,74,255,.18); }
+        .ag-flag { position:absolute; top:2px; right:2px; width:22px; height:22px; border-radius:50%; border:3px solid #fff; display:grid; place-items:center; color:#fff; font-size:12px; font-weight:800; }
+        .ag-orb b { font-size:14px; line-height:1.3; }
+        .ag-orb small { font-size:12px; color:var(--faint); }
+        .ag-legend { display:flex; gap:14px; flex-wrap:wrap; font-size:12.5px; color:var(--mute); margin:0 0 22px; }
+        .ag-legend span { display:inline-flex; align-items:center; gap:6px; }
+        .ag-legend i { width:12px; height:12px; border-radius:50%; display:block; }
+        @media (max-width:640px) { .ag-orbs { grid-template-columns:repeat(3,1fr); gap:14px 4px; } .ag-ring { width:88px; height:88px; } .ag-core { width:72px; height:72px; font-size:28px; } .ag-orb b { font-size:12.5px; } }
         .ag-scrim { position:fixed; inset:0; background:rgba(21,24,33,.28); backdrop-filter:blur(2px); z-index:60; }
         .ag-drawer { position:fixed; top:0; bottom:0; left:0; width:min(600px,100vw); background:#fff; z-index:61; overflow-y:auto;
           box-shadow:24px 0 60px -30px rgba(21,24,33,.45); border-right:1px solid var(--line); animation:agIn .22s ease-out; }
@@ -205,7 +229,7 @@ export default function AgentsPage() {
                 const t = tone(a);
                 return (
                   <button key={a.key} role="listitem" type="button" className="ag-node" title={`${a.name} · ${health(a).label}`} aria-label={`${a.name}: ${health(a).label}`} onClick={() => pick(a.key)}>
-                    <i className={`ag-dot-${t}${t === 'warn' || t === 'bad' ? ' ag-pulse' : ''}`} style={{ color: t === 'bad' ? 'var(--bad)' : 'var(--warn)' }} />
+                    <i className={t === 'warn' || t === 'bad' ? 'ag-pulse' : ''} style={{ width: 14, height: 14, background: `radial-gradient(circle at 35% 30%, ${(DEPT_C[a.dept] || [])[0]}, ${(DEPT_C[a.dept] || [])[1]})`, color: t === 'bad' ? 'var(--bad)' : 'var(--warn)', boxShadow: t === 'warn' || t === 'bad' ? `0 0 0 2px #fff, 0 0 0 4px ${t === 'bad' ? '#DC2626' : '#D97706'}` : 'none' }} />
                   </button>
                 );
               })}
@@ -242,33 +266,30 @@ export default function AgentsPage() {
           </section>
         )}
 
+        {agents && (
+          <div className="ag-legend" aria-label="מקרא">
+            {DEPTS.map((d) => <span key={d}><i style={{ background: `linear-gradient(135deg, ${DEPT_C[d][0]}, ${DEPT_C[d][1]})` }} />{d}</span>)}
+            <span style={{ marginInlineStart: 'auto' }}>הטבעת סביב כל עיגול = 5 הריצות האחרונות: <i style={{ background: RUN_C.ok }} />תקין <i style={{ background: RUN_C.warn }} />הערה <i style={{ background: RUN_C.error }} />תקלה</span>
+          </div>
+        )}
+
         {agents && DEPTS.map((d) => {
           const list = agents.filter((a) => a.dept === d).sort((a, b) => rank[tone(a)] - rank[tone(b)]);
           if (!list.length) return null;
           return (
             <section key={d} className="ag-dept">
               <h2>{d} <small>{list.length} סוכנים</small></h2>
-              <div className="ag-grid">
+              <div className="ag-orbs">
                 {list.map((a) => {
-                  const h = health(a); const t = tone(a);
-                  const openNotes = a.notes.filter((n) => n.status === 'open').length;
-                  const ticks = [...a.runs].slice(0, 5).reverse();
+                  const t = tone(a); const [c1, c2] = DEPT_C[a.dept] || ['#9B7BFF', '#6D4AFF'];
                   return (
-                    <button key={a.key} type="button" className={`ag-card ${t}${openKey === a.key ? ' sel' : ''}`} onClick={() => pick(openKey === a.key ? null : a.key)}>
-                      <div className="ag-card-h">
-                        <i className={`ag-dot-${t}${t === 'warn' || t === 'bad' ? ' ag-pulse' : ''}`} style={{ width: 9, height: 9, borderRadius: '50%', display: 'block', flex: '0 0 9px', color: t === 'bad' ? 'var(--bad)' : 'var(--warn)' }} />
-                        <b>{a.name}</b>
-                        <span className="ag-tag" style={{ color: h.color, background: h.bg }}>{h.label}</span>
-                      </div>
-                      <p>{a.oneLine}</p>
-                      <div className="ag-card-f">
-                        <span>{a.runKey ? ago(a.runs[0]?.ran_at) : 'עובד לפי בקשה'}{openNotes ? ` · ${openNotes} הערות בטיפול` : ''}</span>
-                        {a.runKey && (
-                          <span className="ag-ticks" aria-hidden="true">
-                            {Array.from({ length: 5 }).map((_, i) => { const r = ticks[i - (5 - ticks.length)]; return <i key={i} className={r ? `t-${r.status}` : ''} />; })}
-                          </span>
-                        )}
-                      </div>
+                    <button key={a.key} type="button" className={`ag-orb${openKey === a.key ? ' sel' : ''}`} onClick={() => pick(openKey === a.key ? null : a.key)} aria-label={`${a.name}: ${health(a).label}`} title={a.oneLine}>
+                      <span className="ag-ring" style={{ background: a.runKey ? ring(a.runs) : `conic-gradient(${c1}, ${c2}, ${c1})` }}>
+                        <span className="ag-core" style={{ background: `radial-gradient(circle at 35% 30%, ${c1}, ${c2})`, ['--glow' as any]: c2 }} aria-hidden="true">{ICON[a.key] || '🤖'}</span>
+                        {(t === 'warn' || t === 'bad') && <span className={`ag-flag ag-pulse`} style={{ background: t === 'bad' ? 'var(--bad)' : 'var(--warn)', color: t === 'bad' ? 'var(--bad)' : 'var(--warn)' }}><span style={{ color: '#fff' }}>!</span></span>}
+                      </span>
+                      <b>{a.name}</b>
+                      <small>{a.runKey ? ago(a.runs[0]?.ran_at) : 'עובד תמיד'}</small>
                     </button>
                   );
                 })}
@@ -283,7 +304,7 @@ export default function AgentsPage() {
             <aside className="ag-drawer" role="dialog" aria-modal="true" aria-label={open.name}>
               <div className="ag-dr-h">
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10 }}>
-                  <h3><i className={`ag-dot-${tone(open)}`} style={{ width: 10, height: 10, borderRadius: '50%', display: 'block' }} />{open.name}</h3>
+                  <h3><span style={{ width: 44, height: 44, borderRadius: '50%', display: 'grid', placeItems: 'center', fontSize: 22, background: `radial-gradient(circle at 35% 30%, ${(DEPT_C[open.dept] || [])[0]}, ${(DEPT_C[open.dept] || [])[1]})` }}>{ICON[open.key] || '🤖'}</span>{open.name}</h3>
                   <button type="button" className="ag-x" onClick={() => setOpenKey(null)}>סגירה ✕</button>
                 </div>
                 <p style={{ margin: '8px 0 2px', color: 'var(--mute)', fontSize: 14 }}>{open.oneLine}</p>
