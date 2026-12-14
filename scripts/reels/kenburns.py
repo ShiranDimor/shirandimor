@@ -15,7 +15,7 @@ dec = subprocess.Popen(['ffmpeg', '-v', 'error', '-i', src, '-f', 'rawvideo', '-
 tmp = out + '.tmp.mp4'
 enc = subprocess.Popen(['ffmpeg', '-v', 'error', '-y', '-f', 'rawvideo', '-pix_fmt', 'bgr24', '-s', f'{W}x{H}', '-r', info['r_frame_rate'], '-i', '-',
                         '-i', src, '-map', '0:v', '-map', '1:a?', '-c:v', 'libx264', '-preset', 'medium', '-profile:v', 'high', '-level', '4.1',
-                        '-crf', '17', '-maxrate', '9M', '-bufsize', '12M', '-g', str(gop), '-keyint_min', str(gop), '-sc_threshold', '0', '-bf', '0',
+                        '-crf', '21', '-maxrate', '5M', '-bufsize', '7M', '-g', str(gop), '-keyint_min', str(gop), '-sc_threshold', '0', '-bf', '0',
                         '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-b:a', '192k', '-ar', '48000', '-shortest', '-movflags', '+faststart', tmp], stdin=subprocess.PIPE)
 size, i, period = W * H * 3, 0, 20.0
 while True:
