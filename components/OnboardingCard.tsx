@@ -52,7 +52,16 @@ export default function OnboardingCard() {
       if (!session) return;
       const res = await fetch('/api/member/onboarding', { headers: { Authorization: `Bearer ${session.access_token}` }, cache: 'no-store' });
       if (!res.ok) return;
-      setData(await res.json());
+      const json = await res.json();
+      // שירן 14.12: אם ההתראות כבר פעילות במכשיר הזה - הצעד בוצע, בלי קשר למה שהשרת יודע (למשל מכשיר שנרשם
+      // תחת חשבון אחר). לא מציגים "הצעד הבא: להפעיל התראות" ליד "העדכונים שלך פעילים"
+      try {
+        if (json?.steps && !json.steps.push && 'serviceWorker' in navigator && typeof Notification !== 'undefined' && Notification.permission === 'granted') {
+          const reg = await navigator.serviceWorker.getRegistration();
+          if (await reg?.pushManager.getSubscription()) json.steps.push = true;
+        }
+      } catch { /* ignore */ }
+      setData(json);
     } catch { /* לא קריטי - פשוט לא מציגים */ }
   }
 
