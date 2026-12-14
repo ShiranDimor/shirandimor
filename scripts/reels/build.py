@@ -83,6 +83,11 @@ def snap(segs):
     return out
 
 
+# פריימים מההקלטה המקורית (14.12) - לבחירת אזור הגרף בלי משתתפים ובלי מספר חשבון
+for k, r in enumerate(job['reels'][:3]):
+    t = r['segments'][0][0] + 5
+    subprocess.run(['ffmpeg', '-v', 'error', '-y', '-ss', str(t), '-i', SRC, '-frames:v', '1', '-vf', 'scale=960:-2', f'{OUT}/probe_{k}.jpg'])
+
 summary = []
 for r in job['reels']:
     name = r['name']
@@ -102,7 +107,7 @@ for r in job['reels']:
     pre = f'{OUT}/pre_{name}.mp4'
     subprocess.run(['ffmpeg', '-v', 'error', '-y', '-f', 'concat', '-safe', '0', '-i', lst, '-c', 'copy', pre], check=True)
     dur = sum(b - a for a, b in segs)
-    spec = {k: r[k] for k in ('cam', 'chart_x', 'chart_w', 'chart_y', 'fps', 'kicker', 'title') if k in r}
+    spec = {k: r[k] for k in ('cam', 'chart_x', 'chart_w', 'chart_y', 'chart_h', 'fps', 'kicker', 'title', 'layout') if k in r}
     chunks = rel(segs, r['chunks'])
     # הכתובית הראשונה מופיעה כבר מהפריים הראשון (14.12) - אחרת היא "קופצת" לתוך הפריים בשנייה הראשונה (pop_in)
     if chunks:

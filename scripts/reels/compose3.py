@@ -71,9 +71,12 @@ for k, (a, b) in enumerate(segments):
 parts.append(''.join(f'[sv{k}][sa{k}]' for k in range(len(segments))) + f'concat=n={len(segments)}:v=1:a=1[srcv][rawa]')
 parts.append('[rawa]loudnorm=I=-16:TP=-1.5:LRA=11[srca]')
 if LAYOUT == 'chart':
-    ch = int(CW * CHART_H / 1080) // 2 * 2
-    fc = parts + [f'[srcv]crop={CW}:{ch}:{CX}:{cy},scale=1080:{CHART_H}:flags=lanczos,unsharp=5:5:0.5,setsar=1[chart]',
-                  f'[0:v][chart]overlay=0:{CHART_Y}[v0]']
+    # chart_h = גובה האזור בהקלטה (ברירת מחדל: יחס שממלא את כל החלון). האזור מוקטן/מוגדל לרוחב 1080 וממורכז בחלון
+    ch = int(spec.get('chart_h') or CW * CHART_H / 1080) // 2 * 2
+    oh = min(CHART_H, int(1080 * ch / CW) // 2 * 2)
+    oy = CHART_Y + (CHART_H - oh) // 2
+    fc = parts + [f'[srcv]crop={CW}:{ch}:{CX}:{cy},scale=1080:{oh}:flags=lanczos,unsharp=5:5:0.5,setsar=1[chart]',
+                  f'[0:v][chart]overlay=0:{oy}[v0]']
 else:
     fc = parts + [f'[srcv]split[s1][s2]',
       f'[s1]crop={CW}:{int(CW*CHART_H/1080)}:{CX}:{cy},scale=1080:{CHART_H}:flags=lanczos,setsar=1[chart]',

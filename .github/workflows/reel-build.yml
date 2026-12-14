@@ -60,6 +60,6 @@ jobs:
           python3 scripts/reels/build.py reel-job.json /tmp/src.mp4
           git config user.name "reel-build"
           git config user.email "reel-build@users.noreply.github.com"
-          git add reels-out/*.mp4 reels-out/*.check.json reels-out/summary.json
+          git add reels-out/*.mp4 reels-out/*.check.json reels-out/summary.json reels-out/probe_*.jpg
           git commit -q -m "reels-out ${GITHUB_RUN_ID}"
           git push -q origin "HEAD:${GITHUB_REF_NAME}"
