@@ -1,8 +1,0 @@
-== cf9108a8-d0f2-4c94-8d8f-b1ce9b52b3d4 24/1,2106
-Traceback (most recent call last):
-  File "<stdin>", line 1, in <module>
-ModuleNotFoundError: No module named 'numpy'
-== 1a97cbca-9901-4340-8789-e8c8c838f5ad 24/1,2070
-Traceback (most recent call last):
-  File "<stdin>", line 1, in <module>
-ModuleNotFoundError: No module named 'numpy'
