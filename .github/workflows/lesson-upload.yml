@@ -87,6 +87,6 @@ jobs:
             base64 -w0 thumb.jpg > thumb.b64
             OIDC=$(curl -sS -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=shirandimor.com" | jq -r .value)
             jq -c --arg vid "$VID" --argjson dur "$(cat duration_minutes)" --arg src "${{ steps.job.outputs.drive_id }}" --rawfile thumb thumb.b64 \
-              '{title, category, tier, description, videoId:$vid, durationMinutes:$dur, sourceFileId:$src, thumbnailBase64:$thumb}' lesson-job.json > body.json
+              '{title, category, tier, description, mentoring, videoId:$vid, durationMinutes:$dur, sourceFileId:$src, thumbnailBase64:$thumb}' lesson-job.json > body.json
             curl -sS --fail -X POST -H "Authorization: Bearer $OIDC" -H "Content-Type: application/json" --data @body.json "$SITE/api/internal/lesson-publish"
           fi

@@ -14,9 +14,23 @@ export async function POST(request: Request) {
   if (!auth.ok) return NextResponse.json({ error: 'unauthorized', reason: auth.reason }, { status: 401 });
 
   const body = await request.json().catch(() => ({}));
-  const { title, category, tier, videoId, description, durationMinutes, sourceFileId, thumbnailBase64 } = body as Record<string, unknown>;
+  const { title, category, tier, videoId, description, durationMinutes, sourceFileId, thumbnailBase64, mentoring } = body as Record<string, unknown>;
   if (typeof title !== 'string' || !title.trim() || typeof videoId !== 'string' || !/^[\w-]{6,20}$/.test(videoId)) {
     return NextResponse.json({ error: 'bad_input' }, { status: 400 });
+  }
+
+  // שיעור ליווי אישי (שירן 14.12: "המצגת והשיעור של נטע אמורים לעלות עם המשימות והסיכום") - לא לספרייה ובלי
+  // הודעה לכולם: רק לאזור האישי של התלמיד (mentoring_sessions). הסיכום, הנקודות והמשימות נכתבים אחר כך
+  if (mentoring && typeof mentoring === 'object') {
+    const m = mentoring as { studentId?: string; lessonNumber?: number; heldAt?: string };
+    if (!m.studentId || !/^[0-9a-f-]{36}$/i.test(m.studentId) || !Number.isInteger(m.lessonNumber)) return NextResponse.json({ error: 'bad_mentoring' }, { status: 400 });
+    const row = { student_id: m.studentId, lesson_number: m.lessonNumber, title: title.trim(), held_at: m.heldAt || null, video_url: `https://youtu.be/${videoId}` };
+    const { data: ex } = await supabaseAdmin.from('mentoring_sessions').select('id').eq('student_id', m.studentId).eq('lesson_number', m.lessonNumber!).maybeSingle();
+    const res = ex
+      ? await supabaseAdmin.from('mentoring_sessions').update({ video_url: row.video_url }).eq('id', ex.id).select('id').single()
+      : await supabaseAdmin.from('mentoring_sessions').insert(row).select('id').single();
+    if (res.error) return NextResponse.json({ error: 'save_failed' }, { status: 500 });
+    return NextResponse.json({ ok: true, mentoringSessionId: res.data.id });
   }
 
   // מגן כפילות: אותו סרטון (או אותה כותרת) כבר בספרייה - לא יוצרים שוב
