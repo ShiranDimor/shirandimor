@@ -1,0 +1,281 @@
+[
+ {
+  "name": "r2910_hours",
+  "pass": true,
+  "fails": [],
+  "create": {
+   "ok": true,
+   "id": "53d01ddd-fcbf-4651-9ecd-2be74dc487f2"
+  }
+ },
+ {
+  "name": "r1211_sideways_accumulation",
+  "pass": true,
+  "fails": [],
+  "create": {
+   "ok": true,
+   "id": "f53bb369-f0fd-42c7-bfea-f43b913ecda2"
+  }
+ },
+ {
+  "name": "rl1911_where_when",
+  "pass": true,
+  "fails": [],
+  "create": {
+   "ok": true,
+   "id": "840c5789-4828-4a5f-9232-35669680da26"
+  }
+ },
+ {
+  "name": "r2210_mental90",
+  "pass": true,
+  "fails": [],
+  "create": {
+   "ok": true,
+   "id": "88f78d36-93cb-4927-ab41-a4d77542969b"
+  }
+ },
+ {
+  "name": "r1711_energyball",
+  "pass": true,
+  "fails": [],
+  "create": {
+   "ok": true,
+   "id": "46ce8bae-4ebc-4789-b8d8-4fca4d547710"
+  }
+ },
+ {
+  "name": "rl2911_risk_reward_vs_winrate",
+  "pass": true,
+  "fails": [],
+  "create": {
+   "ok": true,
+   "id": "2e2c92de-7bda-4aa1-85ff-3c4c43a8220f"
+  }
+ },
+ {
+  "name": "r0312_breakout_trap",
+  "pass": true,
+  "fails": [],
+  "create": {
+   "ok": true,
+   "id": "4ac3d558-8ab4-4a1b-b37d-6cac54ec2b97"
+  }
+ },
+ {
+  "name": "r2910_candle",
+  "pass": true,
+  "fails": [],
+  "create": {
+   "ok": true,
+   "id": "2d94c7ef-c639-46dd-b4c5-e4dc9a241c38"
+  }
+ },
+ {
+  "name": "r1211_false_break",
+  "pass": true,
+  "fails": [],
+  "create": {
+   "ok": true,
+   "id": "0adb6fa7-b606-4ab2-b1dd-389c09989a90"
+  }
+ },
+ {
+  "name": "rl1911_sleep_risk",
+  "pass": true,
+  "fails": [],
+  "create": {
+   "ok": true,
+   "id": "9efd26ae-8d12-4e3e-b29f-a3384d3dc3a8"
+  }
+ },
+ {
+  "name": "r2210_fear_index",
+  "pass": true,
+  "fails": [],
+  "create": {
+   "ok": true,
+   "id": "9bc58b4e-0329-4952-b9fc-3f7518b5f6d1"
+  }
+ },
+ {
+  "name": "r1711_farfromhigh",
+  "pass": true,
+  "fails": [],
+  "create": {
+   "ok": true,
+   "id": "b5e5da9b-b315-467e-8b8c-2ce005355b03"
+  }
+ },
+ {
+  "name": "rl2911_retest",
+  "pass": true,
+  "fails": [],
+  "create": {
+   "ok": true,
+   "id": "c5e7b452-811e-4866-8662-bdcf89bab446"
+  }
+ },
+ {
+  "name": "r0312_funded_accounts",
+  "pass": true,
+  "fails": [],
+  "create": {
+   "ok": true,
+   "id": "23a36963-438b-46e1-8deb-3715e02d8447"
+  }
+ },
+ {
+  "name": "r1211_round_numbers",
+  "pass": true,
+  "fails": [],
+  "create": {
+   "ok": true,
+   "id": "9e3b5db5-b41e-4b7e-85e7-b6954adeb91c"
+  }
+ },
+ {
+  "name": "rl1911_no_stop_limit",
+  "pass": true,
+  "fails": [],
+  "create": {
+   "ok": true,
+   "id": "0fd9ee87-1e27-43b3-a759-fe90a7cb1951"
+  }
+ },
+ {
+  "name": "r2210_short_plan",
+  "pass": true,
+  "fails": [],
+  "create": {
+   "ok": true,
+   "id": "7be4f5d7-b159-4835-bcfb-bb34e2787c86"
+  }
+ },
+ {
+  "name": "r1711_correlation",
+  "pass": true,
+  "fails": [],
+  "create": {
+   "ok": true,
+   "id": "a933abe6-4dc2-49bb-acf7-a8081e99db43"
+  }
+ },
+ {
+  "name": "rl2911_dont_chase_midway",
+  "pass": true,
+  "fails": [],
+  "create": {
+   "ok": true,
+   "id": "983c9eca-3736-49dd-88b8-73aa1cb7e408"
+  }
+ },
+ {
+  "name": "r0312_one_contract",
+  "pass": true,
+  "fails": [],
+  "create": {
+   "ok": true,
+   "id": "4ae2da89-3342-4937-a4e0-b482ebf1566b"
+  }
+ },
+ {
+  "name": "r1211_right_move",
+  "pass": true,
+  "fails": [],
+  "create": {
+   "ok": true,
+   "id": "719ac63d-6ad6-4641-b22e-01fb2c0b50ea"
+  }
+ },
+ {
+  "name": "rl1911_limit_order",
+  "pass": true,
+  "fails": [],
+  "create": {
+   "ok": true,
+   "id": "a96ed1b9-cb81-4e5b-a065-1add152088be"
+  }
+ },
+ {
+  "name": "r2210_late_entry",
+  "pass": true,
+  "fails": [],
+  "create": {
+   "ok": true,
+   "id": "2a5a9ac0-dde2-4a1f-aa69-1f3220374e30"
+  }
+ },
+ {
+  "name": "r1711_firstminutes",
+  "pass": true,
+  "fails": [],
+  "create": {
+   "ok": true,
+   "id": "a764a39a-8c0f-4f53-ad63-96a45c813250"
+  }
+ },
+ {
+  "name": "rl2911_first_half_hour",
+  "pass": true,
+  "fails": [],
+  "create": {
+   "ok": true,
+   "id": "0f953bee-24d8-4b4a-82bc-a4e085281bf6"
+  }
+ },
+ {
+  "name": "r1211_scanner_filters",
+  "pass": true,
+  "fails": [],
+  "create": {
+   "ok": true,
+   "id": "4cec441a-562f-45d8-ad8e-5a42e15f1d8c"
+  }
+ },
+ {
+  "name": "rl1911_intraday_vs_swing",
+  "pass": true,
+  "fails": [],
+  "create": {
+   "ok": true,
+   "id": "0bfa3833-6555-409e-970e-d2540b82dda6"
+  }
+ },
+ {
+  "name": "r2210_one_strategy",
+  "pass": true,
+  "fails": [],
+  "create": {
+   "ok": true,
+   "id": "4f67effa-b4a2-4950-8ea2-0e39b1270c73"
+  }
+ },
+ {
+  "name": "rl2911_ninety_percent_nothing",
+  "pass": true,
+  "fails": [],
+  "create": {
+   "ok": true,
+   "id": "2297fd95-d766-4451-b524-2c2676ec7232"
+  }
+ },
+ {
+  "name": "rl1911_hammer_candle",
+  "pass": true,
+  "fails": [],
+  "create": {
+   "ok": true,
+   "id": "da2bc5a7-9d5c-4892-afbc-f8ff6e2aeb1f"
+  }
+ },
+ {
+  "name": "r2210_more_reasons",
+  "pass": true,
+  "fails": [],
+  "create": {
+   "ok": true,
+   "id": "0fd5c7d2-6838-4c4b-83d8-4d34ab4ea61c"
+  }
+ }
+]
