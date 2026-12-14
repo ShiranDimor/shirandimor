@@ -1,0 +1,57 @@
+[
+ {
+  "file": "/home/runner/work/shirandimor/shirandimor/reels-out/r2910_hours.mp4",
+  "pass": true,
+  "fails": [],
+  "duration": 73.2,
+  "fps": 24.0,
+  "lead_in": 0.65,
+  "tail_quiet": true,
+  "freeze_runs": [
+   [
+    15.33,
+    2
+   ]
+  ],
+  "dup_per_sec": 0.14,
+  "jumps_per10s": 0.5,
+  "pop_in": [],
+  "still_open": 0.0,
+  "still_any": 0.0,
+  "graphic": false
+ },
+ {
+  "file": "/home/runner/work/shirandimor/shirandimor/reels-out/r2910_nasdaq.mp4",
+  "pass": false,
+  "fails": [
+   "נפתח באמצע דיבור (רק 0.20 שנ' לפני המילה הראשונה; צריך 0.3-1.2) - לחתוך מוקדם יותר, בתחילת משפט"
+  ],
+  "duration": 65.1,
+  "fps": 24.0,
+  "lead_in": 0.2,
+  "tail_quiet": true,
+  "freeze_runs": [],
+  "dup_per_sec": 0.03,
+  "jumps_per10s": 0.2,
+  "pop_in": [],
+  "still_open": 0.0,
+  "still_any": 0.0,
+  "graphic": false
+ },
+ {
+  "file": "/home/runner/work/shirandimor/shirandimor/reels-out/r2910_candle.mp4",
+  "pass": true,
+  "fails": [],
+  "duration": 63.6,
+  "fps": 24.0,
+  "lead_in": 0.35,
+  "tail_quiet": true,
+  "freeze_runs": [],
+  "dup_per_sec": 0.02,
+  "jumps_per10s": 0.9,
+  "pop_in": [],
+  "still_open": 0.0,
+  "still_any": 0.0,
+  "graphic": false
+ }
+]
