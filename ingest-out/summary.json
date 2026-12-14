@@ -1,0 +1,56 @@
+[
+ {
+  "name": "r1211_whosells",
+  "pass": true,
+  "fails": [],
+  "create": {
+   "ok": true,
+   "id": "ef3761c3-1248-4535-aa34-479085e108ff"
+  }
+ },
+ {
+  "name": "r1711_miss",
+  "pass": true,
+  "fails": [],
+  "create": {
+   "ok": true,
+   "id": "ce102ba6-6d7e-47f0-b965-f39a781a1ecb"
+  }
+ },
+ {
+  "name": "r1211_bottleneck",
+  "pass": true,
+  "fails": [],
+  "create": {
+   "ok": true,
+   "id": "fdffc38c-b2a9-4069-bf00-020b659647ed"
+  }
+ },
+ {
+  "name": "r1711_lossday",
+  "pass": true,
+  "fails": [],
+  "create": {
+   "ok": true,
+   "id": "7d5bc237-d2b8-41de-8b68-4d47f8a10dd1"
+  }
+ },
+ {
+  "name": "r1211_stop95",
+  "pass": true,
+  "fails": [],
+  "create": {
+   "ok": true,
+   "id": "756d3f13-1e22-4a39-aaa1-8a4962588340"
+  }
+ },
+ {
+  "name": "r1711_journal",
+  "pass": true,
+  "fails": [],
+  "create": {
+   "ok": true,
+   "id": "eb4dcab4-4025-4182-b775-226b9232da8f"
+  }
+ }
+]
