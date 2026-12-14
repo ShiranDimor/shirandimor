@@ -15,7 +15,7 @@ export const FREE_GUEST_STATIONS = 1;
 const LEAD_KEY = 'sd_path_lead';
 const PROGRESS_KEY = 'sd_path_progress';
 
-export type PathLead = { name: string; phone: string; at: string };
+export type PathLead = { name: string; phone: string; at: string; email?: boolean }; // email = נרשם לעדכונים החינמיים במייל (14.12) - פותח את כל המסלול כמו התראות
 
 function readJson<T>(key: string): T | null {
   try { const v = localStorage.getItem(key); return v ? (JSON.parse(v) as T) : null; } catch { return null; }
@@ -54,7 +54,7 @@ export async function loadAccess(): Promise<Access> {
   }
   // לא מנוי - המסלול החינמי
   const lead = getPathLead();
-  const push = lead ? await hasPushSubscription() : false;
+  const push = lead ? (lead.email || await hasPushSubscription()) : false;
   const tier: Tier = !lead ? 'none' : push ? 'push' : 'lead';
   return { userId: null, allowed: true, isAdmin: false, passed: localPassed(), tier, openCount: tier === 'push' ? 99 : tier === 'lead' ? FREE_LEAD_STATIONS : FREE_GUEST_STATIONS, name: lead?.name };
 }

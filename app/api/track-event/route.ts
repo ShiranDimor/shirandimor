@@ -34,6 +34,8 @@ const ALLOWED_EVENTS = [
   'alerts_ios_guide',
   'alerts_click',
   'alerts_denied',
+  'alerts_email_click',
+  'alerts_email_signup',
   'alerts_error',
   'alerts_enabled',
   'alerts_view_home',

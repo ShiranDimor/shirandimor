@@ -4,8 +4,8 @@ import AlertsSignup from '@/components/AlertsSignup';
 
 // הקישור ששירן שולחת לקבוצת הווטסאפ: הפעלת התראות בחינם בלי מנוי (ר' components/AlertsSignup.tsx)
 export const metadata: Metadata = {
-  title: 'התראות ממני, ישר לטלפון | שירן דימור',
-  description: 'ברגע שנפתחת עסקה חדשה בתיק - התראה ישר לטלפון. בחינם, בלי מנוי. וכל מסלול הסוחר נפתח.',
+  title: 'עדכונים ממני, בחינם | שירן דימור',
+  description: 'כל עסקה שאני פותחת וסוגרת - ישר אלייך, במייל או כהתראה בטלפון. בחינם, בלי מנוי. וכל מסלול הסוחר נפתח.',
 };
 
 export default function AlertsPage() {

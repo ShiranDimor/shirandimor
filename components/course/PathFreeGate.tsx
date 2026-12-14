@@ -31,6 +31,7 @@ export default function PathFreeGate({ tier, onChange, compact = false }: { tier
   const [err, setErr] = useState('');
   const [busy, setBusy] = useState(false);
   const [env, setEnv] = useState<'ok' | 'ios-install' | 'unsupported' | 'denied'>('ok');
+  const [email, setEmail] = useState('');
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
@@ -56,6 +57,20 @@ export default function PathFreeGate({ tier, onChange, compact = false }: { tier
     rememberAlertsLead(name.trim(), digits);
     trackFunnelEvent('path_lead', { phone: digits });
     setBusy(false);
+    onChange();
+  }
+
+  // 14.12: עדכונים חינמיים במייל פותחים את כל המסלול כמו התראות - שדה אחד, בלי צעדי אייפון
+  async function unlockByEmail() {
+    const e = email.trim();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(e)) { setErr('צריך כתובת מייל תקינה'); return; }
+    const lead = getPathLead();
+    setErr(''); setBusy(true);
+    const res = await fetch('/api/alerts/email', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email: e, name: lead?.name, source: 'path_gate' }) }).catch(() => null);
+    setBusy(false);
+    if (!res?.ok) { const j = await res?.json().catch(() => ({})); setErr(j?.error || 'לא נשמר - כדאי לנסות שוב'); return; }
+    setPathLead({ name: lead?.name || '', phone: lead?.phone || '', at: new Date().toISOString(), email: true });
+    trackFunnelEvent('alerts_email_signup');
     onChange();
   }
 
@@ -107,10 +122,13 @@ export default function PathFreeGate({ tier, onChange, compact = false }: { tier
   // tier === 'lead' - 4 תחנות פתוחות, השאר עם התראות
   return (
     <div style={card}>
-      <div style={{ fontSize: compact ? 15 : 16.5, fontWeight: 800, marginBottom: 4 }}>🔔 לפתוח את כל המסלול - הפעלת התראות (חינם)</div>
+      <div style={{ fontSize: compact ? 15 : 16.5, fontWeight: 800, marginBottom: 4 }}>🔓 לפתוח את כל המסלול - בחינם</div>
       <p style={{ margin: '0 0 12px', fontSize: 13.5, color: 'var(--text-secondary)', lineHeight: 1.6 }}>
-        {FREE_LEAD_STATIONS} התחנות הראשונות כבר פתוחות. כדי להמשיך לתחנות של בחירת עסקה, יעד, סטופ והראש - מפעילים התראות מהאתר. ככה גם מקבלים ממני עדכונים מהשוק בזמן אמת, בחינם.
+        {FREE_LEAD_STATIONS} התחנות הראשונות כבר פתוחות. כדי להמשיך לתחנות של בחירת עסקה, יעד, סטופ והראש - נרשמים לעדכונים ממני: כל עסקה שאני פותחת וסוגרת, עם התוצאה.
       </p>
+      <input style={input} type="email" placeholder="המייל שלך" value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" inputMode="email" dir="ltr" />
+      <button type="button" className="btn-primary" disabled={busy} onClick={unlockByEmail} style={{ width: '100%' }}>{busy ? 'רגע…' : 'לקבל עדכונים במייל ולפתוח הכל'}</button>
+      <div style={{ fontSize: 13, fontWeight: 700, color: 'var(--text-secondary)', margin: '12px 0 6px' }}>או התראות לטלפון:</div>
       {env === 'ios-install' ? (
         <div style={{ fontSize: 13.5, lineHeight: 1.7, background: 'var(--bg-surface)', borderRadius: 12, padding: '10px 12px' }}>
           <b>באייפון זה עובד ככה (פעם אחת, חצי דקה):</b>
@@ -125,7 +143,7 @@ export default function PathFreeGate({ tier, onChange, compact = false }: { tier
       ) : env === 'unsupported' ? (
         <div style={{ fontSize: 13.5, lineHeight: 1.6 }}>הדפדפן הזה לא תומך בהתראות. אפשר לפתוח את האתר בכרום (אנדרואיד/מחשב) או בספארי מהמסך הבית (אייפון).</div>
       ) : (
-        <button type="button" className="btn-primary" disabled={busy} onClick={enablePush} style={{ width: '100%' }}>{busy ? 'רגע…' : 'להפעיל התראות ולפתוח הכל'}</button>
+        <button type="button" disabled={busy} onClick={enablePush} style={{ width: '100%', padding: '11px', borderRadius: 10, border: '1px solid var(--border-hairline-strong)', background: 'transparent', color: 'var(--text-primary)', fontFamily: 'inherit', fontSize: 15, fontWeight: 700, cursor: 'pointer' }}>{busy ? 'רגע…' : 'להפעיל התראות ולפתוח הכל'}</button>
       )}
       {err && <div style={{ color: 'var(--loss)', fontSize: 13, marginTop: 8 }}>{err}</div>}
       {/* שירן 9.12: בסוף 4 התחנות החינמיות - גם הזמנה לראות את זה בעסקאות אמיתיות */}

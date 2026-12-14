@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { supabaseAdmin } from '@/lib/instantLogin';
 import { sendPushToActiveSubscribers, sendPushToNonSubscribers } from '@/lib/webPush';
+import { freeEmailTradeOpened } from '@/lib/freeAlerts';
 
 async function requireAdmin(request: Request) {
   const authHeader = request.headers.get('Authorization') || '';
@@ -49,5 +50,8 @@ export async function POST(request: Request) {
     url: '/portfolio?trade=new',
   }, 'trade');
 
-  return NextResponse.json({ ok: true });
+  // עדכונים חינמיים במייל (14.12) - שנפתחה עסקה, בלי הסימבול
+  const freeEmails = await freeEmailTradeOpened({ symbol, direction }).catch(() => 0);
+
+  return NextResponse.json({ ok: true, freeEmails });
 }

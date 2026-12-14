@@ -1,4 +1,5 @@
 import { sendPushToActiveSubscribers, sendPushToNonSubscribers } from '@/lib/webPush';
+import { freeEmailTradeClosed } from '@/lib/freeAlerts';
 
 // מייל "עסקה נסגרה" לכל המנויים הפעילים + לשירן - נשלח בכל סגירה מלאה של עסקה בתיק האמיתי
 // (סגירה ידנית בכפתור "⚡ סגירה" או סגירה אוטומטית בסטופ לוס), עם ציון אם נסגרה ברווח או בהפסד.
@@ -112,9 +113,10 @@ export async function notifyTradesClosed(trades: ClosedTradeInfo[]) {
       // לאמיתית וניתנת לאימות: הם יכולים ללכת ולבדוק את המניה בעצמם ולראות שהיא קיימת ובאמת
       // עלתה. רק הפרטים בגוף ההתראה (אחוז מדויק) נשארים שונים בין הקהלים
       await sendPushToActiveSubscribers({ title, body: pctLabel, url: '/portfolio' }, 'trade');
-      if (isProfit) {
-        await sendPushToNonSubscribers({ title, body: `${pctLabel} · חודש ראשון ב-₪1 ←`, url: '/subscribe' }, 'trade');
-      }
+      // שירן 14.12 ("מסחר אחראי" = שקיפות): גם מי שאינו מנוי מקבל כל סגירה - ברווח וגם בהפסד. ההפסדים
+      // ממילא פתוחים לכולם בתיק באתר, ולהסתיר אותם בהתראה סותר את כל המסר שלה
+      await sendPushToNonSubscribers({ title, body: isProfit ? `${pctLabel} · חודש ראשון ב-₪1 ←` : `${pctLabel} · הסטופ שמר על התיק. כל העסקאות בתיק ←`, url: isProfit ? '/subscribe' : '/portfolio' }, 'trade');
+      await freeEmailTradeClosed(t).catch(() => 0);
     }
   }
 }
