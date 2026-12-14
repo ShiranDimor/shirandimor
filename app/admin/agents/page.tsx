@@ -31,6 +31,9 @@ async function token() { const { data: { session } } = await supabase.auth.getSe
 
 export default function AgentsPage() {
   const [agents, setAgents] = useState<Agent[] | null>(null);
+  const [allNotes, setAllNotes] = useState<Note[]>([]);
+  const [allText, setAllText] = useState('');
+  const [allSaved, setAllSaved] = useState('');
   const [err, setErr] = useState('');
   const [openKey, setOpenKey] = useState<string | null>(null);
   const [kind, setKind] = useState<'note' | 'add' | 'remove' | 'pause'>('note');
@@ -43,6 +46,17 @@ export default function AgentsPage() {
     const j = await res.json().catch(() => ({}));
     if (!res.ok) { setErr(j.error || 'שגיאה בטעינה'); return; }
     setAgents(j.agents);
+    setAllNotes(j.allNotes || []);
+  }
+
+  async function sendAll(t: string) {
+    setSaving(true); setAllSaved('');
+    const res = await fetch('/api/admin/agents', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${await token()}` }, body: JSON.stringify({ agentKey: 'all', kind: 'note', text: t }) });
+    const j = await res.json().catch(() => ({}));
+    setSaving(false);
+    if (!res.ok) { setAllSaved(`לא נשמר: ${j.error || 'שגיאה'}`); return; }
+    setAllText(''); setAllSaved('נשלח לכל הצוות. העוזר הביצועי יעבור סוכן-סוכן ויכתוב כאן מה השתפר.');
+    load();
   }
   useEffect(() => { load(); }, []);
 
@@ -63,6 +77,42 @@ export default function AgentsPage() {
     <CeoShell title="הצוות שלי" subtitle="כל הסוכנים שעובדים בשבילך, לפי מחלקות. לחיצה על סוכן מראה מה הוא עושה, ואפשר לכתוב לו הערות">
       {err && <div style={{ color: ceo.danger, marginBottom: 12 }}>{err}</div>}
       {!agents && !err && <div style={{ color: ceo.textTertiary }}>טוענים…</div>}
+
+      {agents && (() => {
+        const bad = agents.filter((a) => ([ceo.danger, ceo.warning] as string[]).includes(health(a).color));
+        return (
+          <section style={{ background: ceo.surface, border: `1px solid ${ceo.border}`, borderRadius: 14, padding: 16, marginBottom: 22 }}>
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10, alignItems: 'baseline', justifyContent: 'space-between', marginBottom: 10 }}>
+              <h2 style={{ fontSize: 16, fontWeight: 700, margin: 0 }}>📣 בקשה לכל הצוות</h2>
+              <span style={{ fontSize: 13, color: bad.length ? ceo.warning : ceo.textTertiary }}>
+                {agents.length} סוכנים · {bad.length ? `${bad.length} צריכים תשומת לב: ${bad.map((a) => a.name).join(', ')}` : 'כולם תקינים'}
+              </span>
+            </div>
+            <div style={{ fontSize: 13, color: ceo.textSecondary, marginBottom: 10 }}>
+              כותבים פעם אחת - והעוזר הביצועי מעביר את זה לכל סוכן ומיישם. בנוסף, כל יום ראשון בבוקר כל סוכן עובר אוטומטית על השבוע שלו ומשתפר לבד - אין צורך להיכנס לכאן.
+            </div>
+            <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 8 }}>
+              {['כל סוכן: לבדוק את כל מה שהוא עושה ולשפר', 'לבדוק שאף סוכן לא מפספס משימות או נכשל בשקט', 'לקצר את מה שמגיע אליי - רק מה שבאמת צריך אותי'].map((q) => (
+                <button key={q} type="button" onClick={() => setAllText(q)} style={{ fontSize: 12, padding: '6px 10px', borderRadius: 999, border: `1px solid ${ceo.border}`, background: 'transparent', color: ceo.textSecondary, cursor: 'pointer', fontFamily: 'inherit' }}>{q}</button>
+              ))}
+            </div>
+            <textarea value={allText} onChange={(e) => setAllText(e.target.value)} rows={2} placeholder="מה לבקש מכל הסוכנים?" style={{ width: '100%', boxSizing: 'border-box', background: ceo.bg, color: ceo.textPrimary, border: `1px solid ${ceo.border}`, borderRadius: 10, padding: 10, fontFamily: 'inherit', fontSize: 14, resize: 'vertical' }} />
+            <div style={{ display: 'flex', gap: 10, alignItems: 'center', marginTop: 8 }}>
+              <button type="button" disabled={saving || !allText.trim()} onClick={() => sendAll(allText)} style={{ padding: '8px 18px', borderRadius: 10, border: 'none', background: ceo.accent, color: '#fff', fontWeight: 600, cursor: 'pointer', opacity: saving || !allText.trim() ? 0.5 : 1, fontFamily: 'inherit' }}>שליחה לכל הצוות</button>
+              {allSaved && <span style={{ fontSize: 13, color: ceo.textSecondary }}>{allSaved}</span>}
+            </div>
+            {allNotes.length > 0 && (
+              <div style={{ marginTop: 12, display: 'grid', gap: 6 }}>
+                {allNotes.slice(0, 4).map((n) => (
+                  <div key={n.id} style={{ fontSize: 13, color: ceo.textSecondary }}>
+                    <span style={{ color: n.status === 'applied' ? ceo.success : ceo.warning }}>{n.status === 'applied' ? '✓ בוצע' : '⏳ בעבודה'}</span> · {n.text}{n.result ? ` - ${n.result}` : ''}
+                  </div>
+                ))}
+              </div>
+            )}
+          </section>
+        );
+      })()}
 
       {agents && DEPTS.map((d) => {
         const list = agents.filter((a) => a.dept === d);

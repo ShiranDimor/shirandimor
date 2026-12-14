@@ -21,7 +21,7 @@ export async function GET(request: Request) {
   (runs.data || []).forEach((r: any) => { const a = runsBy.get(r.agent_key) || []; if (a.length < 5) a.push(r); runsBy.set(r.agent_key, a); });
   const notesBy = new Map<string, any[]>();
   (notes.data || []).forEach((n: any) => { const a = notesBy.get(n.agent_key) || []; a.push(n); notesBy.set(n.agent_key, a); });
-  return NextResponse.json({ agents: AGENTS.map((a) => ({ ...a, runs: a.runKey ? runsBy.get(a.runKey) || [] : [], notes: notesBy.get(a.key) || [] })) });
+  return NextResponse.json({ agents: AGENTS.map((a) => ({ ...a, runs: a.runKey ? runsBy.get(a.runKey) || [] : [], notes: notesBy.get(a.key) || [] })), allNotes: notesBy.get('all') || [] });
 }
 
 const KIND_LABEL: Record<string, string> = { note: 'הערה', add: 'להוסיף', remove: 'להוריד', pause: 'להשהות' };
@@ -30,6 +30,23 @@ const KIND_LABEL: Record<string, string> = { note: 'הערה', add: 'להוסי�
 export async function POST(request: Request) {
   if (!(await requireAdmin(request))) return NextResponse.json({ error: 'אין הרשאת ניהול' }, { status: 403 });
   const { agentKey, kind, text } = await request.json().catch(() => ({}));
+  // שירן 14.12: "לכתוב לכל סוכן שיבדוק את כל מה שהוא עושה וישפר" - בקשה אחת לכל הצוות
+  if (agentKey === 'all') {
+    const clean = String(text || '').trim().slice(0, 2000);
+    if (!clean) return NextResponse.json({ error: 'צריך לכתוב משהו' }, { status: 400 });
+    const { data: note, error } = await supabaseAdmin.from('agent_notes').insert({ agent_key: 'all', kind: 'note', text: clean }).select('id').single();
+    if (error || !note) return NextResponse.json({ error: 'השמירה נכשלה' }, { status: 500 });
+    const { data: area } = await supabaseAdmin.from('business_areas').select('id').eq('name', 'תפעול וטכנולוגיה').maybeSingle();
+    const list = AGENTS.map((a) => `- ${a.name}${a.runKey ? ` (agent_runs.agent_key=${a.runKey})` : ''}`).join('\n');
+    const { data: task } = await supabaseAdmin.from('tasks').insert({
+      title: `כל הסוכנים: ${clean.slice(0, 90)}`,
+      description: `שירן כתבה לכל הצוות: ${clean}\n\nלעבור על כל סוכן ברשימה, לבדוק את הריצות שלו מהשבוע האחרון (agent_runs), ההערות הפתוחות שלו (agent_notes) וההוראות שלו (משימה מתוזמנת / קוד), וליישם את הבקשה בכל אחד מהם. לא לשנות כללים קשיחים (ווטסאפ, כסף, הסר, אישורי מיילים).\n\n${list}\n\nבסוף: update agent_notes set status='applied', result='<שורה קצרה: מה השתפר אצל כל סוכן>', updated_at=now() where id=${note.id};`,
+      business_area_id: area?.id || null, owner_name: 'Claude', status: 'new', priority: 'medium',
+      source_ref: `agent_notes:${note.id}`, claude_status: 'queued', claude_requested_at: new Date().toISOString(),
+    }).select('id').single();
+    if (task) await supabaseAdmin.from('agent_notes').update({ task_id: task.id }).eq('id', note.id);
+    return NextResponse.json({ ok: true, id: note.id });
+  }
   const agent = AGENTS.find((a) => a.key === agentKey);
   if (!agent) return NextResponse.json({ error: 'סוכן לא מוכר' }, { status: 400 });
   if (!['note', 'add', 'remove', 'pause'].includes(kind)) return NextResponse.json({ error: 'סוג לא מוכר' }, { status: 400 });
