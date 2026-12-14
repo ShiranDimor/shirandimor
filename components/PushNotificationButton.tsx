@@ -91,7 +91,7 @@ export default function PushNotificationButton({ variant = 'default', autoOpenLe
         // המקורית נכשלה בשקט בפעם שעברה, כמו טוקן כניסה שפג בדיוק באותו רגע). בלי הבדיקה הזו
         // מישהו יכול להישאר תקוע לצמיתות במצב "פעיל" בדפדפן שלו בלי שום התראה אי פעם תגיע -
         // כי ברגע שיש מינוי מקומי, הקוד לא מנסה לשמור אותו שוב. עדכון שקט, לא חוסם את התצוגה
-        resyncSubscriptionToServer(sub).catch(() => {});
+        resyncSubscriptionToServer(sub).then(() => window.dispatchEvent(new Event('push-linked'))).catch(() => {});
       } else if (autoOpenLeadForm && !subscriberNow) {
         setStatus('lead-form');
       } else {

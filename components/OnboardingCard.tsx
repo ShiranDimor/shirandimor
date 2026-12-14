@@ -62,7 +62,10 @@ export default function OnboardingCard() {
     // חזרה לכרטיסייה (למשל אחרי הפעלת התראות או צפייה בשיעור) - מרעננים את הסימונים
     const onFocus = () => load();
     window.addEventListener('focus', onFocus);
-    return () => window.removeEventListener('focus', onFocus);
+    // 14.12: ההתראות במכשיר פעילות אבל נשמרו קודם תחת חשבון אחר/בלי חשבון - הכפתור משייך אותן בשקט
+    // לחשבון המחובר, ואז מרעננים כאן כדי שהצעד יסומן מיד (בלי זה הכרטיס אמר "להפעיל התראות" ליד "פעילים")
+    window.addEventListener('push-linked', onFocus);
+    return () => { window.removeEventListener('focus', onFocus); window.removeEventListener('push-linked', onFocus); };
   }, []);
 
   const steps = data?.steps;
