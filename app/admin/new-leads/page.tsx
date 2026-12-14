@@ -177,6 +177,8 @@ export default function NewLeadsPage() {
   const [opened, setOpened] = useState<Record<string, boolean>>({});
   const [confirmRemove, setConfirmRemove] = useState<string | null>(null);
   const [groupOnly, setGroupOnly] = useState(false);
+  const [removed, setRemoved] = useState<{ id: string; name: string; at: string }[]>([]);
+  const [undo, setUndo] = useState<{ id: string; name: string } | null>(null);
 
   async function token() {
     const { data: { session } } = await supabase.auth.getSession();
@@ -192,8 +194,22 @@ export default function NewLeadsPage() {
     setOnPush(j.onPush || 0);
     setPushLeads(j.onPushLeads || []);
     setGroupOnly(!!j.groupOnly);
+    setRemoved(j.removed || []);
+  }
+
+  async function restore(id: string, name: string) {
+    setBusy(id);
+    const res = await fetch('/api/admin/new-leads', {
+      method: 'POST', headers: { Authorization: `Bearer ${await token()}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ itemId: id, action: 'restore' }),
+    }).catch(() => null);
+    setBusy(null);
+    if (!res?.ok) { setErr(`לא הצלחנו להחזיר את ${name} - כדאי לנסות שוב`); return; }
+    setUndo(null);
+    setLeads(null); load();
   }
   useEffect(() => { load(); }, []);
+  useEffect(() => { if (!undo) return; const t = setTimeout(() => setUndo(null), 15000); return () => clearTimeout(t); }, [undo]);
 
   async function addedToGroup(id: string) {
     setBusy(id);
@@ -217,8 +233,12 @@ export default function NewLeadsPage() {
     setConfirmRemove(null);
     if (!res?.ok) { setErr('העדכון במאנדיי לא הצליח - כדאי לנסות שוב'); return; }
     // במצב קבוצה, אחרי ההודעה הראשונה הליד נשאר ברשימה עד שמצרפים אותו לקבוצה
-    if (groupOnly && action === 'sent') { setLeads((cur) => (cur || []).map((x) => (x.id === l.id ? { ...x, touches: x.touches + 1 } : x))); return; }
+    if (groupOnly && action === 'sent') { setLeads((cur) => (cur || []).map((x) => (x.id === l.id ? { ...x, touches: x.touches + 1, lastTouch: new Date().toISOString() } : x))); return; }
     setLeads((cur) => (cur || []).filter((x) => x.id !== l.id));
+    if (action === 'not_relevant') {
+      setUndo({ id: l.id, name: l.name });
+      setRemoved((cur) => [{ id: l.id, name: l.name, at: new Date().toISOString() }, ...cur.filter((x) => x.id !== l.id)]);
+    }
   }
 
   const btn = (bg: string, color: string, border?: string): React.CSSProperties => ({ background: bg, color, border: border ? `1px solid ${border}` : 'none', borderRadius: 10, padding: '10px 14px', fontSize: 14, fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit', textDecoration: 'none', display: 'inline-block' });
@@ -247,12 +267,18 @@ export default function NewLeadsPage() {
                 style={{ width: '100%', resize: 'vertical', fontFamily: 'inherit', fontSize: 14, lineHeight: 1.6, background: ceo.bg, border: `1px solid ${ceo.borderSoft}`, borderRadius: 10, padding: '10px 12px', direction: 'rtl', color: 'inherit', boxSizing: 'border-box' }} />
               <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: 8 }}>
                 <a href={wa} target="_blank" rel="noreferrer" onClick={() => setOpened((m) => ({ ...m, [l.id]: true }))} style={btn('#25D366', '#fff')}>💬 לפתוח ווטסאפ עם ההודעה</a>
-                <button disabled={busy === l.id} onClick={() => act(l, 'sent')} style={btn(opened[l.id] ? ceo.accent : 'transparent', opened[l.id] ? '#fff' : ceo.textSecondary, opened[l.id] ? undefined : ceo.border)}>{busy === l.id ? 'מעדכן…' : '✓ נשלח'}</button>
+                <button disabled={busy === l.id} onClick={() => act(l, 'sent')} style={btn(opened[l.id] ? ceo.accent : 'transparent', opened[l.id] ? '#fff' : ceo.textPrimary, opened[l.id] ? undefined : ceo.borderStrong)}>{busy === l.id ? 'מעדכן…' : '✓ שלחתי הודעה ראשונה'}</button>
               </div>
+              <div style={{ fontSize: 12, color: ceo.textTertiary, marginTop: 6 }}>שלחת בלי הכפתור, ישר מהווטסאפ? פשוט ללחוץ &quot;✓ שלחתי הודעה ראשונה&quot; - זה מתעדכן גם במאנדיי.</div>
             </div>
           );
         })()}
-        {l.touches > 0 && <div style={{ fontSize: 13, fontWeight: 700, marginBottom: 6 }}>{l.touches === 0 ? '' : '2. לצרף לקבוצה ולסמן:'}</div>}
+        {l.touches > 0 && (
+          <div style={{ fontSize: 13, marginBottom: 8, display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+            <span style={{ background: ceo.successBg, color: ceo.success, fontWeight: 700, borderRadius: 999, padding: '3px 10px', fontSize: 12 }}>✓ הודעה ראשונה נשלחה{l.lastTouch ? ` ${ago(l.lastTouch)}` : ''}</span>
+            <b>עכשיו לצרף לקבוצה ולסמן:</b>
+          </div>
+        )}
         <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
           <button disabled={busy === l.id} onClick={async () => { await addedToGroup(l.id); setLeads((cur) => (cur || []).filter((x) => x.id !== l.id)); }} style={btn(ceo.success, '#fff')}>{busy === l.id ? 'מעדכן…' : '✓ הצטרף לקבוצה'}</button>
           <button disabled={busy === l.id} onClick={() => act(l, 'replied')} style={btn('transparent', ceo.success, ceo.success)}>💬 כתב לי</button>
@@ -374,6 +400,17 @@ export default function NewLeadsPage() {
         <>
           <h2 style={{ fontSize: 16, margin: '14px 2px 10px' }}>לידים פתוחים ({leads.length})</h2>
           {leads.length === 0 && !err ? <div style={{ color: ceo.textSecondary, fontSize: 14 }}>אין כרגע לידים פתוחים</div> : leads.map(groupCard)}
+          {removed.length > 0 && (
+            <details style={{ marginTop: 18, background: ceo.surface, border: `1px solid ${ceo.border}`, borderRadius: 14, padding: '12px 18px' }}>
+              <summary style={{ cursor: 'pointer', fontSize: 14, fontWeight: 700 }}>הוצאו כ&quot;לא רלוונטי&quot; בשבוע האחרון ({removed.length}) - אפשר להחזיר</summary>
+              {removed.map((r) => (
+                <div key={r.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10, padding: '8px 0', borderBottom: `1px solid ${ceo.borderSoft}`, fontSize: 14 }}>
+                  <span>{r.name} <span style={{ color: ceo.textTertiary, fontSize: 12 }}>· {ago(r.at)}</span></span>
+                  <button disabled={busy === r.id} onClick={() => restore(r.id, r.name)} style={btn('transparent', ceo.accent, ceo.accent)}>{busy === r.id ? 'מחזיר…' : '↩ להחזיר ללידים'}</button>
+                </div>
+              ))}
+            </details>
+          )}
         </>
       ) : leads.length === 0 && !err ? (
         <div style={{ background: ceo.surface, border: `1px solid ${ceo.border}`, borderRadius: 14, padding: '22px', textAlign: 'center', color: ceo.textSecondary }}>אין כרגע לידים שמחכים להודעה 🎉</div>
@@ -386,6 +423,13 @@ export default function NewLeadsPage() {
         ))
       )}
       {!groupOnly && <div id="warm" style={{ scrollMarginTop: 80 }}><WarmOutreach /></div>}
+      {undo && (
+        <div role="status" style={{ position: 'fixed', bottom: 20, left: '50%', transform: 'translateX(-50%)', zIndex: 70, background: '#151821', color: '#fff', borderRadius: 12, padding: '12px 16px', display: 'flex', gap: 14, alignItems: 'center', boxShadow: '0 12px 30px -10px rgba(0,0,0,.4)', fontSize: 14, maxWidth: 'calc(100vw - 32px)' }}>
+          <span>{undo.name} הועבר ל&quot;לא רלוונטי&quot;</span>
+          <button onClick={() => restore(undo.id, undo.name)} style={{ background: 'none', border: 'none', color: '#FF7AB0', fontWeight: 800, cursor: 'pointer', fontFamily: 'inherit', fontSize: 14 }}>↩ ביטול</button>
+          <button onClick={() => setUndo(null)} aria-label="סגירה" style={{ background: 'none', border: 'none', color: '#aaa', cursor: 'pointer', fontSize: 16 }}>✕</button>
+        </div>
+      )}
     </CeoShell>
   );
 }

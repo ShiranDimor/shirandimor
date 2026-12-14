@@ -221,7 +221,19 @@ export async function listNewLeads(): Promise<NewLead[]> {
   return leads;
 }
 
-export async function markLeadSent(itemId: string, action: 'sent' | 'replied' | 'remove' | 'to_updates' | 'to_wa_group' | 'not_relevant', step?: number): Promise<void> {
+// שירן 14.12: "בטעות לחצתי לא רלוונטי ואין לי דרך לתקן" - מי שהוצא ל"לא רלוונטים" ב-7 הימים האחרונים, עם אפשרות להחזיר
+export async function recentNotRelevant(): Promise<{ id: string; name: string; at: string }[]> {
+  const data = await monday<{ boards: { groups: { items_page: { items: { id: string; name: string; updated_at: string }[] } }[] }[] }>(
+    `query ($board: [ID!]) { boards (ids: $board) { groups (ids: ["${NOT_RELEVANT_GROUP}"]) { items_page (limit: 10, query_params: { order_by: [{ column_id: "__last_updated__", direction: desc }] }) { items { id name updated_at } } } } }`,
+    { board: [process.env.MONDAY_BOARD_ID] },
+  );
+  const since = Date.now() - 7 * 864e5;
+  return (data?.boards?.[0]?.groups?.[0]?.items_page?.items || [])
+    .filter((i) => new Date(i.updated_at).getTime() > since)
+    .map((i) => ({ id: i.id, name: i.name.replace(/\(.*?\)/g, '').trim(), at: i.updated_at }));
+}
+
+export async function markLeadSent(itemId: string, action: 'sent' | 'replied' | 'remove' | 'to_updates' | 'to_wa_group' | 'not_relevant' | 'restore', step?: number): Promise<void> {
   const boardId = process.env.MONDAY_BOARD_ID;
   if (!boardId) throw new Error('no board');
   const today = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Jerusalem' });
@@ -235,6 +247,10 @@ export async function markLeadSent(itemId: string, action: 'sent' | 'replied' | 
   if (action === 'not_relevant') {
     // שירן 13.12: מי שכבר לא רלוונטי עובר לקבוצת "לידים לא רלוונטים" במאנדיי
     await monday(`mutation ($item: ID!, $group: String!) { move_item_to_group (item_id: $item, group_id: $group) { id } }`, { item: itemId, group: NOT_RELEVANT_GROUP });
+    return;
+  }
+  if (action === 'restore') {
+    await monday(`mutation ($item: ID!, $group: String!) { move_item_to_group (item_id: $item, group_id: $group) { id } }`, { item: itemId, group: NEW_LEADS_GROUP });
     return;
   }
   if (action === 'to_wa_group') {
