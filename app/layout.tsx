@@ -13,6 +13,7 @@ import BottomNav from '@/components/BottomNav';
 import TermsGate from '@/components/TermsGate';
 import SeenTracker from '@/components/SeenTracker';
 import MemberModeBar from '@/components/MemberModeBar';
+import ChannelBar from '@/components/ChannelBar';
 import './globals.css';
 
 export const metadata: Metadata = {
@@ -32,6 +33,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     <html lang="he" dir="rtl">
       <body>
         <MemberModeBar />
+        <ChannelBar />
         {children}
         <SiteDisclaimer />
         <WhatsAppFloatButton />
