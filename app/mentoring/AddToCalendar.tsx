@@ -12,7 +12,7 @@ export type CalendarInfo = { eventLink: string; uid: string; organizer: string; 
 // מתעדכנים לבד גם ביומן של מי שקבע/ה. בלי הפרטים (גיבוי בלבד) - עותק רגיל כמו קודם.
 export default function AddToCalendar({ start, manageUrl, calendar }: { start: string; manageUrl?: string; calendar?: CalendarInfo | null }) {
   const description = [
-    'שיחת טלפון קצרה עם שירן - שירן מתקשרת אלייך.',
+    'שיחת טלפון קצרה עם שירן - שירן מתקשרת.',
     manageUrl ? `צריך לשנות מועד או לבטל? ${manageUrl}` : '',
     'shirandimor.com/mentoring',
   ]

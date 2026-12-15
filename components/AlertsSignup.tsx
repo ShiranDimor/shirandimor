@@ -278,7 +278,7 @@ export default function AlertsSignup({ compact = false }: { compact?: boolean })
 
   const emailBox = (primary: boolean) => emailDone ? (
     <div style={{ ...box, borderColor: 'var(--profit)' }}>
-      <b>✓ נרשמת. מייל ראשון כבר בדרך אלייך</b>
+      <b>✓ נרשמת. המייל הראשון כבר בדרך</b>
       <div style={{ fontSize: 13.5, color: 'var(--text-secondary)', marginTop: 4 }}>עם העסקאות האחרונות שנסגרו. לא הגיע? כדאי להציץ בקידומי מכירות או בספאם.</div>
       <Link href="/path" className="btn-primary" style={{ display: 'block', textAlign: 'center', marginTop: 10 }}>בינתיים - למסלול הסוחר</Link>
     </div>
@@ -317,7 +317,7 @@ export default function AlertsSignup({ compact = false }: { compact?: boolean })
       {!compact && (
         <div style={{ margin: '18px 0 20px' }}>
           <h1 style={{ fontSize: 30, fontWeight: 800, margin: '0 0 8px', letterSpacing: '-0.5px', lineHeight: 1.25 }}>{member ? 'התראות ממני, ישר לטלפון 🔔' : 'עדכונים ממני, בחינם 🔔'}</h1>
-          <p style={{ color: 'var(--text-secondary)', fontSize: 15.5, lineHeight: 1.6, margin: 0 }}>{member ? 'בלי אפליקציה להוריד. חצי דקה, פעם אחת, וזה מוכן.' : 'כל עסקה שאני פותחת וסוגרת - ישר אלייך. במייל או כהתראה בטלפון.'}</p>
+          <p style={{ color: 'var(--text-secondary)', fontSize: 15.5, lineHeight: 1.6, margin: 0 }}>{member ? 'בלי אפליקציה להוריד. חצי דקה, פעם אחת, וזה מוכן.' : 'כל עסקה שאני פותחת וסוגרת - ישר אליכם. במייל או כהתראה בטלפון.'}</p>
         </div>
       )}
 

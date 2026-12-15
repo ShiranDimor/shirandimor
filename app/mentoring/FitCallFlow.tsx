@@ -263,7 +263,7 @@ export default function FitCallFlow({ whatsappUrl }: { whatsappUrl: string }) {
       {step === 'booked' && (
         <div className="mt-done" role="status">
           <p className="mt-done-title">השיחה נקבעה</p>
-          <p>אתקשר אלייך ב{when}. זימון ליומן כבר בדרך למייל, ואפשר גם להוסיף אותו מכאן:</p>
+          <p>אתקשר ב{when}. זימון ליומן כבר בדרך למייל, ואפשר גם להוסיף אותו מכאן:</p>
           {booked && <AddToCalendar start={booked.start} manageUrl={booked.manageUrl} calendar={booked.calendar} />}
           {booked?.manageUrl && (
             <p>
@@ -277,7 +277,7 @@ export default function FitCallFlow({ whatsappUrl }: { whatsappUrl: string }) {
       {step === 'no-calendar' && (
         <div className="mt-done" role="status">
           <p className="mt-done-title">תודה, התשובות התקבלו</p>
-          <p>היומן לא זמין כאן כרגע, אז אחזור אלייך בעצמי לתיאום שיחה. רוצה לזרז? אפשר לכתוב לי:</p>
+          <p>היומן לא זמין כאן כרגע, אז אחזור בעצמי לתיאום שיחה. רוצה לזרז? אפשר לכתוב לי:</p>
           <a className="mt-wa-link" href={whatsappUrl} target="_blank" rel="noopener noreferrer">לכתוב לשירן בוואטסאפ ←</a>
         </div>
       )}
