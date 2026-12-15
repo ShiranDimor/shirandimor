@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { supabaseAdmin } from '@/lib/instantLogin';
 import { winbackRecipients, winbackHtml, runWinbackEmail, WINBACK_SUBJECT } from '@/lib/winbackEmail';
 import { deliveryStatus } from '@/lib/emailDelivery';
+import { runGroupClosedEmail } from '@/lib/groupClosedEmail';
 import { seriesStatus, seriesHtml, sendSeriesStep, SERIES, campaignBudgetLeft } from '@/lib/emailSeries';
 
 export const maxDuration = 300;
@@ -46,6 +47,8 @@ export async function POST(request: Request) {
   if (!admin) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   const body = await request.json().catch(() => ({}));
   try {
+    // מייל "הקבוצה נסגרה" (15.12) - מנה עכשיו בלחיצה של שירן (אותה רשימה ואותם סינונים כמו המנה היומית)
+    if (body.groupClosed) return NextResponse.json(await runGroupClosedEmail());
     if (body.test) return NextResponse.json(await runWinbackEmail({ dryRun: false, onlyEmail: admin.adminEmail || 'shiran@shirandimor.com' }));
     if (body.send) {
       const { recipients } = await winbackRecipients();

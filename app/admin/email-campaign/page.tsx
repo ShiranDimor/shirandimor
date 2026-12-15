@@ -67,6 +67,12 @@ export default function EmailCampaignPage() {
   return (
     <div className="wrap" style={{ maxWidth: 1100 }}>
       <header><Link href="/" className="brand">מסחר <span>אחראי</span> במניות</Link><Link href="/admin" className="nav-link">לוח בקרה</Link></header>
+      <div className="ec-card" style={{ marginBottom: 18, borderColor: '#25D366' }}>
+        <div style={{ fontSize: 15, fontWeight: 700, marginBottom: 6 }}>📣 מייל "עדכון קטן - ממשיכים כרגיל באתר עם ערוץ חדש"</div>
+        <div style={{ fontSize: 13, color: 'var(--text-secondary)', marginBottom: 10 }}>יוצא כל יום ב-17:00 במנה של עד 100, עד שכולם מקבלים. בלי נרשמים לקורסים, לידים כפולים, נרשם ביטל וביקש הסר, הסר - מדברים עסקאות וסטטוס "הסר". עותק ראשון אלייך.</div>
+        <button disabled={!!busy} onClick={async () => { setBusy('gc'); setMsg(''); const res = await fetch('/api/admin/email-campaign', { method: 'POST', headers: { Authorization: `Bearer ${await token()}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ groupClosed: true }) }); const j = await res.json(); setBusy(''); setMsg(res.ok ? `✓ נשלח עכשיו ל-${j.sent}. נשארו ${j.left ?? 0} למנות הבאות.${j.log?.length ? ' ' + j.log.join(' · ') : ''}` : `❌ ${j.error || 'שגיאה'}`); }} className="btn-primary" style={{ padding: '10px 16px', cursor: 'pointer' }}>{busy === 'gc' ? 'שולח...' : 'לשלוח מנה עכשיו'}</button>
+        {msg && busy === '' && <div style={{ marginTop: 8, fontSize: 14 }}>{msg}</div>}
+      </div>
       {paused !== null && (
         <div className="ec-card" style={{ marginBottom: 18, display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, flexWrap: 'wrap', borderColor: paused ? '#FFB648' : undefined }}>
           <div style={{ fontSize: 14 }}>{paused ? <><b>⏸ השליחה מושהית.</b> סוכן המיילים לא שולח כלום, גם לא מיילים שכבר אישרת. מיילי האתר (כניסה, ברוכים הבאים) ממשיכים כרגיל.</> : <><b>▶ השליחה פעילה.</b> מיילים שאישרת יוצאים בתאריך שלהם ב-10:07.</>}</div>
