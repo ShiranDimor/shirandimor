@@ -74,7 +74,7 @@ async function gatherRealContext(request: Request) {
     const first = leads.filter((l) => l.step === 1 || l.step === 6);
     L.push(`- לידים חדשים שמחכים להודעה ראשונה: ${first.length}${first.length ? ` (${first.slice(0, 8).map((l) => l.name).join(', ')})` : ''}`);
     L.push(`- לידים להודעת המשך: ${leads.length - first.length}`);
-    L.push(`- הפעילו התראות ולא בקבוצת הווטסאפ (להוסיף ידנית): ${(leadsJ.onPushLeads || []).length}${(leadsJ.onPushLeads || []).length ? ` (${leadsJ.onPushLeads.map((x: any) => x.name).join(', ')})` : ''}`);
+    L.push(`- לידים שהפעילו התראות: ${(leadsJ.onPushLeads || []).length}${(leadsJ.onPushLeads || []).length ? ` (${leadsJ.onPushLeads.map((x: any) => x.name).join(', ')})` : ''}`);
   } else L.push('- הלידים ממאנדיי לא נטענו כרגע (לא ידוע).');
   if (membersJ?.members) {
     const m = membersJ.members as { name: string; stage: string; groupAdded: boolean; groupInvitedAt: string | null; welcomeSentAt: string | null; loggedIn: boolean; onPush: boolean }[];

@@ -164,15 +164,13 @@ export async function listTrialWatch(): Promise<TrialMember[]> {
     const sinceShiran = lastShiranT ? (now - lastShiranT) / DAY : 999;
 
     const isNew = dayN <= 7;
-    const welcomePending = isNew && (!w?.welcome_sent_at || !w?.group_added_at);
+    const welcomePending = isNew && !w?.welcome_sent_at;
     let needsShiran = false; let why = 'הכול בסדר - האתר ממשיך איתו לבד';
     if (isNew && !w?.welcome_sent_at) { needsShiran = true; why = 'מנוי חדש - לשלוח הודעת פתיחה'; }
-    else if (isNew && !w?.group_added_at && !w?.group_invited_at) { needsShiran = true; why = 'מנוי חדש - לצרף לקבוצת המנויים'; }
     else if (level === 'red' && sinceShiran >= 7) { needsShiran = true; why = `${missing[0]} - כדאי לכתוב לו אישית`; }
     else if (level === 'red' && daysLeft <= 2 && sinceShiran >= 3) { needsShiran = true; why = `החיוב בעוד ${daysLeft} ${daysLeft === 1 ? 'יום' : 'ימים'} - ${missing[0]}`; }
     // שירן 8.12 (דניאל יפרח - נמצא איתה בשיחה בווטסאפ, רק לא צפה בשיעור): כתום לא מקפיץ - רק מידע.
     // מקפיצים רק כשיש סיכון אמיתי: לא נכנס, בלי התראות, או נעלם שבוע.
-    else if (isNew && w?.group_invited_at && !w?.group_added_at) why = 'קיבל הזמנה לקבוצה - מחכים שיצטרף';
     else if (level !== 'green') why = lastShiranT ? `כתבת לו ב-${heDate(lastShiranT)} - האתר ממשיך לבד בינתיים` : 'האתר שולח לו תזכורות לבד - שווה לעקוב';
 
     // ההערה שלה גוברת: "לא לטפל עד" - לא מקפיץ עד התאריך (חוץ מיום החיוב עצמו כשעוד חסר משהו)

@@ -109,7 +109,7 @@ export const SERIES: SeriesStep[] = [
 export function seriesHtml(step: SeriesStep, email: string, first: string) {
   const join = `${SITE}/subscribe?src=series_${step.id}`;
   const unsub = `${SITE}/api/email-optout?e=${encodeURIComponent(email)}&t=${optoutToken(email)}`;
-  const waLine = step.waLine || 'וכדי לא לפספס אף עדכון, שווה להצטרף גם לקבוצת הווטסאפ שלי:';
+  const waLine = step.waLine || 'וכדי לא לפספס אף עדכון, שווה להצטרף גם לערוץ הווטסאפ שלי:';
   return `<!doctype html><html dir="rtl" lang="he"><head><meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" /><title>${step.subject}</title></head><body style="margin:0;padding:0;">
   <div style="display:none;max-height:0;overflow:hidden;">${step.preheader}</div>
   <div dir="rtl" style="font-family: Arial, Helvetica, sans-serif; background:#121013; padding:24px 12px;">
@@ -124,7 +124,7 @@ export function seriesHtml(step: SeriesStep, email: string, first: string) {
         <a href="${join}" style="display:block;text-align:center;background:linear-gradient(90deg,#FF2D78,#FFB648);background-color:#FF2D78;color:#1A181C;text-decoration:none;font-weight:700;font-size:16px;padding:14px;border-radius:10px;margin:20px 0 8px;">${step.cta} ←</a>
         <p style="font-size:12.5px;color:#B8B1B6;line-height:1.6;margin:0 0 18px;text-align:center;">ההטבה בתוקף עד 31.12. אחרי החודש הראשון ₪400 לחודש, ומבטלים בהודעה אחת לפני החיוב הבא.</p>
         ${p(waLine)}
-        <a href="${WA_GROUP_URL}" style="display:block;text-align:center;background:#25D366;color:#0B2E17;text-decoration:none;font-weight:700;font-size:15px;padding:12px;border-radius:10px;margin:0 0 18px;">להצטרף לקבוצת הווטסאפ ←</a>
+        <a href="${WA_GROUP_URL}" style="display:block;text-align:center;background:#25D366;color:#0B2E17;text-decoration:none;font-weight:700;font-size:15px;padding:12px;border-radius:10px;margin:0 0 18px;">להצטרף לערוץ הווטסאפ ←</a>
         ${p('שירן')}
         <p style="font-size:12px;color:#8A8389;line-height:1.6;margin:22px 0 0;">זו לא המלצה להשקעה. קיבלת את המייל כי היית בקשר איתי דרך האתר או הקהילה "מדברים עסקאות".<br/>שירן דימור, מסחר אחראי במניות · shirandimor.com · shiran@shirandimor.com<br/><a href="${unsub}" style="color:#8A8389;">להסרה מרשימת התפוצה בלחיצה אחת</a></p>
       </div>
@@ -139,7 +139,7 @@ function seriesText(step: SeriesStep, email: string, first: string) {
     ...step.blocks.map(strip),
     `${step.cta}: ${SITE}/subscribe?src=series_${step.id}`,
     'ההטבה בתוקף עד 31.12. אחרי החודש הראשון ₪400 לחודש, ומבטלים בהודעה אחת לפני החיוב הבא.',
-    `קבוצת הווטסאפ: ${WA_GROUP_URL}`,
+    `ערוץ הווטסאפ: ${WA_GROUP_URL}`,
     'שירן',
     `---\nזו לא המלצה להשקעה. שירן דימור, מסחר אחראי במניות · shiran@shirandimor.com\nלהסרה: ${SITE}/api/email-optout?e=${encodeURIComponent(email)}&t=${optoutToken(email)}`,
   ].join('\n\n');

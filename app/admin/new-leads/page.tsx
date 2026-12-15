@@ -67,15 +67,17 @@ function message(l: Lead): string {
   return nl < 0 ? body : `${body.slice(0, nl)}\n${WA_INTRO}${body.slice(nl)}`;
 }
 
-// מצב קבוצה (שירן 13.12): לליד חדש הודעה אחת בפרטי - שידע מי היא ומה זה - ואז היא מצרפת אותו לקבוצה.
-// בלי לינק לקבוצה (היא מצרפת בעצמה), לינק אחד לאתר
+// שירן 15.12: הקבוצה נסגרה. לליד חדש הודעה אחת בפרטי - שידע מי היא ומה זה - עם לינק לערוץ הווטסאפ שלה
+// (לינק בלבד, היא שולחת בעצמה) ולינק לאתר. משם הכול דרך האתר והערוץ, בלי הודעות המשך בפרטי.
 function groupFirstMessage(l: Lead): string {
   const hi = l.firstName ? `היי ${l.firstName}, מה שלומך?` : 'היי, מה שלומך?';
   return `${hi}
 ${WA_INTRO}
 ראיתי שהשארת אצלי פרטים, אז רציתי לכתוב לך אישית.
 
-אני מצרפת אותך לקבוצה שלנו *"מדברים עסקאות"* - שם אני משתפת מה קורה בשוק, את העסקאות ואת הלייבים.
+כל מה שאני עושה קורה באתר שלי - העסקאות, הלייבים והשיעורים. ויש לי גם ערוץ ווטסאפ שבו אני משתפת מה קורה בשוק, מוזמנים להצטרף:
+
+https://whatsapp.com/channel/0029Vb9nCc7FSAt9uD2RZN21
 
 ובינתיים מתנה קטנה: מפעילים אצלי התראות בחינם (חצי דקה), ונפתח לך *מסלול הסוחר שלי* - 10 תחנות קצרות, מהבסיס ועד העסקה הראשונה:
 
@@ -262,7 +264,7 @@ export default function NewLeadsPage() {
           const wa = `https://wa.me/${l.phone}?text=${encodeURIComponent(txt)}`;
           return (
             <div style={{ marginBottom: 10 }}>
-              <div style={{ fontSize: 13, fontWeight: 700, marginBottom: 6 }}>1. הודעה ראשונה בפרטי (שיידע מי את), ואז לצרף לקבוצה:</div>
+              <div style={{ fontSize: 13, fontWeight: 700, marginBottom: 6 }}>הודעה ראשונה בפרטי (שיידע מי את, עם לינק לערוץ ולאתר):</div>
               <textarea value={txt} onChange={(e) => setEdits((m) => ({ ...m, [l.id]: e.target.value }))} rows={Math.min(12, txt.split('\n').length + 1)}
                 style={{ width: '100%', resize: 'vertical', fontFamily: 'inherit', fontSize: 14, lineHeight: 1.6, background: ceo.bg, border: `1px solid ${ceo.borderSoft}`, borderRadius: 10, padding: '10px 12px', direction: 'rtl', color: 'inherit', boxSizing: 'border-box' }} />
               <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: 8 }}>
@@ -276,11 +278,11 @@ export default function NewLeadsPage() {
         {l.touches > 0 && (
           <div style={{ fontSize: 13, marginBottom: 8, display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
             <span style={{ background: ceo.successBg, color: ceo.success, fontWeight: 700, borderRadius: 999, padding: '3px 10px', fontSize: 12 }}>✓ הודעה ראשונה נשלחה{l.lastTouch ? ` ${ago(l.lastTouch)}` : ''}</span>
-            <b>עכשיו לצרף לקבוצה ולסמן:</b>
+            <b>זהו, אפשר לסמן:</b>
           </div>
         )}
         <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-          <button disabled={busy === l.id} onClick={async () => { await addedToGroup(l.id); setLeads((cur) => (cur || []).filter((x) => x.id !== l.id)); }} style={btn(ceo.success, '#fff')}>{busy === l.id ? 'מעדכן…' : '✓ הצטרף לקבוצה'}</button>
+          <button disabled={busy === l.id} onClick={async () => { await addedToGroup(l.id); setLeads((cur) => (cur || []).filter((x) => x.id !== l.id)); }} style={btn(ceo.success, '#fff')}>{busy === l.id ? 'מעדכן…' : '✓ סיימתי איתו'}</button>
           <button disabled={busy === l.id} onClick={() => act(l, 'replied')} style={btn('transparent', ceo.success, ceo.success)}>💬 כתב לי</button>
           <button disabled={busy === l.id} onClick={() => act(l, 'not_relevant')} style={btn('transparent', ceo.textTertiary, ceo.border)}>לא רלוונטי</button>
         </div>
@@ -365,28 +367,28 @@ export default function NewLeadsPage() {
         &quot;💬 לפתוח ווטסאפ&quot; - הצ&apos;אט נפתח עם ההודעה כבר כתובה, ושולחים. אחר כך &quot;✓ נשלח&quot;, והליד חוזר לכאן כשמגיע זמן ההודעה הבאה:
         יום אחרי, יומיים אחרי, 3 ימים אחרי, ואז כל 5 ימים - כל עוד הוא בקבוצת &quot;לידים חדשים&quot;.
         ענה לך? &quot;💬 ענה לי&quot; מוציא אותו מהסדרה, וממשיכים איתו בשיחה רגילה. הלוח לא מעביר קבוצות במאנדיי - רק את.
-        <br />מי שהפעיל התראות באתר יוצא מסדרת ההודעות - הוא כבר מקבל את ההתראות לבד. הוא מופיע בתיבה הירוקה עד שמוסיפים אותו לקבוצת הווטסאפ. מי שנרשם ל-₪1 יוצא לבד ועובר לרצף של המנויים.
-        <br />העברת ליד לקבוצת &quot;בווטאפ אבל לא מנוי&quot;? את ההתראות הוא רואה בקבוצה, אז בפרטי הוא מקבל רק את הודעת ה-₪1 (יומיים אחרי ההודעה האחרונה) - ומשם הקבוצה ממשיכה.
+        <br />מי שהפעיל התראות באתר יוצא מסדרת ההודעות - הוא כבר מקבל את ההתראות לבד.  מי שנרשם ל-₪1 יוצא לבד ועובר לרצף של המנויים.
+        <br />העברת ליד לקבוצת &quot;בווטאפ אבל לא מנוי&quot;? בפרטי הוא מקבל רק את הודעת ה-₪1 (יומיים אחרי ההודעה האחרונה) - ומשם האתר והערוץ ממשיכים.
         <br />מי שהתחיל לשלם ולא סיים קופץ לראש הרשימה מיד, בכל שלב. אחרי 8 הודעות בלי תשובה (בערך חודש) מפסיקים לכתוב, ואת מחליטה מה הלאה.
       </details>
       {groupOnly && (
         <div style={{ background: ceo.surface, border: `1px solid ${ceo.accent}`, borderRadius: 14, padding: '14px 18px', marginBottom: 14, fontSize: 13.5, color: ceo.textSecondary, lineHeight: 1.75 }}>
-          <div style={{ fontSize: 15, fontWeight: 800, color: ceo.textPrimary, marginBottom: 4 }}>ליד חדש: הודעה אחת בפרטי, ואז לקבוצה</div>
-          לכל ליד חדש הודעה ראשונה אחת בפרטי (מוכנה בכרטיס), ואז מצרפים אותו לקבוצת &quot;מדברים עסקאות&quot; - ומשם הכול ממשיך דרך הקבוצה והאתר. בלי הודעות המשך בפרטי. המטרה: הרשמה לחודש ב-₪1, ואם לא - הפעלת התראות באתר.
-          <br />הרשימה נקראת ממאנדיי - רק מי שבקבוצת &quot;לידים חדשים&quot;. הצטרף לווטסאפ - &quot;✓ הצטרף לקבוצה&quot; (עובר ל&quot;בווטאפ אבל לא מנוי&quot;). לא רלוונטי - עובר ל&quot;לידים לא רלוונטים&quot;. העברת כרטיסים במאנדיי בעצמך? הכפתור למטה מרענן את הרשימה.
+          <div style={{ fontSize: 15, fontWeight: 800, color: ceo.textPrimary, marginBottom: 4 }}>ליד חדש: הודעה אחת בפרטי, עם לינק לערוץ ולאתר</div>
+          קבוצת הווטסאפ נסגרה (15.12). לכל ליד חדש הודעה ראשונה אחת בפרטי (מוכנה בכרטיס, עם לינק לערוץ ולאתר) - ומשם הכול ממשיך דרך האתר והערוץ. בלי הודעות המשך בפרטי. המטרה: הרשמה לחודש ב-₪1, ואם לא - הפעלת התראות באתר.
+          <br />הרשימה נקראת ממאנדיי - רק מי שבקבוצת &quot;לידים חדשים&quot;. שלחת את ההודעה - &quot;✓ סיימתי איתו&quot; (עובר ל&quot;בווטאפ אבל לא מנוי&quot;). לא רלוונטי - עובר ל&quot;לידים לא רלוונטים&quot;. העברת כרטיסים במאנדיי בעצמך? הכפתור למטה מרענן את הרשימה.
           <div style={{ marginTop: 10 }}><button onClick={() => { setLeads(null); load(); }} style={btn(ceo.accent, '#fff')}>🔄 סנכרון עם מאנדיי</button></div>
         </div>
       )}
       {!groupOnly && pushLeads.length > 0 && (
         <div id="on-push" style={{ scrollMarginTop: 80, background: ceo.successBg, border: `1px solid ${ceo.success}`, borderRadius: 14, padding: '14px 18px', marginBottom: 14 }}>
-          <div style={{ fontSize: 15, fontWeight: 800, color: ceo.success, marginBottom: 4 }}>🔔 הפעילו התראות - להוסיף לקבוצת הווטסאפ</div>
-          <div style={{ fontSize: 13, color: ceo.textSecondary, marginBottom: 10, lineHeight: 1.6 }}>בפרטי כבר לא כותבים להם - ההתראות מגיעות לבד. נשאר רק להוסיף אותם לקבוצה ידנית, ואז ללחוץ &quot;הוספתי לקבוצה&quot; - הכרטיס עובר במאנדיי ל&quot;בווטאפ אבל לא מנוי&quot;.</div>
+          <div style={{ fontSize: 15, fontWeight: 800, color: ceo.success, marginBottom: 4 }}>🔔 הפעילו התראות</div>
+          <div style={{ fontSize: 13, color: ceo.textSecondary, marginBottom: 10, lineHeight: 1.6 }}>בפרטי כבר לא כותבים להם - ההתראות מגיעות לבד. אפשר ללחוץ &quot;✓ סיימתי איתו&quot; - הכרטיס עובר במאנדיי ל&quot;בווטאפ אבל לא מנוי&quot;.</div>
           {pushLeads.map((p) => (
             <div key={p.id} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, flexWrap: 'wrap', background: ceo.surface, borderRadius: 10, padding: '10px 12px', marginTop: 6 }}>
               <div style={{ fontWeight: 700 }}>{p.name} <span style={{ fontWeight: 400, color: ceo.textSecondary, direction: 'ltr', display: 'inline-block', marginInlineStart: 8 }}>{p.phone}</span></div>
               <div style={{ display: 'flex', gap: 8 }}>
                 <button onClick={() => navigator.clipboard?.writeText(p.phone).catch(() => {})} style={btn('transparent', ceo.textSecondary, ceo.border)}>להעתיק מספר</button>
-                <button disabled={busy === p.id} onClick={() => addedToGroup(p.id)} style={btn(ceo.success, '#fff')}>{busy === p.id ? 'מעביר…' : '✓ הוספתי לקבוצה'}</button>
+                <button disabled={busy === p.id} onClick={() => addedToGroup(p.id)} style={btn(ceo.success, '#fff')}>{busy === p.id ? 'מעביר…' : '✓ סיימתי איתו'}</button>
               </div>
             </div>
           ))}

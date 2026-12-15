@@ -147,7 +147,7 @@ export function winbackHtml(email: string, first: string) {
         <a href="${join}" style="display:block;text-align:center;background:linear-gradient(90deg,#FF2D78,#FFB648);color:#1A181C;text-decoration:none;font-weight:700;font-size:16px;padding:14px;border-radius:10px;margin:20px 0 8px;">אני רוצה להצטרף ב-₪1 ←</a>
         <p style="font-size:12.5px;color:#B8B1B6;line-height:1.6;margin:0 0 18px;text-align:center;">ההטבה בתוקף עד 31.12. אחרי החודש הראשון ₪400 לחודש, ומבטלים בהודעה אחת לפני החיוב הבא.</p>
         ${wa ? `${p('וכדי לא לפספס אף עדכון, שווה להצטרף גם לערוץ הווטסאפ שלי:')}
-        <a href="${wa}" style="display:block;text-align:center;background:#25D366;color:#0B2E17;text-decoration:none;font-weight:700;font-size:15px;padding:12px;border-radius:10px;margin:0 0 18px;">להצטרף לקבוצת הווטסאפ ←</a>` : ''}
+        <a href="${wa}" style="display:block;text-align:center;background:#25D366;color:#0B2E17;text-decoration:none;font-weight:700;font-size:15px;padding:12px;border-radius:10px;margin:0 0 18px;">להצטרף לערוץ הווטסאפ ←</a>` : ''}
         ${p('מחכה לראות אותך בפנים,<br/>שירן')}
         <p style="font-size:12px;color:#8A8389;line-height:1.6;margin:22px 0 0;">זו לא המלצה להשקעה. קיבלת את המייל כי היית בקשר איתי דרך האתר או הקהילה "מדברים עסקאות".<br/>שירן דימור, מסחר אחראי במניות · shirandimor.com · shiran@shirandimor.com<br/><a href="${unsub}" style="color:#8A8389;">להסרה מרשימת התפוצה בלחיצה אחת</a></p>
       </div>

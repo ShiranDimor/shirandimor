@@ -83,8 +83,7 @@ export async function listNewMembers(): Promise<NewMember[]> {
     let stage: NewMember['stage'] | null = null;
     if (!w?.welcome_sent_at) stage = 'welcome';
     else if (!w.nudge_sent_at && (!loggedIn || !onPush) && Date.now() - new Date(w.welcome_sent_at).getTime() >= 2 * DAY) stage = 'nudge';
-    // מי שקיבל ברוכים הבאים אבל עוד לא צורף לקבוצה - נשאר עד שהיא מסמנת
-    if (!stage && w?.welcome_sent_at && !w.group_added_at) stage = 'welcome';
+    // שירן 15.12: קבוצת הווטסאפ נסגרה - אין יותר שלב "צירוף לקבוצה". אחרי הודעת הפתיחה המנוי יוצא מהרשימה.
     if (!stage) continue;
     const name = (m.full_name || '').replace(/\(.*?\)/g, '').trim();
     out.push({

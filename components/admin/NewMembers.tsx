@@ -30,12 +30,14 @@ function message(m: M): string {
   const st = steps(m);
   const list = st.map((x, i) => (st.length > 1 ? `${i + 1}. ` : '') + x).join('\n\n');
   const video = 'צירפתי סרטון קצר (דקה) שמראה מה מחכה לך באתר.';
+  // שירן 15.12: הקבוצה נסגרה - בהודעת הפתיחה לינק לערוץ (לינק בלבד, שירן שולחת בעצמה)
+  const channel = m.stage === 'nudge' ? '' : '\n\nויש לי גם ערוץ ווטסאפ לעדכונים מהשוק, שווה להצטרף:\nhttps://whatsapp.com/channel/0029Vb9nCc7FSAt9uD2RZN21';
   if (m.stage === 'nudge') {
     const missing = !m.loggedIn && !m.onPush ? 'יצא לך להיכנס לאתר ולהפעיל התראות' : !m.loggedIn ? 'יצא לך להיכנס לאתר' : 'הפעלת התראות';
     return `${hi}\nראיתי שעוד לא ${missing}, וחבל - ככה העסקאות והעדכונים לא מגיעים אליך בזמן אמת.\n\nזה לוקח דקה:\n\n${list}\n\n${video}\n\n*נתקעת במשהו?* פשוט לכתוב לי כאן ואעזור.`;
   }
-  if (st.length === 0) return `${hi}\nשמחה שהצטרפת לקהילה!\n\nראיתי שכבר נכנסת והפעלת התראות - מעולה. כל עסקה שאני פותחת תגיע ישר לנייד, והלייבים והשיעורים מחכים באתר.\n\n${video}\n\nואם משהו לא ברור, פשוט לכתוב לי כאן.`;
-  return `${hi}\nשמחה שהצטרפת לקהילה!\n\nכדי להתחיל נכון, ${st.length === 1 ? 'צעד אחד קטן' : 'שני צעדים קטנים'}:\n\n${list}\n\n${video}\n\nואם משהו לא עובד, פשוט לכתוב לי כאן ואעזור.`;
+  if (st.length === 0) return `${hi}\nשמחה שהצטרפת לקהילה!\n\nראיתי שכבר נכנסת והפעלת התראות - מעולה. כל עסקה שאני פותחת תגיע ישר לנייד, והלייבים והשיעורים מחכים באתר.\n\n${video}${channel}\n\nואם משהו לא ברור, פשוט לכתוב לי כאן.`;
+  return `${hi}\nשמחה שהצטרפת לקהילה!\n\nכדי להתחיל נכון, ${st.length === 1 ? 'צעד אחד קטן' : 'שני צעדים קטנים'}:\n\n${list}\n\n${video}${channel}\n\nואם משהו לא עובד, פשוט לכתוב לי כאן ואעזור.`;
 }
 
 export default function NewMembers() {
@@ -100,7 +102,7 @@ export default function NewMembers() {
     <div style={{ marginBottom: 24 }}>
       <div style={{ fontSize: 19, fontWeight: 800, marginBottom: 4 }}>🎉 מנויים חדשים ({list.length})</div>
       <div style={{ fontSize: 13, color: ceo.textSecondary, marginBottom: 10, lineHeight: 1.6 }}>
-        לכל מנוי חדש: לצרף לקבוצת הווטסאפ של המנויים ולשלוח את הודעת הפתיחה. ההודעה מכוונת בדיוק למה שעוד חסר לו (כניסה לאתר / התראות). מי שחסם צירוף ישיר - "שלחתי הזמנה בקישור", והוא נשאר כאן עד שמסמנים שהצטרף. יומיים אחרי, מי שעדיין לא נכנס או לא הפעיל התראות חוזר לכאן עם תזכורת קצרה.
+        לכל מנוי חדש: לשלוח את הודעת הפתיחה (עם לינק לערוץ הווטסאפ). ההודעה מכוונת בדיוק למה שעוד חסר לו (כניסה לאתר / התראות). יומיים אחרי, מי שעדיין לא נכנס או לא הפעיל התראות חוזר לכאן עם תזכורת קצרה.
       </div>
       <div style={{ background: ceo.surface, border: `1px solid ${ceo.border}`, borderRadius: 14, overflow: 'hidden' }}>
         {list.map((m, i) => {
@@ -119,18 +121,6 @@ export default function NewMembers() {
                   <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginTop: 4 }}>{chip(m.loggedIn, 'נכנס לאתר')}{chip(m.onPush, 'התראות')}</div>
                 </div>
                 <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', flexShrink: 0 }}>
-                  {m.stage === 'welcome' && !m.groupAdded && (m.groupInvitedAt ? (
-                    <>
-                      <span style={{ fontSize: 12.5, color: ceo.textSecondary, alignSelf: 'center' }}>⏳ קיבל הזמנה לקבוצה ב-{new Date(m.groupInvitedAt).toLocaleDateString('he-IL', { day: 'numeric', month: 'numeric' })}</span>
-                      <button disabled={busy === m.id + 'group'} onClick={() => act(m, 'group')} style={sm('transparent', ceo.textSecondary, ceo.border)}>✓ הצטרף לקבוצה</button>
-                    </>
-                  ) : (
-                    <>
-                      <button disabled={busy === m.id + 'group'} onClick={() => act(m, 'group')} style={sm('transparent', ceo.textSecondary, ceo.border)}>צירפתי לקבוצה</button>
-                      <button disabled={busy === m.id + 'invited'} onClick={() => act(m, 'invited')} title="כשאי אפשר לצרף ישירות (חסם בהגדרות) ושלחת לו קישור הזמנה" style={sm('transparent', ceo.textSecondary, ceo.border)}>שלחתי הזמנה בקישור</button>
-                    </>
-                  ))}
-                  {m.stage === 'welcome' && m.groupAdded && <span style={{ ...sm(ceo.successBg, ceo.success), cursor: 'default' }}>✓ בקבוצת המנויים</span>}
                   {!sentNow && (
                     <>
                       <a href={wa} target="_blank" rel="noreferrer" onClick={() => setOpened((o) => ({ ...o, [m.id]: true }))} style={sm('#25D366', '#fff')}>💬 ווטסאפ</a>
