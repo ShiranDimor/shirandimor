@@ -8,7 +8,7 @@ import CeoShell from '@/components/admin/ceo/CeoShell';
 import { supabase } from '@/lib/supabase';
 import { ceo } from '@/lib/ceoTheme';
 
-const TRADERS_GROUP = 'https://chat.whatsapp.com/KTeIptI2rAY0gyBEGpwVrh';
+const TRADERS_GROUP = 'https://whatsapp.com/channel/0029Vb9nCc7FSAt9uD2RZN21';
 const SITE = 'shirandimor.com';
 
 type Msg = { id: string; day: string; why: string; text: string };

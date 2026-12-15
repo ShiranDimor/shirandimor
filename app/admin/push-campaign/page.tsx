@@ -10,7 +10,7 @@ import CeoShell from '@/components/admin/ceo/CeoShell';
 import { supabase } from '@/lib/supabase';
 import { ceo } from '@/lib/ceoTheme';
 
-const GROUP_URL = 'https://chat.whatsapp.com/KTeIptI2rAY0gyBEGpwVrh';
+const GROUP_URL = 'https://whatsapp.com/channel/0029Vb9nCc7FSAt9uD2RZN21';
 const LINK = (src: string) => `https://www.shirandimor.com/alerts?source=${src}`;
 const SUB = (src: string) => `https://www.shirandimor.com/subscribe?src=${src}`;
 const GOAL = 50;

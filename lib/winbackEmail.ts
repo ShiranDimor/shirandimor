@@ -113,7 +113,7 @@ export async function winbackRecipients(opts: { ignoreWinbackSent?: boolean } = 
 }
 
 // קבוצת הווטסאפ ששירן נתנה (2.12.2026). לינק בלבד בתוך המייל - שום חיבור לווטסאפ
-const WA_GROUP_URL = 'https://chat.whatsapp.com/KTeIptI2rAY0gyBEGpwVrh';
+const WA_GROUP_URL = 'https://whatsapp.com/channel/0029Vb9nCc7FSAt9uD2RZN21';
 let waOverride = '';
 function waLink() {
   return process.env.WHATSAPP_GROUP_INVITE_URL || WA_GROUP_URL || waOverride;
@@ -146,7 +146,7 @@ export function winbackHtml(email: string, first: string) {
         ${p('אני לא מבטיחה שכל עסקה מרוויחה. אני מראה גם את ההפסדים, ואיך מנהלים אותם. זה מה שבאמת מלמד לסחור.')}
         <a href="${join}" style="display:block;text-align:center;background:linear-gradient(90deg,#FF2D78,#FFB648);color:#1A181C;text-decoration:none;font-weight:700;font-size:16px;padding:14px;border-radius:10px;margin:20px 0 8px;">אני רוצה להצטרף ב-₪1 ←</a>
         <p style="font-size:12.5px;color:#B8B1B6;line-height:1.6;margin:0 0 18px;text-align:center;">ההטבה בתוקף עד 31.12. אחרי החודש הראשון ₪400 לחודש, ומבטלים בהודעה אחת לפני החיוב הבא.</p>
-        ${wa ? `${p('וכדי לא לפספס אף עדכון, שווה להצטרף גם לקבוצת הווטסאפ שלי:')}
+        ${wa ? `${p('וכדי לא לפספס אף עדכון, שווה להצטרף גם לערוץ הווטסאפ שלי:')}
         <a href="${wa}" style="display:block;text-align:center;background:#25D366;color:#0B2E17;text-decoration:none;font-weight:700;font-size:15px;padding:12px;border-radius:10px;margin:0 0 18px;">להצטרף לקבוצת הווטסאפ ←</a>` : ''}
         ${p('מחכה לראות אותך בפנים,<br/>שירן')}
         <p style="font-size:12px;color:#8A8389;line-height:1.6;margin:22px 0 0;">זו לא המלצה להשקעה. קיבלת את המייל כי היית בקשר איתי דרך האתר או הקהילה "מדברים עסקאות".<br/>שירן דימור, מסחר אחראי במניות · shirandimor.com · shiran@shirandimor.com<br/><a href="${unsub}" style="color:#8A8389;">להסרה מרשימת התפוצה בלחיצה אחת</a></p>
@@ -165,7 +165,7 @@ function winbackText(email: string, first: string) {
     'אני לא מבטיחה שכל עסקה מרוויחה. אני מראה גם את ההפסדים, ואיך מנהלים אותם.',
     `להצטרף ב-₪1: ${SITE}/subscribe?src=winback_email`,
     'ההטבה בתוקף עד 31.12. אחרי החודש הראשון ₪400 לחודש, ומבטלים בהודעה אחת לפני החיוב הבא.',
-    wa ? `וכדי לא לפספס אף עדכון, קבוצת הווטסאפ שלי: ${wa}` : '',
+    wa ? `וכדי לא לפספס אף עדכון, ערוץ הווטסאפ שלי: ${wa}` : '',
     'מחכה לראות אותך בפנים,\nשירן',
     `---\nזו לא המלצה להשקעה. שירן דימור, מסחר אחראי במניות · shiran@shirandimor.com\nלהסרה: ${SITE}/api/email-optout?e=${encodeURIComponent(email)}&t=${optoutToken(email)}`,
   ].filter(Boolean).join('\n\n');

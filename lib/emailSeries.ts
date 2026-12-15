@@ -14,7 +14,7 @@ import { winbackRecipients, runWinbackEmail } from '@/lib/winbackEmail';
 const SITE = 'https://www.shirandimor.com';
 const BOARD = '1815901970';
 const WA_DATE_COL = 'date_mm0c2z84';
-const WA_GROUP_URL = 'https://chat.whatsapp.com/KTeIptI2rAY0gyBEGpwVrh';
+const WA_GROUP_URL = 'https://whatsapp.com/channel/0029Vb9nCc7FSAt9uD2RZN21';
 // המכסה היומית שנצפתה ב-2.12.2026 (נחסם אחרי ~205 מיילים). שומרים 10 לשאר האתר + מרווח ביטחון.
 export const DAILY_QUOTA = Number(process.env.EMAIL_DAILY_QUOTA || 200);
 // 7.12: עם 10 בלבד הקמפיין גמר את כל המכסה ונחסמו מיילי הכניסה לאתר - משאירים 40 למיילים של האתר
@@ -102,7 +102,7 @@ export const SERIES: SeriesStep[] = [
       p('אם חשבת על זה בשבועות האחרונים, זה הזמן. ואם לא מתאים, מבטלים בהודעה אחת לפני החיוב הבא.'),
     ],
     cta: 'להצטרף לפני 31.12 ב-₪1',
-    waLine: 'וכדי לא לפספס אף עדכון, אפשר להצטרף גם לקבוצת הווטסאפ שלי:',
+    waLine: 'וכדי לא לפספס אף עדכון, אפשר להצטרף גם לערוץ הווטסאפ שלי:',
   },
 ];
 
