@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
 import { supabaseAdmin } from '@/lib/instantLogin';
 import { entitlementOrFilter } from '@/lib/entitlement';
 import { normalizePhone, normalizeEmail } from '@/lib/webPush';
@@ -53,10 +54,10 @@ export async function groupClosedRecipients() {
   let cursor: string | null = null;
   let first = true;
   do {
-    const j = first
+    const j: any = first
       ? await monday(`query ($b: [ID!]) { boards(ids: $b) { items_page(limit: 500) { cursor items { id group { id } column_values(ids: ["contact_email","contact_phone","status"]) { id text } } } } }`, { b: [BOARD] })
       : await monday(`query ($c: String!) { next_items_page(limit: 500, cursor: $c) { cursor items { id group { id } column_values(ids: ["contact_email","contact_phone","status"]) { id text } } } }`, { c: cursor });
-    const page = first ? j.data?.boards?.[0]?.items_page : j.data?.next_items_page;
+    const page: any = first ? j.data?.boards?.[0]?.items_page : j.data?.next_items_page;
     if (!page) throw new Error('monday: לא הצלחתי לקרוא את הלוח');
     for (const it of page.items) {
       const v = (id: string) => (it.column_values.find((c: { id: string; text: string | null }) => c.id === id)?.text || '').trim();
