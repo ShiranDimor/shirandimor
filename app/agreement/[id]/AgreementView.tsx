@@ -68,7 +68,7 @@ export default function AgreementView({
           </section>
           <section className="mt-section mt-fitcall" id="sign">
             <h2 className="mt-h2">פרטים, אישור <em>וחתימה</em></h2>
-            <p className="mt-lead">אחרי החתימה יישלח אלייך במייל עותק חתום של ההסכם, ועותק גם לשירן.</p>
+            <p className="mt-lead">אחרי החתימה יישלח במייל עותק חתום של ההסכם, ועותק גם לשירן.</p>
             <SignForm
               key={selected}
               agreementId={agreementId}
