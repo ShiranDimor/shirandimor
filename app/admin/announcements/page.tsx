@@ -463,7 +463,7 @@ export default function AdminAnnouncementsPage() {
   // כדי לא לפתוח/לסגור את הכרטיס בטעות בלחיצה רגילה
   function renderAnnouncement(a: Announcement) {
     return (
-      <details key={a.id} className="section-collapse" open={!a.published || schedulingId === a.id || editingId === a.id}>
+      <details key={a.id} className="section-collapse" open={(!a.published && Date.now() - new Date(a.created_at).getTime() < 2 * 864e5) || schedulingId === a.id || editingId === a.id}>
         <summary>
           <div>
             <div style={{ fontSize: '13.5px', fontWeight: 700 }}>{a.title}</div>

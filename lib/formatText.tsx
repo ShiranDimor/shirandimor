@@ -19,13 +19,20 @@ export function FormattedText({ text }: { text: string }) {
   );
 }
 
+// תצוגה קצרה וקריאה לקישורים (שירן 15.12.2026: קישור ארוך יצא מהמסך בנייד) - ההפניה עצמה לא משתנה
+function linkLabel(url: string): string {
+  if (/whatsapp\.com\/channel\//i.test(url)) return 'להצטרפות לערוץ הווטסאפ';
+  const short = url.replace(/^https?:\/\/(www\.)?/i, '').replace(/\/$/, '');
+  return short;
+}
+
 function Linkify({ text }: { text: string }) {
   const segments = text.split(URL_PATTERN);
   return (
     <>
       {segments.map((seg, i) =>
         URL_PATTERN.test(seg)
-          ? <a key={i} href={seg} target="_blank" rel="noopener noreferrer" style={{ color: 'var(--teal)', textDecoration: 'underline' }}>{seg}</a>
+          ? <a key={i} href={seg} target="_blank" rel="noopener noreferrer" dir={/whatsapp\.com\/channel\//i.test(seg) ? undefined : 'ltr'} style={{ color: 'var(--teal)', textDecoration: 'underline', overflowWrap: 'anywhere', wordBreak: 'break-word', unicodeBidi: 'isolate' }}>{linkLabel(seg)}</a>
           : <React.Fragment key={i}>{seg}</React.Fragment>
       )}
     </>
