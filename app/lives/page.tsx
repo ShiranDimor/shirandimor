@@ -217,8 +217,13 @@ export default function LivesPage() {
           {live.description && <p style={{ fontSize: '13px', color: 'var(--text-secondary)', lineHeight: 1.6, marginBottom: '12px' }}>{live.description}</p>}
 
           {hasAccess && effectiveJoinInfo && (
-            <div style={{ background: 'var(--profit-bg)', border: '1px solid var(--profit)', borderRadius: '8px', padding: '10px 12px', marginBottom: '10px', fontSize: '13px', whiteSpace: 'pre-line' }}>
-              ✓ נרשמת! פרטי ההצטרפות: {effectiveJoinInfo}
+            // מנהל האזורים 15.12: הקישור הגולמי לגוגל מיט עקף את /join, ולכן כמעט אף כניסה ללייב לא נמדדה
+            // (2 כניסות נרשמו מ-3.12 מול עשרות הרשמות). מעכשיו הכניסה תמיד דרך האתר - כמו בהתראה וביומן
+            <div style={{ background: 'var(--profit-bg)', border: '1px solid var(--profit)', borderRadius: '8px', padding: '10px 12px', marginBottom: '10px', fontSize: '13px', lineHeight: 1.6 }}>
+              ✓ נרשמת! הכניסה ללייב:{' '}
+              <Link href={`/join/${live.id}`} style={{ color: 'var(--profit)', fontWeight: 700, textDecoration: 'underline', direction: 'ltr', unicodeBidi: 'isolate' }}>shirandimor.com/join</Link>
+              <br />
+              <span style={{ color: 'var(--text-secondary)', fontSize: '12px' }}>הקישור נפתח שעה לפני תחילת הלייב, ובזמן הלייב יופיע כאן גם כפתור כניסה</span>
             </div>
           )}
           {hasAccess && !effectiveJoinInfo && (
