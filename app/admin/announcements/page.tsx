@@ -474,7 +474,7 @@ export default function AdminAnnouncementsPage() {
             </div>
             {/* שורה נפרדת ולא עוד ספאן על אותה שורה - שרשור כל התגיות על שורה אחת (עם תאריך
                 שני בתוכה) גלש הצידה במכשירים צרים */}
-            {a.scheduled_notify_at && !a.notification_sent_at && (
+            {a.scheduled_notify_at && (
               <div style={{ fontSize: '11.5px', color: 'var(--lavender)', marginTop: '2px' }}>⏰ מתוזמן ל-{formatDateTime(a.scheduled_notify_at)}</div>
             )}
           </div>
@@ -494,14 +494,19 @@ export default function AdminAnnouncementsPage() {
                   {notifyingId === a.id ? '…' : a.notification_sent_at ? '📣 שליחה שוב' : '📣 שליחת התראה'}
                 </button>
               )}
-              {a.published && !a.notification_sent_at && (
+              {a.published && (
                 a.scheduled_notify_at ? (
-                  <button onClick={() => handleCancelSchedule(a.id)} disabled={scheduleSavingId === a.id} className="btn-outline" style={{ padding: '6px 12px', fontSize: '12.5px', color: 'var(--lavender)' }}>
-                    {scheduleSavingId === a.id ? '…' : '❌ ביטול תזמון'}
-                  </button>
+                  <>
+                    <button onClick={() => setSchedulingId(schedulingId === a.id ? '' : a.id)} className="btn-outline" style={{ padding: '6px 12px', fontSize: '12.5px' }}>
+                      ⏰ שינוי שעה
+                    </button>
+                    <button onClick={() => handleCancelSchedule(a.id)} disabled={scheduleSavingId === a.id} className="btn-outline" style={{ padding: '6px 12px', fontSize: '12.5px', color: 'var(--lavender)' }}>
+                      {scheduleSavingId === a.id ? '…' : '❌ ביטול תזמון'}
+                    </button>
+                  </>
                 ) : (
                   <button onClick={() => setSchedulingId(schedulingId === a.id ? '' : a.id)} className="btn-outline" style={{ padding: '6px 12px', fontSize: '12.5px' }}>
-                    ⏰ תזמון שליחה
+                    {a.notification_sent_at ? '⏰ תזמון שליחה חוזרת' : '⏰ תזמון שליחה'}
                   </button>
                 )
               )}
@@ -520,7 +525,7 @@ export default function AdminAnnouncementsPage() {
         <div style={{ background: 'var(--bg-surface)', border: '1px solid var(--border-hairline-strong)', borderTop: 'none', borderRadius: '0 0 10px 10px', padding: '14px' }}>
           {schedulingId === a.id && (
             <div style={{ background: 'var(--bg-void)', border: '1px solid var(--border-hairline-strong)', borderRadius: '8px', padding: '12px', marginBottom: '12px' }}>
-              <div style={{ fontSize: '12.5px', fontWeight: 700, marginBottom: '8px' }}>מתי לשלוח את ההתראה?</div>
+              <div style={{ fontSize: '12.5px', fontWeight: 700, marginBottom: '8px' }}>{a.scheduled_notify_at ? `מתוזמן ל-${formatDateTime(a.scheduled_notify_at)}. לאיזו שעה להעביר?` : a.notification_sent_at ? 'מתי לשלוח שוב את ההתראה?' : 'מתי לשלוח את ההתראה?'}</div>
               <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap', marginBottom: '10px' }}>
                 <button className="btn-outline" style={{ padding: '6px 10px', fontSize: '12px' }} disabled={scheduleSavingId === a.id} onClick={() => handleScheduleIn(a.id, 60)}>בעוד שעה</button>
                 <button className="btn-outline" style={{ padding: '6px 10px', fontSize: '12px' }} disabled={scheduleSavingId === a.id} onClick={() => handleScheduleIn(a.id, 180)}>בעוד 3 שעות</button>

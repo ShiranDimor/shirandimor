@@ -27,8 +27,8 @@ export async function GET(request: Request) {
     .from('announcements')
     .select('id')
     .not('scheduled_notify_at', 'is', null)
-    .lte('scheduled_notify_at', new Date().toISOString())
-    .is('notification_sent_at', null);
+    .lte('scheduled_notify_at', new Date().toISOString());
+  // שירן 15.12: גם הודעה שכבר נשלחה אפשר לתזמן לשליחה חוזרת - השליחה מאפסת את scheduled_notify_at, אז אין כפילות
 
   if (error) {
     console.error('send-scheduled-announcements: שגיאה באיתור הודעות מתוזמנות', error);
