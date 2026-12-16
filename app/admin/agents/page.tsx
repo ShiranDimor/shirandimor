@@ -51,6 +51,7 @@ export default function AgentsPage() {
   // 16.12 (שירן: "בניין של העסק - בכל קומה מחלקה, בכל מחלקה עובדים"): המספר של כל קומה
   const [floorKpi, setFloorKpi] = useState<Record<string, string[]>>({});
   const [goalNow, setGoalNow] = useState<number | null>(null);
+  const [goalSplit, setGoalSplit] = useState<{ paying: number; trials: number } | null>(null);
 
   async function load() {
     const res = await fetch('/api/admin/agents', { headers: { Authorization: `Bearer ${await token()}` } });
@@ -76,10 +77,12 @@ export default function AgentsPage() {
       const g = (k: string) => (m?.goals || []).find((x: { key: string }) => x.key === k) as { current: number | null; target: number } | undefined;
       const val = (k: string, unit = '') => { const x = g(k); return x && x.current !== null ? `${x.current}${unit} מתוך ${x.target}${unit}` : 'אין עדיין נתונים'; };
       const { count: openTrades } = await supabase.from('trades').select('id', { count: 'exact', head: true }).eq('status', 'open');
-      setGoalNow(g('paying')?.current ?? null);
+      const kp = m?.kpi?.paying, kt = m?.kpi?.trials;
+      if (typeof kp === 'number' && typeof kt === 'number') { setGoalNow(kp + kt); setGoalSplit({ paying: kp, trials: kt }); }
+      else setGoalNow(null);
       setFloorKpi({
         'שיווק ותוכן': [`לידים בשבוע: ${val('leads_week')}`, `עוקבים בערוץ: ${val('channel_followers')}`, `מקבלים עדכונים בחינם: ${val('lead_push')}`],
-        'מנויים ושימור': [`משלמים: ${val('paying')}`, `הצטרפו ב-₪1 החודש: ${val('trials_month')}`, `מקבלים התראות: ${val('reach', '%')}`],
+        'מנויים ושימור': [`מנויים פעילים: ${typeof m?.kpi?.paying === 'number' && typeof m?.kpi?.trials === 'number' ? m.kpi.paying + m.kpi.trials : '—'} (${m?.kpi?.paying ?? '—'} מחיר מלא, ${m?.kpi?.trials ?? '—'} ב-₪1)`, `הצטרפו ב-₪1 החודש: ${val('trials_month')}`, `מקבלים התראות: ${val('reach', '%')}`],
         'תפעול ושירות': ['הלוח, הספרייה, דור, הקבלות והבקרה'],
         'מסחר': [`עסקאות פתוחות בתיק: ${openTrades ?? '—'}`],
       });
@@ -331,7 +334,8 @@ export default function AgentsPage() {
               <div className="rt-core-in">
                 <small>המטרה</small>
                 <b>{goalNow ?? '—'}<span>/100</span></b>
-                <small>מנויים משלמים</small>
+                <small>מנויים פעילים</small>
+                {goalSplit && <small style={{ opacity: .7, fontSize: '.72em' }}>{goalSplit.paying} מחיר מלא, {goalSplit.trials} ב-₪1</small>}
               </div>
             </div>
             {DEPTS.map((d, i) => {
