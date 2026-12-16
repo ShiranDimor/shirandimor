@@ -14,9 +14,11 @@ import { CHANNEL_URL } from '@/components/ChannelBar';
 const todayIL = () => new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Jerusalem' });
 const ALERTS = 'https://www.shirandimor.com/alerts?src=channel';
 // שירן 16.12: "תמיד תרשום גם מה לרשום בשורה למטה" - הכיתוב לסטטוס (בכיתוב לינק לחיץ, בתמונה לא)
-const BELL_LINE = '🔔 ההתראות בערוץ כבויות כברירת מחדל - לוחצים על הפעמון למעלה בערוץ, ככה כל עדכון מגיע.';
+const BELL_LINE = '🔔 כדי שהפוסטים מהערוץ יגיעו אליכם: נכנסים לערוץ ולוחצים על הפעמון למעלה. בלי זה הערוץ אצלכם על שקט.';
+// 16.12 (שירן): להפריד בבירור בין הפעמון בערוץ לבין ההתראה באתר, ולא להטעות - ההתראה החינמית רק אומרת שנפתחה עסקה
+const SITE_ALERT = `📲 ובנפרד מהערוץ - התראה לנייד מהאתר, ברגע שאני נכנסת לעסקה חדשה.\nההתראה אומרת שנפתחה עסקה. שם המניה והפרטים המלאים - למנויים.\nההפעלה בחינם:\n${ALERTS}`;
 // 16.12 (שירן): בערוץ ההתראות כבויות כברירת מחדל - בכל סטורי ובכל פרסום מזכירים להדליק את הפעמון
-const STATUS_CAPTION = `העדכון המלא כבר בערוץ 👆\nרוצים לדעת כשאני נכנסת לעסקה? 👇\nshirandimor.com/alerts`;
+const STATUS_CAPTION = `העדכון המלא כבר בערוץ 👆\nהתראה לנייד כשאני נכנסת לעסקה (בלי שם המניה), בחינם 👇\nshirandimor.com/alerts`;
 
 // עדכון הבוקר נכתב גם לאתר - בערוץ אין תגובות והקבוצה נסגרה, אז מנקים את מה שלא מתאים
 function forChannel(title: string, content: string) {
@@ -28,7 +30,7 @@ function forChannel(title: string, content: string) {
     .join('\n')
     .replace(/\n{3,}/g, '\n\n')
     .trim();
-  return `*${title}*\n\n${body}\n\n🔔 ההתראות בערוץ כבויות כברירת מחדל - לוחצים על הפעמון למעלה בערוץ, ככה כל עדכון מגיע.\n\nומי שעוד לא הפעיל התראות באתר:\n${ALERTS}\n\nמכירים מישהו שזה יכול לעניין? מעבירים לו את הלינק לערוץ 👇\n${CHANNEL_URL}`;
+  return `*${title}*\n\n${body}\n\n${BELL_LINE}\n\n${SITE_ALERT}\n\nמכירים מישהו שזה יכול לעניין? מעבירים לו את הלינק לערוץ 👇\n${CHANNEL_URL}`;
 }
 
 type Live = { title: string; scheduled_at: string };
@@ -159,7 +161,7 @@ export default function ChannelPage() {
         return `📺 ${day} ב-${hr}: ${t}\n\nבחינם, גם בלי מנוי. נכנסים מהאתר ומוסיפים ליומן:\nhttps://www.shirandimor.com/lives\n\n${BELL_LINE}`;
       })()
     : null;
-  const tradeLine = `🔔 נכנסתי עכשיו לעסקה חדשה.\nהמנויים כבר רואים באתר את המניה, הכניסה והסטופ.\n\nרוצים לדעת ברגע שזה קורה? התראה לנייד, בלי עלות:\n${ALERTS}\n\n${BELL_LINE}`;
+  const tradeLine = `📍 נכנסתי עכשיו לעסקה חדשה.\nהמנויים כבר רואים באתר את המניה, הכניסה והסטופ.\n\n${SITE_ALERT}\n\n${BELL_LINE}`;
 
   const openUpdate = (() => {
     const t = openTrades.find((x) => x.id === pickT);
@@ -173,7 +175,7 @@ export default function ChannelPage() {
     const body = pct === null || pct >= 0
       ? `מה אני עושה עכשיו? כלום.\nהסטופ והיעד במקומם, ואני לא נוגעת.\n\nבסווינג החלק הקשה הוא לא הכניסה - זה לשבת בשקט כשהעסקה עובדת, ולא לסגור מוקדם מפחד שהרווח ייעלם.`
       : `מה אני עושה עכשיו? כלום.\nהסטופ במקומו - הוא קבע מראש כמה אני מוכנה להפסיד, ואני לא מזיזה אותו.\n\nבסווינג עסקה יכולה לרדת לפני שהיא עולה. התוכנית נקבעה לפני הכניסה, לא תוך כדי.`;
-    return `📊 עדכון: ${name}\nנכנסתי ב-${since}${pctTxt ? `. כרגע ${pctTxt}` : ''}\n\n${body}\n\nהמנויים רואים באתר את הכניסה, הסטופ והיעד, ומקבלים עדכון כשמשהו משתנה.\n\nרוצים לדעת כשאני נכנסת לעסקה הבאה? התראה לנייד, בלי עלות:\n${ALERTS}\n\nזו לא המלצה להשקעה\n\n${BELL_LINE}`;
+    return `📊 עדכון: ${name}\nנכנסתי ב-${since}${pctTxt ? `. כרגע ${pctTxt}` : ''}\n\n${body}\n\nהמנויים רואים באתר את הכניסה, הסטופ והיעד, ומקבלים עדכון כשמשהו משתנה.\n\n${SITE_ALERT}\n\nזו לא המלצה להשקעה\n\n${BELL_LINE}`;
   })();
 
   const card: React.CSSProperties = { background: ceo.surface, border: `1px solid ${ceo.border}`, borderRadius: 14, padding: 16, marginBottom: 14 };
