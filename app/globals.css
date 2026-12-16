@@ -2549,3 +2549,6 @@ html.a11y-underline-links a { text-decoration: underline !important; }
 .about-feature .af-label, .quote-block .qauthor { font-family: var(--font-body) !important; letter-spacing: 0 !important; text-transform: none; }
 .quote-block { border-top: none !important; }
 .eyebrow, .tp-diagnosis-eyebrow, .tp-mission-label { font-family: var(--font-body) !important; letter-spacing: 0 !important; }
+/* 16.12 (צילום מסך של שירן): הפעמון למעלה כיסה את כפתור "להצטרף" של שורת הערוץ - עובר למטה, מעל כפתור הנגישות */
+.notif-bell-btn { top: auto !important; bottom: calc(var(--bottom-nav-h) + 134px) !important; left: 20px !important; width: 40px !important; height: 40px !important; font-size: 17px !important; }
+.notif-bell-panel { top: auto !important; bottom: calc(var(--bottom-nav-h) + 84px) !important; max-height: 60vh !important; }
