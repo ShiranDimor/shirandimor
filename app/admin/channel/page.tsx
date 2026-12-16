@@ -36,6 +36,7 @@ export default function ChannelPage() {
   const [done, setDone] = useState(false);
   const [toast, setToast] = useState('');
   const [followers, setFollowers] = useState('');
+  const [lastClosed, setLastClosed] = useState<{ symbol: string; pct: number } | null>(null);
   const kvKey = `checklist-${todayIL()}`;
 
   useEffect(() => {
@@ -49,6 +50,8 @@ export default function ChannelPage() {
         supabase.from('admin_kv').select('value').eq('key', kvKey).maybeSingle(),
       ]);
       setDigest(d && d[0] ? d[0] : null);
+      const { data: tc } = await supabase.from('trades').select('symbol, direction, entry_price, exit_price, closed_at').eq('status', 'closed').not('exit_price', 'is', null).is('parent_trade_id', null).gte('closed_at', new Date(Date.now() - 7 * 864e5).toISOString()).order('closed_at', { ascending: false }).limit(1);
+      if (tc && tc[0]) { const t = tc[0] as { symbol: string; direction: string; entry_price: number; exit_price: number }; setLastClosed({ symbol: t.symbol, pct: ((t.exit_price - t.entry_price) / t.entry_price) * 100 * (t.direction === 'short' ? -1 : 1) }); }
       setLive(l && l[0] ? (l[0] as Live) : null);
       try { setDone((JSON.parse(kv?.value || '[]') as string[]).includes('channel')); } catch { /* */ }
     })();
@@ -75,8 +78,28 @@ export default function ChannelPage() {
   }
 
   // סטטוס לערוץ (שירן 16.12): תמונה אנכית מעדכן הבוקר - הכותרת של היום + "העדכון המלא בערוץ"
-  async function downloadStatus() {
-    if (!digest) return;
+  // 16.12 (שירן: "3-4 סטוריז ביום, לפחות בהתחלה"): ארבע תמונות אנכיות מוכנות לסטטוס של הערוץ - כל אחת עם כיתוב.
+  // התמונה שלה מהטיילת למעלה, תווית + כותרת גדולה + שורת משנה. ווטסאפ: היא מעלה בעצמה, כאן רק מורידים קובץ
+  const TIPS = [
+    'סטופ הוא לא כישלון. הוא התוכנית.',
+    'לא כל יום צריך להיכנס לעסקה. לפעמים הכי טוב זה לחכות.',
+    'קודם קובעים כמה מוכנים להפסיד - ורק אחר כך כמה לקנות.',
+    'הפסד קטן הוא חלק מהעבודה. הפסד גדול הוא בדרך כלל החלטה.',
+    'השוק לא חייב לנו כלום. התוכנית שלנו כן.',
+    'עסקה טובה מתחילה הרבה לפני הכניסה - בתוכנית.',
+    'בימים לחוצים בשוק, הכי חשוב לא להילחץ איתו.',
+  ];
+  const tip = TIPS[Math.floor(Date.now() / 864e5) % TIPS.length];
+  type Story = { key: string; label: string; title: string; sub: string; caption: string };
+  const liveWhen = live ? new Date(live.scheduled_at).toLocaleDateString('he-IL', { timeZone: 'Asia/Jerusalem', weekday: 'long', day: 'numeric', month: 'numeric' }) + ' ב-' + new Date(live.scheduled_at).toLocaleTimeString('he-IL', { timeZone: 'Asia/Jerusalem', hour: '2-digit', minute: '2-digit' }) : '';
+  const stories: Story[] = [
+    ...(digest ? [{ key: 'digest', label: `עדכון הבוקר · ${new Date().toLocaleDateString('he-IL', { timeZone: 'Asia/Jerusalem', day: 'numeric', month: 'numeric' })}`, title: digest.title, sub: 'כל הסיכום - בעדכון האחרון בערוץ', caption: STATUS_CAPTION }] : []),
+    ...(lastClosed ? [{ key: 'trade', label: 'מהתיק שלי השבוע', title: `${lastClosed.symbol} נסגרה ${lastClosed.pct >= 0 ? 'ברווח' : 'בהפסד'} של ${Math.abs(lastClosed.pct).toFixed(1)}%`, sub: lastClosed.pct >= 0 ? 'כל העסקאות - גם ההפסדים - באתר' : 'הסטופ עשה את העבודה. כל העסקאות באתר', caption: `כל העסקאות שלי, גם ההפסדים 👇\nshirandimor.com/portfolio\n\nזו לא המלצה להשקעה` }] : []),
+    ...(live ? [{ key: 'live', label: 'מפגש פתוח לכולם', title: live.title.replace(/^מפגש פתוח לכולם\s*-\s*/, '').replace(/\s*\(\d{1,2}\.\d{1,2}\.\d{4}\)\s*$/, ''), sub: `${liveWhen} · בחינם`, caption: `מפגש פתוח לכולם, בחינם 🎯\nנרשמים ומוסיפים ליומן 👇\nshirandimor.com/lives` }] : []),
+    { key: 'tip', label: 'משפט לדרך', title: tip, sub: 'שירן דימור · מסחר אחראי', caption: `מכירים מישהו שזה יכול לעניין? מעבירים לו את הערוץ 👇\n${CHANNEL_URL}` },
+  ];
+
+  async function drawStory(st: Story) {
     const c = document.createElement('canvas'); c.width = 1080; c.height = 1920;
     const x = c.getContext('2d'); if (!x) return;
     await document.fonts?.load?.('800 80px Rubik').catch(() => {});
@@ -84,7 +107,6 @@ export default function ChannelPage() {
     const img = new Image(); img.src = '/business/shiran.jpg';
     await new Promise((r) => { img.onload = r; img.onerror = r; });
     if (img.naturalWidth) {
-      // התמונה שלה ממלאת את החלק העליון (cover), עם מעבר רך לרקע הכהה
       const H = 1080, sc = Math.max(1080 / img.naturalWidth, H / img.naturalHeight);
       const w = img.naturalWidth * sc, h = img.naturalHeight * sc;
       x.drawImage(img, (1080 - w) / 2, (H - h) / 2.6, w, h);
@@ -92,24 +114,23 @@ export default function ChannelPage() {
       x.fillStyle = g; x.fillRect(0, 560, 1080, 530);
     }
     x.direction = 'rtl'; x.textAlign = 'right';
-    const day = new Date().toLocaleDateString('he-IL', { timeZone: 'Asia/Jerusalem', day: 'numeric', month: 'numeric' });
     x.font = '700 40px Rubik, Arial, sans-serif';
-    const pill = `עדכון הבוקר · ${day}`; const pw = x.measureText(pill).width + 64;
+    const pw = x.measureText(st.label).width + 64;
     const pg = x.createLinearGradient(1000 - pw, 0, 1000, 0); pg.addColorStop(0, '#FF6A3D'); pg.addColorStop(1, '#FF2D78');
     x.fillStyle = pg; x.beginPath(); x.roundRect(1000 - pw, 1040, pw, 80, 40); x.fill();
-    x.fillStyle = '#fff'; x.fillText(pill, 968, 1094);
+    x.fillStyle = '#fff'; x.fillText(st.label, 968, 1094);
     x.fillStyle = '#FFFFFF'; x.font = '800 84px Rubik, Arial, sans-serif';
-    const words = digest.title.split(/\s+/); const lines: string[] = []; let cur = '';
+    const words = st.title.split(/\s+/); const lines: string[] = []; let cur = '';
     for (const w of words) { const t = cur ? `${cur} ${w}` : w; if (x.measureText(t).width > 920 && cur) { lines.push(cur); cur = w; } else cur = t; }
     if (cur) lines.push(cur);
     lines.slice(0, 4).forEach((ln, i) => x.fillText(ln, 1000, 1240 + i * 104));
     const yEnd = 1240 + Math.min(4, lines.length) * 104 + 40;
     x.fillStyle = '#B4ADB8'; x.font = '500 46px Rubik, Arial, sans-serif';
-    x.fillText('כל הסיכום - בעדכון האחרון בערוץ', 1000, yEnd + 30);
+    x.fillText(st.sub, 1000, yEnd + 30);
     x.textAlign = 'center'; x.fillStyle = 'rgba(255,255,255,0.55)'; x.font = '500 36px Rubik, Arial, sans-serif';
     x.fillText('שירן דימור · מדברים עסקאות', 540, 1840);
-    const a = document.createElement('a'); a.href = c.toDataURL('image/jpeg', 0.92); a.download = `status-${todayIL()}.jpg`; a.click();
-    say('התמונה ירדה - מעלים אותה כסטטוס בערוץ');
+    const a = document.createElement('a'); a.href = c.toDataURL('image/jpeg', 0.92); a.download = `story-${st.key}-${todayIL()}.jpg`; a.click();
+    say('התמונה ירדה - מעלים כסטטוס בערוץ, ומדביקים את הכיתוב');
   }
 
   const liveLine = live
@@ -157,13 +178,20 @@ export default function ChannelPage() {
         </div>
 
         <div style={card}>
-          <div style={{ fontSize: 17, fontWeight: 800 }}>2. סטטוס בערוץ</div>
-          <div style={{ fontSize: 13.5, color: ceo.textSecondary, marginTop: 4, lineHeight: 1.7 }}>אחרי שהעדכון עלה: מורידים את התמונה (התמונה שלך + כותרת היום), ובערוץ לוחצים על סמל הסטטוס למעלה ← מעלים את התמונה.</div>
-          <div style={{ fontSize: 13.5, fontWeight: 700, marginTop: 10 }}>מה לכתוב בשורה למטה (הכיתוב) - הלינק בכיתוב לחיץ:</div>
-          <div style={pre}>{STATUS_CAPTION}</div>
-          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: 4 }}>
-            <button onClick={() => copy(STATUS_CAPTION)} style={btn('transparent', ceo.accent, )}>📋 להעתיק את הכיתוב</button>
-            <button disabled={!digest} onClick={downloadStatus} style={btn(ceo.accent, '#fff')}>⬇️ להוריד תמונת סטטוס להיום</button>
+          <div style={{ fontSize: 17, fontWeight: 800 }}>2. הסטוריז של היום ({stories.length})</div>
+          <div style={{ fontSize: 13.5, color: ceo.textSecondary, marginTop: 4, lineHeight: 1.7 }}>מפזרים לאורך היום (בוקר, צהריים, ערב). לכל אחד: מורידים תמונה ← בערוץ לוחצים על סמל הסטטוס למעלה ← מעלים ← מדביקים את הכיתוב בשורה למטה (שם הלינק לחיץ).</div>
+          <div style={{ display: 'grid', gap: 10, marginTop: 12 }}>
+            {stories.map((st) => (
+              <div key={st.key} style={{ border: `1px solid ${ceo.borderSoft}`, borderRadius: 16, padding: 12 }}>
+                <div style={{ fontSize: 12.5, color: ceo.accent, fontWeight: 700 }}>{st.label}</div>
+                <div style={{ fontSize: 15, fontWeight: 700, margin: '2px 0 8px' }}>{st.title}</div>
+                <div style={{ ...pre, margin: '0 0 8px', fontSize: 13.5 }}>{st.caption}</div>
+                <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+                  <button onClick={() => drawStory(st)} style={btn(ceo.accent, '#fff')}>⬇️ תמונה</button>
+                  <button onClick={() => copy(st.caption)} style={btn('transparent', ceo.accent)}>📋 כיתוב</button>
+                </div>
+              </div>
+            ))}
           </div>
         </div>
 
