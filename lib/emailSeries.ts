@@ -254,7 +254,12 @@ export async function runEmailCampaignsDaily() {
   const status = await seriesStatus();
   const waiting = status.filter((s) => !s.approvedAt && s.sendOn <= addDays(today, 3));
   if (today <= '2026-12-31') {
-    for (const s of status.filter((x) => x.approvedAt && x.sendOn <= today)) {
+    // 16.12: המכסה היומית לא מספיקה כדי להשלים כל מייל לכל הרשימה לפני הבא בתור. מייל ישן שכבר
+    // הגיע אחריו מייל חדש (שאושר והגיע התאריך שלו) לא ממשיך - שולחים רק את העדכני, כדי שהמייל של
+    // "שבוע אחרון ל-₪1" (24.12) יגיע בזמן ולא אחרי 31.12
+    const due = status.filter((x) => x.approvedAt && x.sendOn <= today);
+    const latestDue = due.length ? due[due.length - 1].sendOn : null;
+    for (const s of due.filter((x) => x.sendOn === latestDue)) {
       if (budget <= 0) break;
       const r = await sendSeriesStep(s, { limit: budget });
       if (r.sent) { log.push(`"${s.subject.replace('פרסומת | ', '')}": נשלח ל-${r.sent}${r.remaining ? `, נשארו ${r.remaining} למחר` : ''}`); budget -= r.sent; }
