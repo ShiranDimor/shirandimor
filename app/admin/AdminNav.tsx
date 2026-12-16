@@ -17,7 +17,7 @@ const MAIN = [
   { href: '/admin/subscribers', ic: '👥', label: 'מנויים' },
   { href: '/admin/mentoring', ic: '🧭', label: 'ליווי אישי' },
   { href: '/admin/marketing', ic: '📣', label: 'שיווק' },
-  { href: '/admin/trading-plan', ic: '🛒', label: 'לידים' },
+  { href: '/admin/trading-plan', ic: '🛒', label: 'שאלון תוכנית מסחר' },
 ];
 const MORE = [
   { href: '/admin/email-campaign', label: '✉️ קמפיין מיילים' },
