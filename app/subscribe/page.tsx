@@ -233,7 +233,7 @@ export default function SubscribePage() {
 
         {!fromForm && <div style={{ marginBottom: '12px' }}>
           <div style={{ fontSize: '13px', lineHeight: 1.6, color: 'var(--text-secondary)', marginBottom: '8px', textAlign: 'center' }}>
-            שם ונייד - כדי שהעסקאות יגיעו אליך גם בהודעה ממני:
+            שם ונייד לפרטי המנוי:
           </div>
           <div style={{ display: 'flex', gap: '8px' }}>
             <input style={{ flex: 1, minWidth: 0, background: 'var(--bg-surface)', border: '1px solid var(--border-hairline-strong)', borderRadius: '8px', padding: '11px 12px', color: 'var(--text-primary)', fontFamily: 'var(--font-body)', fontSize: '16px' }} placeholder="שם" value={leadName} onChange={(e) => { markFormStart(); setLeadName(e.target.value); }} autoComplete="name" />
@@ -336,7 +336,7 @@ export default function SubscribePage() {
           onClick={() => trackFunnelEvent('subscribe_alerts_click')}
           style={{ display: 'block', textAlign: 'center', fontSize: '13px', color: 'var(--text-secondary)', textDecoration: 'none', margin: '4px 0 16px' }}
         >
-          לא עכשיו? <strong style={{ color: 'var(--lavender)' }}>להפעיל התראות בחינם</strong> - הודעה לטלפון על כל עסקה חדשה, ומסלול הסוחר נפתח ←
+          לא עכשיו? <strong style={{ color: 'var(--lavender)' }}>מסלול הסוחר + עדכונים, בחינם</strong> - שם ומייל, והמסלול נשלח אליך למייל ←
         </Link>
       )}
 

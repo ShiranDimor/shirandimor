@@ -773,7 +773,7 @@ export default function PortfolioPage() {
 
       {!hasFullAccess && showStickyCta && (
         <div className="sticky-cta">
-          <Link href="/alerts">הפעלת עדכונים בזמן אמת - ללא עלות</Link>
+          <Link href="/alerts">מסלול הסוחר + עדכונים - בחינם</Link>
         </div>
       )}
     </div>

@@ -278,7 +278,7 @@ export default function PushNotificationButton({ variant = 'default', autoOpenLe
     return (
       <>
         <button type="button" className="cta-main" style={{ cursor: 'pointer', width: '100%' }} onClick={handleEnable} disabled={busy}>
-          {busy ? '...' : 'הצטרפות לעדכונים בזמן אמת'}
+          {busy ? '...' : 'הפעלת התראה לנייד'}
           <span className="free-tag">ללא עלות</span>
         </button>
         <p style={{ fontSize: '11px', color: 'var(--text-tertiary)', textAlign: 'center', marginTop: '8px', marginBottom: '10px' }}>
