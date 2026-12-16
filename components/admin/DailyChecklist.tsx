@@ -100,6 +100,18 @@ export default function DailyChecklist() {
           list.push({ key: 'updgroup', label: 'קבוצת העדכונים - הודעה מוכנה (ערוץ, התראות, מפגש פתוח)', detail: dueU.length ? `הודעה ${dueU.map((id) => Object.keys(UPD_MSG_DATE).indexOf(id) + 1).join(', ')} מחכה לשליחה` : 'ההודעות עד היום נשלחו', href: '/admin/updates-group', count: dueU.length, autoDone: dueU.length === 0 });
         }
       }
+      {
+        // 16.12: הזמנות לערוץ - 2 מנות (60 איש) ביום, כדי לא להיחסם בווטסאפ. נסגר לבד כשמגיעים ל-60 היום
+        const dayStart = new Date(`${today}T00:00:00+02:00`).toISOString();
+        const [{ count: invToday }, { count: invLeft }] = await Promise.all([
+          supabase.from('channel_invites').select('pos', { count: 'exact', head: true }).gte('sent_at', dayStart),
+          supabase.from('channel_invites').select('pos', { count: 'exact', head: true }).is('sent_at', null),
+        ]);
+        if ((invLeft ?? 0) > 0) {
+          const doneToday = invToday ?? 0;
+          list.push({ key: 'invites', label: `הזמנות לערוץ - ${doneToday}/60 היום`, detail: `2 מנות של 30 ביום, ואם ווטסאפ מזהיר - עוצרים. נשארו ${invLeft} ברשימה`, href: '/admin/channel-invites', count: Math.max(0, 60 - doneToday), autoDone: doneToday >= 60 });
+        }
+      }
       if (swingT && swingT.length) {
         const st = swingT[0] as { note: string | null; done_at: string | null };
         const url = st.note?.match(/https:\/\/claude\.ai\/artifact\/\S+/)?.[0] || 'https://claude.ai/artifact/HkiRVtXLWr1qPivpwk51ZC';
