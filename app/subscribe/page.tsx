@@ -292,7 +292,7 @@ export default function SubscribePage() {
         </div>
       ))}
 
-      <h2 style={{ fontSize: '20px', fontWeight: 800, margin: '24px 0 12px', textAlign: 'right' }}>למה אני ולא עוד קבוצה</h2>
+      <h2 style={{ fontSize: '20px', fontWeight: 800, margin: '24px 0 12px', textAlign: 'right' }}>למה אני ולא עוד קורס</h2>
       <div style={{ background: 'var(--bg-surface)', borderRight: '3px solid var(--accent, #ff2d78)', borderRadius: '12px', padding: '14px 16px', fontSize: '15.5px', lineHeight: 1.6, textAlign: 'right' }}>
         &quot;אני לא מבטיחה עולמות. אני סוחרת 14 שנה, ואני מראה לכם גם את העסקאות שהפסידו. ככה נראה מסחר אמיתי.&quot;
         <div style={{ fontSize: '13px', color: 'var(--text-tertiary)', marginTop: '6px' }}>שירן דימור</div>

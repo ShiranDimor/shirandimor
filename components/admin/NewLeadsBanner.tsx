@@ -23,7 +23,7 @@ export default function NewLeadsBanner() {
     })();
   }, []);
   if (!n || n.first + n.follow + n.group + n.warm + n.members === 0) return null;
-  const parts = [n.members ? `${n.members} מנויים חדשים לקבל בברכה` : '', n.first ? `${n.first} לידים חדשים מחכים להודעה ממך` : '', n.follow ? `${n.follow} להודעה נוספת` : '', n.group ? `${n.group} להוסיף לקבוצת הווטסאפ` : '', n.warm ? `${n.warm} פניות אישיות להיום (₪1 עד 31.12)` : ''].filter(Boolean).join(' · ');
+  const parts = [n.members ? `${n.members} מנויים חדשים לקבל בברכה` : '', n.first ? `${n.first} לידים חדשים מחכים להודעה ממך` : '', n.follow ? `${n.follow} להודעה נוספת` : '', n.group ? `${n.group} להזמין לערוץ` : '', n.warm ? `${n.warm} פניות אישיות להיום (₪1 עד 31.12)` : ''].filter(Boolean).join(' · ');
   return (
     <Link href="/admin/new-leads" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, background: '#25D366', color: '#fff', borderRadius: '14px', padding: '14px 18px', marginBottom: '12px', textDecoration: 'none', fontWeight: 700 }}>
       <span>📲 {parts}</span>
