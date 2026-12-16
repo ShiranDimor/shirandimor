@@ -238,7 +238,7 @@ export default function AlertsSignup({ compact = false }: { compact?: boolean })
     trackFunnelEvent('alerts_email_click');
     try {
       const src = getJoinSource();
-      const res = await fetch('/api/alerts/email', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email: e, name: n || undefined, source: src || (compact ? 'home' : 'alerts') }) });
+      const res = await fetch('/api/alerts/email', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email: e, name: n || undefined, source: src || (compact ? 'home' : 'alerts'), withPhone: !!digits }) });
       const j = await res.json().catch(() => ({}));
       if (!res.ok) { setEmailErr(j.error || 'לא נשמר - כדאי לנסות שוב'); setBusy(false); return; }
       if (digits) {

@@ -17,6 +17,7 @@ export async function POST(request: Request) {
   const r = await signupFreeEmail(String(b.email || ''), name || undefined, source);
   if (!r.ok) return NextResponse.json({ error: r.error }, { status: 400 });
   // גם למאנדיי (לידים חדשים) - בלי לעכב את התשובה אם מאנדיי איטי/נופל
-  await addEmailLeadToMonday(String(b.email || ''), name || undefined, source).catch((e) => console.error('alerts/email: מאנדיי נכשל', e));
+  // כשהשאירו גם נייד - הכרטיס נוצר דרך /api/lead (עם הנייד והמייל), כאן לא פותחים כרטיס נוסף (16.12: נוצרו כפולים)
+  if (!b.withPhone) await addEmailLeadToMonday(String(b.email || ''), name || undefined, source).catch((e) => console.error('alerts/email: מאנדיי נכשל', e));
   return NextResponse.json({ ok: true });
 }

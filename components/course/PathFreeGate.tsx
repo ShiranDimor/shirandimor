@@ -54,7 +54,7 @@ export default function PathFreeGate({ tier, onChange, compact = false }: { tier
     if (digits && !/^05\d{8}$/.test(digits)) { setErr('הנייד לא תקין (10 ספרות, מתחיל ב-05) - או להשאיר ריק'); return; }
     setErr('');
     setBusy(true);
-    const res = await fetch('/api/alerts/email', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email: e, name: n, source: getJoinSource() || 'path_gate' }) }).catch(() => null);
+    const res = await fetch('/api/alerts/email', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email: e, name: n, source: getJoinSource() || 'path_gate', withPhone: !!digits }) }).catch(() => null);
     if (!res?.ok) { const j = await res?.json().catch(() => ({})); setErr(j?.error || 'לא נשמר - כדאי לנסות שוב'); setBusy(false); return; }
     if (digits) {
       fetch('/api/lead', {
