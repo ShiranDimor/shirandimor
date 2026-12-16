@@ -93,7 +93,7 @@ export default function UpdatesGroupPage() {
   const btn = (bg: string, color: string, border?: string): React.CSSProperties => ({ background: bg, color, border: border ? `1px solid ${border}` : 'none', borderRadius: 10, padding: '10px 14px', fontSize: 14, fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit' });
 
   return (
-    <CeoShell title="💬 קבוצת העדכונים" subtitle="הודעות מוכנות: ערוץ, התראות באתר ומפגשים פתוחים">
+    <CeoShell title="💬 קבוצת העדכונים" subtitle="הודעות מוכנות: הערוץ, מסלול הסוחר ומפגשים פתוחים">
       <div style={{ fontSize: 13.5, color: ceo.textSecondary, lineHeight: 1.7, margin: '0 2px 14px' }}>
         הודעה אחת בכל פעם, ביום שלה. &quot;📋 להעתיק&quot; ← מדביקים בקבוצת העדכונים ושולחים ← &quot;✓ שלחתי&quot;. אפשר לערוך את הנוסח כאן.
       </div>

@@ -97,7 +97,7 @@ export default function DailyChecklist() {
         const sentU = new Set((pushKit.data || []).filter((d: { item_id: string }) => d.item_id.startsWith('updgroup-')).map((d: { item_id: string }) => d.item_id.replace('updgroup-', '')));
         const dueU = Object.entries(UPD_MSG_DATE).filter(([id, d]) => d <= today && !sentU.has(id)).map(([id]) => id);
         if (dueU.length || Object.values(UPD_MSG_DATE).some((d) => d >= today)) {
-          list.push({ key: 'updgroup', label: 'קבוצת העדכונים - הודעה מוכנה (ערוץ, התראות, מפגש פתוח)', detail: dueU.length ? `הודעה ${dueU.map((id) => Object.keys(UPD_MSG_DATE).indexOf(id) + 1).join(', ')} מחכה לשליחה` : 'ההודעות עד היום נשלחו', href: '/admin/updates-group', count: dueU.length, autoDone: dueU.length === 0 });
+          list.push({ key: 'updgroup', label: 'קבוצת העדכונים - הודעה מוכנה (ערוץ, מסלול הסוחר, מפגש פתוח)', detail: dueU.length ? `הודעה ${dueU.map((id) => Object.keys(UPD_MSG_DATE).indexOf(id) + 1).join(', ')} מחכה לשליחה` : 'ההודעות עד היום נשלחו', href: '/admin/updates-group', count: dueU.length, autoDone: dueU.length === 0 });
         }
       }
       {
