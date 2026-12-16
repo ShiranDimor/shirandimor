@@ -45,6 +45,15 @@ export async function POST(request: Request) {
     url: '/portfolio?trade=new',
   }, 'trade');
 
+  // 16.12: כמה עסקאות שנפתחות יחד (למשל SITM ו-ARM באותה דקה) - ההתראה הכללית (בלי שם המניה) ללא-מנויים,
+  // המייל החינמי והתזכורת לשירן לפרסם בערוץ יוצאים פעם אחת בלבד, לא פעם לכל עסקה. המנויים כן מקבלים כל עסקה
+  const GENERIC_KEY = 'trade-opened-generic-at';
+  const { data: lastGeneric } = await supabaseAdmin.from('admin_kv').select('value').eq('key', GENERIC_KEY).maybeSingle();
+  if (lastGeneric?.value && Date.now() - new Date(lastGeneric.value).getTime() < 10 * 60_000) {
+    return NextResponse.json({ ok: true, freeEmails: 0, genericSkipped: true });
+  }
+  await supabaseAdmin.from('admin_kv').upsert({ key: GENERIC_KEY, value: new Date().toISOString(), updated_at: new Date().toISOString() });
+
   await sendPushToNonSubscribers({
     // 16.12 (שירן): ההתראה החינמית היא הרגע שבו מבינים מה חסר - איזו מניה. ההזמנה ל-₪1 כאן
     title: '🆕 נכנסתי עכשיו לעסקה חדשה',
