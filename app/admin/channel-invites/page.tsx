@@ -18,6 +18,8 @@ export default function ChannelInvitesPage() {
   const [msg, setMsg] = useState('');
   const [open, setOpen] = useState<number | null>(null);
   const [q, setQ] = useState('');
+  const [showSent, setShowSent] = useState<number | null>(null); // באיזו מנה להציג גם את מי שכבר נשלח
+  const [last, setLast] = useState<Row | null>(null); // הסימון האחרון - לביטול מהיר
 
   async function load(syncIfEmpty = true) {
     const r = await fetch('/api/admin/channel-invites', { headers: await auth(), cache: 'no-store' }).then((x) => x.json()).catch(() => null);
@@ -40,6 +42,7 @@ export default function ChannelInvitesPage() {
   }
   async function toggleOne(r: Row) {
     const undo = !!r.sent_at;
+    setLast(undo ? null : r);
     setRows((cur) => (cur || []).map((x) => (x.pos === r.pos ? { ...x, sent_at: undo ? null : new Date().toISOString() } : x)));
     await fetch('/api/admin/channel-invites', { method: 'POST', headers: await auth(), body: JSON.stringify({ action: 'one', pos: r.pos, undo }) }).catch(() => null);
   }
@@ -58,6 +61,21 @@ export default function ChannelInvitesPage() {
   const card: React.CSSProperties = { background: ceo.surface, border: `1px solid ${ceo.border}`, borderRadius: 18, padding: 18, marginBottom: 14 };
   const btn = (primary: boolean): React.CSSProperties => ({ background: primary ? ceo.accent : 'transparent', color: primary ? '#fff' : ceo.textSecondary, border: primary ? 'none' : `1px solid ${ceo.border}`, borderRadius: 999, padding: '10px 18px', fontWeight: 700, fontSize: 14, cursor: 'pointer', fontFamily: 'inherit' });
 
+  // שירן 16.12: מי שכבר נשלח לא מופיע יותר ברשימה (רק בחיפוש, או בלחיצה על "להציג")
+  const pending = (b: number, rs: Row[]) => {
+    const sent = rs.filter((r) => r.sent_at).length;
+    return (
+      <>
+        {list(showSent === b ? rs : rs.filter((r) => !r.sent_at))}
+        {sent > 0 && (
+          <button onClick={() => setShowSent(showSent === b ? null : b)} style={{ ...btn(false), padding: '6px 12px', fontSize: 12.5, marginTop: 8 }}>
+            {showSent === b ? 'להסתיר את מי שנשלח' : `✓ ${sent} כבר נשלחו - להציג`}
+          </button>
+        )}
+      </>
+    );
+  };
+
   const list = (rs: Row[]) => (
     <div style={{ display: 'grid', gap: 4, marginTop: 10 }}>
       {rs.map((r) => (
@@ -73,7 +91,7 @@ export default function ChannelInvitesPage() {
     <CeoShell title="הזמנות לערוץ" subtitle="מנות של 30, לפי האלף-בית כמו אנשי הקשר בטלפון">
       <div style={{ maxWidth: 820 }}>
         <div style={{ ...card, background: ceo.accentSoft, lineHeight: 1.8, fontSize: 14.5 }}>
-          <b>אפשר לסמן כל אחד בנפרד:</b> לוחצים על שם = שלחתי לו (שוב = ביטול). או בסוף המנה - &quot;✓ שלחתי את המנה&quot; מסמן את כולם.<br /><b>איך שולחים מנה:</b> בווטסאפ ← הערוץ ← שלוש הנקודות ← <b>הזמנה לערוץ</b> ← מסמנים את 30 השמות של המנה (כולם מסתיימים ב&quot;(מאנדיי)&quot;) ← שליחה. אחר כך לוחצים כאן <b>&quot;✓ שלחתי את המנה&quot;</b> - וזה מסומן גם במאנדיי (עמודה &quot;הוזמן לערוץ&quot;).
+          <b>אפשר לסמן כל אחד בנפרד:</b> לוחצים על שם = שלחתי לו, והוא יורד מהרשימה (טעות? &quot;ביטול&quot; למעלה). או בסוף המנה - &quot;✓ שלחתי את המנה&quot; מסמן את כולם.<br /><b>איך שולחים מנה:</b> בווטסאפ ← הערוץ ← שלוש הנקודות ← <b>הזמנה לערוץ</b> ← מסמנים את 30 השמות של המנה (כולם מסתיימים ב&quot;(מאנדיי)&quot;) ← שליחה. אחר כך לוחצים כאן <b>&quot;✓ שלחתי את המנה&quot;</b> - וזה מסומן גם במאנדיי (עמודה &quot;הוזמן לערוץ&quot;).
         </div>
 
         {!rows ? <div style={card}>{msg || 'טוענים…'}</div> : (
@@ -89,6 +107,7 @@ export default function ChannelInvitesPage() {
               <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="חיפוש שם או נייד - לבדוק אם מישהו כבר קיבל" style={{ width: '100%', marginTop: 12, padding: '10px 14px', borderRadius: 12, border: `1px solid ${ceo.border}`, fontFamily: 'inherit', fontSize: 14 }} />
               {q.trim().length >= 2 && (hits.length ? list(hits.slice(0, 20)) : <div style={{ fontSize: 13.5, color: ceo.textTertiary, marginTop: 8 }}>לא נמצא ברשימה</div>)}
               {msg && <div style={{ fontSize: 13.5, color: ceo.success, marginTop: 10 }}>{msg}</div>}
+              {last && <div style={{ fontSize: 13.5, marginTop: 10, color: ceo.textSecondary }}>✓ <b>{last.name}</b> סומן כנשלח <button onClick={() => { const r = (rows || []).find((x) => x.pos === last.pos); if (r) toggleOne(r); setLast(null); }} style={{ ...btn(false), padding: '3px 10px', fontSize: 12.5, marginInlineStart: 6 }}>ביטול</button></div>}
             </div>
 
             {next !== null && (
@@ -97,8 +116,8 @@ export default function ChannelInvitesPage() {
                   <div><span style={{ background: ceo.accent, color: '#fff', borderRadius: 999, padding: '2px 10px', fontSize: 12.5, marginInlineEnd: 8 }}>המנה הבאה</span><b style={{ fontSize: 17 }}>מנה {next}</b></div>
                   <button disabled={!!busy} onClick={() => mark(next)} style={btn(true)}>{busy === `b${next}` ? 'מסמנים…' : '✓ שלחתי לכל המנה'}</button>
                 </div>
-                <div style={{ fontSize: 13, color: ceo.textSecondary, marginTop: 6 }}>מ-<b>{batches.find(([b]) => b === next)?.[1][0]?.name}</b> עד <b>{batches.find(([b]) => b === next)?.[1].slice(-1)[0]?.name}</b></div>
-                {list(batches.find(([b]) => b === next)?.[1] || [])}
+                <div style={{ fontSize: 13, color: ceo.textSecondary, marginTop: 6 }}>נשארו <b>{batches.find(([b]) => b === next)?.[1].filter((r) => !r.sent_at).length}</b> · מ-<b>{batches.find(([b]) => b === next)?.[1].find((r) => !r.sent_at)?.name}</b> עד <b>{batches.find(([b]) => b === next)?.[1].slice(-1)[0]?.name}</b></div>
+                {pending(next, batches.find(([b]) => b === next)?.[1] || [])}
               </div>
             )}
 
@@ -115,7 +134,7 @@ export default function ChannelInvitesPage() {
                       </div>
                       {open === b && (
                         <>
-                          {list(rs)}
+                          {pending(b, rs)}
                           <div style={{ marginTop: 8 }}>
                             {done ? <button disabled={!!busy} onClick={() => mark(b, true)} style={btn(false)}>לבטל סימון</button> : <button disabled={!!busy} onClick={() => mark(b)} style={btn(true)}>✓ שלחתי את המנה</button>}
                           </div>
