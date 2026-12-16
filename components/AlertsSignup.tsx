@@ -10,6 +10,7 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { trackFunnelEvent } from '@/lib/trackEvent';
+import { CHANNEL_URL } from '@/components/ChannelBar';
 import { captureSourceFromUrl, getJoinSource } from '@/lib/attribution';
 import { setPathLead } from '@/lib/course/progress';
 import { supabase } from '@/lib/supabase';
@@ -344,6 +345,9 @@ export default function AlertsSignup({ compact = false }: { compact?: boolean })
               <>
                 <p style={{ margin: '0 0 14px', fontSize: 15, color: 'var(--text-secondary)', lineHeight: 1.6 }}>מעכשיו כשאני פותחת עסקה חדשה, או שיש לייב - זה מגיע ישר לטלפון. בינתיים כל מסלול הסוחר פתוח בשבילך:</p>
                 <Link href="/path" className="btn-primary" style={{ display: 'block', textAlign: 'center' }}>למסלול הסוחר</Link>
+                {/* שירן 16.12: אחרי ההרשמה - גם לערוץ (לינק בלבד) וגם ל-₪1. האתר שלה, אז לינק לערוץ מותר */}
+                <a href={CHANNEL_URL} target="_blank" rel="noopener noreferrer" style={{ display: 'block', textAlign: 'center', marginTop: 10, padding: '12px', borderRadius: 10, background: '#25D366', color: '#0B2E17', fontWeight: 700, textDecoration: 'none' }}>להצטרפות לערוץ הווטסאפ שלי 📣</a>
+                <p style={{ margin: '14px 0 0', fontSize: 14, color: 'var(--text-secondary)', lineHeight: 1.6, textAlign: 'center' }}>רוצים לראות גם את המניה, הכניסה והסטופ של כל עסקה? עד 31.12 החודש הראשון ב-₪1 - <Link href="/subscribe?src=alerts_done" style={{ color: 'var(--teal)', fontWeight: 700 }}>לפרטים</Link></p>
               </>
             )}
           </div>
