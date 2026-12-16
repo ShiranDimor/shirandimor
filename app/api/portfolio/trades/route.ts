@@ -55,7 +55,7 @@ export async function GET(request: Request) {
   // placeholder באורך זהה לסימבול האמיתי, לא null - כדי ש-.trade-symbol.blurred (CSS blur)
   // ימשיך להציג טקסט מטושטש כמו קודם, ולא שדה ריק
   const maskedOpen = (open || []).map((t) =>
-    hasFullAccess ? t : { ...t, symbol: '•'.repeat(Math.max(3, (t.symbol || '').length)) }
+    hasFullAccess ? t : { ...t, symbol: '••••', notes: null } // 16.12 (שירן אישרה): אורך קבוע - האורך לא מסגיר את הסימבול; בלי הסבר העסקה
   );
 
   // Cache-Control מפורש - בלי זה נצפה מקרה אמיתי שבו עסקה חדשה/שנסגרה לא הופיעה בתיק הציבורי
