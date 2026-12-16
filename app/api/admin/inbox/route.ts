@@ -61,7 +61,14 @@ export async function POST(request: Request) {
   if (!t) return NextResponse.json({ error: 'משימה לא מוכרת' }, { status: 404 });
 
   if (action === 'seen') {
-    await supabaseAdmin.from('tasks').update({ shiran_seen_at: now }).eq('id', id);
+    // 16.12 (שירן: "לוחצת לא צריך וזה לא עובד"): על פריט שמחכה לה - "לא צריך" סוגר אותו (לא רק מסמן נצפה),
+    // אחרת הוא נשאר ב"מחכה לך" כי הרשימה מסננת לפי claude_status
+    const { data: cur } = await supabaseAdmin.from('tasks').select('claude_status').eq('id', id).maybeSingle();
+    if (cur?.claude_status === 'needs_shiran') {
+      await supabaseAdmin.from('tasks').update({ shiran_seen_at: now, status: 'cancelled', claude_status: 'done', claude_note: `${t.claude_note || ''}\n\n${stamp} שירן: לא צריך`, updated_at: now }).eq('id', id);
+    } else {
+      await supabaseAdmin.from('tasks').update({ shiran_seen_at: now }).eq('id', id);
+    }
     return NextResponse.json({ ok: true });
   }
   if (action === 'approve' || action === 'fix') {
