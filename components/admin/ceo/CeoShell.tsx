@@ -167,6 +167,10 @@ export default function CeoShell({
           <span style={{ width: 18, textAlign: 'center' }}>✉️</span>
           מיילים לאישור
         </Link>
+        <Link href="/admin/notifications" style={{ display: 'flex', alignItems: 'center', gap: '10px', padding: '10px 12px', borderRadius: '9px', color: ceo.sidebarTextMuted, fontSize: '12.5px', textDecoration: 'none' }}>
+          <span style={{ width: 18, textAlign: 'center' }}>🔔</span>
+          מי קיבל התראות
+        </Link>
         <button type="button" onClick={async () => { const err = await enterMemberMode(false); if (err) window.alert(err); }}
           style={{ display: 'flex', alignItems: 'center', gap: '10px', padding: '10px 12px', borderRadius: '9px', color: ceo.sidebarTextMuted, fontSize: '12.5px', background: 'none', border: 'none', cursor: 'pointer', fontFamily: 'inherit', width: '100%', textAlign: 'right' }}>
           <span style={{ width: 18, textAlign: 'center' }}>👤</span>

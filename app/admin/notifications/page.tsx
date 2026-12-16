@@ -57,6 +57,39 @@ function groupByWeek(rows: Row[]): [string, Row[]][] {
   return Array.from(groups.entries()).sort((a, b) => (a[0] < b[0] ? 1 : -1));
 }
 
+function WhoGot({ id, audience }: { id: string; audience: string }) {
+  const [data, setData] = useState<{ received: { name: string; clicked: boolean }[]; missing: string[] } | null>(null);
+  const [open, setOpen] = useState(false);
+  async function load() {
+    setOpen(!open);
+    if (data) return;
+    const { data: { session } } = await supabase.auth.getSession();
+    const r = await fetch(`/api/admin/notifications?log=${id}`, { headers: { Authorization: `Bearer ${session?.access_token || ''}` } });
+    setData(r.ok ? await r.json() : { received: [], missing: [] });
+  }
+  return (
+    <div style={{ marginTop: '8px' }}>
+      <button type="button" onClick={load} style={{ background: 'transparent', border: '1px solid var(--border-hairline-strong)', color: 'var(--text-primary)', borderRadius: 999, padding: '4px 12px', fontSize: '12px', cursor: 'pointer', fontFamily: 'inherit' }}>
+        {open ? 'להסתיר' : 'מי קיבל?'}
+      </button>
+      {open && !data && <div style={{ fontSize: '12px', color: 'var(--text-tertiary)', marginTop: 6 }}>טוען…</div>}
+      {open && data && (
+        <div style={{ fontSize: '12.5px', lineHeight: 1.7, marginTop: 8 }}>
+          <div style={{ color: 'var(--profit)', fontWeight: 700 }}>✓ אישרו קבלה ({data.received.length}){data.received.some((x) => x.clicked) ? ' · 👆 = לחצו' : ''}</div>
+          <div style={{ color: 'var(--text-secondary)' }}>{data.received.length ? data.received.map((x) => x.name + (x.clicked ? ' 👆' : '')).join(' · ') : 'עוד אף אחד'}</div>
+          {audience === 'subscribers' && (
+            <>
+              <div style={{ color: 'var(--orange)', fontWeight: 700, marginTop: 6 }}>לא אישרו קבלה ({data.missing.length})</div>
+              <div style={{ color: 'var(--text-secondary)' }}>{data.missing.join(' · ') || 'אין - כולם קיבלו'}</div>
+              <div style={{ color: 'var(--text-tertiary)', fontSize: '11.5px', marginTop: 4 }}>מי שלא אישר: אין לו התראות מופעלות, או שהטלפון היה כבוי/בלי רשת. אישור מגיע מהמכשיר עצמו, אז יכול להתעדכן גם בהמשך.</div>
+            </>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
 export default function AdminNotificationsPage() {
   const [checking, setChecking] = useState(true);
   const [isAdmin, setIsAdmin] = useState(false);
@@ -182,6 +215,7 @@ export default function AdminNotificationsPage() {
                       )}
                     </div>
                   </div>
+                  {r.configured !== false && r.audience !== 'admin' && <WhoGot id={r.id} audience={r.audience} />}
                 </div>
               );
             })}
