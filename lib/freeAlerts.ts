@@ -154,8 +154,10 @@ export async function freeEmailWelcome(email: string, token: string, name?: stri
       `<a href="${pathUrl}" style="display:inline-block;background:#E0186A;color:#fff;text-decoration:none;font-weight:700;font-size:16px;padding:13px 26px;border-radius:999px;">להתחיל את המסלול ←</a>`,
       'ומעכשיו, בכל פעם שאני פותחת עסקה חדשה בתיק - תקבלו כאן מייל. וכשעסקה נסגרת - הסימבול והתוצאה, ברווח וגם בהפסד, בלי לייפות.',
       ...(rows.length ? [`<b>העסקאות האחרונות שנסגרו:</b><br>${rows.join('<br>')}`] : []),
+      // 16.12: הזמנה לערוץ (לינק בלבד) - שם עדכונים קצרים מהשוק ותזכורות ללייבים הפתוחים
+      `ויש לי גם ערוץ ווטסאפ עם עדכונים קצרים מהשוק: <a href="https://whatsapp.com/channel/0029Vb9nCc7FSAt9uD2RZN21" style="color:#E0186A;font-weight:700;">להצטרפות לערוץ</a>`,
     ],
-  }), `מסלול הסוחר שלך: ${pathUrl}\nומעכשיו - מייל בכל עסקה חדשה ובכל סגירה.`);
+  }), `מסלול הסוחר שלך: ${pathUrl}\nומעכשיו - מייל בכל עסקה חדשה ובכל סגירה.\nהערוץ שלי בווטסאפ: https://whatsapp.com/channel/0029Vb9nCc7FSAt9uD2RZN21`);
 }
 
 // קישור אישי מהמייל (k) - בודק שהטוקן שייך לנרשם/ת פעיל/ה, כדי לפתוח את המסלול גם במכשיר אחר
