@@ -388,7 +388,8 @@ export default function AdminAutomationsPage() {
   // 16.12: בתוך מסגרת הבורד (התפריט הכהה בצד) - התוכן עצמו נשאר בפאנל כהה כמו שהוא עוצב
   return (
     <CeoShell title="אוטומציות והודעות לאתר" subtitle="מה מתפרסם לבד באתר, ומה נשלח לכל מצטרף">
-    <div className="wrap" style={{ background: '#1A181C', borderRadius: 24, padding: '20px 18px', maxWidth: 'none', margin: 0 }}>
+    <div className="wrap auto-dark" style={{ background: '#1A181C', color: '#F2EFF1', borderRadius: 24, padding: '20px 18px', maxWidth: 'none', margin: 0 }}>
+      <style>{`.auto-dark, .auto-dark h2, .auto-dark h3, .auto-dark summary, .auto-dark b, .auto-dark strong { color: #F2EFF1; } .auto-dark .section-label h2 { color: #F2EFF1 !important; }`}</style>
       <div className="section-label"><h2>אוטומציות</h2><span className="count">{broadcastRules.filter((r) => r.enabled).length}</span></div>
       <p style={{ fontSize: '12.5px', color: 'var(--text-tertiary)', marginBottom: '18px', lineHeight: 1.6 }}>
         ההודעות האלה מתפרסמות לבד בלוח המודעות באתר, עם התראה למי שהפעיל התראות (מסומן &quot;פרסום אוטומטי&quot;). לחיצה על אוטומציה פותחת את הנוסח - אפשר לערוך, לשלוח בדיקה לעצמי או לכבות.
