@@ -120,8 +120,23 @@ export async function markOne(pos: number, undo = false) {
   const id = (r as { monday_item_id: string | null } | null)?.monday_item_id;
   if (id) {
     const date = now.toLocaleDateString('en-CA', { timeZone: 'Asia/Jerusalem' });
-    await monday(`mutation ($b: ID!, $i: ID!, $v: JSON!) { change_column_value (board_id: $b, item_id: $i, column_id: "${INVITE_COL}", value: $v) { id } }`, { b: BOARD, i: id, v: JSON.stringify(undo ? {} : { date }) }).catch((e) => console.error('channel invite monday', id, e));
-    await supabaseAdmin.from('channel_invites').update({ monday_synced_at: undo ? null : now.toISOString() }).eq('pos', pos);
+    // מסמנים "סונכרן" רק אם מאנדיי באמת קיבל (16.12: המכסה היומית נגמרה) - אחרת syncPendingInvites משלים אחר כך
+    const ok = await monday(`mutation ($b: ID!, $i: ID!, $v: JSON!) { change_column_value (board_id: $b, item_id: $i, column_id: "${INVITE_COL}", value: $v) { id } }`, { b: BOARD, i: id, v: JSON.stringify(undo ? {} : { date }) }).then(() => true, (e) => { console.error('channel invite monday', id, e); return false; });
+    if (ok || undo) await supabaseAdmin.from('channel_invites').update({ monday_synced_at: ok && !undo ? now.toISOString() : null }).eq('pos', pos);
   }
   return { ok: true };
+}
+
+// הזמנות שסומנו באתר אבל לא הגיעו למאנדיי - עד 20 בריצה (נקרא מהקרון השעתי)
+export async function syncPendingInvites() {
+  const { data: rows } = await supabaseAdmin.from('channel_invites').select('pos, monday_item_id, sent_at').not('sent_at', 'is', null).is('monday_synced_at', null).not('monday_item_id', 'is', null).limit(20);
+  let done = 0;
+  for (const r of (rows || []) as { pos: number; monday_item_id: string; sent_at: string }[]) {
+    const date = new Date(r.sent_at).toLocaleDateString('en-CA', { timeZone: 'Asia/Jerusalem' });
+    const ok = await monday(`mutation ($b: ID!, $i: ID!, $v: JSON!) { change_column_value (board_id: $b, item_id: $i, column_id: "${INVITE_COL}", value: $v) { id } }`, { b: BOARD, i: r.monday_item_id, v: JSON.stringify({ date }) }).then(() => true, () => false);
+    if (!ok) break;
+    await supabaseAdmin.from('channel_invites').update({ monday_synced_at: new Date().toISOString() }).eq('pos', r.pos);
+    done++;
+  }
+  return { pending: (rows || []).length, done };
 }

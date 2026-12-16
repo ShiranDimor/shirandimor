@@ -4,6 +4,7 @@ import { supabaseAdmin } from '@/lib/instantLogin';
 import { sendPushToAdmins } from '@/lib/webPush';
 import { listNewLeads } from '@/lib/newLeads';
 import { runFreeEmailNurture } from '@/lib/freeEmailNurture';
+import { syncPendingInvites } from '@/lib/channelInvites';
 
 // שירן (13.12): כשמגיע הזמן לשלוח הודעה מוכנה לקבוצות ווטסאפ (שהיא שולחת בעצמה) - התראה אחת לטלפון.
 // ההודעה עצמה מופיעה ב"מה לעשות היום" בבורד (DailyChecklist) - בלי משימות נפרדות (היא לא רוצה אזור משימות).
@@ -86,7 +87,8 @@ export async function GET(request: Request) {
     }
   }
   const backlog = await retryLeadBacklog().catch((e) => ({ error: String(e).slice(0, 200) }));
-  return NextResponse.json({ ok: true, opened, closed, daily, nurture, backlog });
+  const invites = await syncPendingInvites().catch((e) => ({ error: String(e).slice(0, 200) }));
+  return NextResponse.json({ ok: true, opened, closed, daily, nurture, backlog, invites });
 }
 
 // שירן 16.12: "כל מה שצריך לשלוח או לעלות - שתקפוץ לי משימה בשעה שאתה רוצה, שלא אצטרך להיכנס כל הזמן".
