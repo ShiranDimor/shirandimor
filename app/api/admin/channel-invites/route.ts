@@ -15,7 +15,14 @@ async function requireAdmin(request: Request) {
 
 export async function GET(request: Request) {
   if (!(await requireAdmin(request))) return NextResponse.json({ error: 'אין הרשאת ניהול' }, { status: 403 });
-  const { data } = await supabaseAdmin.from('channel_invites').select('batch, pos, name, phone, monday_group, sent_at').order('pos').range(0, 4999);
+  // השרת מחזיר עד 1000 שורות בכל פעם - מושכים בדפים
+  const data: Record<string, unknown>[] = [];
+  for (let from = 0; from < 20000; from += 1000) {
+    const { data: page } = await supabaseAdmin.from('channel_invites').select('batch, pos, name, phone, monday_group, sent_at').order('pos').range(from, from + 999);
+    if (!page?.length) break;
+    data.push(...page);
+    if (page.length < 1000) break;
+  }
   return NextResponse.json({ rows: data || [] });
 }
 
