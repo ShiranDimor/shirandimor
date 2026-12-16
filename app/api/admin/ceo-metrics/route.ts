@@ -30,7 +30,7 @@ export async function GET(request: Request) {
     supabaseAdmin.from('push_subscriptions').select('user_id').is('invalid_at', null).not('user_id', 'is', null),
     supabaseAdmin.from('live_registrations').select('created_at, is_subscriber').gte('created_at', since14),
     supabaseAdmin.from('agent_runs').select('agent_key, status, summary, ran_at').gte('ran_at', new Date(now - 4 * DAY).toISOString()).order('ran_at', { ascending: false }),
-    supabaseAdmin.from('push_subscriptions').select('user_id, endpoint').is('invalid_at', null),
+    supabaseAdmin.from('push_subscriptions').select('user_id, endpoint, email').is('invalid_at', null),
   ]);
 
   const people = (profilesRes.data || []).filter((p) => p.role !== 'admin' && !p.excluded_from_subscriber_list);
@@ -132,7 +132,15 @@ export async function GET(request: Request) {
   // מי שמקבל התראות ולא מנוי (שירן 6.12: "נתון מאוד חשוב") - לידים שאפשר להגיע אליהם בלחיצה.
   // לפי מכשיר/משתמש ייחודי; לא נספרים מנויים פעילים, אדמין וחשבונות בדיקה
   const notLead = new Set((profilesRes.data || []).filter((p: any) => p.role === 'admin' || p.excluded_from_subscriber_list || p.subscription_status === 'active').map((p: any) => p.id));
-  const leadPush = new Set((allPushRes.data || []).filter((r: any) => !r.user_id || !notLead.has(r.user_id)).map((r: any) => r.user_id || r.endpoint)).size;
+  const leadPushOnly = new Set((allPushRes.data || []).filter((r: any) => !r.user_id || !notLead.has(r.user_id)).map((r: any) => r.user_id || r.endpoint)).size;
+  // 16.12: מאז שהלידים נרשמים קודם במייל - נספרים גם מי שמקבלים את העדכונים במייל (ולא מנויים)
+  const { data: freeEmails } = await supabaseAdmin.from('free_alert_emails').select('email').is('unsubscribed_at', null);
+  const { data: memberEmails } = await supabaseAdmin.from('profiles').select('email').eq('subscription_status', 'active');
+  const memberSet = new Set((memberEmails || []).map((m: any) => String(m.email || '').toLowerCase()).filter(Boolean));
+  // מי שיש לו גם התראה וגם מייל נספר פעם אחת
+  const pushEmails = new Set((allPushRes.data || []).map((r: any) => String(r.email || '').toLowerCase()).filter(Boolean));
+  const leadEmail = (freeEmails || []).filter((r: any) => { const e = String(r.email || '').toLowerCase(); return !memberSet.has(e) && !pushEmails.has(e); }).length;
+  const leadPush = leadPushOnly + leadEmail;
 
   // עוקבים בערוץ הווטסאפ - אין דרך לקרוא את זה אוטומטית (ושום דבר לא מתחבר לווטסאפ), שירן מעדכנת ידנית בעמוד הערוץ
   const { data: chKv } = await supabaseAdmin.from('admin_kv').select('value').eq('key', 'channel_followers').maybeSingle();
