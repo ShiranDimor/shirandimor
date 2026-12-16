@@ -91,7 +91,8 @@ async function dailyReminders(now: { date: string; hour: number }) {
   };
   const kv = async (key: string) => (await supabaseAdmin.from('admin_kv').select('value').eq('key', key).maybeSingle()).data?.value || '';
   const parse = (v: string) => { try { return JSON.parse(v || '[]') as string[]; } catch { return []; } };
-  const posted = parse(await kv(`channel-stories-${now.date}`)); // סטוריז שסומנו "✓ העליתי"
+  const postedAll = parse(await kv(`channel-stories-${now.date}`)); // סטוריז שסומנו "✓ העליתי" (+ 'post' = פוסט הצהריים)
+  const posted = postedAll.filter((k) => k !== 'post');
   const checklist = parse(await kv(`checklist-${now.date}`)); // 'channel' = עדכון הבוקר פורסם
   const dayStart = new Date(`${now.date}T00:00:00+02:00`).toISOString();
   const { count: invToday } = await supabaseAdmin.from('channel_invites').select('pos', { count: 'exact', head: true }).gte('sent_at', dayStart);
@@ -104,6 +105,8 @@ async function dailyReminders(now: { date: string; hour: number }) {
     if (now.hour >= 11 && (invToday ?? 0) < 30) await once('invites1', { title: '📨 מנת הזמנות לערוץ', body: '30 שמות מוכנים - שולחים מהווטסאפ ומסמנים בבורד', url: '/admin/channel-invites' });
     if (now.hour >= 18 && (invToday ?? 0) < 60) await once('invites2', { title: '📨 המנה השנייה של היום', body: 'עוד 30 הזמנות לערוץ (אם ווטסאפ לא הזהיר)', url: '/admin/channel-invites' });
   }
+  // 13:00 - פוסט הצהריים מסדרת "איך מתחילים"
+  if (now.hour >= 13 && !postedAll.includes('post')) await once('post', { title: '✍️ פוסט הצהריים לערוץ', body: 'הנושא של היום מוכן להעתקה (סדרת "איך מתחילים")', url: '/admin/channel' });
   // 14:00 / 20:00 - עוד סטורי בערוץ (רק אם עוד לא עלו)
   if (now.hour >= 14 && posted.length < 2) await once('story2', { title: '📸 סטורי לערוץ', body: 'תמונה + כיתוב מוכנים - מורידים, מעלים ומסמנים "העליתי"', url: '/admin/channel' });
   if (now.hour >= 20 && posted.length < 3) await once('story3', { title: '📸 סטורי ערב לערוץ', body: 'עוד סטורי אחד להיום - מוכן בבורד', url: '/admin/channel' });

@@ -5,6 +5,7 @@
 // ווטסאפ: שירן מפרסמת בעצמה - הכפתורים רק מעתיקים טקסט ופותחים את הערוץ. שום דבר לא נשלח מכאן.
 // "✓ פרסמתי" מסמן את שורת הערוץ בצ'קליסט של היום (admin_kv checklist-<תאריך>).
 import { useEffect, useState } from 'react';
+import { seriesOfDay, WELCOME_POST } from '@/lib/channelSeries';
 import CeoShell from '@/components/admin/ceo/CeoShell';
 import { supabase } from '@/lib/supabase';
 import { ceo } from '@/lib/ceoTheme';
@@ -90,16 +91,8 @@ export default function ChannelPage() {
   // סטטוס לערוץ (שירן 16.12): תמונה אנכית מעדכן הבוקר - הכותרת של היום + "העדכון המלא בערוץ"
   // 16.12 (שירן: "3-4 סטוריז ביום, לפחות בהתחלה"): ארבע תמונות אנכיות מוכנות לסטטוס של הערוץ - כל אחת עם כיתוב.
   // התמונה שלה מהטיילת למעלה, תווית + כותרת גדולה + שורת משנה. ווטסאפ: היא מעלה בעצמה, כאן רק מורידים קובץ
-  const TIPS = [
-    'סטופ הוא לא כישלון. הוא התוכנית.',
-    'לא כל יום צריך להיכנס לעסקה. לפעמים הכי טוב זה לחכות.',
-    'קודם קובעים כמה מוכנים להפסיד - ורק אחר כך כמה לקנות.',
-    'הפסד קטן הוא חלק מהעבודה. הפסד גדול הוא בדרך כלל החלטה.',
-    'השוק לא חייב לנו כלום. התוכנית שלנו כן.',
-    'עסקה טובה מתחילה הרבה לפני הכניסה - בתוכנית.',
-    'בימים לחוצים בשוק, הכי חשוב לא להילחץ איתו.',
-  ];
-  const tip = TIPS[Math.floor(Date.now() / 864e5) % TIPS.length];
+  const series = seriesOfDay();
+  const isSunday = new Date().getDay() === 0;
   type Story = { key: string; label: string; title: string; sub: string; caption: string };
   const liveWhen = live ? new Date(live.scheduled_at).toLocaleDateString('he-IL', { timeZone: 'Asia/Jerusalem', weekday: 'long', day: 'numeric', month: 'numeric' }) + ' ב-' + new Date(live.scheduled_at).toLocaleTimeString('he-IL', { timeZone: 'Asia/Jerusalem', hour: '2-digit', minute: '2-digit' }) : '';
   const stories: Story[] = [
@@ -108,7 +101,8 @@ export default function ChannelPage() {
     ...(live ? [{ key: 'live', label: 'מפגש פתוח לכולם', title: live.title.replace(/^מפגש פתוח לכולם\s*-\s*/, '').replace(/\s*\(\d{1,2}\.\d{1,2}\.\d{4}\)\s*$/, ''), sub: `${liveWhen} · בחינם`, caption: `מפגש פתוח לכולם, בחינם 🎯\nנרשמים ומוסיפים ליומן 👇\nshirandimor.com/lives` }] : []),
     // 16.12: תמיד גם סטורי אחד שמוביל לאתר (מסלול הסוחר בחינם) - כדי שיהיו 3-4 ביום ושכל יום יהיה צעד אחד לאתר
     { key: 'path', label: 'בחינם באתר', title: 'מסלול הסוחר שלי: 10 תחנות קצרות, מאפס ועד העסקה הראשונה', sub: 'שם ומייל - והמסלול אצלכם', caption: `מסלול הסוחר שלי, בחינם 🎁\nשם ומייל - והמסלול נשלח אליכם 👇\nshirandimor.com/path` },
-    { key: 'tip', label: 'משפט לדרך', title: tip, sub: 'שירן דימור · מסחר אחראי', caption: `מכירים מישהו שזה יכול לעניין? מעבירים לו את הערוץ 👇\n${CHANNEL_URL}` },
+    // 16.12 (שירן: "מה שמעניין זה איך מתחילים, לא עסקה של 10,000 ₪"): פריט היום מסדרת "איך מתחילים"
+    { key: 'series', label: series.theme, title: series.title, sub: series.sub, caption: `${series.title} 👇\n${series.link}` },
     // סטורי נפרד שכולו "להדליק את הפעמון" - בימים א', ג', ה' (כדי שכל מי שהצטרף לאחרונה יראה)
     ...([0, 2, 4].includes(new Date().getDay()) ? [{ key: 'bell', label: 'רגע לפני שממשיכים', title: 'בערוץ ההתראות כבויות. לחיצה על הפעמון למעלה - וכל עדכון מגיע', sub: 'לוקח שנייה', caption: `🔔 לוחצים על הפעמון בראש הערוץ\nככה לא מפספסים עסקה, לייב או עדכון` }] : []),
   ].map((st) => (st.key === 'bell' || st.caption.includes('הפעמון') ? st : { ...st, caption: `${st.caption}\n\n${BELL_LINE}` }));
@@ -213,6 +207,33 @@ export default function ChannelPage() {
               </div>
             ))}
           </div>
+        </div>
+
+        <div style={card}>
+          <div style={{ fontSize: 17, fontWeight: 800 }}>פוסט הצהריים לערוץ · {series.theme}</div>
+          <div style={{ fontSize: 13.5, color: ceo.textSecondary, marginTop: 4 }}>סדרת &quot;איך מתחילים&quot; - כל יום נושא אחר: הפחדים, למי זה מתאים, איך קוראים עסקה. בלי סכומי רווח.</div>
+          {posted.includes('post') ? (
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: 10, borderRadius: 14, padding: '8px 12px', background: ceo.successBg, fontSize: 13.5 }}>
+              <span>✓ פורסם היום</span>
+              <button onClick={() => togglePosted('post')} style={{ ...btn('transparent', ceo.textTertiary), padding: '4px 10px', fontSize: 12.5 }}>ביטול</button>
+            </div>
+          ) : (
+            <>
+              <div style={{ ...pre, marginTop: 10 }}>{`${series.post}\n\n${series.link}\n\n${BELL_LINE}`}</div>
+              <div style={{ display: 'flex', gap: 8, marginTop: 8, flexWrap: 'wrap' }}>
+                <button onClick={() => copy(`${series.post}\n\n${series.link}\n\n${BELL_LINE}`)} style={btn(ceo.accent, '#fff')}>📋 להעתיק</button>
+                <button onClick={() => togglePosted('post')} style={btn('transparent', ceo.success)}>✓ פרסמתי</button>
+              </div>
+            </>
+          )}
+          {isSunday && (
+            <div style={{ marginTop: 14, borderTop: `1px solid ${ceo.borderSoft}`, paddingTop: 12 }}>
+              <div style={{ fontSize: 15, fontWeight: 800 }}>ראשון: פוסט &quot;חדשים בערוץ?&quot;</div>
+              <div style={{ fontSize: 13, color: ceo.textSecondary, margin: '4px 0 8px' }}>כל שבוע מצטרפים חדשים מההזמנות - שיבינו מי את ומה עושים כאן.</div>
+              <div style={pre}>{`${WELCOME_POST}\n\n${BELL_LINE}`}</div>
+              <button onClick={() => copy(`${WELCOME_POST}\n\n${BELL_LINE}`)} style={{ ...btn(ceo.accent, '#fff'), marginTop: 8 }}>📋 להעתיק</button>
+            </div>
+          )}
         </div>
 
         <div style={card}>
