@@ -45,6 +45,7 @@ export const CEO_NAV = [
   { href: '/admin/new-leads', label: '📲 לידים חדשים', icon: 'goals' },
   // 16.12: קבוצת "מדברים עסקאות" נסגרה - במקומה הערוץ
   { href: '/admin/channel', label: '📣 הערוץ - מה מפרסמים היום', icon: 'goals' },
+  { href: '/admin/channel-invites', label: '📨 הזמנות לערוץ', icon: 'goals' },
   { href: '/admin/updates-group', label: '💬 קבוצת העדכונים', icon: 'goals' },
   { href: '/admin/agents', label: 'הצוות שלי (הסוכנים)', icon: 'team' },
   { href: '/admin/goals', label: 'יעדים', icon: 'goals' },
