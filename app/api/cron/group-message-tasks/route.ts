@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { supabaseAdmin } from '@/lib/instantLogin';
 import { sendPushToAdmins } from '@/lib/webPush';
+import { listNewLeads } from '@/lib/newLeads';
 
 // שירן (13.12): כשמגיע הזמן לשלוח הודעה מוכנה לקבוצות ווטסאפ (שהיא שולחת בעצמה) - התראה אחת לטלפון.
 // ההודעה עצמה מופיעה ב"מה לעשות היום" בבורד (DailyChecklist) - בלי משימות נפרדות (היא לא רוצה אזור משימות).
@@ -71,5 +72,58 @@ export async function GET(request: Request) {
       } catch { /* בלי התראה - עדיין מופיע בבורד */ }
     }
   }
-  return NextResponse.json({ ok: true, opened, closed });
+  const daily = await dailyReminders(now);
+  return NextResponse.json({ ok: true, opened, closed, daily });
+}
+
+// שירן 16.12: "כל מה שצריך לשלוח או לעלות - שתקפוץ לי משימה בשעה שאתה רוצה, שלא אצטרך להיכנס כל הזמן".
+// תזכורת אחת (פוש) בכל שעה קבועה, רק אם באמת יש מה לעשות - ואם כבר עשתה, לא מקפיץ. לא בשבת.
+async function dailyReminders(now: { date: string; hour: number }) {
+  const dow = new Date(`${now.date}T12:00:00+02:00`).getUTCDay(); // 6 = שבת
+  if (dow === 6) return [];
+  const sentNow: string[] = [];
+  const once = async (slot: string, payload: { title: string; body: string; url: string }) => {
+    const flag = `daily-push-${now.date}-${slot}`;
+    const { data: already } = await supabaseAdmin.from('admin_kv').select('key').eq('key', flag).maybeSingle();
+    if (already) return;
+    await supabaseAdmin.from('admin_kv').upsert({ key: flag, value: new Date().toISOString(), updated_at: new Date().toISOString() });
+    try { await sendPushToAdmins(payload, 'announcement', flag); sentNow.push(slot); } catch { /* מופיע גם בבורד */ }
+  };
+  const kv = async (key: string) => (await supabaseAdmin.from('admin_kv').select('value').eq('key', key).maybeSingle()).data?.value || '';
+  const parse = (v: string) => { try { return JSON.parse(v || '[]') as string[]; } catch { return []; } };
+  const posted = parse(await kv(`channel-stories-${now.date}`)); // סטוריז שסומנו "✓ העליתי"
+  const checklist = parse(await kv(`checklist-${now.date}`)); // 'channel' = עדכון הבוקר פורסם
+  const dayStart = new Date(`${now.date}T00:00:00+02:00`).toISOString();
+  const { count: invToday } = await supabaseAdmin.from('channel_invites').select('pos', { count: 'exact', head: true }).gte('sent_at', dayStart);
+  const { count: invLeft } = await supabaseAdmin.from('channel_invites').select('pos', { count: 'exact', head: true }).is('sent_at', null);
+
+  // 09:00 - עדכון הבוקר לערוץ + הסטורי הראשון
+  if (now.hour >= 9 && !checklist.includes('channel')) await once('morning', { title: '📣 עדכון הבוקר לערוץ מוכן', body: 'להעתיק ולפרסם בערוץ, ולהעלות את הסטורי הראשון', url: '/admin/channel' });
+  // 11:00 / 18:00 - מנות הזמנות לערוץ (30 כל אחת)
+  if ((invLeft ?? 0) > 0) {
+    if (now.hour >= 11 && (invToday ?? 0) < 30) await once('invites1', { title: '📨 מנת הזמנות לערוץ', body: '30 שמות מוכנים - שולחים מהווטסאפ ומסמנים בבורד', url: '/admin/channel-invites' });
+    if (now.hour >= 18 && (invToday ?? 0) < 60) await once('invites2', { title: '📨 המנה השנייה של היום', body: 'עוד 30 הזמנות לערוץ (אם ווטסאפ לא הזהיר)', url: '/admin/channel-invites' });
+  }
+  // 14:00 / 20:00 - עוד סטורי בערוץ (רק אם עוד לא עלו)
+  if (now.hour >= 14 && posted.length < 2) await once('story2', { title: '📸 סטורי לערוץ', body: 'תמונה + כיתוב מוכנים - מורידים, מעלים ומסמנים "העליתי"', url: '/admin/channel' });
+  if (now.hour >= 20 && posted.length < 3) await once('story3', { title: '📸 סטורי ערב לערוץ', body: 'עוד סטורי אחד להיום - מוכן בבורד', url: '/admin/channel' });
+  // 12:00 - לייב פתוח מחר או היום: להזכיר בערוץ
+  if (now.hour >= 12) {
+    const tomorrowEnd = new Date(new Date(dayStart).getTime() + 2 * 864e5).toISOString();
+    const { data: lv } = await supabaseAdmin.from('lives').select('title, scheduled_at').eq('published', true).eq('open_to_all', true).gte('scheduled_at', new Date().toISOString()).lt('scheduled_at', tomorrowEnd).order('scheduled_at').limit(1);
+    if (lv && lv[0]) await once('live', { title: '🎥 להזכיר בערוץ על המפגש הפתוח', body: 'הנוסח מוכן בעמוד הערוץ (סעיף "הלייב הקרוב")', url: '/admin/channel' });
+  }
+  // 10:00 / 15:00 / 20:00 - לידים חדשים שעוד לא קיבלו את ההודעה הראשונה (ליד מתקרר מהר)
+  for (const [h, slot] of [[10, 'leads10'], [15, 'leads15'], [20, 'leads20']] as const) {
+    if (now.hour !== h) continue;
+    const leads = await listNewLeads().catch(() => []);
+    const waiting = leads.filter((l) => (l.touches ?? 0) === 0);
+    if (waiting.length) await once(slot, { title: `📲 ${waiting.length === 1 ? 'ליד חדש מחכה' : `${waiting.length} לידים חדשים מחכים`} להודעה ראשונה`, body: 'ההודעה מוכנה בכרטיס - לוחצים, שולחים ומסמנים', url: '/admin/new-leads' });
+  }
+  // 10:00 - מנויי ₪1 שצריכים הודעה אישית ממנה
+  if (now.hour >= 10) {
+    const { count: trialNeeds } = await supabaseAdmin.from('trial_watch').select('user_id', { count: 'exact', head: true }).eq('needs_shiran', true);
+    if ((trialNeeds ?? 0) > 0) await once('trials', { title: `💬 ${trialNeeds} מנויי ₪1 מחכים להודעה ממך`, body: 'הנוסח האישי מוכן בכרטיס "החודש הראשון ב-₪1"', url: '/admin' });
+  }
+  return sentNow;
 }

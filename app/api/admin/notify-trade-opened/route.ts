@@ -1,3 +1,4 @@
+import { sendPushToAdmins } from '@/lib/webPush';
 import { NextResponse } from 'next/server';
 import { supabaseAdmin } from '@/lib/instantLogin';
 import { sendPushToActiveSubscribers, sendPushToNonSubscribers } from '@/lib/webPush';
@@ -52,6 +53,8 @@ export async function POST(request: Request) {
 
   // עדכונים חינמיים במייל (14.12) - שנפתחה עסקה, בלי הסימבול
   const freeEmails = await freeEmailTradeOpened({ symbol, direction }).catch(() => 0);
+  // 16.12 (שירן: "שתקפוץ לי משימה"): תזכורת לפרסם בערוץ שנכנסת לעסקה - בלי המניה, הנוסח מוכן בעמוד הערוץ
+  await sendPushToAdmins({ title: '🔔 לפרסם בערוץ: נכנסתי לעסקה', body: 'הנוסח מוכן (בלי שם המניה) - להעתיק ולפרסם', url: '/admin/channel' }, 'announcement').catch(() => {});
 
   return NextResponse.json({ ok: true, freeEmails });
 }
