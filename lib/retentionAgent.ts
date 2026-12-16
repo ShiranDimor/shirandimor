@@ -29,6 +29,11 @@ type Member = {
 
 export type RetentionRow = { id: string; name: string; phone: string | null; dayN: number; goals: string[]; level: 'green' | 'orange' | 'red'; reasons: string[]; daysSinceSeen: number | null; pushOk: boolean; firstChargeDate: string | null };
 
+function prettyPhone(p: string) {
+  const d = p.replace(/\D/g, '').replace(/^972/, '0');
+  return d.length === 10 ? `${d.slice(0, 3)}-${d.slice(3)}` : p;
+}
+
 function waLink(phone: string | null, text: string) {
   if (!phone) return '';
   const digits = phone.replace(/\D/g, '').replace(/^0/, '972');
@@ -106,7 +111,7 @@ export function assess(m: Member): { level: 'green' | 'orange' | 'red'; reasons:
   if (!m.pushOk) { if (onlyTrades || firstMonth) red = true; else orange = true; reasons.push('לא מקבל התראות על עסקאות'); }
   else if (!m.receivedRecently) { orange = true; reasons.push('ההתראות לא מגיעות למכשיר בשבוע האחרון'); }
   if (seenGap >= 14) {
-    if (!reachable) { red = true; reasons.push(`לא נכנס לאתר ${seenGap} ימים ולא מקבל התראות`); }
+    if (!reachable) { red = true; reasons.push(`לא נכנס לאתר ${seenGap} ימים`); }
     else if (!onlyTrades) { orange = true; reasons.push(`לא נכנס לאתר ${seenGap} ימים (רק מקבל התראות)`); }
   }
   if (!firstMonth && m.goals.includes('learn') && !m.lesson30) { orange = true; reasons.push('בחר "ללמוד" ולא צפה בשיעור בחודש האחרון'); }
@@ -207,9 +212,9 @@ export async function runRetentionAgent(opts: { dryRun?: boolean } = {}) {
       // משימת "לדבר עם..." בווטסאפ רק למי שהאתר לא יכול להגיע אליו
       if (r.m.pushOk && r.m.receivedRecently) continue;
       if (inTrialWatch.has(r.m.id)) continue;
-      if (recentText.includes(r.m.name) || (r.m.phone && recentText.includes(r.m.phone))) continue;
+      if (recentText.includes(r.m.name) || (r.m.phone && (recentText.includes(r.m.phone) || recentText.includes(prettyPhone(r.m.phone))))) continue;
       const text = personalWaText({ firstName: r.m.firstName, pushOk: r.m.pushOk, daysSinceSeen: r.m.lastSeen !== null ? daysSinceSeen(r.m) : null });
-      const note = [r.reasons.join(' · '), r.m.phone ? `טלפון: ${r.m.phone}` : '', r.m.phone ? `לשלוח בווטסאפ (נוסח מוכן, את שולחת): ${waLink(r.m.phone, text)}` : ''].filter(Boolean).join('\n');
+      const note = [r.reasons.join(' · '), r.m.phone ? `טלפון: ${prettyPhone(r.m.phone)}` : '', r.m.phone ? `לשלוח בווטסאפ (נוסח מוכן, את שולחת): ${waLink(r.m.phone, text)}` : ''].filter(Boolean).join('\n');
       const { error } = await supabaseAdmin.from('ceo_tasks').insert({ title: `לדבר עם ${r.m.name}`, note, dept: 'מנויים', due_date: new Date().toISOString().slice(0, 10), urgent: false, source: 'retention' });
       if (!error) tasks++;
     }

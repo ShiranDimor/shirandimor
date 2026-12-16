@@ -112,7 +112,7 @@ export default function TrialWatch() {
               {m.isNew && <span style={{ fontSize: 11.5, borderRadius: 999, padding: '1px 8px', background: ceo.accentSoft, color: ceo.accent, fontWeight: 700 }}>חדש</span>}
             </div>
             <div style={{ fontSize: 13, color: ceo.textSecondary, marginTop: 3 }}>
-              {done[m.id] ? (saved[m.id] || 'כתבת לו עכשיו ✓') : m.why}{m.missing.length > 0 && !done[m.id] ? ` · חסר: ${m.missing.join(', ')}` : ''}
+              {done[m.id] ? (saved[m.id] || 'כתבת לו עכשיו ✓') : m.why}{(() => { const rest = m.missing.filter((x) => !m.why.includes(x)); return rest.length > 0 && !done[m.id] ? ` · עוד חסר: ${rest.join(', ')}` : ''; })()}
             </div>
             {(m.note || notes[m.id]) && <div style={{ fontSize: 12.5, color: ceo.accent, marginTop: 2 }}>הערה שלך: {notes[m.id] ?? m.note}</div>}
           </div>
