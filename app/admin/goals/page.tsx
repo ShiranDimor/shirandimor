@@ -13,9 +13,10 @@ type Idea = { id: string; title: string; description: string | null; domain: str
 const IDEA_STATUSES = ['new', 'evaluating', 'approved', 'in_progress', 'done', 'rejected'];
 
 export default function GoalsPage() {
-  const [tab, setTab] = useState<'metrics' | 'goals' | 'ideas' | 'reports'>('metrics');
+  const [tab, setTab] = useState<'metrics' | 'goals' | 'ideas' | 'reports'>('goals');
   const [areas, setAreas] = useState<Area[]>([]);
   const [goals, setGoals] = useState<Goal[]>([]);
+  const [live, setLive] = useState<Record<string, { current: number | null; sort: number }>>({});
   const [ideas, setIdeas] = useState<Idea[]>([]);
   const [approvedCount, setApprovedCount] = useState<number | null>(null);
   const [revenueTotal, setRevenueTotal] = useState<number | null>(null);
@@ -27,6 +28,13 @@ export default function GoalsPage() {
   async function load() {
     setLoading(true);
     const { data: { session } } = await supabase.auth.getSession();
+    // 16.12 (שירן: "העמוד לא מדויק"): הערך הנוכחי של כל יעד מגיע מאותו מקור כמו הלוח הראשי (ceo-metrics), לא מעמודה ריקה
+    fetch('/api/admin/ceo-metrics', { headers: { Authorization: `Bearer ${session?.access_token}` } }).then((r) => (r.ok ? r.json() : null)).then((m) => {
+      if (!m?.goals) return;
+      const map: Record<string, { current: number | null; sort: number }> = {};
+      (m.goals as { key: string; current: number | null }[]).forEach((x, idx) => { map[x.key] = { current: x.current, sort: idx }; });
+      setLive(map);
+    }).catch(() => {});
     const [a, g, i, approved, revenueRes] = await Promise.all([
       supabase.from('business_areas').select('id, name').order('name'),
       supabase.from('goals').select('*').order('created_at', { ascending: false }),
@@ -63,26 +71,26 @@ export default function GoalsPage() {
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '14px' }}>
             <div style={{ background: ceo.surface, border: `1px solid ${ceo.border}`, borderRadius: '13px', padding: '18px 20px' }}>
               <div style={{ fontSize: '12px', color: ceo.textTertiary, fontWeight: 600, marginBottom: '8px' }}>מנויים פעילים כרגע</div>
-              <div style={{ fontSize: '28px', fontWeight: 800 }}>{approvedCount ?? '—'}</div>
-              <div style={{ fontSize: '11px', color: ceo.textTertiary, marginTop: '4px' }}>מקור: טבלת המנויים · עכשיו</div>
+              <div style={{ fontSize: '28px', fontWeight: 800 }}>{live.paying?.current ?? approvedCount ?? '—'}</div>
+              <div style={{ fontSize: '11px', color: ceo.textTertiary, marginTop: '4px' }}>כולל מנויי ₪1 · אותו מספר כמו בלוח</div>
             </div>
             <div style={{ background: ceo.surface, border: `1px solid ${ceo.border}`, borderRadius: '13px', padding: '18px 20px' }}>
-              <div style={{ fontSize: '12px', color: ceo.textTertiary, fontWeight: 600, marginBottom: '8px' }}>הכנסה חודשית משוערת</div>
-              <div style={{ fontSize: '28px', fontWeight: 800 }}>{revenueTotal != null ? `₪${revenueTotal.toLocaleString('he-IL')}` : '—'}</div>
-              <div style={{ fontSize: '11px', color: ceo.textTertiary, marginTop: '4px' }}>מקור: דוח ההכנסות {revenueMonth ? `· ${revenueMonth}` : ''}</div>
+              <div style={{ fontSize: '12px', color: ceo.textTertiary, fontWeight: 600, marginBottom: '8px' }}>הכנסה חודשית חוזרת</div>
+              <div style={{ fontSize: '28px', fontWeight: 800 }}>{live.mrr?.current != null ? `₪${Math.round(live.mrr.current).toLocaleString('he-IL')}` : revenueTotal != null ? `₪${revenueTotal.toLocaleString('he-IL')}` : '—'}</div>
+              <div style={{ fontSize: '11px', color: ceo.textTertiary, marginTop: '4px' }}>אותו מספר כמו בלוח{revenueMonth ? ` · ${revenueMonth}` : ''}</div>
             </div>
           </div>
         </div>
       )}
 
-      {!loading && tab === 'goals' && <GoalsTab goals={goals} areas={areas} areaName={areaName} reload={load} />}
+      {!loading && tab === 'goals' && <GoalsTab goals={goals} live={live} areas={areas} areaName={areaName} reload={load} />}
       {!loading && tab === 'ideas' && <IdeasTab ideas={ideas} reload={load} />}
       {!loading && tab === 'reports' && <ReportsTab />}
     </CeoShell>
   );
 }
 
-function GoalsTab({ goals, areas, areaName, reload }: { goals: Goal[]; areas: Area[]; areaName: (id: string | null) => string; reload: () => void }) {
+function GoalsTab({ goals, live, areas, areaName, reload }: { goals: Goal[]; live: Record<string, { current: number | null; sort: number }>; areas: Area[]; areaName: (id: string | null) => string; reload: () => void }) {
   const [showForm, setShowForm] = useState(false);
   const [name, setName] = useState('');
   const [areaId, setAreaId] = useState('');
@@ -131,15 +139,20 @@ function GoalsTab({ goals, areas, areaName, reload }: { goals: Goal[]; areas: Ar
 
       {goals.length === 0 && <p style={{ fontSize: '13px', color: ceo.textTertiary }}>אין עדיין נתונים להצגה.</p>}
       <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
-        {goals.map((g) => {
-          const pct = g.target_value && g.current_value != null ? Math.max(0, Math.min(100, (g.current_value / g.target_value) * 100)) : null;
+        {[...goals].sort((a, b) => (live[(a.data_source || '').replace('business_goals:', '')]?.sort ?? 99) - (live[(b.data_source || '').replace('business_goals:', '')]?.sort ?? 99)).map((g) => {
+          const key = (g.data_source || '').startsWith('business_goals:') ? (g.data_source as string).slice('business_goals:'.length) : null;
+          const cur = key ? live[key]?.current ?? null : g.current_value;
+          const fmtN = (n: number) => (g.unit === '₪' ? `₪${Math.round(n).toLocaleString('he-IL')}` : `${Math.round(n * 10) / 10}${g.unit === '%' ? '%' : ''}`);
+          const down = key === 'churn' || key === 'cost_per_sub';
+          const pct = !down && g.target_value && cur != null ? Math.max(0, Math.min(100, (cur / Number(g.target_value)) * 100)) : null;
+          const source = key === 'channel_followers' ? 'מתעדכן ידנית בעמוד הערוץ' : key ? 'מחושב אוטומטית מהאתר' : 'הוזן ידנית';
           return (
             <div key={g.id} style={{ background: ceo.surface, border: `1px solid ${ceo.border}`, borderRadius: '12px', padding: '14px 16px' }}>
-              <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '6px' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: 10, marginBottom: '6px' }}>
                 <div style={{ fontSize: '14px', fontWeight: 700 }}>{g.name}</div>
-                {pct != null && <div style={{ fontSize: '12px', color: ceo.textTertiary }}>{g.current_value} / {g.target_value} {g.unit || ''}</div>}
+                <div style={{ fontSize: '14px', fontWeight: 700, color: down && cur != null ? (cur <= Number(g.target_value) ? ceo.success : ceo.danger) : undefined }}>{cur != null ? fmtN(cur) : <span style={{ fontSize: 12.5, fontWeight: 400, color: ceo.textTertiary }}>אין עדיין נתונים להצגה</span>}<span style={{ fontSize: 12.5, fontWeight: 400, color: ceo.textTertiary }}> · {down ? 'לא יותר מ-' : 'יעד '}{g.target_value != null ? fmtN(Number(g.target_value)) : '—'}</span></div>
               </div>
-              <div style={{ fontSize: '11.5px', color: ceo.textTertiary, marginBottom: '8px' }}>{areaName(g.business_area_id)} · {g.period === 'monthly' ? 'חודשי' : g.period === 'quarterly' ? 'רבעוני' : 'שנתי'}{g.data_source ? ` · מקור: ${g.data_source}` : ''}</div>
+              <div style={{ fontSize: '11.5px', color: ceo.textTertiary, marginBottom: '8px' }}>{source}{g.end_at ? ` · עד ${new Date(g.end_at).toLocaleDateString('he-IL', { day: 'numeric', month: 'numeric', timeZone: 'Asia/Jerusalem' })}` : ''}</div>
               {pct != null && (
                 <div style={{ height: '7px', background: ceo.borderSoft, borderRadius: '4px', overflow: 'hidden' }}>
                   <div style={{ height: '100%', width: `${pct}%`, background: ceo.accent }} />
