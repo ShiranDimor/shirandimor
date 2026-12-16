@@ -70,8 +70,8 @@ const META_PIXEL_EVENT: Partial<Record<FunnelEvent, string>> = {
   path_lead: 'Lead',
   // שירן 16.12: הקמפיין מוביל לעמוד ההתראות - כדי שמטא ילמד ממי שבאמת נרשם
   alerts_details_before_install: 'Lead',
-  alerts_enabled: 'CompleteRegistration',
-  alerts_email_signup: 'CompleteRegistration',
+  alerts_enabled: 'Lead',
+  alerts_email_signup: 'Lead',
 };
 
 // מצב "לא לספור אותי" למי שבודקת/בודק את האתר (שירן או קלוד) - כדי שבדיקות לא יזהמו את משפך
