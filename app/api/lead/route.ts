@@ -165,7 +165,10 @@ export async function POST(request: Request) {
 
   // מזהה מאיזה טופס/עמוד ספציפי הגיע הליד (למשל דף בית מול ספריית שיעורים) - כדי שיהיה אפשר
   // להבדיל בין המקורות במאנדיי במקום שכולם ייראו זהים
-  const sourceLabel = referralSourceLabel || (typeof source === 'string' && source.trim() ? source.trim() : DEFAULT_SOURCE_LABEL);
+  // 16.12: ליד שהגיע ממודעה (src=meta_...) - מוסיפים לתווית את שם המודעה, כדי שבמאנדיי יראו מאיזו מודעה הגיע
+  const adSrc = [refSrc, joinSrc].find((v) => typeof v === 'string' && /^meta_[a-z0-9_]{2,40}$/.test(v)) as string | undefined;
+  const baseLabel = typeof source === 'string' && source.trim() ? source.trim() : DEFAULT_SOURCE_LABEL;
+  const sourceLabel = referralSourceLabel || (adSrc ? `${baseLabel} | מודעה: ${adSrc}` : baseLabel);
 
   // מי שכבר מנוי פעיל (באתר, או בקבוצת הסוחרים ב-Monday) או כבר בקבוצת העדכונים ב-Monday -
   // לא צריך ליד חדש, רק לפתוח לו גישה. בלי הבדיקה הזו כל כניסה כזו יוצרת ליד מיותר ב-Monday

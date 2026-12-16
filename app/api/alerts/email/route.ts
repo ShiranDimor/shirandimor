@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { signupFreeEmail } from '@/lib/freeAlerts';
+import { addEmailLeadToMonday } from '@/lib/mondayEmailLead';
 
 export const dynamic = 'force-dynamic';
 
@@ -15,5 +16,7 @@ export async function POST(request: Request) {
   const source = typeof b.source === 'string' ? b.source.slice(0, 60) : undefined;
   const r = await signupFreeEmail(String(b.email || ''), name || undefined, source);
   if (!r.ok) return NextResponse.json({ error: r.error }, { status: 400 });
+  // גם למאנדיי (לידים חדשים) - בלי לעכב את התשובה אם מאנדיי איטי/נופל
+  await addEmailLeadToMonday(String(b.email || ''), name || undefined, source).catch((e) => console.error('alerts/email: מאנדיי נכשל', e));
   return NextResponse.json({ ok: true });
 }
