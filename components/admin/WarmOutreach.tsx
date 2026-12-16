@@ -1,6 +1,6 @@
 'use client';
 
-// "פנייה אישית עד 31.12" - עד 15 אנשים ביום שכבר מכירים את שירן, עם הודעה מוכנה וכפתור ווטסאפ (ר' lib/warmOutreach.ts).
+// "פנייה אישית עד 31.12" - עד 20 אנשים ביום שכבר מכירים את שירן, עם הודעה מוכנה וכפתור ווטסאפ (ר' lib/warmOutreach.ts).
 // בלי אימוג'י בהודעות (בווטסאפ אצלה הם יוצאים כ-?), *הדגשה*, וכל קישור בשורה משלו עם שורה ריקה מעליו.
 import { useEffect, useState } from 'react';
 import { supabase } from '@/lib/supabase';
@@ -10,6 +10,7 @@ type Segment = 'wa' | 'back' | 'updates' | 'invited';
 type Person = { id: string; name: string; firstName: string; phone: string; segment: Segment; kind: 'first' | 'last_days'; onPush: boolean; lastContact: string | null; why: string; wasMember?: boolean; cancelledAt?: string | null };
 
 const SITE = 'shirandimor.com';
+const CHANNEL = 'https://whatsapp.com/channel/0029Vb9nCc7FSAt9uD2RZN21';
 const SEG_LABEL: Record<Segment, string> = {
   wa: 'בקבוצת הווטסאפ, לא מנוי',
   back: 'היה מנוי וביטל',
@@ -34,12 +35,13 @@ function message(p: Person): string {
     return `${hi}\n\nרציתי לבדוק מה איתך מאז שעזבת, ואיך הולך עם המסחר.\n\nאם היה משהו שלא עבד בשבילך - באמת אשמח לשמוע, זה עוזר לי לשפר את הקהילה.\n\nואם בא לך לחזור, עד 31.12 *החודש הראשון ב-₪1*:\n\n${SITE}/subscribe?src=warm_back\n\nבכל מקרה, אשמח לשמוע ממך.`;
   }
   if (p.segment === 'back' || p.wasMember) {
-    return `${hi}\n\nעבר זמן ורציתי לבדוק מה איתך ואיך הולך עם המסחר.\n\nהרבה השתנה מאז שהיית איתנו: *כל עסקה פתוחה מופיעה בתיק באתר עם כניסה וסטופ*, יש התראות לנייד על כל עסקה ולייבים קבועים.\n\nאם בא לך לחזור, עד 31.12 *החודש הראשון ב-₪1*:\n\n${SITE}/subscribe?src=${src}\n\nואם משהו לא היה מספיק טוב בפעם הקודמת - באמת אשמח לשמוע.`;
+    return `${hi}\n\nעבר זמן ורציתי לבדוק מה איתך ואיך הולך עם המסחר.\n\nהרבה השתנה מאז שהיית איתנו: *כל עסקה פתוחה מופיעה בתיק באתר עם כניסה וסטופ*, יש התראות לנייד על כל עסקה ולייבים קבועים.\n\nאם בא לך לחזור, עד 31.12 *החודש הראשון ב-₪1*:\n\n${SITE}/subscribe?src=${src}\n\nויש לי גם ערוץ ווטסאפ חדש לעדכונים מהשוק:\n\n${CHANNEL}\n\nואם משהו לא היה מספיק טוב בפעם הקודמת - באמת אשמח לשמוע.`;
   }
+  // שירן 16.12: הקבוצה נסגרה (15.12) - כל מי שהיה בה מוזמן לערוץ. לינק בלבד, שירן שולחת בעצמה.
   if (p.segment === 'wa') {
-    return `${hi}\n\nכבר זמן מה שיש לך מקום בקבוצה, ורציתי לשאול אישית - איך מרגיש לך עד עכשיו?\n\nאם בא לך לראות את התמונה המלאה - כל עסקה שאני פותחת עם *כניסה, סטופ ולמה*, לייבים בזמן אמת וספריית שיעורים - עד 31.12 *החודש הראשון ב-₪1*, ואפשר לבטל מתי שרוצים:\n\n${SITE}/subscribe?src=${src}${alerts}\n\nאשמח לשמוע ממך.`;
+    return `${hi}\n\nכמו שאולי ראית, ווטסאפ סגרו לנו את הקבוצה. אנחנו ממשיכים בערוץ החדש - מצטרפים ולוחצים על הפעמון כדי לקבל את העדכונים:\n\n${CHANNEL}\n\nואם בא לך לראות את התמונה המלאה - כל עסקה שאני פותחת עם *כניסה, סטופ ולמה*, לייבים וספריית שיעורים - עד 31.12 *החודש הראשון ב-₪1*, ואפשר לבטל מתי שרוצים:\n\n${SITE}/subscribe?src=${src}${alerts}\n\nאשמח לשמוע ממך.`;
   }
-  return `${hi}\n\nהשארת אצלי פרטים לפני זמן מה, ורציתי לבדוק מה איתך - איך הולך עם המסחר?\n\nבקהילה אני משתפת כל עסקה שאני פותחת - *כניסה, סטופ ולמה* - יש לייבים וספריית שיעורים. עד 31.12 *החודש הראשון ב-₪1*:\n\n${SITE}/subscribe?src=${src}${alerts}\n\nאשמח לשמוע ממך.`;
+  return `${hi}\n\nהשארת אצלי פרטים לפני זמן מה, ורציתי לבדוק מה איתך - איך הולך עם המסחר?\n\nבקהילה אני משתפת כל עסקה שאני פותחת - *כניסה, סטופ ולמה* - יש לייבים וספריית שיעורים. עד 31.12 *החודש הראשון ב-₪1*:\n\n${SITE}/subscribe?src=${src}${alerts}\n\nויש לי גם ערוץ ווטסאפ חדש לעדכונים מהשוק:\n\n${CHANNEL}\n\nאשמח לשמוע ממך.`;
 }
 
 export default function WarmOutreach() {
@@ -85,7 +87,7 @@ export default function WarmOutreach() {
   const btn = (bg: string, color: string, border?: string): React.CSSProperties => ({ background: bg, color, border: border ? `1px solid ${border}` : 'none', borderRadius: 10, padding: '10px 14px', fontSize: 14, fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit', textDecoration: 'none', display: 'inline-block' });
 
   if (over) return null;
-  const left = Math.max(0, 15 + extra - sentToday);
+  const left = Math.max(0, 20 + extra - sentToday);
   const shown = (people || []).slice(0, left);
 
   return (
@@ -97,7 +99,7 @@ export default function WarmOutreach() {
       <details style={{ fontSize: 13, color: ceo.textSecondary, lineHeight: 1.7, marginBottom: 6 }}>
         <summary style={{ cursor: 'pointer' }}>איך זה עובד?</summary>
         אנשים שכבר מכירים אותך, מהכי חם: מי שהתחיל לשלם ולא סיים, מי שמקבל התראות, מי שהיה מנוי, מי שבקבוצת הווטסאפ ומי שהגיע לאחרונה. כל אחד מקבל הודעה אישית אחת עם ה-₪1, ומי שעוד לא מקבל התראות - גם קישור להתראות בחינם. מ-27.12 מי שלא ענה מקבל תזכורת אחת על הימים האחרונים.
-        15 ביום ("עוד 5" למטה). מי שכתבת לו בשבועיים האחרונים - בסוף הרשימה. &quot;⋯&quot; פותח את ההודעה לעריכה ועוד אפשרויות.
+        20 ביום ("עוד 5" למטה). מי שכתבת לו בשבועיים האחרונים - בסוף הרשימה. &quot;⋯&quot; פותח את ההודעה לעריכה ועוד אפשרויות.
       </details>
       {total > 0 && Object.keys(skipped).length > 0 && (
         <details style={{ fontSize: 13, color: ceo.textSecondary, marginBottom: 12 }}>
@@ -112,7 +114,7 @@ export default function WarmOutreach() {
         <div style={{ color: ceo.textTertiary, fontSize: 14 }}>טוען…</div>
       ) : shown.length === 0 ? (
         <div style={{ background: ceo.surface, border: `1px solid ${ceo.border}`, borderRadius: 14, padding: 20, textAlign: 'center', color: ceo.textSecondary }}>
-          {people.length === 0 ? 'אין כרגע למי לפנות' : `סיימת את ה-${15 + extra} של היום`}
+          {people.length === 0 ? 'אין כרגע למי לפנות' : `סיימת את ה-${20 + extra} של היום`}
           {people.length > 0 && <div style={{ marginTop: 10 }}><button onClick={() => setExtra((n) => n + 5)} style={btn(ceo.accent, '#fff')}>עוד 5</button></div>}
         </div>
       ) : (

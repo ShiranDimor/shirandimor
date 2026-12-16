@@ -7,7 +7,8 @@
 // ומי ששירן כתבה לו ב-14 הימים האחרונים ("שלחתי ווטסאפ" במאנדיי או הודעה מהלידים החדשים).
 import { supabaseAdmin } from '@/lib/instantLogin';
 
-const REMOVE_GROUPS = ['group_mkp6ahax', 'group_mm0w4x7'];
+// שירן 15.12 ("קריטי"): אף אחד מ-4 הקבוצות האלה לא נכנס לשום רשימה - גם אם יש לו כרטיס בקבוצה מותרת
+const REMOVE_GROUPS = ['group_mkp6ahax', 'group_mm0w4x7', 'group_mkpd3pd3', 'group_mkp5k90f'];
 const SENT_COL = 'date_mm0c2z84';
 const STATUS_COL = 'status';
 
@@ -19,7 +20,7 @@ const SEGMENTS: { seg: Segment; group: string }[] = [
   { seg: 'updates', group: 'group_mkt2qgws' }, // קבוצת עדכונים
   { seg: 'invited', group: 'group_mm9b367q' }, // נמצאים בעדכונים ונשלחה הזמנה לקבוצה שוב
 ];
-export const DAILY = 15;
+export const DAILY = 20; // שירן 16.12: 20 ביום (פוש של שבועיים עד 31.12)
 const OFFER_END = new Date('2026-12-31T22:00:00Z'); // סוף 31.12 שעון ישראל
 const LAST_DAYS_FROM = new Date('2026-12-26T22:00:00Z'); // מ-27.12: תזכורת אחרונה
 const DAY = 24 * 3600 * 1000;

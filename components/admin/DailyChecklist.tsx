@@ -58,7 +58,7 @@ export default function DailyChecklist() {
       const membersN = (membersJ?.members || []).filter((m: { welcomeSentAt: string | null; groupAdded: boolean; groupInvitedAt: string | null; stage: string }) => m.stage === 'nudge' || !m.welcomeSentAt || (!m.groupAdded && !m.groupInvitedAt)).length;
       const trialN = (trialJ.data || []).filter((t: { needs_shiran: boolean }) => t.needs_shiran).length;
       const sentToday = warmJ?.sentToday || 0;
-      const warmLeft = warmJ?.people ? Math.min(warmJ.people.length, Math.max(0, 15 - sentToday)) : null;
+      const warmLeft = warmJ?.people ? Math.min(warmJ.people.length, Math.max(0, 20 - sentToday)) : null;
 
       list.push({ key: 'requests', label: 'בקשות מהצוות שמחכות לך', detail: 'אישור, תיקון או "לא צריך" - בראש הלוח', href: '#command-inbox', count: reqT.count ?? 0, autoDone: (reqT.count ?? 0) === 0 });
       list.push({ key: 'trial', label: 'מנויי ₪1 שצריכים אותך', detail: 'ווטסאפ אישי לפני החיוב הראשון - בכרטיס "החודש הראשון ב-₪1"', href: '#trial-watch', count: trialN, autoDone: trialN === 0 });
