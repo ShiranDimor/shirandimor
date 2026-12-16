@@ -77,27 +77,35 @@ export default function ChannelPage() {
     if (!digest) return;
     const c = document.createElement('canvas'); c.width = 1080; c.height = 1920;
     const x = c.getContext('2d'); if (!x) return;
+    await document.fonts?.load?.('800 80px Rubik').catch(() => {});
     x.fillStyle = '#121013'; x.fillRect(0, 0, 1080, 1920);
-    x.fillStyle = 'rgba(255,45,120,0.14)'; x.beginPath(); x.arc(540, 980, 620, 0, Math.PI * 2); x.fill();
-    const img = new Image(); img.src = '/shiran-photo.jpg';
+    const img = new Image(); img.src = '/business/shiran.jpg';
     await new Promise((r) => { img.onload = r; img.onerror = r; });
     if (img.naturalWidth) {
-      x.save(); x.beginPath(); x.arc(540, 420, 170, 0, Math.PI * 2); x.clip();
-      const sz = Math.min(img.naturalWidth, img.naturalHeight);
-      x.drawImage(img, (img.naturalWidth - sz) / 2, (img.naturalHeight - sz) / 2, sz, sz, 370, 250, 340, 340); x.restore();
-      x.strokeStyle = '#FF2D78'; x.lineWidth = 8; x.beginPath(); x.arc(540, 420, 174, 0, Math.PI * 2); x.stroke();
+      // התמונה שלה ממלאת את החלק העליון (cover), עם מעבר רך לרקע הכהה
+      const H = 1080, sc = Math.max(1080 / img.naturalWidth, H / img.naturalHeight);
+      const w = img.naturalWidth * sc, h = img.naturalHeight * sc;
+      x.drawImage(img, (1080 - w) / 2, (H - h) / 2.6, w, h);
+      const g = x.createLinearGradient(0, 560, 0, 1060); g.addColorStop(0, 'rgba(18,16,19,0)'); g.addColorStop(0.6, 'rgba(18,16,19,0.75)'); g.addColorStop(1, 'rgba(18,16,19,1)');
+      x.fillStyle = g; x.fillRect(0, 560, 1080, 530);
     }
-    x.direction = 'rtl'; x.textAlign = 'center'; x.fillStyle = '#B4ADB8'; x.font = '500 44px Rubik, Arial, sans-serif';
-    x.fillText('עדכון הבוקר', 540, 700);
-    x.fillStyle = '#FFFFFF'; x.font = '800 78px Rubik, Arial, sans-serif';
+    x.direction = 'rtl'; x.textAlign = 'right';
+    const day = new Date().toLocaleDateString('he-IL', { timeZone: 'Asia/Jerusalem', day: 'numeric', month: 'numeric' });
+    x.font = '700 40px Rubik, Arial, sans-serif';
+    const pill = `עדכון הבוקר · ${day}`; const pw = x.measureText(pill).width + 64;
+    const pg = x.createLinearGradient(1000 - pw, 0, 1000, 0); pg.addColorStop(0, '#FF6A3D'); pg.addColorStop(1, '#FF2D78');
+    x.fillStyle = pg; x.beginPath(); x.roundRect(1000 - pw, 1040, pw, 80, 40); x.fill();
+    x.fillStyle = '#fff'; x.fillText(pill, 968, 1094);
+    x.fillStyle = '#FFFFFF'; x.font = '800 84px Rubik, Arial, sans-serif';
     const words = digest.title.split(/\s+/); const lines: string[] = []; let cur = '';
     for (const w of words) { const t = cur ? `${cur} ${w}` : w; if (x.measureText(t).width > 920 && cur) { lines.push(cur); cur = w; } else cur = t; }
     if (cur) lines.push(cur);
-    lines.slice(0, 5).forEach((ln, i) => x.fillText(ln, 540, 840 + i * 100));
-    x.fillStyle = '#FF2D78'; x.font = '800 54px Rubik, Arial, sans-serif';
-    x.fillText('העדכון המלא כאן בערוץ 👇', 540, 1500);
-    x.fillStyle = '#B4ADB8'; x.font = '500 40px Rubik, Arial, sans-serif';
-    x.fillText('shirandimor.com', 540, 1780);
+    lines.slice(0, 4).forEach((ln, i) => x.fillText(ln, 1000, 1240 + i * 104));
+    const yEnd = 1240 + Math.min(4, lines.length) * 104 + 40;
+    x.fillStyle = '#B4ADB8'; x.font = '500 46px Rubik, Arial, sans-serif';
+    x.fillText('כל הסיכום - בעדכון האחרון בערוץ', 1000, yEnd + 30);
+    x.textAlign = 'center'; x.fillStyle = 'rgba(255,255,255,0.55)'; x.font = '500 36px Rubik, Arial, sans-serif';
+    x.fillText('שירן דימור · מדברים עסקאות', 540, 1840);
     const a = document.createElement('a'); a.href = c.toDataURL('image/jpeg', 0.92); a.download = `status-${todayIL()}.jpg`; a.click();
     say('התמונה ירדה - מעלים אותה כסטטוס בערוץ');
   }

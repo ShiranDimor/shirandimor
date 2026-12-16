@@ -6,18 +6,20 @@
 // מתאים יותר למסך ניהול עמוס בטבלאות וטפסים מאשר הפלטה הדלילה של האתר הציבורי.
 // 3.12.2026 - שירן: "תשנה שהרקע יהיה לבן או בהיר ולא כהה שחור". עברנו לפלטה בהירה: רקע אפור-לבן,
 // כרטיסים לבנים, טקסט כמעט-שחור, וצבעי המותג (ורוד/ירוק/כתום/אדום) בגוונים כהים מספיק לקריאות על לבן.
+// 16.12.2026 - שירן: "כל הבורד שנות ה-80... תתקדם ל-2026". סרגל צד כהה, כרטיסים מעוגלים עם צל רך,
+// כפתורים בגרדיאנט המותג (ורוד-כתום), כותרות גדולות. השינויים הגלובליים ב-CeoShell (style).
 export const ceo = {
-  bg: '#F4F5F8',
+  bg: '#F6F6FA',
   surface: '#FFFFFF',
   surfaceRaised: '#F3F4F7',
-  border: 'rgba(17, 24, 39, 0.10)',
+  border: 'rgba(17, 24, 39, 0.08)',
   borderSoft: 'rgba(17, 24, 39, 0.07)',
   borderStrong: 'rgba(17, 24, 39, 0.18)',
-  sidebarBg: '#FFFFFF',
-  sidebarActiveBg: 'rgba(224, 24, 106, 0.08)',
-  sidebarText: '#4B5160',
-  sidebarTextMuted: '#7A8091',
-  sidebarDivider: 'rgba(17, 24, 39, 0.08)',
+  sidebarBg: '#14131C',
+  sidebarActiveBg: 'rgba(255, 45, 120, 0.16)',
+  sidebarText: '#D9D6E3',
+  sidebarTextMuted: '#8E8AA0',
+  sidebarDivider: 'rgba(255, 255, 255, 0.08)',
   textPrimary: '#151821',
   textSecondary: '#4B5160',
   textTertiary: '#7A8091',
