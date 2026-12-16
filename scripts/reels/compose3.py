@@ -57,7 +57,7 @@ with sync_playwright() as p:
 
 segments = spec.get('segments') or [[spec['start'], spec['end']]]
 dur = sum(b - a for a, b in segments)
-inputs = ['-loop', '1', '-framerate', str(spec.get('fps', 24)), '-t', f'{dur}', '-i', f'{work}/bg.png', '-ss', f'{max(0, segments[0][0] - 6)}', '-t', f'{segments[-1][1] - max(0, segments[0][0] - 6) + 1}', '-i', SRC]
+inputs = ['-loop', '1', '-framerate', str(spec.get('fps', 30)), '-t', f'{dur}', '-i', f'{work}/bg.png', '-ss', f'{max(0, segments[0][0] - 6)}', '-t', f'{segments[-1][1] - max(0, segments[0][0] - 6) + 1}', '-i', SRC]
 base = max(0, segments[0][0] - 6)
 for i in range(len(spec['chunks'])):
     inputs += ['-i', f'{work}/cap{i:02d}.png']

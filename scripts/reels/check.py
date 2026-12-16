@@ -148,10 +148,39 @@ if _n3 > 10 and fps > 0:
     if still_any >= 1.5:
         fails.append(f'תמונה עומדת {still_any} שנ\' באמצע הרילס (נראה תקוע) - פורמט "chart" עם תנועה רציפה, או קטע אחר')
 
+# 0. מפרט מטא להעלאה דרך ה-API (16.12.2026, אחרי "כל הסרטונים עדיין מקוטעים"): בלי edit lists, moov בתחילת הקובץ,
+#    30fps קבוע (24fps + zoom איטי = קפיצות בטלפון), 1080x1920, שמע AAC 48kHz. הכלי שמסדר את כל זה: scripts/reels/finalize.py
+spec_fails = []
+_data = open(f, 'rb').read()
+_moov, _mdat = _data.find(b'moov'), _data.find(b'mdat')
+if b'elst' in _data:
+    spec_fails.append('יש edit list בקובץ (מטא דורשת שלא יהיה)')
+if _moov < 0 or (_mdat >= 0 and _moov > _mdat):
+    spec_fails.append('moov לא בתחילת הקובץ (faststart)')
+_vs = json.loads(subprocess.run(['ffprobe', '-v', 'error', '-show_entries', 'stream=codec_type,codec_name,width,height,avg_frame_rate,r_frame_rate,sample_rate,pix_fmt',
+                                 '-of', 'json', f], capture_output=True, text=True).stdout).get('streams', [])
+_v = next((x for x in _vs if x.get('codec_type') == 'video'), {})
+_a = next((x for x in _vs if x.get('codec_type') == 'audio'), {})
+if (_v.get('width'), _v.get('height')) != (1080, 1920):
+    spec_fails.append(f"רזולוציה {_v.get('width')}x{_v.get('height')} (צריך 1080x1920)")
+if _v.get('pix_fmt') != 'yuv420p':
+    spec_fails.append(f"pix_fmt {_v.get('pix_fmt')} (צריך yuv420p)")
+_avg = eval(_v.get('avg_frame_rate', '0/1') or '0') if _v.get('avg_frame_rate', '0/0') != '0/0' else 0
+if abs(fps - 30) > 0.01 or abs(_avg - 30) > 0.3:
+    spec_fails.append(f'קצב {fps:.2f}/{_avg:.2f} פריימים לשנייה (צריך 30 קבוע)')
+if _a and str(_a.get('sample_rate')) != '48000':
+    spec_fails.append(f"שמע ב-{_a.get('sample_rate')}Hz (צריך 48000)")
+_pts = subprocess.run(['ffprobe', '-v', 'error', '-select_streams', 'v', '-show_entries', 'packet=duration_time', '-of', 'csv=p=0', f], capture_output=True, text=True).stdout.split()
+_pd = [float(x) for x in _pts if x not in ('', 'N/A')][1:]  # הפריים הראשון מתארך ב~21ms בגלל ה-priming של AAC בלי edit list - תקין
+if _pd and (max(_pd) - min(_pd)) > 0.002:
+    spec_fails.append(f'קצב פריימים לא קבוע (משכי פריים {min(_pd):.3f}-{max(_pd):.3f})')
+if spec_fails:
+    fails.append('לא עומד במפרט - להריץ scripts/reels/finalize.py ולבדוק שוב: ' + '; '.join(spec_fails))
+
 if not short and dur < 40:
     fails.append(f'קצר מדי ללמד משהו ({dur:.0f} שנ\'; צריך 40-90)')
 if dur > 90:
     fails.append(f'ארוך מדי ({dur:.0f} שנ\'; עד 90)')
 
 print(json.dumps({'file': f, 'pass': not fails, 'fails': fails, 'duration': round(dur, 1), 'fps': round(fps, 2), 'lead_in': round(lead_in, 2),
-                  'tail_quiet': bool(tail_quiet), 'freeze_runs': [[float(t), int(n)] for t, n in runs_out[:10]], 'dup_per_sec': round(dup_per_sec, 2), 'jumps_per10s': round(jumps_per10, 1), 'pop_in': pop_in, 'still_open': still_open, 'still_any': still_any, 'graphic': graphic}, ensure_ascii=False))
+                  'tail_quiet': bool(tail_quiet), 'freeze_runs': [[float(t), int(n)] for t, n in runs_out[:10]], 'dup_per_sec': round(dup_per_sec, 2), 'jumps_per10s': round(jumps_per10, 1), 'pop_in': pop_in, 'still_open': still_open, 'still_any': still_any, 'graphic': graphic, 'spec_ok': not spec_fails, 'spec_fails': spec_fails}, ensure_ascii=False))

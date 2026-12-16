@@ -20,7 +20,7 @@ export async function GET(request: Request) {
   const startedAt = Date.now();
   const { data: due, error } = await supabaseAdmin
     .from('marketing_posts')
-    .select('id, publish_attempts, content_type, video_source_url, video_checked_at, video_url')
+    .select('id, publish_attempts, content_type, video_source_url, video_checked_at, video_url, video_check')
     .eq('status', 'scheduled')
     .not('scheduled_at', 'is', null)
     .lte('scheduled_at', new Date().toISOString())
@@ -51,6 +51,13 @@ export async function GET(request: Request) {
     if (row.content_type === 'reel' && row.video_source_url && !row.video_checked_at) {
       await supabaseAdmin.from('marketing_posts').update({ status: 'draft', publish_error: 'לא עלה: הרילס לא עבר את בדיקת הפתיחה והחלקות (scripts/reels/check.py)', updated_at: new Date().toISOString() }).eq('id', row.id);
       published.push({ id: row.id, allDone: false, error: 'blocked: video not checked' });
+      continue;
+    }
+    // שער מפרט (16.12): כל סרטון (רילס או סטורי וידאו) עולה רק אם check.py אישר שהוא עומד במפרט של מטא -
+    // 30fps קבוע, בלי edit lists, moov בהתחלה, 1080x1920, שמע 48kHz (scripts/reels/finalize.py). אחרת חוזר ל"מאושר" עם הסבר
+    if (row.video_url && (row.video_check as any)?.spec_ok !== true) {
+      await supabaseAdmin.from('marketing_posts').update({ status: 'approved', publish_error: 'לא עלה: הסרטון לא עבר את בדיקת המפרט (scripts/reels/finalize.py ואז check.py)', updated_at: new Date().toISOString() }).eq('id', row.id);
+      published.push({ id: row.id, allDone: false, error: 'blocked: video spec not verified' });
       continue;
     }
     // נעילה אטומית: אם שתי ריצות חופפות (קרון + הפעלה ידנית), רק אחת מפרסמת את הפוסט.
