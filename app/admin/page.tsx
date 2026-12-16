@@ -183,8 +183,11 @@ export default function AdminDashboard() {
     // אוטומציה חדשה שעוד לא רצה נמדדת מיום יצירתה (לא "תקלה" ביום הראשון); חד-פעמית/ידנית לא נבדקת;
     // תזכורת "מסלול הסוחר שלי" רצה כל שבועיים ורק אחרי ההשקה - סף של 16 יום (שירן 3.12)
     const MANUAL_AUTOMATIONS = ['path-launch-announcement', 'path-reminder'];
+    // תזכורות לייב רצות רק כשיש לייב שפורסם - כשהלייבים בוטלו זה לא תקלה (שירן 16.12: התרעת שווא)
+    const { count: livesLately } = await supabase.from('lives').select('id', { count: 'exact', head: true }).eq('published', true).gte('scheduled_at', new Date(Date.now() - 3 * 864e5).toISOString()).lte('scheduled_at', new Date().toISOString());
     const staleAutomations = automations.filter((a: any) => {
       if (!a.enabled || MANUAL_AUTOMATIONS.includes(a.key)) return false;
+      if (/^live-/.test(a.key) && !livesLately) return false;
       const base = a.last_run_at || a.created_at;
       return !base || Date.now() - new Date(base).getTime() > 8 * 24 * 60 * 60 * 1000;
     });
