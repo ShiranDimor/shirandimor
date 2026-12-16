@@ -40,6 +40,43 @@ function waLink(phone: string | null, text: string) {
   return `https://wa.me/${digits}?text=${encodeURIComponent(text)}`;
 }
 
+// רשימות שירן ב-admin_kv: 'retention-skip' (נלחץ "לא להציע שוב") ו-'cancel-queue' (מאירוע "ביטולים" ביומן, [{name,date}])
+async function kvList(key: string): Promise<any[]> {
+  const { data } = await supabaseAdmin.from('admin_kv').select('value').eq('key', key).maybeSingle();
+  try { const v = JSON.parse(data?.value || '[]'); return Array.isArray(v) ? v : []; } catch { return []; }
+}
+const norm = (x: string) => String(x || '').replace(/["'׳״]/g, '').replace(/\s+/g, ' ').trim();
+async function blockedNames(): Promise<string[]> {
+  const [skip, cq] = await Promise.all([kvList('retention-skip'), kvList('cancel-queue')]);
+  return [...skip.map((x: any) => norm(typeof x === 'string' ? x : x?.name)), ...cq.map((x: any) => norm(x?.name))].filter(Boolean);
+}
+// כל המילים בשם שברשימה מופיעות בשם המנוי (גם בסדר הפוך, "כפרי גדעון"), בלי תלות ב-י/ו ("בינימין" = "בנימין")
+function nameBlocked(full: string, list: string[]): boolean {
+  const toks = (x: string) => norm(x).replace(/[()]/g, ' ').split(' ').map((t) => t.replace(/[יו]/g, '')).filter(Boolean);
+  const ft = toks(full);
+  return list.some((b) => { const bt = toks(b); return bt.length > 0 && bt.every((t) => ft.includes(t)); });
+}
+
+// יום לפני החיוב של מי שביקש לבטל - משימה לשיחת שימור (שירן 16.12: "יום לפני אני מדברת איתו")
+async function cancelQueueTasks(members: Member[]): Promise<number> {
+  const cq = await kvList('cancel-queue');
+  const tomorrow = new Date(Date.now() + DAY).toLocaleDateString('en-CA', { timeZone: 'Asia/Jerusalem' });
+  const today = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Jerusalem' });
+  let n = 0;
+  for (const c of cq) {
+    if (!c?.name || c.date !== tomorrow) continue;
+    const title = `שיחת שימור עם ${c.name} - מחר החיוב (ביקש לבטל)`;
+    const { data: ex } = await supabaseAdmin.from('ceo_tasks').select('id').eq('title', title).gte('created_at', new Date(Date.now() - 5 * DAY).toISOString()).limit(1);
+    if (ex && ex.length) continue;
+    const matches = members.filter((m) => nameBlocked(m.name, [norm(c.name)]));
+    const m = matches.length === 1 ? matches[0] : null;
+    const note = m?.phone ? `טלפון: ${prettyPhone(m.phone)}\nלשלוח בווטסאפ (את כותבת): ${waLink(m.phone, `היי ${m.firstName}, מה שלומך?`)}` : 'מהרשימה ביומן "ביטולים"';
+    const { error } = await supabaseAdmin.from('ceo_tasks').insert({ title, note, dept: 'מנויים', due_date: today, urgent: true, source: 'retention' });
+    if (!error) n++;
+  }
+  return n;
+}
+
 async function loadMembers(): Promise<Member[]> {
   const since30 = new Date(Date.now() - 30 * DAY).toISOString();
   const since7 = new Date(Date.now() - 7 * DAY).toISOString();
@@ -199,8 +236,12 @@ export async function runRetentionAgent(opts: { dryRun?: boolean } = {}) {
 
   // משימות לשירן - רק לאדומים שהאתר לא מגיע אליהם בהתראות, בלי כפילויות (אותו אדם ב-14 הימים האחרונים), עד 4 בריצה
   let tasks = 0;
+  if (!opts.dryRun) tasks += await cancelQueueTasks(members).catch(() => 0);
   if (!opts.dryRun && reds.length) {
-    const { data: recent } = await supabaseAdmin.from('ceo_tasks').select('title, note').eq('source', 'retention').gte('created_at', new Date(now - 14 * DAY).toISOString());
+    // שירן 16.12: "יש כאלו ששלחתי כמה פעמים ואין לי כבר מה לשלוח" - אותו אדם לא חוזר לפני 45 יום,
+    // ומי שסומן "לא להציע שוב" או נמצא ברשימת הביטולים (מהיומן) - לא מקבל משימת "לדבר עם" בכלל
+    const { data: recent } = await supabaseAdmin.from('ceo_tasks').select('title, note').eq('source', 'retention').gte('created_at', new Date(now - 45 * DAY).toISOString());
+    const blocked = await blockedNames();
     const recentText = (recent || []).map((t: any) => `${t.title} ${t.note || ''}`).join('\n');
     // מנויי ₪1 בחודש הראשון מטופלים בכרטיס "החודש הראשון ב-₪1" בראש הלוח (lib/trialWatch.ts) - לא לכפול משימות
     const { data: tw } = await supabaseAdmin.from('trial_watch').select('user_id');
@@ -212,6 +253,7 @@ export async function runRetentionAgent(opts: { dryRun?: boolean } = {}) {
       // משימת "לדבר עם..." בווטסאפ רק למי שהאתר לא יכול להגיע אליו
       if (r.m.pushOk && r.m.receivedRecently) continue;
       if (inTrialWatch.has(r.m.id)) continue;
+      if (nameBlocked(r.m.name, blocked)) continue;
       if (recentText.includes(r.m.name) || (r.m.phone && (recentText.includes(r.m.phone) || recentText.includes(prettyPhone(r.m.phone))))) continue;
       const text = personalWaText({ firstName: r.m.firstName, pushOk: r.m.pushOk, daysSinceSeen: r.m.lastSeen !== null ? daysSinceSeen(r.m) : null });
       const note = [r.reasons.join(' · '), r.m.phone ? `טלפון: ${prettyPhone(r.m.phone)}` : '', r.m.phone ? `לשלוח בווטסאפ (נוסח מוכן, את שולחת): ${waLink(r.m.phone, text)}` : ''].filter(Boolean).join('\n');

@@ -36,6 +36,18 @@ export default function TodayTasks() {
     load();
   }
 
+  // שירן 16.12: "שלחתי כמה פעמים ואין לי מה לשלוח עוד" - סוגר ומוסיף לרשימה שסוכן השימור לא מציע שוב
+  async function noMore(t: Task) {
+    setBusy(t.id);
+    const name = t.title.replace(/^לדבר עם\s+/, '').trim();
+    const { data: kv } = await supabase.from('admin_kv').select('value').eq('key', 'retention-skip').maybeSingle();
+    let list: string[] = [];
+    try { list = JSON.parse(kv?.value || '[]'); } catch { /* */ }
+    if (!list.includes(name)) list.push(name);
+    await supabase.from('admin_kv').upsert({ key: 'retention-skip', value: JSON.stringify(list), updated_at: new Date().toISOString() });
+    await done(t.id);
+  }
+
   if (!tasks) return null;
   const today = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Jerusalem' });
   const now = tasks.filter((t) => t.urgent || (t.due_date && t.due_date <= today));
@@ -76,6 +88,11 @@ export default function TodayTasks() {
                 <button type="button" disabled={busy === t.id} onClick={() => done(t.id)} style={{ border: `1px solid ${ceo.border}`, background: ceo.surface, color: ceo.textPrimary, borderRadius: 999, padding: '6px 14px', fontSize: '12.5px', fontWeight: 600, cursor: 'pointer', fontFamily: 'inherit', whiteSpace: 'nowrap' }}>
                   {busy === t.id ? '...' : '✓ בוצע'}
                 </button>
+                {t.title.startsWith('לדבר עם ') && (
+                  <button type="button" disabled={busy === t.id} onClick={() => noMore(t)} style={{ border: 'none', background: 'transparent', color: ceo.textTertiary, padding: '6px 6px', fontSize: '12px', fontWeight: 600, cursor: 'pointer', fontFamily: 'inherit', whiteSpace: 'nowrap', textDecoration: 'underline' }}>
+                    לא להציע שוב
+                  </button>
+                )}
               </div>
             );
           })}
