@@ -57,7 +57,7 @@ export async function syncInvites() {
   const { data: bc } = await supabaseAdmin.from('blocked_contacts').select('phone_normalized');
   for (const b of bc || []) { const p = d9((b as { phone_normalized: string | null }).phone_normalized); if (p) blocked.add(p); }
 
-  const { data: existing } = await supabaseAdmin.from('channel_invites').select('phone, pos, monday_item_id');
+  const { data: existing } = await supabaseAdmin.from('channel_invites').select('phone, pos, monday_item_id').range(0, 4999);
   const have = new Map((existing || []).map((r: { phone: string; pos: number; monday_item_id: string | null }) => [d9(r.phone), r]));
   let pos = Math.max(0, ...(existing || []).map((r: { pos: number }) => r.pos));
   const add: { batch: number; pos: number; name: string; phone: string; monday_group: string; monday_item_id: string }[] = [];

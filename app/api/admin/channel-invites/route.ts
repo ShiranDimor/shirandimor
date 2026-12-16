@@ -15,7 +15,7 @@ async function requireAdmin(request: Request) {
 
 export async function GET(request: Request) {
   if (!(await requireAdmin(request))) return NextResponse.json({ error: 'אין הרשאת ניהול' }, { status: 403 });
-  const { data } = await supabaseAdmin.from('channel_invites').select('batch, pos, name, phone, monday_group, sent_at').order('pos');
+  const { data } = await supabaseAdmin.from('channel_invites').select('batch, pos, name, phone, monday_group, sent_at').order('pos').range(0, 4999);
   return NextResponse.json({ rows: data || [] });
 }
 
