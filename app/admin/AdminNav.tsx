@@ -35,7 +35,7 @@ const MORE = [
 // דפי "חדר הבקרה" החדשים (CeoShell) - יש להם כבר סיידבר ניווט משלהם, כולל קישורים לכל
 // השאר. סרגל הניווט הישן הזה מוצג רק בדפי האדמין הישנים שעדיין לא עברו לעיצוב החדש - שתי
 // מערכות ניווט מוצגות יחד זו מעל זו היה מבלבל ונראה כאילו שום דבר לא עודכן.
-const CEO_SHELL_ROUTES = ['/admin', '/admin/my-workspace', '/admin/business-areas', '/admin/projects', '/admin/goals', '/admin/ceo-assistant', '/admin/ceo-settings', '/admin/push-campaign', '/admin/new-leads'];
+const CEO_SHELL_ROUTES = ['/admin', '/admin/my-workspace', '/admin/business-areas', '/admin/projects', '/admin/goals', '/admin/ceo-assistant', '/admin/ceo-settings', '/admin/push-campaign', '/admin/new-leads', '/admin/channel', '/admin/updates-group'];
 
 export default function AdminNav() {
   const path = usePathname() || '';

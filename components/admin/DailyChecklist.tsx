@@ -17,7 +17,7 @@ const PUSH_GOAL = 50;
 // שירן 15.12: קבוצת הווטסאפ נסגרה - אין יותר הודעות לקבוצה
 const PUSH_CAMPAIGN_END = '2026-12-14';
 // הודעות משימת העל לפי תאריך (ר' app/admin/push-campaign) - הודעה נחשבת "צריך לשלוח" מהתאריך שלה
-const UPD_MSG_DATE: Record<string, string> = { u5: '2026-12-16', u2: '2026-12-17', u6: '2026-12-20', u7: '2026-12-27' };
+const UPD_MSG_DATE: Record<string, string> = { u5: '2026-12-16', u8: '2026-12-17', u6: '2026-12-20', u7: '2026-12-27' };
 const PUSH_MSG_DATE: Record<string, string> = { m1: '2026-12-06', m2: '2026-12-08', m3: '2026-12-09', m4: '2026-12-10', m5: '2026-12-11', m6: '2026-12-13', m7: '2026-12-14', m8: '2026-12-16', m9: '2026-12-18', m10: '2026-12-27' };
 
 export default function DailyChecklist() {

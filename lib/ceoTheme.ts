@@ -41,8 +41,9 @@ export const CEO_NAV = [
   // "מבנה העסק" נמצא בלוח תחת "עוד" (העמוד עצמו קיים)
   { href: '/admin', label: 'לוח המנכ"לית', icon: 'dashboard' },
   { href: '/admin/new-leads', label: '📲 לידים חדשים', icon: 'goals' },
-  { href: '/admin/push-campaign', label: '🎯 קבוצת מדברים עסקאות', icon: 'goals' },
-  { href: '/admin/updates-group', label: '📣 קבוצת העדכונים הישנה', icon: 'goals' },
+  // 16.12: קבוצת "מדברים עסקאות" נסגרה - במקומה הערוץ
+  { href: '/admin/channel', label: '📣 הערוץ - מה מפרסמים היום', icon: 'goals' },
+  { href: '/admin/updates-group', label: '💬 קבוצת העדכונים', icon: 'goals' },
   { href: '/admin/agents', label: 'הצוות שלי (הסוכנים)', icon: 'team' },
   { href: '/admin/goals', label: 'יעדים', icon: 'goals' },
   { href: '/admin/automations', label: 'אוטומציות והודעות לאתר', icon: 'automations' },
