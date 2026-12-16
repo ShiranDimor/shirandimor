@@ -211,6 +211,11 @@ export default function ChannelPage() {
           </div>
         )}
 
+        <a href="/admin/channel-invites" style={{ ...card, display: 'block', textDecoration: 'none', color: 'inherit', border: `2px solid ${ceo.accent}` }}>
+          <div style={{ fontSize: 17, fontWeight: 800 }}>📨 הזמנות לערוץ - במנות של 30 ←</div>
+          <div style={{ fontSize: 13.5, color: ceo.textSecondary, marginTop: 4 }}>מי במנה הבאה, וכפתור &quot;שלחתי את המנה&quot; שמסמן גם במאנדיי</div>
+        </a>
+
         <div style={card}>
           <div style={{ fontSize: 17, fontWeight: 800 }}>כמה עוקבים יש בערוץ עכשיו?</div>
           <div style={{ fontSize: 13.5, color: ceo.textSecondary, marginTop: 4 }}>רואים בראש הערוץ בווטסאפ. היעד: 100. מתעדכן בלוח.</div>
