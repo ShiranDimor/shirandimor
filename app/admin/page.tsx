@@ -535,8 +535,8 @@ export default function AdminDashboard() {
         <h2 style={{ margin: '0 0 14px', fontSize: '15.5px', fontWeight: 700 }}>פעולות שליחה ידניות</h2>
 
         <div style={{ display: 'flex', gap: '8px', marginBottom: '8px', flexWrap: 'wrap' }}>
-          <button onClick={() => setSummaryAudience('traders')} style={{ padding: '8px 14px', borderRadius: '8px', border: `1px solid ${summaryAudience === 'traders' ? ceo.accent : ceo.border}`, background: summaryAudience === 'traders' ? ceo.accentSoft : ceo.surface, fontSize: '12.5px', fontWeight: 600, cursor: 'pointer' }}>לקבוצת הסוחרים (סימבולים גלויים)</button>
-          <button onClick={() => setSummaryAudience('updates')} style={{ padding: '8px 14px', borderRadius: '8px', border: `1px solid ${summaryAudience === 'updates' ? ceo.accent : ceo.border}`, background: summaryAudience === 'updates' ? ceo.accentSoft : ceo.surface, fontSize: '12.5px', fontWeight: 600, cursor: 'pointer' }}>לקבוצת העדכונים (סימבולים מטושטשים)</button>
+          <button onClick={() => setSummaryAudience('traders')} style={{ padding: '8px 14px', borderRadius: '8px', border: `1px solid ${summaryAudience === 'traders' ? ceo.accent : ceo.border}`, background: summaryAudience === 'traders' ? ceo.accentSoft : ceo.surface, fontSize: '12.5px', fontWeight: 600, cursor: 'pointer' }}>למנויים (סימבולים גלויים)</button>
+          <button onClick={() => setSummaryAudience('updates')} style={{ padding: '8px 14px', borderRadius: '8px', border: `1px solid ${summaryAudience === 'updates' ? ceo.accent : ceo.border}`, background: summaryAudience === 'updates' ? ceo.accentSoft : ceo.surface, fontSize: '12.5px', fontWeight: 600, cursor: 'pointer' }}>לערוץ ולקבוצת העדכונים (סימבולים מטושטשים)</button>
         </div>
         <div style={{ display: 'flex', gap: '8px', marginBottom: '10px' }}>
           <input
