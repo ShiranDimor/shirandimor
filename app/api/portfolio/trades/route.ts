@@ -52,10 +52,12 @@ export async function GET(request: Request) {
     return NextResponse.json({ error: 'שגיאה בטעינת נתוני התיק' }, { status: 500 });
   }
 
-  // placeholder באורך זהה לסימבול האמיתי, לא null - כדי ש-.trade-symbol.blurred (CSS blur)
-  // ימשיך להציג טקסט מטושטש כמו קודם, ולא שדה ריק
+  // placeholder קבוע של 4 נקודות, לא null - כדי ש-.trade-symbol.blurred (CSS blur) ימשיך להציג
+  // טקסט מטושטש ולא שדה ריק. אורך קבוע (בקר האיכות 16.12): אורך באורך הסימבול האמיתי חשף
+  // כמה אותיות יש בו (GOOGL = 5 נקודות, CRS = 3), וביחד עם מחיר הכניסה והתאריך זה מקצר את הניחוש.
+  // גם notes (הסבר לעסקה - למנויים) לא נשלח למי שאינו זכאי; הלקוח הציבורי לא משתמש בו בכלל
   const maskedOpen = (open || []).map((t) =>
-    hasFullAccess ? t : { ...t, symbol: '•'.repeat(Math.max(3, (t.symbol || '').length)) }
+    hasFullAccess ? t : { ...t, symbol: '••••', notes: null }
   );
 
   // Cache-Control מפורש - בלי זה נצפה מקרה אמיתי שבו עסקה חדשה/שנסגרה לא הופיעה בתיק הציבורי
