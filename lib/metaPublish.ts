@@ -321,3 +321,19 @@ export async function checkMetaPublishingSetup(): Promise<Record<string, unknown
   }
   return report;
 }
+
+// אבחון (16.12, "הסרטונים מקוטעים"): הקובץ שמטא באמת מגישה אחרי העיבוד שלה - לבדיקת חלקות
+export async function getPublishedVideoUrls(params: { igMediaId?: string | null; fbVideoId?: string | null }): Promise<{ ig: string | null; fb: string | null; igErr?: string; fbErr?: string }> {
+  const { pageId, accessToken: rawToken } = requireCredentials();
+  const accessToken = await resolvePageAccessToken(pageId, rawToken);
+  const out: { ig: string | null; fb: string | null; igErr?: string; fbErr?: string } = { ig: null, fb: null };
+  if (params.igMediaId) {
+    const r = await fetch(`https://graph.facebook.com/${GRAPH_API_VERSION}/${params.igMediaId}?fields=media_url,media_type,permalink&access_token=${encodeURIComponent(accessToken)}`);
+    const j = await r.json(); out.ig = j?.media_url || null; if (!r.ok) out.igErr = j?.error?.message;
+  }
+  if (params.fbVideoId) {
+    const r = await fetch(`https://graph.facebook.com/${GRAPH_API_VERSION}/${params.fbVideoId}?fields=source&access_token=${encodeURIComponent(accessToken)}`);
+    const j = await r.json(); out.fb = j?.source || null; if (!r.ok) out.fbErr = j?.error?.message;
+  }
+  return out;
+}
