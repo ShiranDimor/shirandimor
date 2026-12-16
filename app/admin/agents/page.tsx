@@ -48,6 +48,8 @@ export default function AgentsPage() {
   const [text, setText] = useState('');
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState('');
+  // 16.12 (שירן: "בניין של העסק - בכל קומה מחלקה, בכל מחלקה עובדים"): המספר של כל קומה
+  const [floorKpi, setFloorKpi] = useState<Record<string, string[]>>({});
 
   async function load() {
     const res = await fetch('/api/admin/agents', { headers: { Authorization: `Bearer ${await token()}` } });
@@ -67,6 +69,20 @@ export default function AgentsPage() {
     load();
   }
   useEffect(() => { load(); }, []);
+  useEffect(() => {
+    (async () => {
+      const m = await fetch('/api/admin/ceo-metrics', { headers: { Authorization: `Bearer ${await token()}` } }).then((r) => (r.ok ? r.json() : null)).catch(() => null);
+      const g = (k: string) => (m?.goals || []).find((x: { key: string }) => x.key === k) as { current: number | null; target: number } | undefined;
+      const val = (k: string, unit = '') => { const x = g(k); return x && x.current !== null ? `${x.current}${unit} מתוך ${x.target}${unit}` : 'אין עדיין נתונים'; };
+      const { count: openTrades } = await supabase.from('trades').select('id', { count: 'exact', head: true }).eq('status', 'open');
+      setFloorKpi({
+        'שיווק ותוכן': [`לידים בשבוע: ${val('leads_week')}`, `עוקבים בערוץ: ${val('channel_followers')}`, `מקבלים עדכונים בחינם: ${val('lead_push')}`],
+        'מנויים ושימור': [`משלמים: ${val('paying')}`, `הצטרפו ב-₪1 החודש: ${val('trials_month')}`, `מקבלים התראות: ${val('reach', '%')}`],
+        'תפעול ושירות': ['הלוח, הספרייה, דור, הקבלות והבקרה'],
+        'מסחר': [`עסקאות פתוחות בתיק: ${openTrades ?? '—'}`],
+      });
+    })();
+  }, []);
 
   async function send(agentKey: string, k: typeof kind, t: string) {
     setSaving(true); setSaved('');
@@ -152,6 +168,10 @@ export default function AgentsPage() {
         .ag-alert { display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin-top:14px; font-size:13px; color:var(--mute); }
         .ag-alert button { font:inherit; font-size:12.5px; border-radius:999px; padding:4px 11px; cursor:pointer; border:1px solid rgba(217,119,6,.35); background:rgba(217,119,6,.08); color:#92400E; }
         .ag-dept { margin-bottom:28px; }
+        .ag-floor { background:#fff; border:1px solid var(--line); border-radius:22px; padding:16px 18px 18px; margin-bottom:14px; box-shadow:0 6px 18px rgba(20,19,28,.05); }
+        .ag-floor-no { font-size:12px; font-weight:700; color:#fff; background:#14131C; border-radius:999px; padding:3px 10px; }
+        .ag-floor-kpi { display:flex; flex-wrap:wrap; gap:8px; margin:-4px 0 12px; }
+        .ag-floor-kpi span { font-size:12.5px; color:var(--mute); background:rgba(109,74,255,.06); border-radius:999px; padding:4px 11px; }
         .ag-dept h2 { font-size:15px; font-weight:700; margin:0 0 12px; display:flex; align-items:center; gap:10px; }
         .ag-dept h2 small { font-weight:500; color:var(--faint); font-size:12.5px; }
         .ag-dept h2::after { content:''; flex:1; height:1px; background:linear-gradient(to left, var(--line), transparent); }
@@ -277,8 +297,9 @@ export default function AgentsPage() {
           const list = agents.filter((a) => a.dept === d).sort((a, b) => rank[tone(a)] - rank[tone(b)]);
           if (!list.length) return null;
           return (
-            <section key={d} className="ag-dept">
-              <h2>{d} <small>{list.length} סוכנים</small></h2>
+            <section key={d} className="ag-dept ag-floor">
+              <h2><span className="ag-floor-no">קומה {DEPTS.length - DEPTS.indexOf(d)}</span>{d} <small>{list.length} עובדים</small></h2>
+              {(floorKpi[d] || []).length > 0 && <div className="ag-floor-kpi">{floorKpi[d].map((k) => <span key={k}>{k}</span>)}</div>}
               <div className="ag-orbs">
                 {list.map((a) => {
                   const t = tone(a); const [c1, c2] = DEPT_C[a.dept] || ['#9B7BFF', '#6D4AFF'];
