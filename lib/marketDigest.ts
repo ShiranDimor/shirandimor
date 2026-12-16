@@ -126,7 +126,7 @@ ${STYLE_REFERENCE}
 אין צורך לצטט מקורות בתוכן עצמו - רק המידע המאומת, בניסוח שוטף.
 
 ענה אך ורק ב-JSON תקין (בלי טקסט לפני/אחרי, בלי markdown code fence), או במחרוזת NO_DIGEST (רק במקרה הקיצון שתואר למעלה - כשל חיפוש מוחלט):
-{"title": "כותרת קצרה (עד 60 תווים)", "content": "תוכן הסיכום המלא, כולל שורות ריקות בין פסקאות, בדיוק כמו בדוגמה"}`;
+{"title": "כותרת קצרה (עד 60 תווים). הסיכום מתפרסם בבוקר על מה שקרה במסחר של אתמול - בכותרת \"אתמול\" ולא \"היום\" (שירן 16.12: \"נסגרה בשפל היום\" בבוקר מבלבל)", "content": "תוכן הסיכום המלא, כולל שורות ריקות בין פסקאות, בדיוק כמו בדוגמה"}`;
 
 async function callClaudeWithSearch(apiKey: string, model: string, liveContext: string, recentOpenings: string): Promise<{ stopReason: string; content: unknown[] }> {
   const messages: Array<Record<string, unknown>> = [
