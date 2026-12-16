@@ -105,6 +105,8 @@ async function dailyReminders(now: { date: string; hour: number }) {
     if (now.hour >= 11 && (invToday ?? 0) < 30) await once('invites1', { title: '📨 מנת הזמנות לערוץ', body: '30 שמות מוכנים - שולחים מהווטסאפ ומסמנים בבורד', url: '/admin/channel-invites' });
     if (now.hour >= 18 && (invToday ?? 0) < 60) await once('invites2', { title: '📨 המנה השנייה של היום', body: 'עוד 30 הזמנות לערוץ (אם ווטסאפ לא הזהיר)', url: '/admin/channel-invites' });
   }
+  // ראשון 10:00 - לעדכן כמה עוקבים בערוץ (רק שירן רואה את המספר בווטסאפ; היעד 100)
+  if (dow === 0 && now.hour >= 10) await once('followers', { title: '📈 כמה עוקבים יש בערוץ?', body: 'מספר אחד בתחתית עמוד הערוץ - ככה רואים התקדמות ליעד 100', url: '/admin/channel' });
   // 13:00 - פוסט הצהריים מסדרת "איך מתחילים"
   if (now.hour >= 13 && !postedAll.includes('post')) await once('post', { title: '✍️ פוסט הצהריים לערוץ', body: 'הנושא של היום מוכן להעתקה (סדרת "איך מתחילים")', url: '/admin/channel' });
   // 14:00 / 20:00 - עוד סטורי בערוץ (רק אם עוד לא עלו)
