@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
+import CeoShell from '@/components/admin/ceo/CeoShell';
 import { supabase } from '@/lib/supabase';
 import { FormattedText } from '@/lib/formatText';
 
@@ -384,17 +385,10 @@ export default function AdminAutomationsPage() {
     );
   }
 
+  // 16.12: בתוך מסגרת הבורד (התפריט הכהה בצד) - התוכן עצמו נשאר בפאנל כהה כמו שהוא עוצב
   return (
-    <div className="wrap">
-      <header>
-        <Link href="/admin" className="brand">מסחר <span>אחראי</span> במניות</Link>
-        <div style={{ display: 'flex', alignItems: 'center', gap: '14px' }}>
-          <Link href="/" className="nav-link">בית</Link>
-          <Link href="/admin" className="nav-link">← לניהול</Link>
-          <button onClick={handleLogout} className="nav-link" style={{ background: 'none', border: 'none', cursor: 'pointer', font: 'inherit', padding: 0 }}>התנתקות</button>
-        </div>
-      </header>
-
+    <CeoShell title="אוטומציות והודעות לאתר" subtitle="מה מתפרסם לבד באתר, ומה נשלח לכל מצטרף">
+    <div className="wrap" style={{ background: '#1A181C', borderRadius: 24, padding: '20px 18px', maxWidth: 'none', margin: 0 }}>
       <div className="section-label"><h2>אוטומציות</h2><span className="count">{broadcastRules.filter((r) => r.enabled).length}</span></div>
       <p style={{ fontSize: '12.5px', color: 'var(--text-tertiary)', marginBottom: '18px', lineHeight: 1.6 }}>
         ההודעות האלה מתפרסמות לבד בלוח המודעות באתר, עם התראה למי שהפעיל התראות (מסומן &quot;פרסום אוטומטי&quot;). לחיצה על אוטומציה פותחת את הנוסח - אפשר לערוך, לשלוח בדיקה לעצמי או לכבות.
@@ -436,5 +430,6 @@ export default function AdminAutomationsPage() {
         </>
       )}
     </div>
+    </CeoShell>
   );
 }
