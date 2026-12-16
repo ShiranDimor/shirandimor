@@ -2,7 +2,7 @@ import { sendPushToAdmins } from '@/lib/webPush';
 import { NextResponse } from 'next/server';
 import { supabaseAdmin } from '@/lib/instantLogin';
 import { sendPushToActiveSubscribers, sendPushToNonSubscribers } from '@/lib/webPush';
-import { freeEmailTradeOpened } from '@/lib/freeAlerts';
+import { freeEmailTradeOpened, offerLine } from '@/lib/freeAlerts';
 
 async function requireAdmin(request: Request) {
   const authHeader = request.headers.get('Authorization') || '';
@@ -46,8 +46,9 @@ export async function POST(request: Request) {
   }, 'trade');
 
   await sendPushToNonSubscribers({
-    title: '🆕 עסקה חדשה נפתחה בתיק',
-    body: 'כניסה, סטופ ויעד כבר בתיק - הסימבול למנויים. לראות ←',
+    // 16.12 (שירן): ההתראה החינמית היא הרגע שבו מבינים מה חסר - איזו מניה. ההזמנה ל-₪1 כאן
+    title: '🆕 נכנסתי עכשיו לעסקה חדשה',
+    body: `איזו מניה, הכניסה והסטופ - אצל המנויים, עכשיו. ${offerLine()} ←`,
     url: '/portfolio?trade=new',
   }, 'trade');
 

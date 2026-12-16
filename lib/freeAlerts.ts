@@ -12,7 +12,7 @@ const SITE = 'https://www.shirandimor.com';
 const FROM = 'שירן דימור - מסחר אחראי במניות <noreply@shirandimor.com>';
 const MAX_PER_EVENT = 120; // מכסת המיילים היומית של האתר היא 200 - לא לגזול את כולה באירוע אחד
 
-function offerLine() {
+export function offerLine() {
   const today = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Jerusalem' });
   return today <= '2026-12-31' ? `החודש הראשון בקהילה ב-₪${FIRST_MONTH_PRICE} (עד 31.12)` : 'להצטרפות לקהילה';
 }

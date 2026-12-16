@@ -286,7 +286,7 @@ export default function AlertsSignup({ compact = false }: { compact?: boolean })
   ) : (
     <ul style={listStyle}>
       <li><b style={{ color: 'var(--text-primary)' }}>כל עסקה שנסגרת</b> - הסימבול והתוצאה. ברווח וגם בהפסד, בלי לייפות</li>
-      <li><b style={{ color: 'var(--text-primary)' }}>ברגע שאני פותחת עסקה חדשה</b> - הודעה מיד (במנוי - עם כניסה, סטופ ויעד)</li>
+      <li><b style={{ color: 'var(--text-primary)' }}>ברגע שאני פותחת עסקה חדשה</b> - הודעה מיד שנפתחה עסקה. איזו מניה, כניסה וסטופ - במנוי (החודש הראשון ב-₪1)</li>
       <li>כל <b style={{ color: 'var(--text-primary)' }}>מסלול הסוחר</b> פתוח - 10 תחנות קצרות</li>
     </ul>
   );
