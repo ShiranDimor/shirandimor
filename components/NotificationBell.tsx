@@ -37,6 +37,8 @@ export default function NotificationBell() {
   const [open, setOpen] = useState(false);
   const [unread, setUnread] = useState(0);
   const [ready, setReady] = useState(false);
+  // 16.12: רק למחוברים (מנויים). למבקרים יש את עמוד ההתראות - הפעמון הצף ישב על הכותרת בנייד
+  const [signedIn, setSignedIn] = useState(false);
 
   useEffect(() => {
     load();
@@ -45,6 +47,7 @@ export default function NotificationBell() {
   async function load() {
     try {
       const { data: { session } } = await supabase.auth.getSession();
+      setSignedIn(!!session);
 
       // מנוי פוש של המכשיר הזה (אם יש) - נשלח כגיבוי לזיהוי "מנוי" כשאין session מחובר
       // תקף בדפדפן הזה (ר' הערה ב-/api/notifications/feed); לא חוסם את הטעינה אם זה נכשל
@@ -96,7 +99,7 @@ export default function NotificationBell() {
   // /ad - דף נחיתה ייעודי למודעות, מטרה אחת בכוונה (ר' app/ad/page.tsx) - הפעמון (שיכול להראות
   // "9+" להודעות ישנות שלא קשורות לליד החדש) הוא בדיוק סוג ההסחה שהעמוד הזה בנוי להימנע ממנה
   if (pathname?.startsWith('/admin') || pathname?.startsWith('/dor-english') || pathname?.startsWith('/business') || pathname?.startsWith('/ad')) return null;
-  if (!ready) return null;
+  if (!ready || !signedIn) return null;
 
   return (
     <>

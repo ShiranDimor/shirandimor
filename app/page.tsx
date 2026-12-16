@@ -12,11 +12,8 @@ import SiteHeader from '@/components/SiteHeader';
 import OnboardingCard from '@/components/OnboardingCard';
 import MemberMessageCard from '@/components/MemberMessageCard';
 import MemberGoalsCard from '@/components/MemberGoalsCard';
-import CountUp from '@/components/CountUp';
 import WeekAtUs, { type OpenTrade } from '@/components/WeekAtUs';
-import TradeDisclaimer from '@/components/TradeDisclaimer';
 import { hasPushSubscription } from '@/lib/course/progress';
-import { trackFunnelEvent } from '@/lib/trackEvent';
 
 type Trade = {
   id: string;
@@ -142,41 +139,65 @@ export default function HomePage() {
         <MemberHome />
       ) : (
       <>
-      <div className="hero-v2">
-        <div className="eyebrow">שירן דימור</div>
-        <h1>קהילה שסוחרת ולומדת <em>ביחד</em><br />מהיום הראשון, ועד שירידות בשוק מפסיקות להפחיד.</h1>
-        {/* הכפתור מיד אחרי הכותרת ולא אחרי הפסקה (בקר האיכות 11.12): בנייד 390px הכפתור היה מתחת
-            לקפל, מאחורי באנר העוגיות והתפריט התחתון - במסך הראשון לא היה שום צעד הבא */}
-        <Link href="/subscribe" className="quick-link-accent">מדברים עסקאות - חודש ראשון ב-₪1 ←</Link>
-        {/* מועד אחרון אמיתי להטבה (החלטת שירן 26.11.2026) - לעדכן/להסיר אחרי 31.12 */}
-        <p style={{ fontSize: '13px', fontWeight: 700, color: 'var(--loss)', textAlign: 'center', margin: '-4px 0 6px' }}>ההטבה של חודש ראשון ב-₪1 בתוקף עד 31.12.2026</p>
-        <p style={{ fontSize: '11px', color: 'var(--text-tertiary)', textAlign: 'center', margin: '0 0 16px' }}>לאחר מכן ₪400/חודש · בלי התחייבות, ביטול קל בכל רגע</p>
-
-        <p>לייבים פעמיים בשבוע שבהם אני סוחרת תוך-יומי בזמן אמת ומלמדת תוך כדי, ועוד עסקאות סווינג שאני משתפת לאורך השבוע ישר דרך האתר. כל אחד בקצב ובטווח שמתאים לו - בלי הבטחות תשואה, ובלי שזה יהפוך למשרה שנייה.</p>
-
-        <div id="hero-notify">
-          <AlertsSignup compact />
+      {/* 16.12.2026 - עיצוב 2026 (שירן: "הכל ריבוע... אין פלואו, אין חצים, אין תהליך... שיהיה נעים, מזמין, ממיר,
+          לא מאיים ולא יותר מדי"). מסך ראשון: מי היא + צעד אחד ברור (מסלול הסוחר + עדכונים למייל). אחריו תהליך
+          של 3 צעדים בזרימה, הוכחה חיה (השבוע אצלנו), המנוי, ומי אני. ה-₪1 רק בכרטיס המנוי ובדף ההרשמה */}
+      <section className="h26-hero">
+        <div className="h26-photo-wrap">
+          <div className="h26-ring"><img src="/shiran-photo.jpg" alt="שירן דימור" className="h26-photo" /></div>
+          {openCount > 0 && <span className="h26-live"><span className="h26-dot" aria-hidden /> {openCount} עסקאות פתוחות בתיק עכשיו</span>}
         </div>
+        <h1 className="h26-title">סוחרת 14 שנה.<br /><span className="h26-grad">מראה את הכול</span> - גם את ההפסדים.</h1>
+        <p className="h26-sub">קהילה שסוחרת ולומדת ביחד, בלי הבטחות ובלי הייפ. מתחילים בחינם, בקצב שלכם.</p>
+        <div className="h26-cta-row">
+          <button type="button" className="h26-btn" onClick={scrollToHeroNotify}>מסלול הסוחר + עדכונים, בחינם</button>
+          <Link href="/subscribe" className="h26-btn-ghost">מה יש במנוי ←</Link>
+        </div>
+      </section>
+
+      <Reveal>
+        <section className="h26-flow" aria-label="איך זה עובד">
+          <div className="h26-flow-title">איך זה עובד</div>
+          <ol className="h26-steps">
+            <li className="h26-step">
+              <span className="h26-step-num">1</span>
+              <span className="h26-step-body"><b>נרשמים בחינם</b><span>שם ומייל - ומסלול הסוחר שלי מגיע אליכם, עם עדכון בכל עסקה שאני פותחת</span></span>
+            </li>
+            <li className="h26-step">
+              <span className="h26-step-num">2</span>
+              <span className="h26-step-body"><b>לומדים ורואים מקרוב</b><span>10 תחנות קצרות, תיק שקוף עם כל העסקאות, ומפגשים פתוחים לכולם</span></span>
+            </li>
+            <li className="h26-step">
+              <span className="h26-step-num">3</span>
+              <span className="h26-step-body"><b>מצטרפים כשמרגיש נכון</b><span>כל עסקה בזמן אמת עם כניסה, סטופ ויעד, לייבים וליווי ממני</span></span>
+            </li>
+          </ol>
+        </section>
+      </Reveal>
+
+      <div id="hero-notify" className="h26-signup">
+        <AlertsSignup compact />
       </div>
 
-      {/* מנהל אזור המסלול (13.12): מ-10.12 רק 6 מ-69 מבקרים לא-מנויים הגיעו ל"מסלול הסוחר", ואף אחד
-          לא עבר את התחנה הראשונה - מדף הבית הכניסה היחידה הייתה כפתור קטן בשורת הקישורים. כרטיס "טעימה"
-          שמוביל ישר לתחנה 1 (פתוחה בלי הרשמה), למי שעוד לא מוכן ל-₪1 */}
-      <Link href="/path/start" onClick={() => trackFunnelEvent('home_path_click')}
-        style={{ display: 'flex', alignItems: 'center', gap: 14, textDecoration: 'none', color: 'inherit', margin: '0 0 18px', padding: '14px 16px', borderRadius: 16,
-          border: '1px solid rgba(255,45,120,0.35)', background: 'radial-gradient(120% 140% at 100% 0%, rgba(255,45,120,0.14), transparent 60%), var(--bg-surface)' }}>
-        <span aria-hidden style={{ fontSize: 26, flex: 'none' }}>🗺️</span>
-        <span style={{ flex: 1 }}>
-          <span style={{ display: 'block', fontSize: 15.5, fontWeight: 800 }}>עוד לא בטוחים? מתחילים בחינם</span>
-          <span style={{ display: 'block', fontSize: 13, color: 'var(--text-secondary)', lineHeight: 1.55, marginTop: 2 }}>מסלול הסוחר שלי - 10 תחנות קצרות, מהבסיס ועד העסקה הראשונה. התחנה הראשונה פתוחה עכשיו, בלי הרשמה, כמה דקות.</span>
-        </span>
-        <span style={{ flex: 'none', fontWeight: 800, color: 'var(--text-primary)', fontSize: 14 }}>לתחנה 1 ←</span>
-      </Link>
+      <Reveal>
+        <WeekAtUs lastOpen={lastOpen} riskKept={riskKept} onAlerts={scrollToHeroNotify} />
+      </Reveal>
 
-      <Reveal className="trust-strip">
-        <div className="trust-item"><div className="num"><CountUp value={0} suffix="%" /></div><div className="lbl">הבטחות תשואה</div></div>
-        <div className="trust-item"><div className="num"><CountUp value={100} suffix="%" /></div><div className="lbl">שקיפות, כולל הפסדים</div></div>
-        <div className="trust-item"><div className="num"><CountUp value={3} /></div><div className="lbl">סגנונות מסחר, קהילה אחת</div></div>
+      <Reveal>
+        <section className="h26-member" id="step2-full-access">
+          <div className="h26-member-tag">הקהילה - מדברים עסקאות</div>
+          <h2 className="h26-member-title">לסחור לצדי, עסקה אחרי עסקה</h2>
+          <ul className="h26-checks">
+            <li><b>כל עסקה בזמן אמת</b> - מניה, כניסה, סטופ ויעד, ישר לטלפון</li>
+            <li><b>לייבים</b> - אני סוחרת ומסבירה מה עובר לי בראש</li>
+            <li><b>ספריית השיעורים המלאה</b> ומסלול הסוחר</li>
+            <li><b>ליווי ממני</b> - שאלות על עסקה, על התיק, על השיטה</li>
+            <li><b>תיק שקוף</b> - כולל העסקאות שהפסידו</li>
+          </ul>
+          <div className="h26-price">₪400 לחודש<span> · החודש הראשון ב-₪1 עד 31.12</span></div>
+          <Link href="/subscribe" className="h26-btn" style={{ display: 'block', textAlign: 'center' }}>להצטרף לקהילה ←</Link>
+          <div className="h26-fine">בלי התחייבות. ביטול בהודעה אחת.</div>
+        </section>
       </Reveal>
 
       <Reveal className="about-feature">
@@ -188,149 +209,33 @@ export default function HomePage() {
       </Reveal>
 
       <Reveal>
-        <div className="section-label"><h2>אז למי זה מתאים?</h2></div>
-        <div className="tag-row">
-          <span className="tag-chip">שכירים</span><span className="tag-chip">הורים</span><span className="tag-chip">עצמאיים</span><span className="tag-chip">סטודנטים</span><span className="tag-chip">עם ניסיון לא מוצלח</span><span className="tag-chip">בלי שום ניסיון</span>
-        </div>
-
-        <details className="section-collapse">
-          <summary>
-            <h2>עוד קצת פרטים - למי זה כן ולא מתאים</h2>
-            <span className="collapse-chevron">▾</span>
-          </summary>
-          <div style={{ background: 'var(--bg-surface)', border: '1px solid var(--border-hairline-strong)', borderTop: 'none', borderRadius: '0 0 10px 10px', padding: '16px' }}>
-            <p style={{ fontSize: '14px', color: 'var(--text-secondary)', lineHeight: 1.65, marginBottom: '14px' }}>
-              <strong style={{ color: 'var(--text-primary)' }}>אנשים רגילים, לא סוחרים במשרה מלאה</strong> - שרוצים שהחיסכון שלהם יעשה משהו חוץ מלשבת בעו"ש, בלי לשבת כל היום מול מסכים ובלי לעזוב את מה שהם כבר עושים.
-            </p>
-            <div className="stat-callout" style={{ marginBottom: '20px' }}>
-              <div className="sc-num"><CountUp value={90} suffix="%" /></div>
-              <p>הסיבה האמיתית לכך שרוב האנשים לא מתחילים להשקיע, או נושרים אחרי כמה חודשים, היא לא חוסר ידע - זה <strong>הפן המנטלי</strong>. הפחד להפסיד, הקושי לקבל הפסד, וחוסר הסבלנות להישאר בתהליך. אבל בעיקר הבהלה מהתחום עצמו, וההרגשה של "צריך לדעת המון" ו"מה אני בכלל קשור לזה".</p>
-            </div>
-
-            <div style={{ fontSize: '13px', fontWeight: 700, color: 'var(--loss)', marginBottom: '8px' }}>למי זה פחות מתאים</div>
-            <div className="not-fit" style={{ marginBottom: '20px' }}>
-              <div>– מי שמחפש רווח מובטח או כסף מהיר (אין כאן קוד סודי שפיצחתי לבד, ואני לא ממציאה מחדש את הגלגל - יש שיטה שעובדת, לא קסם)</div>
-              <div>– מי שרוצה שמישהי אחרת תקבל עבורו את כל ההחלטות</div>
-              <div>– מי שמתכוון לסחור בכסף שהוא צריך למחיה, או בהלוואה</div>
-              <div>– מי שלא מבין שהפסדים הם חלק מהמסחר</div>
-            </div>
-
-            <div style={{ fontSize: '13px', fontWeight: 700, color: 'var(--profit)', marginBottom: '8px' }}>למי זה כן מתאים</div>
-            <div className="not-fit">
-              <div>– מי שרוצה תיק מסחר אמיתי ושקוף, כולל רווחים והפסדים</div>
-              <div>– מי שרוצה ליווי אישי ממני וקהילה תומכת לאורך הדרך</div>
-              <div>– מי שרוצה ללמוד גם את החלק הכי משמעותי - הפן המנטאלי</div>
-              <div>– מי שרוצה גישה למסחר תוך-יומי, סווינג והשקעות לטווח ארוך</div>
-            </div>
-          </div>
-        </details>
-      </Reveal>
-
-      <Reveal>
-        <WeekAtUs lastOpen={lastOpen} riskKept={riskKept} onAlerts={scrollToHeroNotify} />
-      </Reveal>
-
-      <Reveal>
-        <details className="section-collapse">
-          <summary>
-            <h2>איך מתחילים? השוואה מלאה בין שני המסלולים</h2>
-            <span className="collapse-chevron">▾</span>
-          </summary>
-          <div style={{ background: 'var(--bg-surface)', border: '1px solid var(--border-hairline-strong)', borderTop: 'none', borderRadius: '0 0 10px 10px', padding: '16px' }}>
-            <p style={{ fontSize: '13px', color: 'var(--text-tertiary)', marginBottom: '16px' }}>שני צעדים פשוטים - מתחילים בלי להוציא כלום, ומשדרגים כשנוח לכם.</p>
-            <div className="groups-compare">
-              <div className="group-card free">
-                <div className="gc-tag" style={{ background: 'var(--profit-bg)', color: 'var(--profit)' }}>צעד 1</div>
-                <h3>עדכונים בזמן אמת</h3>
-                <div className="gc-price">ללא עלות</div>
-                <div style={{ fontSize: '11px', color: 'var(--text-tertiary)', marginTop: '-10px', marginBottom: '14px' }}>בלי התחייבות, בלי לחץ</div>
-                <div className="gc-perks">
-                  <div><strong>התראה לנייד</strong> ברגע שאני פותחת עסקה חדשה בתיק (הפרטים עצמם - במנוי)</div>
-                  <div><strong>תזכורת לפני כל לייב</strong>, ועדכונים חשובים מהשוק - בלי רעש</div>
-                  <div><strong>מסלול הסוחר המלא</strong> - 10 תחנות קצרות, מהבסיס ועד ניהול סיכון</div>
-                  <div><strong>שיעורי בסיס פתוחים</strong> בספרייה - שאר השיעורים וההקלטות נפתחים במנוי</div>
-                  <div>הפעלה בלחיצה אחת - <strong>ללא התחייבות</strong> וללא עלות</div>
-                  <div>אפשר לשדרג ל"מדברים עסקאות" בכל שלב, <strong>בקצב האישי</strong></div>
-                </div>
-                <a className="gc-cta" href="#hero-notify" onClick={(e) => { e.preventDefault(); scrollToHeroNotify(); }}>הפעלה ללא עלות ↑</a>
-              </div>
-              <div className="group-card paid" id="step2-full-access" style={{ scrollMarginTop: '90px' }}>
-                <div className="gc-tag">צעד 2 · גישה מלאה</div>
-                <h3>מדברים עסקאות</h3>
-                <p style={{ fontSize: '12.5px', color: 'var(--text-secondary)', lineHeight: 1.55, marginBottom: '10px' }}>
-                  <strong style={{ color: 'var(--lavender)' }}>לומדים לסחור לצדי, בלי ידע מוקדם</strong>.
-                </p>
-                <div className="gc-price">₪400 לחודש <span style={{ color: 'var(--profit)', fontWeight: 600 }}>· חודש ראשון ב-₪1</span></div>
-                <div style={{ fontSize: '11px', color: 'var(--text-tertiary)', marginTop: '-10px', marginBottom: '14px' }}>מנוי חודשי · ללא התחייבות</div>
-                <div className="gc-perks">
-                  <div>כל מה שיש בעדכונים החינמיים - <strong>ועוד</strong>:</div>
-                  <div><strong>לייבים פעמיים בשבוע</strong> - מסחר תוך-יומי בזמן אמת, ולומדים תוך כדי</div>
-                  <div><strong>עסקאות סווינג</strong> שאני משתפת לאורך השבוע, ישר דרך האתר</div>
-                  <div><strong>ספריית השיעורים המלאה פתוחה</strong> - מתוך-יומי ועד השקעה לטווח ארוך</div>
-                  <div><strong>ליווי אישי</strong> - לצד קהילת סוחרים סגורה לדיון מעמיק</div>
-                  <div><strong>יומן מסחר שקוף</strong> - כולל עסקאות מפסידות</div>
-                  <div><strong>כלי תוכנית מסחר אישית</strong> - לבנות את השיטה שלך</div>
-                </div>
-                <Link className="gc-cta" href="/subscribe">לפרטים על מדברים עסקאות</Link>
-              </div>
-            </div>
-          </div>
-        </details>
-      </Reveal>
-
-      <Reveal>
         <div className="section-label" style={{ marginTop: '30px' }}><h2>שאלות שנשאלות הרבה</h2></div>
       </Reveal>
       <div className="faq-list">
-        <Reveal delay={0}>
-          <details className="faq-item" style={{ borderRightColor: 'var(--profit)' }}>
-            <summary>מי את בעצם, ומה עושים כאן?</summary>
-            <p>אני שירן, סוחרת פעילה 14 שנה. בניתי כאן קהילה שלומדת וסוחרת את השוק ביחד - בלי הבטחות עושר ובלי שיטות פלא, רק עבודה שיטתית וליווי אמיתי. כל אחד בחשבון שלו, רואה מה אני עושה בזמן אמת ומחליט בעצמו - כולל את ההפסדים, לא רק את ההצלחות. הכי פשוט להתחיל עם עדכונים בזמן אמת בחינם, ולהחליט משם אם רוצים להתקדם.</p>
-            <a href="#hero-notify" className="faq-cta" onClick={(e) => { e.preventDefault(); scrollToHeroNotify(); }}>🔔 הפעלת עדכונים בזמן אמת - ללא עלות ←</a>
-          </details>
-        </Reveal>
-        <Reveal delay={15}>
-          <details className="faq-item" style={{ borderRightColor: 'var(--orange)' }}>
-            <summary>איך הלייבים עובדים בפועל?</summary>
-            <p>פעמיים בשבוע, בזמנים קבועים שמתפרסמים מראש בעמוד הלייבים - אני סוחרת תוך-יומי בזמן אמת, ומלמדת תוך כדי. באמצע השבוע אני משתפת גם עסקאות סווינג שאני נכנסת אליהן, ישר דרך האתר - כך שגם בימים בלי לייב יש מה לעקוב אחריו.</p>
-          </details>
-        </Reveal>
-        <Reveal delay={30}>
-          <details className="faq-item" style={{ borderRightColor: 'var(--teal)' }}>
-            <summary>צריך ניסיון קודם בשוק ההון?</summary>
-            <p><strong>ממש לא</strong>. זה מתאים גם למי שמעולם לא סחר, וגם למי שכבר ניסה ולא הסתדר. מתחילים מהבסיס, ביחד.</p>
-          </details>
-        </Reveal>
-        <Reveal delay={60}>
-          <details className="faq-item" style={{ borderRightColor: 'var(--orange)' }}>
-            <summary>צריך קודם לעשות קורס יקר?</summary>
-            <p>לא. אפשר לשלם אלפי שקלים על קורס עם הבטחות ליאכטה, ועדיין לא לדעת אם התחום בכלל מתאים לך. הדרך הכי נכונה וזולה להבין את זה לעומק היא פשוט לנסות חודש שלם (₪1) ולראות מבפנים מה זה תיק השקעות, איך שוק ההון עובד בפועל, ומה השיטה - במקום לצבור תיאוריה על הנייר לפני שמעיזים.</p>
-          </details>
-        </Reveal>
-        <Reveal delay={120}>
-          <details className="faq-item" style={{ borderRightColor: 'var(--lavender)' }}>
-            <summary>כמה זמן ביום זה דורש?</summary>
-            <p>זה נבנה בדיוק בשביל אנשים עם עבודה וחיים - לא צריך לשבת שעות מול המסך. אפשר להסתפק בהשקעה של כמה דקות כל כמה ימים. מסחר תוך-יומי הוא אופציה, לא חובה.</p>
-          </details>
-        </Reveal>
-        <Reveal delay={180}>
-          <details className="faq-item" style={{ borderRightColor: 'var(--profit)' }}>
-            <summary>מה קורה אם אני רוצה לבטל?</summary>
-            <p>אפשר לבטל בכל רגע נתון, בלי קנס ובלי שאלות. החיוב החודשי חוזר בתאריך ההרשמה שלך - למשל, הרשמה ב-13 בחודש = חיוב בכל 13 בחודש. ביטול עד יום לפני מועד החיוב הבא (כולל אותו יום, כלומר עד ה-12 בדוגמה) מונע את החיוב הבא. אם החיוב כבר בוצע - זה תשלום מראש על חודש נוסף, וההצטרפות ממשיכה עד סופו.</p>
-          </details>
-        </Reveal>
-        <Reveal delay={240}>
-          <details className="faq-item" style={{ borderRightColor: 'var(--teal)' }}>
-            <summary>זה בטוח? יש סיכון להפסיד כסף?</summary>
-            <p>כן, יש סיכון - זה שוק ההון, לא פיקדון בבנק ולא עסקה עם תוצאה מובטחת, ומי שמבטיח לך אחרת - כדאי לברוח. המטרה שלי היא ללמד ניהול סיכון נכון, לא להבטיח רווחים.</p>
-          </details>
-        </Reveal>
-        <Reveal delay={300}>
-          <details className="faq-item" style={{ borderRightColor: 'var(--lavender)' }}>
-            <summary>כמה כסף צריך כדי להתחיל?</summary>
-            <p>ברוב המקרים שראינו, סכום התחלתי שסביר ועובד נמצא בטווח ₪10,000-15,000 - אבל זה משתנה מאדם לאדם. יש מי שמתחילים עם תיק מסחר גדול יותר, ויש מי שמתחילים עם תיק קטן מזה. ויש גם כאלה שמתחילים בכלל בלי תיק מסחר משלהם, וסוחרים דרך תיקים ממומנים (Funded Accounts).</p>
-          </details>
-        </Reveal>
+        <details className="faq-item">
+          <summary>למי זה מתאים?</summary>
+          <p>לאנשים רגילים - שכירים, הורים, עצמאיים, סטודנטים - שרוצים שהחיסכון יעשה משהו, בלי לשבת כל היום מול מסכים. גם בלי שום ניסיון, וגם למי שכבר ניסה ולא הסתדר. <strong>פחות מתאים</strong> למי שמחפש רווח מובטח או כסף מהיר, או מתכוון לסחור בכסף שהוא צריך למחיה.</p>
+        </details>
+        <details className="faq-item">
+          <summary>צריך ניסיון קודם בשוק ההון?</summary>
+          <p><strong>ממש לא</strong>. מסלול הסוחר מתחיל מהבסיס - מה זו מניה ואיך קוראים התראה - ועד העסקה הראשונה.</p>
+        </details>
+        <details className="faq-item">
+          <summary>כמה זמן ביום זה דורש?</summary>
+          <p>זה נבנה לאנשים עם עבודה וחיים. אפשר להסתפק בכמה דקות כל כמה ימים. מסחר תוך-יומי הוא אופציה, לא חובה.</p>
+        </details>
+        <details className="faq-item">
+          <summary>כמה כסף צריך כדי להתחיל?</summary>
+          <p>ברוב המקרים שראינו, סכום התחלתי סביר הוא ₪10,000-15,000 - אבל זה משתנה מאדם לאדם. יש גם מי שמתחילים בלי תיק משלהם, דרך תיקים ממומנים (Funded Accounts).</p>
+        </details>
+        <details className="faq-item">
+          <summary>זה בטוח? יש סיכון להפסיד כסף?</summary>
+          <p>כן, יש סיכון - זה שוק ההון, ומי שמבטיח אחרת כדאי לברוח ממנו. המטרה שלי היא ללמד ניהול סיכון נכון, לא להבטיח רווחים.</p>
+        </details>
+        <details className="faq-item">
+          <summary>ואם אני רוצה לבטל את המנוי?</summary>
+          <p>אפשר לבטל בכל רגע, בלי קנס ובלי שאלות. החיוב חוזר בתאריך ההרשמה, וביטול עד יום לפני מונע את החיוב הבא.</p>
+        </details>
       </div>
 
       <Reveal>
@@ -349,7 +254,7 @@ export default function HomePage() {
             <Link href="/subscribe" style={{ display: 'block', textAlign: 'center', textDecoration: 'none' }} className="sticky-cta-link">מדברים עסקאות - חודש ראשון ב-₪1 ←</Link>
           ) : (
             <button onClick={scrollToHeroNotify}>
-              הפעלת עדכונים בזמן אמת - ללא עלות
+              מסלול הסוחר + עדכונים - בחינם
             </button>
           )}
         </div>

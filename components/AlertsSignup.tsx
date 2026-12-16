@@ -12,7 +12,7 @@ import Link from 'next/link';
 import { trackFunnelEvent } from '@/lib/trackEvent';
 import { CHANNEL_URL } from '@/components/ChannelBar';
 import { captureSourceFromUrl, getJoinSource } from '@/lib/attribution';
-import { setPathLead } from '@/lib/course/progress';
+import { setPathLead, getPathLead } from '@/lib/course/progress';
 import { supabase } from '@/lib/supabase';
 import { hasActiveEntitlement } from '@/lib/entitlement';
 // 6.12: אותו רכיב גם בעמוד הבית (compact) - במקום הכפתור הישן שנעלם בתוך אינסטגרם/פייסבוק ובאייפון הציג
@@ -30,8 +30,8 @@ function urlBase64ToUint8Array(base64String: string) {
   return out;
 }
 
-const card: React.CSSProperties = { background: 'radial-gradient(120% 140% at 100% 0%, rgba(255,45,120,0.16), transparent 60%), var(--bg-surface)', border: '1px solid rgba(255,45,120,0.35)', borderRadius: 16, padding: 20, margin: '0 0 18px' };
-const input: React.CSSProperties = { width: '100%', padding: '12px 12px', borderRadius: 8, border: '1px solid var(--border-hairline-strong)', background: 'var(--bg-surface)', color: 'var(--text-primary)', fontSize: 16, fontFamily: 'var(--font-body)', marginBottom: 8 };
+const card: React.CSSProperties = { background: 'radial-gradient(120% 140% at 100% 0%, rgba(255,45,120,0.16), transparent 60%), var(--bg-surface)', border: '1px solid rgba(255,45,120,0.35)', borderRadius: 28, padding: 22, margin: '0 0 18px', boxShadow: '0 30px 60px -40px rgba(255,45,120,0.55)' };
+const input: React.CSSProperties = { width: '100%', padding: '13px 16px', borderRadius: 14, border: '1px solid var(--border-hairline-strong)', background: 'var(--bg-surface)', color: 'var(--text-primary)', fontSize: 16, fontFamily: 'var(--font-body)', marginBottom: 8 };
 const box: React.CSSProperties = { fontSize: 14.5, lineHeight: 1.75, background: 'var(--bg-surface)', border: '1px solid var(--border-hairline-strong)', borderRadius: 12, padding: '12px 14px' };
 
 const LS_KEY = 'sd_alerts_lead';
@@ -96,6 +96,7 @@ export default function AlertsSignup({ compact = false }: { compact?: boolean })
       if (saved?.phone) setPhone(saved.phone);
       if (saved?.name && saved?.phone) setDetailsSaved(true);
     } catch { /* אין גישה לאחסון - ממלאים שוב */ }
+    try { if (getPathLead()?.email) setEmailDone(true); } catch { /* */ }
     captureSourceFromUrl(); // ?src=wa2 וכו' - לדעת איזו הודעה הביאה את מי שהפעיל
     trackFunnelEvent(compact ? 'alerts_view_home' : 'alerts_view');
 
@@ -178,7 +179,7 @@ export default function AlertsSignup({ compact = false }: { compact?: boolean })
           body: JSON.stringify(payload),
         });
         if (!res.ok) throw new Error('save failed');
-        if (!member && !digits) {
+        if (!member && !digits && !getPathLead()?.email) {
           setAskAfter(true);
           setPathLead({ name: '', phone: '', at: new Date().toISOString() });
         }
@@ -224,18 +225,39 @@ export default function AlertsSignup({ compact = false }: { compact?: boolean })
     setBusy(false);
   }
 
+  // 16.12 (שירן: "שהלידים יהיו חייבים להשאיר מייל, ומסלול הסוחר יישלח למייל"): שם + מייל חובה, נייד רשות.
+  // המייל נכנס לעדכונים החינמיים (מייל פתיחה עם קישור אישי למסלול) ולמאנדיי; אם יש נייד - גם ליד רגיל במאנדיי
   async function signupEmail() {
     const e = email.trim();
+    const n = name.trim();
+    const digits = phone.replace(/\D/g, '');
+    if (!member && n.length < 2) { setEmailErr('איך קוראים לך?'); return; }
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(e)) { setEmailErr('צריך כתובת מייל תקינה'); return; }
+    if (digits && !/^05\d{8}$/.test(digits)) { setEmailErr('הנייד לא תקין (10 ספרות, מתחיל ב-05) - או להשאיר ריק'); return; }
     setEmailErr(''); setBusy(true);
     trackFunnelEvent('alerts_email_click');
     try {
-      const res = await fetch('/api/alerts/email', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email: e, name: name.trim() || undefined, source: getJoinSource() || (compact ? 'home' : 'alerts') }) });
+      const src = getJoinSource();
+      const res = await fetch('/api/alerts/email', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email: e, name: n || undefined, source: src || (compact ? 'home' : 'alerts') }) });
       const j = await res.json().catch(() => ({}));
       if (!res.ok) { setEmailErr(j.error || 'לא נשמר - כדאי לנסות שוב'); setBusy(false); return; }
-      trackFunnelEvent('alerts_email_signup');
-      setPathLead({ name: name.trim(), phone: phone.replace(/\D/g, ''), at: new Date().toISOString(), email: true });
+      if (digits) {
+        fetch('/api/lead', {
+          method: 'POST', credentials: 'include', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ name: n, phone: digits, email: e, source: compact ? 'מסלול הסוחר במייל - עמוד הבית' : 'מסלול הסוחר במייל - /alerts', refSrc: src }),
+        }).catch(() => {});
+        // אם ההתראות כבר פועלות במכשיר - לשייך את השם והנייד גם למינוי הפוש
+        navigator.serviceWorker?.getRegistration().then((reg) => reg?.pushManager.getSubscription()).then((sub) => {
+          if (!sub) return;
+          const k = sub.toJSON();
+          fetch('/api/push/subscribe', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ endpoint: k.endpoint, keys: k.keys, name: n, phone: digits }) }).catch(() => {});
+        }).catch(() => {});
+      }
+      saveLocal(n, digits);
+      trackFunnelEvent('alerts_email_signup', digits ? { phone: digits } : undefined);
+      setPathLead({ name: n, phone: digits, at: new Date().toISOString(), email: true });
       setEmailDone(true);
+      setAfterSaved(true);
     } catch { setEmailErr('לא נשמר - כדאי לנסות שוב'); }
     setBusy(false);
   }
@@ -278,26 +300,29 @@ export default function AlertsSignup({ compact = false }: { compact?: boolean })
   );
 
   const emailBox = (primary: boolean) => emailDone ? (
-    <div style={{ ...box, borderColor: 'var(--profit)' }}>
-      <b>✓ נרשמת. המייל הראשון כבר בדרך</b>
-      <div style={{ fontSize: 13.5, color: 'var(--text-secondary)', marginTop: 4 }}>עם העסקאות האחרונות שנסגרו. לא הגיע? כדאי להציץ בקידומי מכירות או בספאם.</div>
-      <Link href="/path" className="btn-primary" style={{ display: 'block', textAlign: 'center', marginTop: 10 }}>בינתיים - למסלול הסוחר</Link>
+    <div style={{ ...box, borderColor: 'var(--profit)', borderRadius: 18 }}>
+      <b style={{ fontSize: 16.5 }}>✓ המסלול בדרך למייל שלך</b>
+      <div style={{ fontSize: 13.5, color: 'var(--text-secondary)', marginTop: 4, lineHeight: 1.6 }}>ומעכשיו - מייל ממני כשאני נכנסת לעסקה, וכשהיא נסגרת. לא הגיע תוך דקה? כדאי להציץ בקידומי מכירות או בספאם.</div>
+      <Link href="/path/start" className="btn-primary" style={{ display: 'block', textAlign: 'center', marginTop: 12 }}>להתחיל את המסלול עכשיו ←</Link>
+      <a href={CHANNEL_URL} target="_blank" rel="noopener noreferrer" style={{ display: 'block', textAlign: 'center', marginTop: 10, padding: '11px', borderRadius: 999, border: '1px solid rgba(37,211,102,0.55)', color: '#25D366', fontWeight: 700, textDecoration: 'none' }}>להצטרף לערוץ הווטסאפ שלי</a>
     </div>
   ) : (
-    <div style={{ ...box, ...(primary ? { borderColor: 'rgba(255,45,120,0.55)' } : {}) }}>
-      <b style={{ fontSize: primary ? 16 : 14.5 }}>{primary ? 'הכי פשוט: עדכונים במייל ✉️' : 'או במייל, בלי להתקין כלום:'}</b>
-      {primary && <div style={{ fontSize: 13.5, color: 'var(--text-secondary)', margin: '2px 0 8px' }}>שדה אחד, ונגמר. עובד בכל טלפון.</div>}
-      <input style={{ ...input, marginTop: primary ? 0 : 8 }} type="email" placeholder="המייל שלך" value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" inputMode="email" dir="ltr" onKeyDown={(e) => { if (e.key === 'Enter') signupEmail(); }} />
-      <button type="button" className={primary ? 'btn-primary' : undefined} disabled={busy} onClick={signupEmail}
-        style={primary ? { width: '100%', fontSize: 17, padding: '14px' } : { width: '100%', padding: '11px', borderRadius: 10, border: '1px solid var(--border-hairline-strong)', background: 'transparent', color: 'var(--text-primary)', fontFamily: 'inherit', fontSize: 15, fontWeight: 700, cursor: 'pointer' }}>
-        {busy ? 'רגע…' : 'לקבל עדכונים במייל'}
+    <div style={member ? { ...box, borderRadius: 18 } : {}}>
+      <b style={{ fontSize: primary ? 17 : 15 }}>{member ? 'גם במייל, בלי להתקין כלום' : 'מסלול הסוחר שלי - ישר למייל ✉️'}</b>
+      {!member && <div style={{ fontSize: 13.5, color: 'var(--text-secondary)', margin: '4px 0 10px', lineHeight: 1.6 }}>10 תחנות קצרות, מהבסיס ועד העסקה הראשונה. ומייל ממני כשאני נכנסת לעסקה. בלי עלות.</div>}
+      {!member && <input style={input} placeholder="איך קוראים לך?" value={name} onChange={(e) => setName(e.target.value)} autoComplete="name" />}
+      <input style={input} type="email" placeholder="המייל שלך" value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" inputMode="email" dir="ltr" onKeyDown={(e) => { if (e.key === 'Enter') signupEmail(); }} />
+      {!member && <input style={input} placeholder="נייד (לא חובה)" value={phone} onChange={(e) => setPhone(e.target.value)} inputMode="tel" autoComplete="tel" dir="ltr" />}
+      <button type="button" className="btn-primary" disabled={busy} onClick={signupEmail} style={{ width: '100%', fontSize: 17, padding: '14px', marginTop: 2 }}>
+        {busy ? 'רגע…' : member ? 'לקבל עדכונים במייל' : 'לשלוח לי את המסלול ←'}
       </button>
       {emailErr && <div style={{ color: 'var(--loss)', fontSize: 13.5, marginTop: 6 }}>{emailErr}</div>}
-      <div style={{ fontSize: 12, color: 'var(--text-tertiary)', marginTop: 6 }}>בלי ספאם. הסרה בלחיצה אחת בכל מייל.</div>
+      <div style={{ fontSize: 12, color: 'var(--text-tertiary)', marginTop: 8, textAlign: 'center' }}>בלי ספאם. הסרה בלחיצה אחת בכל מייל.</div>
     </div>
   );
   // טלפון שבו ההתראות דורשות כמה צעדים (אייפון / בתוך אפליקציה / דפדפן לא נתמך / חסום) - המייל ראשון
-  const emailFirst = !member && (env === 'ios-install' || env === 'inapp' || env === 'unsupported' || env === 'denied');
+  // 16.12: לכל מי שאינו מנוי - קודם המייל (חובה), ורק אחריו התראה לנייד כתוספת
+  const emailFirst = !member;
 
   // באייפון/בתוך אפליקציה, ליד שעוד לא השאיר פרטים: קודם שם ונייד, אחר כך ההוראות
   // 13.12: בוטל - כל שלב לפני ההוראות מאבד אנשים. שם ונייד מבקשים רק אחרי שההתראות פועלות
@@ -317,8 +342,8 @@ export default function AlertsSignup({ compact = false }: { compact?: boolean })
     <>
       {!compact && (
         <div style={{ margin: '18px 0 20px' }}>
-          <h1 style={{ fontSize: 30, fontWeight: 800, margin: '0 0 8px', letterSpacing: '-0.5px', lineHeight: 1.25 }}>{member ? 'התראות ממני, ישר לטלפון 🔔' : 'עדכונים ממני, בחינם 🔔'}</h1>
-          <p style={{ color: 'var(--text-secondary)', fontSize: 15.5, lineHeight: 1.6, margin: 0 }}>{member ? 'בלי אפליקציה להוריד. חצי דקה, פעם אחת, וזה מוכן.' : 'כל עסקה שאני פותחת וסוגרת - ישר אליכם. במייל או כהתראה בטלפון.'}</p>
+          <h1 style={{ fontSize: 30, fontWeight: 800, margin: '0 0 8px', letterSpacing: '-0.5px', lineHeight: 1.25 }}>{member ? 'התראות ממני, ישר לטלפון 🔔' : 'לדעת כשאני נכנסת לעסקה 🔔'}</h1>
+          <p style={{ color: 'var(--text-secondary)', fontSize: 15.5, lineHeight: 1.6, margin: 0 }}>{member ? 'בלי אפליקציה להוריד. חצי דקה, פעם אחת, וזה מוכן.' : 'משאירים שם ומייל, ומקבלים מיד את מסלול הסוחר שלי - ועדכון בכל עסקה שאני פותחת וסוגרת. רוצים גם התראה לנייד? מפעילים בשלב הבא. בלי עלות.'}</p>
         </div>
       )}
 
@@ -326,10 +351,8 @@ export default function AlertsSignup({ compact = false }: { compact?: boolean })
         askAfter && !afterSaved ? (
           <div style={card}>
             <div style={{ fontSize: 19, fontWeight: 800, marginBottom: 6 }}>מעולה, ההתראות פועלות 🎉</div>
-            <p style={{ margin: '0 0 12px', fontSize: 15, color: 'var(--text-secondary)', lineHeight: 1.6 }}>רוצים שאכיר? שם ונייד, ואדע מי הצטרף (לא חובה):</p>
-            {detailsForm('שמירה', saveAfter)}
-            <button type="button" onClick={() => setAfterSaved(true)} style={{ width: '100%', marginTop: 8, background: 'transparent', border: 'none', color: 'var(--text-tertiary)', fontFamily: 'inherit', fontSize: 14, cursor: 'pointer' }}>דילוג</button>
-            {err && <div style={{ color: 'var(--loss)', fontSize: 13.5, marginTop: 8 }}>{err}</div>}
+            <p style={{ margin: '0 0 12px', fontSize: 15, color: 'var(--text-secondary)', lineHeight: 1.6 }}>עוד צעד אחד, ומסלול הסוחר נשלח אלייך למייל:</p>
+            {emailBox(true)}
           </div>
         ) : compact ? (
           <p style={{ fontSize: 14, color: 'var(--profit)', fontWeight: 700, textAlign: 'center', margin: '4px 0 12px' }}>✓ ההתראות שלך פעילות במכשיר הזה</p>
@@ -354,11 +377,11 @@ export default function AlertsSignup({ compact = false }: { compact?: boolean })
         )
       ) : (
         <div style={card}>
-          {compact && <div style={{ fontSize: 18, fontWeight: 800, marginBottom: 8 }}>{member ? 'התראות על כל עסקה, ישר לטלפון 🔔' : 'עדכונים ממני, בחינם 🔔'}</div>}
+          {compact && member && <div style={{ fontSize: 18, fontWeight: 800, marginBottom: 8 }}>התראות על כל עסקה, ישר לטלפון 🔔</div>}
           {/* באייפון/בתוך אפליקציה ההוראות הן הדבר הראשון שרואים (13.12) - מה מקבלים עובר למטה */}
-          {(env !== 'ios-install' && env !== 'inapp') || emailFirst ? value : null}
+          {member && env !== 'ios-install' && env !== 'inapp' ? value : null}
           {emailFirst && emailBox(true)}
-          {emailFirst && !emailDone && <div style={{ fontSize: 13.5, fontWeight: 700, margin: '14px 0 8px', color: 'var(--text-secondary)' }}>מעדיפים התראה בטלפון? 👇</div>}
+          {emailFirst && emailDone && env !== 'checking' && <div style={{ fontSize: 14.5, fontWeight: 800, margin: '18px 0 8px' }}>ורוצים גם התראה לנייד? (רשות)</div>}
 
           {env === 'checking' && <div style={{ fontSize: 14, color: 'var(--text-tertiary)' }}>רגע…</div>}
 
@@ -369,7 +392,7 @@ export default function AlertsSignup({ compact = false }: { compact?: boolean })
             </>
           )}
 
-          {env === 'inapp' && !needDetailsFirst && (
+          {(!emailFirst || emailDone) && env === 'inapp' && !needDetailsFirst && (
             <div style={box}>
               <b>נשאר צעד אחד: לפתוח את העמוד בדפדפן הרגיל.</b>
               <div style={{ marginTop: 4, fontSize: 13.5, color: 'var(--text-secondary)' }}>בתוך ווטסאפ, אינסטגרם או פייסבוק הטלפון לא מאפשר התראות.</div>
@@ -383,14 +406,14 @@ export default function AlertsSignup({ compact = false }: { compact?: boolean })
             </div>
           )}
 
-          {env === 'ios-install' && !compact && !iosChrome && (
+          {(!emailFirst || emailDone) && env === 'ios-install' && !compact && !iosChrome && (
             <div aria-hidden style={{ position: 'fixed', left: '50%', bottom: 'calc(env(safe-area-inset-bottom, 0px) + 10px)', transform: 'translateX(-50%)', zIndex: 60, background: '#0A84FF', color: '#fff', fontWeight: 800, fontSize: 14.5, borderRadius: 999, padding: '9px 16px', boxShadow: '0 4px 16px rgba(0,0,0,0.35)', animation: 'sd-bounce 1.4s ease-in-out infinite', whiteSpace: 'nowrap' }}>
               כפתור השיתוף נמצא כאן למטה ⬇
               <style>{'@keyframes sd-bounce{0%,100%{transform:translate(-50%,0)}50%{transform:translate(-50%,6px)}}@media (prefers-reduced-motion: reduce){[style*="sd-bounce"]{animation:none!important}}'}</style>
             </div>
           )}
 
-          {env === 'ios-install' && !needDetailsFirst && (
+          {(!emailFirst || emailDone) && env === 'ios-install' && !needDetailsFirst && (
             <div style={box}>
               <b>באייפון אפל מאפשרת התראות רק ממסך הבית. עושים את זה פעם אחת:</b>
               <div style={{ display: 'grid', gap: 10, marginTop: 10 }}>
@@ -412,7 +435,7 @@ export default function AlertsSignup({ compact = false }: { compact?: boolean })
             </div>
           )}
 
-          {env === 'denied' && (
+          {(!emailFirst || emailDone) && env === 'denied' && (
             <div style={box}>
               <b>ההתראות חסומות בדפדפן הזה.</b>
               <div style={{ marginTop: 6 }}>
@@ -423,19 +446,19 @@ export default function AlertsSignup({ compact = false }: { compact?: boolean })
             </div>
           )}
 
-          {env === 'unsupported' && (
+          {(!emailFirst || emailDone) && env === 'unsupported' && (
             <div style={box}>הדפדפן הזה לא תומך בהתראות. באנדרואיד ובמחשב - פותחים את האתר בכרום. באייפון - בספארי, ואז &quot;הוספה למסך הבית&quot;.</div>
           )}
 
-          {env === 'ok' && (
+          {(!emailFirst || emailDone) && env === 'ok' && (
             <>
               <button type="button" className="btn-primary" disabled={busy} onClick={enable} style={{ width: '100%', fontSize: 17, padding: '14px' }}>{busy ? 'רגע…' : 'להפעיל התראות'}</button>
               <div style={{ fontSize: 12.5, color: 'var(--text-tertiary)', marginTop: 8, textAlign: 'center' }}>אחרי הלחיצה הטלפון ישאל אם לאפשר התראות - לוחצים &quot;אישור&quot;. אפשר לבטל בכל רגע.</div>
             </>
           )}
           {err && <div style={{ color: 'var(--loss)', fontSize: 13.5, marginTop: 8 }}>{err}</div>}
-          {(env === 'ios-install' || env === 'inapp') && !emailFirst && <div style={{ marginTop: 14 }}>{value}</div>}
-          {env === 'ok' && !member && <div style={{ marginTop: 14 }}>{emailBox(false)}</div>}
+          {(env === 'ios-install' || env === 'inapp') && member && <div style={{ marginTop: 14 }}>{value}</div>}
+          {env === 'ok' && member && false && <div style={{ marginTop: 14 }}>{emailBox(false)}</div>}
         </div>
       )}
 

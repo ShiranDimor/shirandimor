@@ -143,16 +143,26 @@ export async function freeEmailWelcome(email: string, token: string, name?: stri
     return `<span dir="ltr">${pct >= 0 ? '✅' : '🔻'} ${esc(t.symbol)} ${pct >= 0 ? '+' : ''}${pct.toFixed(1)}%</span>`;
   });
   const hi = name ? `היי ${esc(name.split(/\s+/)[0])}, ` : '';
-  return sendOne(email, 'נרשמת לעדכונים ממני ✓', freeAlertHtml({
+  // 16.12: המסלול הוא מה שהבטחנו בטופס - הוא בראש המייל, עם קישור אישי (k) שפותח את כל 10 התחנות בכל מכשיר
+  const pathUrl = `${SITE}/path/start?src=free_email&k=${encodeURIComponent(token)}`;
+  return sendOne(email, 'מסלול הסוחר שלך מחכה ✓', freeAlertHtml({
     token,
-    title: `${hi}נרשמת לעדכונים ✓`,
+    showOffer: false,
+    title: `${hi}מסלול הסוחר שלך פתוח ✓`,
     lines: [
-      'מעכשיו, בכל פעם שאני פותחת עסקה חדשה בתיק - תקבלו כאן מייל.',
-      'וכשעסקה נסגרת - הסימבול והתוצאה. ברווח וגם בהפסד, בלי לייפות.',
+      '10 תחנות קצרות, מהבסיס ועד העסקה הראשונה. כל תחנה כמה דקות, ואפשר לעצור ולהמשיך מתי שנוח.',
+      `<a href="${pathUrl}" style="display:inline-block;background:#E0186A;color:#fff;text-decoration:none;font-weight:700;font-size:16px;padding:13px 26px;border-radius:999px;">להתחיל את המסלול ←</a>`,
+      'ומעכשיו, בכל פעם שאני פותחת עסקה חדשה בתיק - תקבלו כאן מייל. וכשעסקה נסגרת - הסימבול והתוצאה, ברווח וגם בהפסד, בלי לייפות.',
       ...(rows.length ? [`<b>העסקאות האחרונות שנסגרו:</b><br>${rows.join('<br>')}`] : []),
-      `בינתיים, כל <a href="${SITE}/path?src=free_email" style="color:#E0186A;font-weight:700;">מסלול הסוחר</a> פתוח בשבילך - 10 תחנות קצרות.`,
     ],
-  }), 'נרשמת לעדכונים החינמיים. בכל עסקה חדשה ובכל סגירה - מייל ממני.');
+  }), `מסלול הסוחר שלך: ${pathUrl}\nומעכשיו - מייל בכל עסקה חדשה ובכל סגירה.`);
+}
+
+// קישור אישי מהמייל (k) - בודק שהטוקן שייך לנרשם/ת פעיל/ה, כדי לפתוח את המסלול גם במכשיר אחר
+export async function verifyFreeEmailToken(k: string) {
+  if (!k || k.length > 80) return null;
+  const { data } = await supabaseAdmin.from('free_alert_emails').select('name').eq('token', k).is('unsubscribed_at', null).maybeSingle();
+  return data ? { name: (data as { name: string | null }).name || '' } : null;
 }
 
 export async function signupFreeEmail(emailRaw: string, name: string | undefined, source: string | undefined) {

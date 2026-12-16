@@ -12,6 +12,8 @@ import { CHANNEL_URL } from '@/components/ChannelBar';
 
 const todayIL = () => new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Jerusalem' });
 const ALERTS = 'https://www.shirandimor.com/alerts?src=channel';
+// שירן 16.12: "תמיד תרשום גם מה לרשום בשורה למטה" - הכיתוב לסטטוס (בכיתוב לינק לחיץ, בתמונה לא)
+const STATUS_CAPTION = `העדכון המלא כבר בערוץ 👆\nרוצים לדעת כשאני נכנסת לעסקה? 👇\nshirandimor.com/alerts`;
 
 // עדכון הבוקר נכתב גם לאתר - בערוץ אין תגובות והקבוצה נסגרה, אז מנקים את מה שלא מתאים
 function forChannel(title: string, content: string) {
@@ -157,7 +159,10 @@ export default function ChannelPage() {
         <div style={card}>
           <div style={{ fontSize: 17, fontWeight: 800 }}>2. סטטוס בערוץ</div>
           <div style={{ fontSize: 13.5, color: ceo.textSecondary, marginTop: 4, lineHeight: 1.7 }}>אחרי שהעדכון עלה: מורידים את התמונה (התמונה שלך + כותרת היום), ובערוץ לוחצים על סמל הסטטוס למעלה ← מעלים את התמונה.</div>
-          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: 10 }}>
+          <div style={{ fontSize: 13.5, fontWeight: 700, marginTop: 10 }}>מה לכתוב בשורה למטה (הכיתוב) - הלינק בכיתוב לחיץ:</div>
+          <div style={pre}>{STATUS_CAPTION}</div>
+          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: 4 }}>
+            <button onClick={() => copy(STATUS_CAPTION)} style={btn('transparent', ceo.accent, )}>📋 להעתיק את הכיתוב</button>
             <button disabled={!digest} onClick={downloadStatus} style={btn(ceo.accent, '#fff')}>⬇️ להוריד תמונת סטטוס להיום</button>
           </div>
         </div>

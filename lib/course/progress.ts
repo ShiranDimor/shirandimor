@@ -53,6 +53,14 @@ export async function loadAccess(): Promise<Access> {
     }
   }
   // לא מנוי - המסלול החינמי
+  // 16.12: קישור אישי מהמייל (?k=) - פותח את כל המסלול גם במכשיר שבו לא נרשמו
+  try {
+    const k = typeof window !== 'undefined' ? new URLSearchParams(window.location.search).get('k') : null;
+    if (k && !getPathLead()?.email) {
+      const r = await fetch(`/api/alerts/verify?k=${encodeURIComponent(k)}`).then((x) => x.json()).catch(() => null);
+      if (r?.ok) setPathLead({ name: r.name || '', phone: '', at: new Date().toISOString(), email: true });
+    }
+  } catch { /* ממשיכים כרגיל */ }
   const lead = getPathLead();
   const push = lead ? (lead.email || await hasPushSubscription()) : false;
   const tier: Tier = !lead ? 'none' : push ? 'push' : 'lead';

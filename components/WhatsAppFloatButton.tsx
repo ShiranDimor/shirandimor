@@ -14,6 +14,8 @@ export default function WhatsAppFloatButton() {
   if (pathname?.startsWith('/admin')) return null;
   // עמוד ההתראות (13.12): מסך אחד עם מטרה אחת - בלי כפתורים צפים שמסתירים את הוראות ההפעלה
   if (pathname?.startsWith('/alerts') || pathname?.startsWith('/subscribe')) return null;
+  // 16.12 (עיצוב 2026): בעמוד הבית ובמסלול - כפתור צף אחד בלבד (דור, שמפנה לווטסאפ כשצריך), פחות עומס על המסך
+  if (pathname === '/' || pathname?.startsWith('/path')) return null;
 
   return (
     <a href="https://wa.me/972529115377" target="_blank" rel="noopener noreferrer" className="wa-float-btn">
