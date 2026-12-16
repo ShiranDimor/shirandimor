@@ -104,6 +104,8 @@ export default function ChannelPage() {
     ...(digest ? [{ key: 'digest', label: `עדכון הבוקר · ${new Date().toLocaleDateString('he-IL', { timeZone: 'Asia/Jerusalem', day: 'numeric', month: 'numeric' })}`, title: digest.title, sub: 'כל הסיכום - בעדכון האחרון בערוץ', caption: STATUS_CAPTION }] : []),
     ...(lastClosed ? [{ key: 'trade', label: 'מהתיק שלי השבוע', title: `${lastClosed.symbol} נסגרה ${lastClosed.pct >= 0 ? 'ברווח' : 'בהפסד'} של ${Math.abs(lastClosed.pct).toFixed(1)}%`, sub: lastClosed.pct >= 0 ? 'כל העסקאות - גם ההפסדים - באתר' : 'הסטופ עשה את העבודה. כל העסקאות באתר', caption: `כל העסקאות שלי, גם ההפסדים 👇\nshirandimor.com/portfolio\n\nזו לא המלצה להשקעה` }] : []),
     ...(live ? [{ key: 'live', label: 'מפגש פתוח לכולם', title: live.title.replace(/^מפגש פתוח לכולם\s*-\s*/, '').replace(/\s*\(\d{1,2}\.\d{1,2}\.\d{4}\)\s*$/, ''), sub: `${liveWhen} · בחינם`, caption: `מפגש פתוח לכולם, בחינם 🎯\nנרשמים ומוסיפים ליומן 👇\nshirandimor.com/lives` }] : []),
+    // 16.12: תמיד גם סטורי אחד שמוביל לאתר (מסלול הסוחר בחינם) - כדי שיהיו 3-4 ביום ושכל יום יהיה צעד אחד לאתר
+    { key: 'path', label: 'בחינם באתר', title: 'מסלול הסוחר שלי: 10 תחנות קצרות, מאפס ועד העסקה הראשונה', sub: 'שם ומייל - והמסלול אצלכם', caption: `מסלול הסוחר שלי, בחינם 🎁\nשם ומייל - והמסלול נשלח אליכם 👇\nshirandimor.com/path` },
     { key: 'tip', label: 'משפט לדרך', title: tip, sub: 'שירן דימור · מסחר אחראי', caption: `מכירים מישהו שזה יכול לעניין? מעבירים לו את הערוץ 👇\n${CHANNEL_URL}` },
   ];
 
