@@ -31,7 +31,7 @@ function message(m: M): string {
   const list = st.map((x, i) => (st.length > 1 ? `${i + 1}. ` : '') + x).join('\n\n');
   const video = 'צירפתי סרטון קצר (דקה) שמראה מה מחכה לך באתר.';
   // שירן 15.12: הקבוצה נסגרה - בהודעת הפתיחה לינק לערוץ (לינק בלבד, שירן שולחת בעצמה)
-  const channel = m.stage === 'nudge' ? '' : '\n\nויש לי גם ערוץ ווטסאפ לעדכונים מהשוק, שווה להצטרף:\nhttps://whatsapp.com/channel/0029Vb9nCc7FSAt9uD2RZN21';
+  const channel = m.stage === 'nudge' ? '' : '\n\nויש לי גם ערוץ ווטסאפ לעדכונים מהשוק, שווה להצטרף (ובערוץ ללחוץ על הפעמון 🔔, אחרת העדכונים מגיעים בשקט):\nhttps://whatsapp.com/channel/0029Vb9nCc7FSAt9uD2RZN21';
   if (m.stage === 'nudge') {
     const missing = !m.loggedIn && !m.onPush ? 'יצא לך להיכנס לאתר ולהפעיל התראות' : !m.loggedIn ? 'יצא לך להיכנס לאתר' : 'הפעלת התראות';
     return `${hi}\nראיתי שעוד לא ${missing}, וחבל - ככה העסקאות והעדכונים לא מגיעים אליך בזמן אמת.\n\nזה לוקח דקה:\n\n${list}\n\n${video}\n\n*נתקעת במשהו?* פשוט לכתוב לי כאן ואעזור.`;

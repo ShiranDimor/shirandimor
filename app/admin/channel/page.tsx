@@ -13,6 +13,8 @@ import { CHANNEL_URL } from '@/components/ChannelBar';
 const todayIL = () => new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Jerusalem' });
 const ALERTS = 'https://www.shirandimor.com/alerts?src=channel';
 // שירן 16.12: "תמיד תרשום גם מה לרשום בשורה למטה" - הכיתוב לסטטוס (בכיתוב לינק לחיץ, בתמונה לא)
+const BELL_LINE = '🔔 ההתראות בערוץ כבויות כברירת מחדל - לוחצים על הפעמון למעלה בערוץ, ככה כל עדכון מגיע.';
+// 16.12 (שירן): בערוץ ההתראות כבויות כברירת מחדל - בכל סטורי ובכל פרסום מזכירים להדליק את הפעמון
 const STATUS_CAPTION = `העדכון המלא כבר בערוץ 👆\nרוצים לדעת כשאני נכנסת לעסקה? 👇\nshirandimor.com/alerts`;
 
 // עדכון הבוקר נכתב גם לאתר - בערוץ אין תגובות והקבוצה נסגרה, אז מנקים את מה שלא מתאים
@@ -25,7 +27,7 @@ function forChannel(title: string, content: string) {
     .join('\n')
     .replace(/\n{3,}/g, '\n\n')
     .trim();
-  return `*${title}*\n\n${body}\n\n🔔 לא לשכוח ללחוץ על הפעמון בערוץ. ומי שעוד לא הפעיל התראות באתר:\n${ALERTS}\n\nמכירים מישהו שזה יכול לעניין? מעבירים לו את הלינק לערוץ 👇\n${CHANNEL_URL}`;
+  return `*${title}*\n\n${body}\n\n🔔 ההתראות בערוץ כבויות כברירת מחדל - לוחצים על הפעמון למעלה בערוץ, ככה כל עדכון מגיע.\n\nומי שעוד לא הפעיל התראות באתר:\n${ALERTS}\n\nמכירים מישהו שזה יכול לעניין? מעבירים לו את הלינק לערוץ 👇\n${CHANNEL_URL}`;
 }
 
 type Live = { title: string; scheduled_at: string };
@@ -107,7 +109,9 @@ export default function ChannelPage() {
     // 16.12: תמיד גם סטורי אחד שמוביל לאתר (מסלול הסוחר בחינם) - כדי שיהיו 3-4 ביום ושכל יום יהיה צעד אחד לאתר
     { key: 'path', label: 'בחינם באתר', title: 'מסלול הסוחר שלי: 10 תחנות קצרות, מאפס ועד העסקה הראשונה', sub: 'שם ומייל - והמסלול אצלכם', caption: `מסלול הסוחר שלי, בחינם 🎁\nשם ומייל - והמסלול נשלח אליכם 👇\nshirandimor.com/path` },
     { key: 'tip', label: 'משפט לדרך', title: tip, sub: 'שירן דימור · מסחר אחראי', caption: `מכירים מישהו שזה יכול לעניין? מעבירים לו את הערוץ 👇\n${CHANNEL_URL}` },
-  ];
+    // סטורי נפרד שכולו "להדליק את הפעמון" - בימים א', ג', ה' (כדי שכל מי שהצטרף לאחרונה יראה)
+    ...([0, 2, 4].includes(new Date().getDay()) ? [{ key: 'bell', label: 'רגע לפני שממשיכים', title: 'בערוץ ההתראות כבויות. לחיצה על הפעמון למעלה - וכל עדכון מגיע', sub: 'לוקח שנייה', caption: `🔔 לוחצים על הפעמון בראש הערוץ\nככה לא מפספסים עסקה, לייב או עדכון` }] : []),
+  ].map((st) => (st.key === 'bell' || st.caption.includes('הפעמון') ? st : { ...st, caption: `${st.caption}\n\n${BELL_LINE}` }));
 
   async function drawStory(st: Story) {
     const c = document.createElement('canvas'); c.width = 1080; c.height = 1920;
@@ -149,10 +153,10 @@ export default function ChannelPage() {
         const day = dt.toLocaleDateString('he-IL', { timeZone: 'Asia/Jerusalem', weekday: 'long', day: 'numeric', month: 'numeric' });
         const hr = dt.toLocaleTimeString('he-IL', { timeZone: 'Asia/Jerusalem', hour: '2-digit', minute: '2-digit' });
         const t = live.title.replace(/\s*\(\d{1,2}\.\d{1,2}\.\d{4}\)\s*$/, '');
-        return `📺 ${day} ב-${hr}: ${t}\n\nבחינם, גם בלי מנוי. נכנסים מהאתר ומוסיפים ליומן:\nhttps://www.shirandimor.com/lives`;
+        return `📺 ${day} ב-${hr}: ${t}\n\nבחינם, גם בלי מנוי. נכנסים מהאתר ומוסיפים ליומן:\nhttps://www.shirandimor.com/lives\n\n${BELL_LINE}`;
       })()
     : null;
-  const tradeLine = `🔔 נכנסתי עכשיו לעסקה חדשה.\nהמנויים כבר רואים באתר את המניה, הכניסה והסטופ.\n\nרוצים לדעת ברגע שזה קורה? התראה לנייד, בלי עלות:\n${ALERTS}`;
+  const tradeLine = `🔔 נכנסתי עכשיו לעסקה חדשה.\nהמנויים כבר רואים באתר את המניה, הכניסה והסטופ.\n\nרוצים לדעת ברגע שזה קורה? התראה לנייד, בלי עלות:\n${ALERTS}\n\n${BELL_LINE}`;
 
   const card: React.CSSProperties = { background: ceo.surface, border: `1px solid ${ceo.border}`, borderRadius: 14, padding: 16, marginBottom: 14 };
   const pre: React.CSSProperties = { whiteSpace: 'pre-wrap', fontFamily: 'inherit', fontSize: 14.5, lineHeight: 1.7, background: ceo.borderSoft, borderRadius: 10, padding: 14, margin: '10px 0', maxHeight: 420, overflowY: 'auto' };

@@ -155,7 +155,7 @@ export async function freeEmailWelcome(email: string, token: string, name?: stri
       'ומעכשיו, בכל פעם שאני פותחת עסקה חדשה בתיק - תקבלו כאן מייל. וכשעסקה נסגרת - הסימבול והתוצאה, ברווח וגם בהפסד, בלי לייפות.',
       ...(rows.length ? [`<b>העסקאות האחרונות שנסגרו:</b><br>${rows.join('<br>')}`] : []),
       // 16.12: הזמנה לערוץ (לינק בלבד) - שם עדכונים קצרים מהשוק ותזכורות ללייבים הפתוחים
-      `ויש לי גם ערוץ ווטסאפ עם עדכונים קצרים מהשוק: <a href="https://whatsapp.com/channel/0029Vb9nCc7FSAt9uD2RZN21" style="color:#E0186A;font-weight:700;">להצטרפות לערוץ</a>`,
+      `ויש לי גם ערוץ ווטסאפ עם עדכונים קצרים מהשוק: <a href="https://whatsapp.com/channel/0029Vb9nCc7FSAt9uD2RZN21" style="color:#E0186A;font-weight:700;">להצטרפות לערוץ</a> (ובערוץ לוחצים על הפעמון 🔔 - ההתראות שם כבויות כברירת מחדל)`,
     ],
   }), `מסלול הסוחר שלך: ${pathUrl}\nומעכשיו - מייל בכל עסקה חדשה ובכל סגירה.\nהערוץ שלי בווטסאפ: https://whatsapp.com/channel/0029Vb9nCc7FSAt9uD2RZN21`);
 }
