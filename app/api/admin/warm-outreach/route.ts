@@ -20,7 +20,9 @@ export async function GET(request: Request) {
     return NextResponse.json(await listWarm());
   } catch (e) {
     console.error('warm-outreach list failed', e);
-    return NextResponse.json({ error: 'לא הצלחנו לקרוא את הרשימה ממאנדיי - כדאי לנסות שוב בעוד רגע' }, { status: 502 });
+    // 16.12: מכסת ה-API היומית של מאנדיי - להגיד את זה במפורש, לא "לנסות שוב בעוד רגע"
+    const limit = /DAILY_LIMIT|daily limit/i.test(String(e instanceof Error ? e.message : e));
+    return NextResponse.json({ error: limit ? 'מאנדיי הגיע למכסת השימוש היומית ולא מאפשר לקרוא את הרשימה עד הלילה (בסביבות 02:00). לידים חדשים לא הולכים לאיבוד - הם נשמרים באתר ועולים לבד כשהמכסה מתחדשת' : 'לא הצלחנו לקרוא את הרשימה ממאנדיי - כדאי לנסות שוב בעוד רגע' }, { status: 502 });
   }
 }
 
