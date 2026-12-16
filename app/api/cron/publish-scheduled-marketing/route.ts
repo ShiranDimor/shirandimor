@@ -20,7 +20,7 @@ export async function GET(request: Request) {
   const startedAt = Date.now();
   const { data: due, error } = await supabaseAdmin
     .from('marketing_posts')
-    .select('id, publish_attempts, content_type, video_source_url, video_checked_at')
+    .select('id, publish_attempts, content_type, video_source_url, video_checked_at, video_url')
     .eq('status', 'scheduled')
     .not('scheduled_at', 'is', null)
     .lte('scheduled_at', new Date().toISOString())
@@ -33,8 +33,17 @@ export async function GET(request: Request) {
     return NextResponse.json({ error: 'שגיאה באיתור פוסטים מתוזמנים' }, { status: 500 });
   }
 
+  // מתג עצירה לסרטונים (שירן 16.12: "אל תעלה כלום שהוא סרטון" עד פתרון לקיטועים): admin_kv 'video-publish-paused'='1'
+  const { data: vp } = await supabaseAdmin.from('admin_kv').select('value').eq('key', 'video-publish-paused').maybeSingle();
+  const videoPaused = vp?.value === '1';
+
   const published = [];
   for (const row of due || []) {
+    if (videoPaused && (row.content_type === 'reel' || row.video_url)) {
+      await supabaseAdmin.from('marketing_posts').update({ status: 'approved', publish_error: 'הושהה: העלאת סרטונים עצורה עד פתרון הקיטועים (16.12)', updated_at: new Date().toISOString() }).eq('id', row.id);
+      published.push({ id: row.id, allDone: false, error: 'paused: video publishing stopped' });
+      continue;
+    }
     if (Date.now() - startedAt > 40_000) break; // השאר לסבב הבא
     // שער חובה לרילסים (שירן 6.12: "כל הסרטונים עולים מקוטעים בשניות הראשונות"): רילס עם סרטון עולה רק אם
     // עבר את בדיקת הפתיחה והחלקות (video_checked_at, ר' scripts/reels/check.py). אחרת - חוזר לטיוטה עם הסבר,
