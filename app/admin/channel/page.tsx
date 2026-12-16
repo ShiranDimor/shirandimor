@@ -23,7 +23,7 @@ function forChannel(title: string, content: string) {
     .join('\n')
     .replace(/\n{3,}/g, '\n\n')
     .trim();
-  return `*${title}*\n\n${body}\n\nרוצים לדעת כשאני נכנסת לעסקה? מפעילים התראה לנייד באתר, בלי עלות 👇\n${ALERTS}`;
+  return `*${title}*\n\n${body}\n\n🔔 לא לשכוח ללחוץ על הפעמון בערוץ. ומי שעוד לא הפעיל התראות באתר:\n${ALERTS}\n\nמכירים מישהו שזה יכול לעניין? מעבירים לו את הלינק לערוץ 👇\n${CHANNEL_URL}`;
 }
 
 type Live = { title: string; scheduled_at: string };
@@ -80,7 +80,13 @@ export default function ChannelPage() {
   return (
     <CeoShell title="מה מפרסמים היום בערוץ">
       <div style={{ maxWidth: 760 }}>
-        <p style={{ color: ceo.textSecondary, margin: '0 0 14px', lineHeight: 1.6 }}>מעתיקים, פותחים את הערוץ, מדביקים ומפרסמים. שום דבר לא נשלח מכאן אוטומטית.</p>
+        <div style={{ ...card, background: ceo.accentSoft, lineHeight: 1.8, fontSize: 14.5 }}>
+          <b>איך מפרסמים (ווטסאפ לא מאפשר להכניס טקסט לערוץ אוטומטית):</b><br />
+          1. לוחצים &quot;📋 להעתיק את הנוסח&quot;<br />
+          2. פותחים את ווטסאפ (במחשב או בנייד) ← הערוץ &quot;שירן דימור - מדברים עסקאות&quot;<br />
+          3. לוחצים בשורה &quot;הקלדת עדכון&quot; ← הדבקה (Ctrl+V) ← שליחה<br />
+          4. חוזרים לכאן ולוחצים &quot;✓ פרסמתי&quot;
+        </div>
 
         <div style={card}>
           <div style={{ display: 'flex', justifyContent: 'space-between', gap: 10, flexWrap: 'wrap', alignItems: 'baseline' }}>
@@ -93,8 +99,7 @@ export default function ChannelPage() {
             <>
               <div style={pre}>{forChannel(digest.title, digest.content)}</div>
               <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-                <button onClick={() => copy(forChannel(digest.title, digest.content))} style={btn(ceo.accent, '#fff')}>📋 להעתיק</button>
-                <a href={CHANNEL_URL} target="_blank" rel="noopener noreferrer" style={btn('#25D366', '#0B2E17')}>לפתוח את הערוץ</a>
+                <button onClick={() => copy(forChannel(digest.title, digest.content))} style={btn(ceo.accent, '#fff')}>📋 להעתיק את הנוסח</button>
                 <button onClick={markDone} style={btn('transparent', done ? ceo.textTertiary : ceo.success)}>{done ? 'לבטל סימון' : '✓ פרסמתי'}</button>
               </div>
             </>
