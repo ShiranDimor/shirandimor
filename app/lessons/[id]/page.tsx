@@ -232,6 +232,21 @@ export default function LessonDetailPage() {
           {lesson.description && (
             <p style={{ fontSize: '14px', color: 'var(--text-secondary)', lineHeight: 1.7, marginTop: '20px' }}>{lesson.description}</p>
           )}
+
+          {/* הצעד הבא אחרי שיעור פתוח, למי שעוד לא מנוי (מבקר או ליד): עד עכשיו השיעור החינמי הכי נצפה
+              ("אז איך תכלס מתחילים לסחור?") נגמר בלי שום המשך. from=lesson_free נרשם ב-page_views.came_from */}
+          {!lesson.locked && viewerTier !== 'subscriber' && (
+            <div className="lock-banner" style={{ marginTop: '22px' }}>
+              <div className="lb-icon">📈</div>
+              <div className="lb-text">
+                <p className="lb-title">רוצים לראות את זה קורה בזמן אמת?</p>
+                <p className="lb-sub">בחודש הראשון ב&quot;מדברים עסקאות&quot; ב-₪1: כל עסקה שלי עם כניסה, סטופ ויעד, לייבים של מסחר חי וכל השיעורים בספרייה.</p>
+              </div>
+              <div className="lb-cta-row">
+                <Link href="/subscribe?from=lesson_free" className="lb-cta">לחודש הראשון ב-₪1 ←</Link>
+              </div>
+            </div>
+          )}
         </>
       )}
 
