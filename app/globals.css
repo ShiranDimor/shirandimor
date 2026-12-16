@@ -2539,8 +2539,13 @@ html.a11y-underline-links a { text-decoration: underline !important; }
 .a11y-float-btn { width: 40px !important; height: 40px !important; font-size: 18px !important; opacity: .85; }
 
 /* 2026 (16.12): פינות עגולות ורכות יותר בכל הכרטיסים באתר, צל עדין במקום מסגרת חדה */
-.trade-card, .lesson-card, .lesson-folder-tile, .price-card, .group-card, .faq-item, .link-card, .equity-card, .tp-question-card, .tpc-card, .mt-card, .ref-card, .about-feature, .quote-block, .section-collapse summary { border-radius: 20px !important; }
+.trade-card, .lesson-card, .lesson-folder-tile, .price-card, .group-card, .faq-item, .link-card, .equity-card, .tp-question-card, .tpc-card, .mt-card, .ref-card, .about-feature, .section-collapse summary { border-radius: 20px !important; }
 .trade-card, .lesson-card, .lesson-folder-tile, .price-card, .group-card, .equity-card, .link-card { box-shadow: 0 20px 40px -30px rgba(0,0,0,0.7); }
 .faq-item { border-right-width: 1px !important; border-color: var(--border-hairline) !important; background: rgba(255,255,255,0.025); }
 .faq-item summary { padding: 16px 18px !important; }
 .btn-primary { box-shadow: 0 14px 30px -14px rgba(255,45,120,0.7); }
+
+/* 16.12: תוויות בעברית בלי גופן מונו ומרווח אותיות (נראה "מ י  א נ י") */
+.about-feature .af-label, .quote-block .qauthor { font-family: var(--font-body) !important; letter-spacing: 0 !important; text-transform: none; }
+.quote-block { border-top: none !important; }
+.eyebrow, .tp-diagnosis-eyebrow, .tp-mission-label { font-family: var(--font-body) !important; letter-spacing: 0 !important; }
