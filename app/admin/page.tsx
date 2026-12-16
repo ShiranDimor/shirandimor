@@ -4,6 +4,7 @@ import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { supabase } from '@/lib/supabase';
 import DailyChecklist from '@/components/admin/DailyChecklist';
+import MeetingCard from '@/components/admin/ceo/MeetingCard';
 import TrialWatch from '@/components/admin/TrialWatch';
 import DorFollowups from '@/components/admin/DorFollowups';
 import CeoShell from '@/components/admin/ceo/CeoShell';
@@ -359,6 +360,7 @@ export default function AdminDashboard() {
       </div>
 
       {/* הצ'קליסט של היום (שירן 8.12) - מתחילים כאן בבוקר, וי אחרי וי, בלי לזכור ובלי לעבור בין טאבים */}
+      <MeetingCard />
       <DailyChecklist />
 
       <div id="command-inbox" style={{ scrollMarginTop: 80 }}>
