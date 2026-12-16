@@ -1,7 +1,7 @@
 // "פנייה אישית" בלוח הבקרה (שירן 7.12: "תבנה מה שצריך כדי שנגיע ליעד"): כל יום רשימה של ~15 אנשים
 // שכבר מכירים את שירן - קבוצת הווטסאפ בלי מנוי, מי שהיה מנוי וביטל, קבוצת עדכונים - עם הודעה אישית מוכנה
 // וכפתור wa.me. שירן שולחת בעצמה; שום דבר לא מחובר לווטסאפ. למה: בנובמבר 7 מתוך 15 ההצטרפויות ב-₪1
-// היו אנשים ותיקים שקיבלו פנייה אישית. המטרה: ₪1 עד 31.12, ולמי שעוד לא - התראות בחינם (משימת ה-50).
+// היו אנשים ותיקים שקיבלו פנייה אישית. מ-16.12 (שירן): ההודעה רק מזמינה לערוץ ולהתראות באתר - בלי הצעה ובלי מכירה.
 // הודעה אחת לכל אדם; מ-27.12 תזכורת "ימים אחרונים" אחת למי שלא ענה. הלוח לא מעביר קבוצות.
 // לעולם לא: קבוצות ההסר / סטטוס הסר, חסומים, מנויים פעילים, מי שכבר ניצל את ה-₪1 פעמיים, כרטיסי ניסיון,
 // ומי ששירן כתבה לו ב-14 הימים האחרונים ("שלחתי ווטסאפ" במאנדיי או הודעה מהלידים החדשים).
@@ -22,7 +22,6 @@ const SEGMENTS: { seg: Segment; group: string }[] = [
 ];
 export const DAILY = 20; // שירן 16.12: 20 ביום (פוש של שבועיים עד 31.12)
 const OFFER_END = new Date('2026-12-31T22:00:00Z'); // סוף 31.12 שעון ישראל
-const LAST_DAYS_FROM = new Date('2026-12-26T22:00:00Z'); // מ-27.12: תזכורת אחרונה
 const DAY = 24 * 3600 * 1000;
 
 export type WarmPerson = {
@@ -138,10 +137,9 @@ export async function listWarm(): Promise<{ people: WarmPerson[]; sentToday: num
     const w = warm.get(it.id);
     if (w?.replied_at) { skip('ענה כבר / סומן', it); continue; }
     let kind: WarmPerson['kind'];
+    // שירן 16.12: בלי הודעות מכירה - אין יותר תזכורת "ימים אחרונים ל-₪1". הודעה אחת לכל אדם.
     if (!w?.sent_at) {
       kind = 'first';
-    } else if (!w.followup_at && now >= LAST_DAYS_FROM.getTime() && now - new Date(w.sent_at).getTime() >= 5 * DAY) {
-      kind = 'last_days';
     } else { skip('כבר קיבל את ההודעה', it); continue; }
     const name = it.name.replace(/\(.*?\)/g, '').replace(/\|.*$/, '').trim();
     const segment = segOf.get(it.group.id) || 'updates';
@@ -186,7 +184,7 @@ export async function markWarm(itemId: string, action: 'sent' | 'replied' | 'rem
   if (action === 'replied') {
     await supabaseAdmin.from('warm_outreach').upsert({ monday_item_id: itemId, segment, name, replied_at: nowIso, updated_at: nowIso });
     await monday(`mutation ($item: ID!, $body: String!) { create_update (item_id: $item, body: $body) { id } }`,
-      { item: itemId, body: 'ענה/ענתה לפנייה האישית (₪1 עד 31.12) - סומן מלוח הבקרה' });
+      { item: itemId, body: 'ענה/ענתה לפנייה האישית (הזמנה לערוץ ולהתראות) - סומן מלוח הבקרה' });
     return;
   }
   const { data: row } = await supabaseAdmin.from('warm_outreach').select('sent_at').eq('monday_item_id', itemId).maybeSingle();

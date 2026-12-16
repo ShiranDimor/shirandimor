@@ -83,7 +83,7 @@ export default function DailyChecklist() {
         list.push({ key: 'leads_first', label: 'לידים חדשים - הודעה ראשונה', detail: 'הגיעו ועוד לא קיבלו ממך ווטסאפ', href: '/admin/new-leads#leads', count: leadsJ ? firstN : null, autoDone: leadsJ ? firstN === 0 : false });
         list.push({ key: 'leads_follow', label: 'לידים שכבר כתבת להם - הודעה נוספת', detail: 'לא ענו להודעה הקודמת, ועברו כמה ימים - הגיע הזמן להודעה הבאה ברצף (הנוסח מוכן)', href: '/admin/new-leads#leads', count: leadsJ ? followN : null, autoDone: leadsJ ? followN === 0 : false });
         list.push({ key: 'group', label: 'לידים שהפעילו התראות', detail: 'הפעילו התראות באתר - מסמנים "✓ סיימתי איתו"', href: '/admin/new-leads#on-push', count: leadsJ ? groupN : null, autoDone: leadsJ ? groupN === 0 : false });
-        if (warmJ && !warmJ.offerOver) list.push({ key: 'warm', label: `פנייה אישית ללידים חמים - ${sentToday}/15 היום`, detail: 'הודעה אישית עם ההצעה של ₪1 עד 31.12 - הרשימה בתחתית עמוד הלידים', href: '/admin/new-leads#warm', count: warmLeft, autoDone: warmLeft === 0 });
+        if (warmJ && !warmJ.offerOver) list.push({ key: 'warm', label: `פנייה אישית למי שמכיר אותך - ${sentToday}/20 היום`, detail: 'הזמנה אישית לערוץ ולהתראות באתר, בלי מכירה - הרשימה בתחתית עמוד הלידים', href: '/admin/new-leads#warm', count: warmLeft, autoDone: warmLeft === 0 });
       }
       if (today <= PUSH_CAMPAIGN_END) {
         const sent = new Set((pushKit.data || []).filter((d: { item_id: string }) => d.item_id.startsWith('pushkit-')).map((d: { item_id: string }) => d.item_id.replace('pushkit-', '')));
