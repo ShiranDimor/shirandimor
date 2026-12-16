@@ -136,7 +136,7 @@ export default function CeoShell({
         </Link>
 
         {CEO_NAV.map((item) => {
-          const active = item.href === '/admin' ? pathname === '/admin' : pathname?.startsWith(item.href);
+          const active = item.href === '/admin' ? pathname === '/admin' : (pathname === item.href || !!pathname?.startsWith(item.href + '/'));
           return (
             <Link
               key={item.href}
