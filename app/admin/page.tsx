@@ -339,6 +339,22 @@ export default function AdminDashboard() {
         </>
       }
     >
+      {/* 16.12 (שירן: "הכי נכון לי כמנכ"לית להסתכל ולעבוד מתחילת היום"): קודם המספרים והכותרת של היום - מבט אחד, ואז הצ'קליסט */}
+      {/* "היום שלך" (שירן 6.12, אחרי 11 שאלות): הדבר הכי חשוב היום, 4 מספרים בלבד (מנויים, כסף, לידים),
+          ומה לעשות היום - עם ווטסאפ מוכן (בלי היומן - שירן 6.12: "לא צריך את היומן שלי בבורד"). כל השאר מקופל ב"עוד" למטה */}
+      <div style={{ background: ceo.surface, border: `1px solid ${ceo.border}`, borderRadius: '14px', padding: '16px 18px', marginBottom: '16px' }}>
+        <div style={{ fontSize: '12px', color: ceo.textTertiary, fontWeight: 600, marginBottom: '4px' }}>
+          היום שלך · {new Date().toLocaleDateString('he-IL', { weekday: 'long', day: 'numeric', month: 'numeric', timeZone: 'Asia/Jerusalem' })}
+        </div>
+        {review && review.review_date === new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Jerusalem' }) && (
+          <div style={{ fontSize: '15px', fontWeight: 700, lineHeight: 1.55, marginBottom: '12px' }}>{review.headline}</div>
+        )}
+        <CeoCharts only={['paying', 'mrr', 'leads_week', 'lead_push', 'channel_followers', 'trials_month']} tilesOnly />
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: '14px', marginTop: '6px' }}>
+          <div id="today-tasks" style={{ flex: '2 1 320px', minWidth: 0, scrollMarginTop: 80 }}><TodayTasks /></div>
+        </div>
+      </div>
+
       {/* הצ'קליסט של היום (שירן 8.12) - מתחילים כאן בבוקר, וי אחרי וי, בלי לזכור ובלי לעבור בין טאבים */}
       <DailyChecklist />
 
@@ -354,21 +370,6 @@ export default function AdminDashboard() {
       <div id="trial-watch" style={{ scrollMarginTop: 80 }}><TrialWatch /></div>
       <div id="dor-followups" style={{ scrollMarginTop: 80 }}><DorFollowups /></div>
       {/* הפס הירוק של הלידים והכפתור של משימת העל - נכנסו לצ'קליסט למעלה (שירן 8.12) */}
-
-      {/* "היום שלך" (שירן 6.12, אחרי 11 שאלות): הדבר הכי חשוב היום, 4 מספרים בלבד (מנויים, כסף, לידים),
-          ומה לעשות היום - עם ווטסאפ מוכן (בלי היומן - שירן 6.12: "לא צריך את היומן שלי בבורד"). כל השאר מקופל ב"עוד" למטה */}
-      <div style={{ background: ceo.surface, border: `1px solid ${ceo.border}`, borderRadius: '14px', padding: '16px 18px', marginBottom: '16px' }}>
-        <div style={{ fontSize: '12px', color: ceo.textTertiary, fontWeight: 600, marginBottom: '4px' }}>
-          היום שלך · {new Date().toLocaleDateString('he-IL', { weekday: 'long', day: 'numeric', month: 'numeric', timeZone: 'Asia/Jerusalem' })}
-        </div>
-        {review && review.review_date === new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Jerusalem' }) && (
-          <div style={{ fontSize: '15px', fontWeight: 700, lineHeight: 1.55, marginBottom: '12px' }}>{review.headline}</div>
-        )}
-        <CeoCharts only={['paying', 'mrr', 'leads_week', 'lead_push', 'channel_followers', 'trials_month']} tilesOnly />
-        <div style={{ display: 'flex', flexWrap: 'wrap', gap: '14px', marginTop: '6px' }}>
-          <div id="today-tasks" style={{ flex: '2 1 320px', minWidth: 0, scrollMarginTop: 80 }}><TodayTasks /></div>
-        </div>
-      </div>
 
       {/* כל השאר - מקופל. העמוד הראשי = מה שמחכה לך, מה לעשות, והמספרים. השאר למי שרוצה להעמיק
           (שירן 4.12: "המון רעש ומידע שלא תמיד נחוץ") - שום דבר לא נמחק, רק לא צועק */}
