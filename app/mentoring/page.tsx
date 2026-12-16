@@ -224,7 +224,7 @@ export default function MentoringPage() {
       <Reveal>
         <section className="mt-section">
           <h2 className="mt-h2">ובזמן הזה גם נמצאים <em>בתוך השוק איתנו.</em></h2>
-          <p className="mt-lead">הליווי כולל כניסה מלאה לקבוצת הסוחרים &quot;מדברים עסקאות&quot; לאורך כל תקופת המסלול. מה שלומדים אחד על אחד, רואים גם מיושם בתוך שוק אמיתי.</p>
+          <p className="mt-lead">הליווי כולל מנוי מלא ל&quot;מדברים עסקאות&quot; באתר לאורך כל תקופת המסלול - כל עסקה בזמן אמת, הלייבים והספרייה. מה שלומדים אחד על אחד, רואים גם מיושם בתוך שוק אמיתי.</p>
           <div className="mt-group">
             <div className="mt-group-values">
               <div><span className="mt-group-k">במסלול 4 חודשים</span><span className="mt-group-v">4 חודשים ללא עלות נוספת</span><span className="mt-group-s">שווי ₪{core.groupValue}</span></div>
