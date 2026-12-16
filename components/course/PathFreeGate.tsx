@@ -22,8 +22,8 @@ function urlBase64ToUint8Array(base64String: string) {
   return out;
 }
 
-const card: React.CSSProperties = { background: 'radial-gradient(120% 140% at 100% 0%, rgba(255,45,120,0.16), transparent 60%), var(--bg-surface)', border: '1px solid rgba(255,45,120,0.35)', borderRadius: 16, padding: 18, margin: '0 0 18px' };
-const input: React.CSSProperties = { width: '100%', padding: '11px 12px', borderRadius: 8, border: '1px solid var(--border-hairline-strong)', background: 'var(--bg-surface)', color: 'var(--text-primary)', fontSize: 16, fontFamily: 'var(--font-body)', marginBottom: 8 };
+const card: React.CSSProperties = { background: 'radial-gradient(120% 140% at 100% 0%, rgba(255,45,120,0.16), transparent 60%), var(--bg-surface)', border: '1px solid rgba(255,45,120,0.35)', borderRadius: 24, padding: 20, margin: '0 0 18px' };
+const input: React.CSSProperties = { width: '100%', padding: '13px 16px', borderRadius: 14, border: '1px solid var(--border-hairline-strong)', background: 'var(--bg-surface)', color: 'var(--text-primary)', fontSize: 16, fontFamily: 'var(--font-body)', marginBottom: 8 };
 
 export default function PathFreeGate({ tier, onChange, compact = false }: { tier: Tier; onChange: () => void; compact?: boolean }) {
   const [name, setName] = useState('');
@@ -44,18 +44,28 @@ export default function PathFreeGate({ tier, onChange, compact = false }: { tier
 
   if (tier === 'member' || tier === 'push') return null;
 
+  // 16.12 (שירן: מייל חובה ללידים): שם + מייל (נייד רשות) פותחים את כל המסלול בבת אחת, והמסלול נשלח גם למייל
   async function submitLead() {
+    const n = name.trim();
+    const e = email.trim();
     const digits = phone.replace(/\D/g, '');
-    if (!name.trim() || !/^05\d{8}$/.test(digits)) { setErr('צריך שם ומספר נייד תקין (10 ספרות, לדוגמה 0501234567)'); return; }
+    if (n.length < 2) { setErr('איך קוראים לך?'); return; }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(e)) { setErr('צריך כתובת מייל תקינה'); return; }
+    if (digits && !/^05\d{8}$/.test(digits)) { setErr('הנייד לא תקין (10 ספרות, מתחיל ב-05) - או להשאיר ריק'); return; }
     setErr('');
     setBusy(true);
-    await fetch('/api/lead', {
-      method: 'POST', credentials: 'include', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ name: name.trim(), phone: digits, source: 'מסלול הסוחר - חינם', refSrc: getJoinSource() }),
-    }).catch(() => {});
-    setPathLead({ name: name.trim(), phone: digits, at: new Date().toISOString() });
-    rememberAlertsLead(name.trim(), digits);
-    trackFunnelEvent('path_lead', { phone: digits });
+    const res = await fetch('/api/alerts/email', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email: e, name: n, source: getJoinSource() || 'path_gate' }) }).catch(() => null);
+    if (!res?.ok) { const j = await res?.json().catch(() => ({})); setErr(j?.error || 'לא נשמר - כדאי לנסות שוב'); setBusy(false); return; }
+    if (digits) {
+      fetch('/api/lead', {
+        method: 'POST', credentials: 'include', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ name: n, phone: digits, email: e, source: 'מסלול הסוחר - חינם', refSrc: getJoinSource() }),
+      }).catch(() => {});
+      rememberAlertsLead(n, digits);
+    }
+    setPathLead({ name: n, phone: digits, at: new Date().toISOString(), email: true });
+    trackFunnelEvent('path_lead', digits ? { phone: digits } : undefined);
+    trackFunnelEvent('alerts_email_signup');
     setBusy(false);
     onChange();
   }
@@ -104,17 +114,18 @@ export default function PathFreeGate({ tier, onChange, compact = false }: { tier
   if (tier === 'none') {
     return (
       <div style={card}>
-        <div style={{ fontSize: compact ? 15 : 17, fontWeight: 800, marginBottom: 4 }}>{compact ? 'להמשיך לתחנות 2-4 - בחינם 🎁' : 'המסלול פתוח בחינם 🎁'}</div>
+        <div style={{ fontSize: compact ? 15.5 : 17.5, fontWeight: 800, marginBottom: 4 }}>{compact ? 'להמשיך את המסלול - בחינם 🎁' : 'כל המסלול פתוח בחינם 🎁'}</div>
         <p style={{ margin: '0 0 12px', fontSize: 13.5, color: 'var(--text-secondary)', lineHeight: 1.6 }}>
           {compact
-            ? 'משאירים שם ונייד, ונפתחות מיד עוד 3 תחנות: מניה וברוקר, לונג ושורט, וסוגי פקודות.'
-            : 'התחנה הראשונה פתוחה לכולם - אפשר להתחיל עכשיו. 10 תחנות קצרות, כל אחת כמה דקות: איך אני בוחרת עסקאות, כמה לקנות, איפה שמים סטופ ומה עושים עם הראש. כדי להמשיך מתחנה 2 משאירים שם ונייד.'}
+            ? 'משאירים שם ומייל - וכל 10 התחנות נפתחות מיד. המסלול נשלח גם למייל, כדי שאפשר יהיה לחזור אליו מכל מכשיר.'
+            : 'התחנה הראשונה פתוחה לכולם - אפשר להתחיל עכשיו. כדי לפתוח את כל 10 התחנות משאירים שם ומייל: המסלול נשלח אלייך, ומעכשיו גם מייל ממני בכל עסקה שאני פותחת וסוגרת.'}
         </p>
-        <input style={input} placeholder="שם" value={name} onChange={(e) => setName(e.target.value)} autoComplete="name" />
-        <input style={input} placeholder="נייד (10 ספרות)" value={phone} onChange={(e) => setPhone(e.target.value)} inputMode="tel" autoComplete="tel" dir="ltr" />
+        <input style={input} placeholder="איך קוראים לך?" value={name} onChange={(e) => setName(e.target.value)} autoComplete="name" />
+        <input style={input} type="email" placeholder="המייל שלך" value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" inputMode="email" dir="ltr" />
+        <input style={input} placeholder="נייד (לא חובה)" value={phone} onChange={(e) => setPhone(e.target.value)} inputMode="tel" autoComplete="tel" dir="ltr" />
         {err && <div style={{ color: 'var(--loss)', fontSize: 13, marginBottom: 8 }}>{err}</div>}
-        <button type="button" className="btn-primary" disabled={busy} onClick={submitLead} style={{ width: '100%' }}>{busy ? 'רגע…' : 'לפתוח את המסלול'}</button>
-        <div style={{ fontSize: 12, color: 'var(--text-tertiary)', marginTop: 8, textAlign: 'center' }}>בלי תשלום ובלי התחייבות. <Link href="/login" style={{ color: 'inherit' }}>כבר במנוי? כניסה</Link></div>
+        <button type="button" className="btn-primary" disabled={busy} onClick={submitLead} style={{ width: '100%' }}>{busy ? 'רגע…' : 'לפתוח את כל המסלול ←'}</button>
+        <div style={{ fontSize: 12, color: 'var(--text-tertiary)', marginTop: 8, textAlign: 'center' }}>בלי תשלום ובלי ספאם. <Link href="/login" style={{ color: 'inherit' }}>כבר במנוי? כניסה</Link></div>
       </div>
     );
   }
