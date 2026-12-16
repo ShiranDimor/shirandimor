@@ -17,7 +17,7 @@ const PUSH_GOAL = 50;
 // שירן 15.12: קבוצת הווטסאפ נסגרה - אין יותר הודעות לקבוצה
 const PUSH_CAMPAIGN_END = '2026-12-14';
 // הודעות משימת העל לפי תאריך (ר' app/admin/push-campaign) - הודעה נחשבת "צריך לשלוח" מהתאריך שלה
-const UPD_MSG_DATE: Record<string, string> = { u1: '2026-12-13', u2: '2026-12-16', u3: '2026-12-18' };
+const UPD_MSG_DATE: Record<string, string> = { u5: '2026-12-16', u2: '2026-12-17', u6: '2026-12-20', u7: '2026-12-27' };
 const PUSH_MSG_DATE: Record<string, string> = { m1: '2026-12-06', m2: '2026-12-08', m3: '2026-12-09', m4: '2026-12-10', m5: '2026-12-11', m6: '2026-12-13', m7: '2026-12-14', m8: '2026-12-16', m9: '2026-12-18', m10: '2026-12-27' };
 
 export default function DailyChecklist() {
@@ -97,7 +97,7 @@ export default function DailyChecklist() {
         const sentU = new Set((pushKit.data || []).filter((d: { item_id: string }) => d.item_id.startsWith('updgroup-')).map((d: { item_id: string }) => d.item_id.replace('updgroup-', '')));
         const dueU = Object.entries(UPD_MSG_DATE).filter(([id, d]) => d <= today && !sentU.has(id)).map(([id]) => id);
         if (dueU.length || Object.values(UPD_MSG_DATE).some((d) => d >= today)) {
-          list.push({ key: 'updgroup', label: 'קבוצת העדכונים הישנה - הזמנה ל"מדברים עסקאות"', detail: dueU.length ? `הודעה ${dueU.map((id) => id.slice(1)).join(', ')} מחכה לשליחה` : 'ההודעות עד היום נשלחו', href: '/admin/updates-group', count: dueU.length, autoDone: dueU.length === 0 });
+          list.push({ key: 'updgroup', label: 'קבוצת העדכונים - הודעה מוכנה (ערוץ, התראות, מפגש פתוח)', detail: dueU.length ? `הודעה ${dueU.map((id) => Object.keys(UPD_MSG_DATE).indexOf(id) + 1).join(', ')} מחכה לשליחה` : 'ההודעות עד היום נשלחו', href: '/admin/updates-group', count: dueU.length, autoDone: dueU.length === 0 });
         }
       }
       if (swingT && swingT.length) {
