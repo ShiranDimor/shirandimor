@@ -41,7 +41,7 @@ if target<=0:
             i+=1
     dec=subprocess.Popen(['ffmpeg','-v','error','-i',src,'-f','rawvideo','-pix_fmt','yuv420p','-'],stdout=subprocess.PIPE)
     enc=subprocess.Popen(['ffmpeg','-v','error','-y','-f','rawvideo','-pix_fmt','yuv420p','-s',f'{W}x{H}','-r','24','-i','-','-i',src,'-map','0:v','-map','1:a',
-      '-c:v','libx264','-preset','medium','-profile:v','high','-level','4.1','-crf','17','-maxrate','9M','-bufsize','12M','-g','24','-keyint_min','24','-sc_threshold','0','-bf','0','-pix_fmt','yuv420p','-c:a','copy','-shortest','-movflags','+faststart',out],stdin=subprocess.PIPE)
+      '-c:v','libx264','-preset','medium','-profile:v','high','-level','4.1','-crf','21','-maxrate','5M','-bufsize','7M','-g','24','-keyint_min','24','-sc_threshold','0','-bf','0','-pix_fmt','yuv420p','-c:a','copy','-shortest','-movflags','+faststart',out],stdin=subprocess.PIPE)
     frames=[]  # read all lazily via index
     def rd(): return dec.stdout.read(FS)
     i=0; prev=None; fixed=0
@@ -70,7 +70,7 @@ if target<=0:
     sys.exit(0)
 dec=subprocess.Popen(['ffmpeg','-v','error','-i',src,'-f','rawvideo','-pix_fmt','yuv420p','-'],stdout=subprocess.PIPE)
 enc=subprocess.Popen(['ffmpeg','-v','error','-y','-f','rawvideo','-pix_fmt','yuv420p','-s',f'{W}x{H}','-r','24','-i','-','-i',src,'-map','0:v','-map','1:a',
-  '-c:v','libx264','-preset','medium','-profile:v','high','-level','4.1','-crf','17','-maxrate','9M','-bufsize','12M','-g','24','-keyint_min','24','-sc_threshold','0','-bf','0','-pix_fmt','yuv420p','-c:a','copy','-shortest','-movflags','+faststart',out],stdin=subprocess.PIPE)
+  '-c:v','libx264','-preset','medium','-profile:v','high','-level','4.1','-crf','21','-maxrate','5M','-bufsize','7M','-g','24','-keyint_min','24','-sc_threshold','0','-bf','0','-pix_fmt','yuv420p','-c:a','copy','-shortest','-movflags','+faststart',out],stdin=subprocess.PIPE)
 i=0
 while True:
     b=dec.stdout.read(FS)
