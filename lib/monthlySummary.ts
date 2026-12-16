@@ -171,7 +171,7 @@ async function buildSummaryHtml(targetMonth?: { year: number; month: number }, a
       <div style="background:#17151A;padding:24px;text-align:center;">
         <img src="${SITE_URL}/shiran-photo.jpg" width="56" height="56" alt="שירן דימור" style="width:56px;height:56px;border-radius:50%;object-fit:cover;border:2px solid #FF2D78;margin-bottom:12px;" />
         <div style="color:#fff;font-size:18px;font-weight:700;">מסחר <span style="color:#FF2D78;">אחראי</span> במניות</div>
-        <div style="color:#FFD18A;font-size:12.5px;letter-spacing:0.02em;margin-top:6px;">שירן דימור · ${audience === 'traders' ? `קבוצת הסוחרים &quot;${GROUP_NAME}&quot;` : 'קבוצת העדכונים'}</div>
+        <div style="color:#FFD18A;font-size:12.5px;letter-spacing:0.02em;margin-top:6px;">שירן דימור · ${audience === 'traders' ? `המנויים - &quot;${GROUP_NAME}&quot;` : 'קבוצת העדכונים'}</div>
         <div style="color:#fff;font-size:20px;font-weight:700;margin-top:14px;">סיכום החודש</div>
         <div style="color:#847D85;font-size:13px;margin-top:4px;">${rangeLabel}</div>
       </div>
@@ -231,7 +231,7 @@ async function buildSummaryHtml(targetMonth?: { year: number; month: number }, a
       ${audience === 'updates' ? `
       <div style="padding:6px 16px 24px;text-align:center;">
         <div style="background:#2A1B22;border:1px solid #4A2630;border-radius:12px;padding:18px 16px;">
-          <div style="font-size:14.5px;font-weight:700;color:#F2EFF1;margin-bottom:6px;">🚀 קבוצת הסוחרים &quot;${GROUP_NAME}&quot;</div>
+          <div style="font-size:14.5px;font-weight:700;color:#F2EFF1;margin-bottom:6px;">🚀 המנוי &quot;${GROUP_NAME}&quot;</div>
           <div style="font-size:13px;color:#9A939B;">להצטרפות - חודש ראשון ב-₪1, כנסו ללינק</div>
         </div>
       </div>` : `
@@ -268,7 +268,7 @@ function buildWhatsappSummaryText(data: Awaited<ReturnType<typeof buildSummaryHt
 
   return [
     'בוקר טוב חברים',
-    'שימו לב מה היה לנו שבוע שעבר בקבוצת הסוחרים',
+    'שימו לב מה היה לנו שבוע שעבר אצל המנויים',
     '',
     'בשקט, בלי רעש וצלצולים, ובלי אלפי שקלים לקורס תיאורטי!!!',
     '',
@@ -317,10 +317,10 @@ export async function sendMonthlySummaryEmail(targetMonth?: { year: number; mont
     body: JSON.stringify({
       from: 'סיכום החודש <noreply@shirandimor.com>',
       to: 'shiran@shirandimor.com',
-      subject: `סיכום החודש ל${audience === 'traders' ? 'קבוצת הסוחרים' : 'קבוצת העדכונים'} · ${rangeLabel}`,
+      subject: `סיכום החודש ל${audience === 'traders' ? 'מנויים' : 'קבוצת העדכונים'} · ${rangeLabel}`,
       html: imageBase64
         ? `<div dir="rtl" style="font-family: Arial, Helvetica, sans-serif; padding: 16px; color:#F2EFF1;">
-            <p>הסיכום מצורף כתמונה למטה - אפשר לשמור ולשלוח אותה כמו שהיא ל${audience === 'traders' ? 'קבוצת הסוחרים' : 'קבוצת העדכונים'}.</p>
+            <p>הסיכום מצורף כתמונה למטה - אפשר לשמור ולשלוח אותה כמו שהיא ${audience === 'traders' ? 'למנויים (לוח המודעות באתר)' : 'לקבוצת העדכונים או לערוץ'}.</p>
             ${audience === 'updates' ? `
             <p style="font-weight:700;margin-top:16px;">⚠️ שימו לב: בתוך התמונה עצמה הכפתור "הצטרפות עכשיו" אינו לחיץ - זו מגבלה של כל תמונה בוואטסאפ.</p>
             <p>מומלץ לצרף את הטקסט הבא כהודעה נפרדת מתחת לתמונה, כדי שהקישור יהיה לחיץ:</p>
