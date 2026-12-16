@@ -87,6 +87,13 @@ export async function syncMetaLeadsToMonday(dryRun = false) {
   // (13.12) הסנכרון רץ כל 10 דקות - פונים למאנדיי רק אם הגיע ליד בשעה וחצי האחרונות
   const fresh = leads.some((l) => Date.now() - new Date(l.created_time).getTime() < 90 * 60_000);
   if (!fresh && !dryRun) return { leads: leads.length, skipped: 'no fresh leads', dryRun };
+  // 16.12: המכסה היומית במאנדיי נגמרה שוב - כל ליד גרם לסריקה מלאה של הלוח 9 פעמים (כל 10 דקות במשך שעה וחצי).
+  // עכשיו: סורקים רק אם יש ליד טרי שעוד לא טופל בריצה מוצלחת
+  const freshIds = leads.filter((l) => Date.now() - new Date(l.created_time).getTime() < 90 * 60_000).map((l) => String(l.id));
+  const { data: doneKv } = await supabaseAdmin.from('admin_kv').select('value').eq('key', 'meta-leads-synced').maybeSingle();
+  let doneIds: string[] = [];
+  try { doneIds = JSON.parse(doneKv?.value || '[]'); } catch { /* */ }
+  if (!dryRun && freshIds.every((id) => doneIds.includes(id))) return { leads: leads.length, skipped: 'fresh leads already synced', dryRun };
 
   const board = await monday(
     `query ($b: ID!) { boards(ids: [$b]) { columns { id title type } } }`,
@@ -242,6 +249,11 @@ export async function syncMetaLeadsToMonday(dryRun = false) {
         { b: BOARD_ID, i: u.itemId, v: JSON.stringify(u.changes) }
       );
     }
+  }
+
+  if (!dryRun) {
+    const keep = Array.from(new Set([...freshIds, ...doneIds])).slice(0, 300);
+    await supabaseAdmin.from('admin_kv').upsert({ key: 'meta-leads-synced', value: JSON.stringify(keep), updated_at: new Date().toISOString() });
   }
 
   return {

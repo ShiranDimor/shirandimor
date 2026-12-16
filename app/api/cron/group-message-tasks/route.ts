@@ -85,7 +85,8 @@ export async function GET(request: Request) {
       nurture = await runFreeEmailNurture().catch((e) => ({ error: String(e).slice(0, 200) }));
     }
   }
-  return NextResponse.json({ ok: true, opened, closed, daily, nurture });
+  const backlog = await retryLeadBacklog().catch((e) => ({ error: String(e).slice(0, 200) }));
+  return NextResponse.json({ ok: true, opened, closed, daily, nurture, backlog });
 }
 
 // שירן 16.12: "כל מה שצריך לשלוח או לעלות - שתקפוץ לי משימה בשעה שאתה רוצה, שלא אצטרך להיכנס כל הזמן".
@@ -143,4 +144,25 @@ async function dailyReminders(now: { date: string; hour: number }) {
     if ((trialNeeds ?? 0) > 0) await once('trials', { title: `💬 ${trialNeeds} מנויי ₪1 מחכים להודעה ממך`, body: 'הנוסח האישי מוכן בכרטיס "החודש הראשון ב-₪1"', url: '/admin' });
   }
   return sentNow;
+}
+
+// 16.12: לידים שלא עלו למאנדיי (מכסה יומית/תקלה) - נשמרו ב-lead_backlog. כל שעה מנסים שוב דרך אותו מסלול /api/lead
+// (שבודק כפילויות ומנויים כרגיל), עד 3 בריצה ועד 30 ניסיונות לליד
+async function retryLeadBacklog() {
+  const { data: rows } = await supabaseAdmin.from('lead_backlog').select('id, name, phone, email, source, attempts').is('synced_at', null).lt('attempts', 30).order('created_at').limit(3);
+  let synced = 0;
+  for (const r of rows || []) {
+    const res = await fetch('https://www.shirandimor.com/api/lead', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${process.env.CRON_SECRET}` },
+      body: JSON.stringify({ name: r.name, phone: r.phone, email: r.email, source: r.source, backlogRetry: true }),
+    }).catch(() => null);
+    const j: any = res ? await res.json().catch(() => ({})) : {};
+    // הצליח = נוצר/עודכן כרטיס, או שהתברר שהוא כבר מנוי/בקבוצת העדכונים (לא צריך כרטיס)
+    const ok = j?.monday === true || j?.matched === 'subscriber' || j?.matched === 'updates';
+    await supabaseAdmin.from('lead_backlog').update(ok ? { synced_at: new Date().toISOString(), attempts: r.attempts + 1 } : { attempts: r.attempts + 1 }).eq('id', r.id);
+    if (ok) synced++;
+    else break; // המכסה עדיין חסומה - לא שורפים עוד קריאות
+  }
+  return { pending: (rows || []).length, synced };
 }

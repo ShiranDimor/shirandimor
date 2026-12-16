@@ -16,8 +16,8 @@ async function alertLeadLost(name: string, phone: string, email: string) {
   try {
     const { data: admins } = await supabaseAdmin.from('profiles').select('id').eq('role', 'admin');
     await sendPushToUsers((admins || []).map((a) => a.id), {
-      title: '⚠️ ליד לא נשמר במאנדיי',
-      body: `${name} · ${phone}${email ? ` · ${email}` : ''} - נכשל סנכרון מאנדיי, אין לו תיעוד בשום מקום אחר`,
+      title: '⚠️ ליד חדש עוד לא עלה למאנדיי',
+      body: `${name} · ${phone}${email ? ` · ${email}` : ''} - נשמר באתר ויעלה למאנדיי לבד כשהחיבור יחזור. אין צורך לעשות כלום`,
     });
   } catch (e) {
     console.error('שגיאה בשליחת התראה על ליד שאבד', e);
@@ -124,7 +124,9 @@ async function findExistingItemByPhone(token: string, boardId: string, phoneColu
 }
 
 export async function POST(request: Request) {
-  const { name, phone, email, source, joinSrc, refSrc } = await request.json();
+  const { name, phone, email, source, joinSrc, refSrc, backlogRetry } = await request.json();
+  // ניסיון חוזר מהתור (lead_backlog) - רק מהשרת עצמו, עם סוד הקרון
+  const isRetry = backlogRetry === true && request.headers.get('authorization') === `Bearer ${process.env.CRON_SECRET}`;
 
   if (!phone) {
     return NextResponse.json({ error: 'חסרים פרטים' }, { status: 400 });
@@ -273,7 +275,11 @@ export async function POST(request: Request) {
     return response;
   } catch (e) {
     console.error('שגיאה בשליחת הליד ל-Monday.com', e);
-    await alertLeadLost(name, phone, email || '');
+    if (!isRetry) {
+      // 16.12: הליד נשמר באתר (lead_backlog) ועולה למאנדיי לבד כשהמכסה מתחדשת - לא הולך לאיבוד
+      await supabaseAdmin.from('lead_backlog').insert({ name, phone, email: email || null, source: sourceLabel, error: String(e instanceof Error ? e.message : e).slice(0, 500) }).then(() => {}, () => {});
+      await alertLeadLost(name, phone, email || '');
+    }
     const response = NextResponse.json({ ok: true, monday: false });
     response.cookies.set('sd_registered', '1', { maxAge: 60 * 60 * 24 * 365, path: '/', sameSite: 'lax' });
     return response;
