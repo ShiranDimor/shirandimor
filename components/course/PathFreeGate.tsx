@@ -118,7 +118,7 @@ export default function PathFreeGate({ tier, onChange, compact = false }: { tier
         <p style={{ margin: '0 0 12px', fontSize: 13.5, color: 'var(--text-secondary)', lineHeight: 1.6 }}>
           {compact
             ? 'משאירים שם ומייל - וכל 10 התחנות נפתחות מיד. המסלול נשלח גם למייל, כדי שאפשר יהיה לחזור אליו מכל מכשיר.'
-            : 'התחנה הראשונה פתוחה לכולם - אפשר להתחיל עכשיו. כדי לפתוח את כל 10 התחנות משאירים שם ומייל: המסלול נשלח אלייך, ומעכשיו גם מייל ממני בכל עסקה שאני פותחת וסוגרת.'}
+            : 'התחנה הראשונה פתוחה לכולם - אפשר להתחיל עכשיו. כדי לפתוח את כל 10 התחנות משאירים שם ומייל: המסלול נשלח למייל שלך, ומעכשיו גם מייל ממני בכל עסקה שאני פותחת וסוגרת.'}
         </p>
         <input style={input} placeholder="איך קוראים לך?" value={name} onChange={(e) => setName(e.target.value)} autoComplete="name" />
         <input style={input} type="email" placeholder="המייל שלך" value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" inputMode="email" dir="ltr" />

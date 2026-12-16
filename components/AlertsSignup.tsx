@@ -351,7 +351,7 @@ export default function AlertsSignup({ compact = false }: { compact?: boolean })
         askAfter && !afterSaved ? (
           <div style={card}>
             <div style={{ fontSize: 19, fontWeight: 800, marginBottom: 6 }}>מעולה, ההתראות פועלות 🎉</div>
-            <p style={{ margin: '0 0 12px', fontSize: 15, color: 'var(--text-secondary)', lineHeight: 1.6 }}>עוד צעד אחד, ומסלול הסוחר נשלח אלייך למייל:</p>
+            <p style={{ margin: '0 0 12px', fontSize: 15, color: 'var(--text-secondary)', lineHeight: 1.6 }}>עוד צעד אחד, ומסלול הסוחר נשלח למייל שלך:</p>
             {emailBox(true)}
           </div>
         ) : compact ? (
@@ -464,7 +464,7 @@ export default function AlertsSignup({ compact = false }: { compact?: boolean })
 
       {!member && !compact && (
         <p style={{ fontSize: 13, color: 'var(--text-tertiary)', lineHeight: 1.6 }}>
-          הפרטים של עסקה פתוחה (סימבול, כניסה, סטופ ויעד) - למנויים. בחינם מקבלים שנפתחה עסקה, ואת הסימבול והתוצאה כשהיא נסגרת - <Link href="/subscribe" style={{ color: 'inherit' }}>החודש הראשון ב-₪1</Link>.
+          בחינם מקבלים הודעה שנפתחה עסקה, ואת הסימבול והתוצאה כשהיא נסגרת. את כל הפרטים בזמן אמת (סימבול, כניסה, סטופ ויעד) מקבלים במנוי - <Link href="/subscribe" style={{ color: 'inherit' }}>החודש הראשון ב-₪1</Link>.
         </p>
       )}
     </>
