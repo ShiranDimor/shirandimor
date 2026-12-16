@@ -36,6 +36,7 @@ export default function ChannelPage() {
   const [done, setDone] = useState(false);
   const [toast, setToast] = useState('');
   const [followers, setFollowers] = useState('');
+  const [posted, setPosted] = useState<string[]>([]); // סטוריז שכבר עלו היום (admin_kv channel-stories-<תאריך>)
   const [lastClosed, setLastClosed] = useState<{ symbol: string; pct: number } | null>(null);
   const kvKey = `checklist-${todayIL()}`;
 
@@ -44,6 +45,8 @@ export default function ChannelPage() {
       const since = new Date(Date.now() - 20 * 3600e3).toISOString();
       const { data: fk } = await supabase.from('admin_kv').select('value').eq('key', 'channel_followers').maybeSingle();
       setFollowers(fk?.value || '');
+      const { data: sk } = await supabase.from('admin_kv').select('value').eq('key', `channel-stories-${todayIL()}`).maybeSingle();
+      try { setPosted(JSON.parse(sk?.value || '[]')); } catch { /* */ }
       const [{ data: d }, { data: l }, { data: kv }] = await Promise.all([
         supabase.from('announcements').select('title, content, created_at').eq('source_automation_key', 'market-digest').eq('published', true).gte('created_at', since).order('created_at', { ascending: false }).limit(1),
         supabase.from('lives').select('title, scheduled_at').eq('published', true).eq('open_to_all', true).gte('scheduled_at', new Date().toISOString()).order('scheduled_at').limit(1),
@@ -57,6 +60,11 @@ export default function ChannelPage() {
     })();
   }, [kvKey]);
 
+  async function togglePosted(key: string) {
+    const next = posted.includes(key) ? posted.filter((k) => k !== key) : [...posted, key];
+    setPosted(next);
+    await supabase.from('admin_kv').upsert({ key: `channel-stories-${todayIL()}`, value: JSON.stringify(next), updated_at: new Date().toISOString() });
+  }
   const say = (t: string) => { setToast(t); setTimeout(() => setToast(''), 2500); };
   const copy = (t: string) => { navigator.clipboard?.writeText(t).then(() => say('הועתק - מדביקים בערוץ ומפרסמים'), () => say('לא הצלחתי להעתיק - אפשר לסמן ולהעתיק ידנית')); };
 
@@ -178,10 +186,15 @@ export default function ChannelPage() {
         </div>
 
         <div style={card}>
-          <div style={{ fontSize: 17, fontWeight: 800 }}>2. הסטוריז של היום ({stories.length})</div>
+          <div style={{ fontSize: 17, fontWeight: 800 }}>2. הסטוריז של היום ({stories.filter((x) => !posted.includes(x.key)).length} נשארו)</div>
           <div style={{ fontSize: 13.5, color: ceo.textSecondary, marginTop: 4, lineHeight: 1.7 }}>מפזרים לאורך היום (בוקר, צהריים, ערב). לכל אחד: מורידים תמונה ← בערוץ לוחצים על סמל הסטטוס למעלה ← מעלים ← מדביקים את הכיתוב בשורה למטה (שם הלינק לחיץ).</div>
           <div style={{ display: 'grid', gap: 10, marginTop: 12 }}>
-            {stories.map((st) => (
+            {stories.map((st) => posted.includes(st.key) ? (
+              <div key={st.key} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, borderRadius: 14, padding: '8px 12px', background: ceo.successBg, fontSize: 13.5, color: ceo.textSecondary }}>
+                <span>✓ עלה היום: <b>{st.label}</b></span>
+                <button onClick={() => togglePosted(st.key)} style={{ ...btn('transparent', ceo.textTertiary), padding: '4px 10px', fontSize: 12.5 }}>ביטול</button>
+              </div>
+            ) : (
               <div key={st.key} style={{ border: `1px solid ${ceo.borderSoft}`, borderRadius: 16, padding: 12 }}>
                 <div style={{ fontSize: 12.5, color: ceo.accent, fontWeight: 700 }}>{st.label}</div>
                 <div style={{ fontSize: 15, fontWeight: 700, margin: '2px 0 8px' }}>{st.title}</div>
@@ -189,6 +202,7 @@ export default function ChannelPage() {
                 <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
                   <button onClick={() => drawStory(st)} style={btn(ceo.accent, '#fff')}>⬇️ תמונה</button>
                   <button onClick={() => copy(st.caption)} style={btn('transparent', ceo.accent)}>📋 כיתוב</button>
+                  <button onClick={() => togglePosted(st.key)} style={btn('transparent', ceo.success)}>✓ העליתי</button>
                 </div>
               </div>
             ))}
