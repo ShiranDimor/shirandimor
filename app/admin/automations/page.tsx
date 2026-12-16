@@ -395,14 +395,21 @@ export default function AdminAutomationsPage() {
         </div>
       </header>
 
-      <div className="section-label"><h2>אוטומציות</h2><span className="count">{broadcastRules.length}</span></div>
+      <div className="section-label"><h2>אוטומציות</h2><span className="count">{broadcastRules.filter((r) => r.enabled).length}</span></div>
       <p style={{ fontSize: '12.5px', color: 'var(--text-tertiary)', marginBottom: '18px', lineHeight: 1.6 }}>
-        כל אוטומציה מכינה טיוטה בלוח המודעות ושולחת לך התראת פוש לבדיקה - שום דבר לא מתפרסם או נשלח לבד, בלי אישור שלך ב-/admin/announcements. לחיצה על אוטומציה פותחת את ההודעה - אפשר לערוך את הנוסח, לשלוח בדיקה לעצמי וליצור טיוטה עכשיו.
+        ההודעות האלה מתפרסמות לבד בלוח המודעות באתר, עם התראה למי שהפעיל התראות (מסומן &quot;פרסום אוטומטי&quot;). לחיצה על אוטומציה פותחת את הנוסח - אפשר לערוך, לשלוח בדיקה לעצמי או לכבות.
       </p>
 
       {loading && <p style={{ fontSize: '13px', color: 'var(--text-tertiary)' }}>טוענים...</p>}
 
-      {!loading && broadcastRules.map((rule) => renderRuleCard(rule, true))}
+      {!loading && broadcastRules.filter((r) => r.enabled).map((rule) => renderRuleCard(rule, true))}
+      {/* 16.12 (שירן: "למה חלק כבויות?"): הכבויות בכוונה - מקופלות, כדי שהרשימה תראה רק מה שעובד */}
+      {!loading && broadcastRules.some((r) => !r.enabled) && (
+        <details style={{ margin: '6px 0 10px' }}>
+          <summary style={{ cursor: 'pointer', fontSize: '13px', color: 'var(--text-tertiary)' }}>כבויות בכוונה ({broadcastRules.filter((r) => !r.enabled).length}) - לא צריך לעשות איתן כלום</summary>
+          <div style={{ marginTop: '10px' }}>{broadcastRules.filter((r) => !r.enabled).map((rule) => renderRuleCard(rule, true))}</div>
+        </details>
+      )}
 
       {!loading && sequenceGroups.length > 0 && (
         <>

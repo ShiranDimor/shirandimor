@@ -33,11 +33,14 @@ export default function ChannelPage() {
   const [live, setLive] = useState<Live | null>(null);
   const [done, setDone] = useState(false);
   const [toast, setToast] = useState('');
+  const [followers, setFollowers] = useState('');
   const kvKey = `checklist-${todayIL()}`;
 
   useEffect(() => {
     (async () => {
       const since = new Date(Date.now() - 20 * 3600e3).toISOString();
+      const { data: fk } = await supabase.from('admin_kv').select('value').eq('key', 'channel_followers').maybeSingle();
+      setFollowers(fk?.value || '');
       const [{ data: d }, { data: l }, { data: kv }] = await Promise.all([
         supabase.from('announcements').select('title, content, created_at').eq('source_automation_key', 'market-digest').eq('published', true).gte('created_at', since).order('created_at', { ascending: false }).limit(1),
         supabase.from('lives').select('title, scheduled_at').eq('published', true).eq('open_to_all', true).gte('scheduled_at', new Date().toISOString()).order('scheduled_at').limit(1),
@@ -60,6 +63,43 @@ export default function ChannelPage() {
     await supabase.from('admin_kv').upsert({ key: kvKey, value: JSON.stringify(next), updated_at: new Date().toISOString() });
     setDone(!done);
     say(done ? 'הסימון בוטל' : 'סומן בצ׳קליסט ✓');
+  }
+
+  async function saveFollowers() {
+    const v = followers.replace(/\D/g, '');
+    if (!v) return;
+    await supabase.from('admin_kv').upsert({ key: 'channel_followers', value: v, updated_at: new Date().toISOString() });
+    say('נשמר - מתעדכן ביעד בלוח');
+  }
+
+  // סטטוס לערוץ (שירן 16.12): תמונה אנכית מעדכן הבוקר - הכותרת של היום + "העדכון המלא בערוץ"
+  async function downloadStatus() {
+    if (!digest) return;
+    const c = document.createElement('canvas'); c.width = 1080; c.height = 1920;
+    const x = c.getContext('2d'); if (!x) return;
+    x.fillStyle = '#121013'; x.fillRect(0, 0, 1080, 1920);
+    x.fillStyle = 'rgba(255,45,120,0.14)'; x.beginPath(); x.arc(540, 980, 620, 0, Math.PI * 2); x.fill();
+    const img = new Image(); img.src = '/shiran-photo.jpg';
+    await new Promise((r) => { img.onload = r; img.onerror = r; });
+    if (img.naturalWidth) {
+      x.save(); x.beginPath(); x.arc(540, 420, 170, 0, Math.PI * 2); x.clip();
+      const sz = Math.min(img.naturalWidth, img.naturalHeight);
+      x.drawImage(img, (img.naturalWidth - sz) / 2, (img.naturalHeight - sz) / 2, sz, sz, 370, 250, 340, 340); x.restore();
+      x.strokeStyle = '#FF2D78'; x.lineWidth = 8; x.beginPath(); x.arc(540, 420, 174, 0, Math.PI * 2); x.stroke();
+    }
+    x.direction = 'rtl'; x.textAlign = 'center'; x.fillStyle = '#B4ADB8'; x.font = '500 44px Rubik, Arial, sans-serif';
+    x.fillText('עדכון הבוקר', 540, 700);
+    x.fillStyle = '#FFFFFF'; x.font = '800 78px Rubik, Arial, sans-serif';
+    const words = digest.title.split(/\s+/); const lines: string[] = []; let cur = '';
+    for (const w of words) { const t = cur ? `${cur} ${w}` : w; if (x.measureText(t).width > 920 && cur) { lines.push(cur); cur = w; } else cur = t; }
+    if (cur) lines.push(cur);
+    lines.slice(0, 5).forEach((ln, i) => x.fillText(ln, 540, 840 + i * 100));
+    x.fillStyle = '#FF2D78'; x.font = '800 54px Rubik, Arial, sans-serif';
+    x.fillText('העדכון המלא כאן בערוץ 👇', 540, 1500);
+    x.fillStyle = '#B4ADB8'; x.font = '500 40px Rubik, Arial, sans-serif';
+    x.fillText('shirandimor.com', 540, 1780);
+    const a = document.createElement('a'); a.href = c.toDataURL('image/jpeg', 0.92); a.download = `status-${todayIL()}.jpg`; a.click();
+    say('התמונה ירדה - מעלים אותה כסטטוס בערוץ');
   }
 
   const liveLine = live
@@ -107,7 +147,15 @@ export default function ChannelPage() {
         </div>
 
         <div style={card}>
-          <div style={{ fontSize: 17, fontWeight: 800 }}>2. כשנכנסת לעסקה חדשה</div>
+          <div style={{ fontSize: 17, fontWeight: 800 }}>2. סטטוס בערוץ</div>
+          <div style={{ fontSize: 13.5, color: ceo.textSecondary, marginTop: 4, lineHeight: 1.7 }}>אחרי שהעדכון עלה: מורידים את התמונה (התמונה שלך + כותרת היום), ובערוץ לוחצים על סמל הסטטוס למעלה ← מעלים את התמונה.</div>
+          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: 10 }}>
+            <button disabled={!digest} onClick={downloadStatus} style={btn(ceo.accent, '#fff')}>⬇️ להוריד תמונת סטטוס להיום</button>
+          </div>
+        </div>
+
+        <div style={card}>
+          <div style={{ fontSize: 17, fontWeight: 800 }}>3. כשנכנסת לעסקה חדשה</div>
           <div style={{ fontSize: 13.5, color: ceo.textSecondary, marginTop: 4 }}>רק כשבאמת נפתחה עסקה. בלי המניה - הפרטים למנויים.</div>
           <div style={pre}>{tradeLine}</div>
           <button onClick={() => copy(tradeLine)} style={btn(ceo.accent, '#fff')}>📋 להעתיק</button>
@@ -115,12 +163,21 @@ export default function ChannelPage() {
 
         {liveLine && (
           <div style={card}>
-            <div style={{ fontSize: 17, fontWeight: 800 }}>3. הלייב הקרוב</div>
+            <div style={{ fontSize: 17, fontWeight: 800 }}>4. הלייב הקרוב</div>
             <div style={{ fontSize: 13.5, color: ceo.textSecondary, marginTop: 4 }}>יום-יומיים לפני, ושוב ביום עצמו.</div>
             <div style={pre}>{liveLine}</div>
             <button onClick={() => copy(liveLine)} style={btn(ceo.accent, '#fff')}>📋 להעתיק</button>
           </div>
         )}
+
+        <div style={card}>
+          <div style={{ fontSize: 17, fontWeight: 800 }}>כמה עוקבים יש בערוץ עכשיו?</div>
+          <div style={{ fontSize: 13.5, color: ceo.textSecondary, marginTop: 4 }}>רואים בראש הערוץ בווטסאפ. היעד: 100. מתעדכן בלוח.</div>
+          <div style={{ display: 'flex', gap: 8, marginTop: 10 }}>
+            <input inputMode="numeric" value={followers} onChange={(e) => setFollowers(e.target.value)} style={{ width: 110, padding: '10px 12px', borderRadius: 10, border: `1px solid ${ceo.border}`, fontFamily: 'inherit', fontSize: 15 }} />
+            <button onClick={saveFollowers} style={btn(ceo.accent, '#fff')}>שמירה</button>
+          </div>
+        </div>
       </div>
       {toast && <div style={{ position: 'fixed', bottom: 24, insetInlineStart: '50%', transform: 'translateX(50%)', background: '#111', color: '#fff', padding: '10px 18px', borderRadius: 10, fontWeight: 700, zIndex: 50 }}>{toast}</div>}
     </CeoShell>

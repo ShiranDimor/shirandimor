@@ -134,7 +134,12 @@ export async function GET(request: Request) {
   const notLead = new Set((profilesRes.data || []).filter((p: any) => p.role === 'admin' || p.excluded_from_subscriber_list || p.subscription_status === 'active').map((p: any) => p.id));
   const leadPush = new Set((allPushRes.data || []).filter((r: any) => !r.user_id || !notLead.has(r.user_id)).map((r: any) => r.user_id || r.endpoint)).size;
 
+  // עוקבים בערוץ הווטסאפ - אין דרך לקרוא את זה אוטומטית (ושום דבר לא מתחבר לווטסאפ), שירן מעדכנת ידנית בעמוד הערוץ
+  const { data: chKv } = await supabaseAdmin.from('admin_kv').select('value').eq('key', 'channel_followers').maybeSingle();
+  const channelFollowers = chKv?.value && /^\d+$/.test(chKv.value) ? Number(chKv.value) : null;
+
   const current: Record<string, number | null> = {
+    channel_followers: channelFollowers,
     lead_push: leadPush,
     mrr: cur ? cur.mrr : null,
     paying,

@@ -364,7 +364,7 @@ export default function AdminDashboard() {
         {review && review.review_date === new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Jerusalem' }) && (
           <div style={{ fontSize: '15px', fontWeight: 700, lineHeight: 1.55, marginBottom: '12px' }}>{review.headline}</div>
         )}
-        <CeoCharts only={['paying', 'mrr', 'leads_week', 'lead_push', 'trials_month']} tilesOnly />
+        <CeoCharts only={['paying', 'mrr', 'leads_week', 'lead_push', 'channel_followers', 'trials_month']} tilesOnly />
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: '14px', marginTop: '6px' }}>
           <div id="today-tasks" style={{ flex: '2 1 320px', minWidth: 0, scrollMarginTop: 80 }}><TodayTasks /></div>
         </div>
