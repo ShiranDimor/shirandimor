@@ -50,6 +50,7 @@ export default function AgentsPage() {
   const [saved, setSaved] = useState('');
   // 16.12 (שירן: "בניין של העסק - בכל קומה מחלקה, בכל מחלקה עובדים"): המספר של כל קומה
   const [floorKpi, setFloorKpi] = useState<Record<string, string[]>>({});
+  const [goalNow, setGoalNow] = useState<number | null>(null);
 
   async function load() {
     const res = await fetch('/api/admin/agents', { headers: { Authorization: `Bearer ${await token()}` } });
@@ -75,6 +76,7 @@ export default function AgentsPage() {
       const g = (k: string) => (m?.goals || []).find((x: { key: string }) => x.key === k) as { current: number | null; target: number } | undefined;
       const val = (k: string, unit = '') => { const x = g(k); return x && x.current !== null ? `${x.current}${unit} מתוך ${x.target}${unit}` : 'אין עדיין נתונים'; };
       const { count: openTrades } = await supabase.from('trades').select('id', { count: 'exact', head: true }).eq('status', 'open');
+      setGoalNow(g('paying')?.current ?? null);
       setFloorKpi({
         'שיווק ותוכן': [`לידים בשבוע: ${val('leads_week')}`, `עוקבים בערוץ: ${val('channel_followers')}`, `מקבלים עדכונים בחינם: ${val('lead_push')}`],
         'מנויים ושימור': [`משלמים: ${val('paying')}`, `הצטרפו ב-₪1 החודש: ${val('trials_month')}`, `מקבלים התראות: ${val('reach', '%')}`],
@@ -167,6 +169,35 @@ export default function AgentsPage() {
         .ag-log div { font-size:13px; color:var(--mute); }
         .ag-alert { display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin-top:14px; font-size:13px; color:var(--mute); }
         .ag-alert button { font:inherit; font-size:12.5px; border-radius:999px; padding:4px 11px; cursor:pointer; border:1px solid rgba(217,119,6,.35); background:rgba(217,119,6,.08); color:#92400E; }
+
+        .rt-wrap { position:relative; border-radius:32px; padding:28px; margin:6px 0 24px; color:#EDEAF5; overflow:hidden;
+          background:radial-gradient(60% 55% at 50% 48%, rgba(109,74,255,.28), transparent 70%), radial-gradient(40% 40% at 85% 10%, rgba(255,45,120,.18), transparent 70%), #0E0C16;
+          display:grid; grid-template-columns:1fr 1fr; grid-template-areas:"s0 s1" "core core" "s2 s3"; gap:18px; }
+        .rt-wrap::before { content:''; position:absolute; inset:0; background-image:linear-gradient(rgba(255,255,255,.035) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.035) 1px, transparent 1px); background-size:28px 28px; pointer-events:none; }
+        .rt-core { grid-area:core; justify-self:center; width:190px; height:190px; border-radius:50%; padding:3px; position:relative;
+          background:conic-gradient(from 0deg, #FF2D78, #6D4AFF, #22D3EE, #FF2D78); box-shadow:0 0 60px rgba(109,74,255,.45); }
+        .rt-core-in { width:100%; height:100%; border-radius:50%; background:#13111D; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px; }
+        .rt-core-in small { font-size:12px; color:#A49FB8; }
+        .rt-core-in b { font-size:46px; font-weight:800; line-height:1; background:linear-gradient(120deg,#fff,#C9B8FF); -webkit-background-clip:text; background-clip:text; color:transparent; }
+        .rt-core-in b span { font-size:18px; color:#7E7896; -webkit-text-fill-color:#7E7896; }
+        .rt-s0 { grid-area:s0; } .rt-s1 { grid-area:s1; } .rt-s2 { grid-area:s2; } .rt-s3 { grid-area:s3; }
+        .rt-seat { position:relative; border-radius:24px; padding:16px; background:rgba(255,255,255,.045); border:1px solid rgba(255,255,255,.09); backdrop-filter:blur(8px); }
+        .rt-seat::after { content:''; position:absolute; inset:-1px; border-radius:24px; padding:1px; background:linear-gradient(140deg, var(--c1), transparent 45%); -webkit-mask:linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite:xor; mask-composite:exclude; pointer-events:none; opacity:.8; }
+        .rt-seat-head { display:flex; align-items:center; gap:8px; }
+        .rt-seat-head h2 { font-size:16px; font-weight:800; margin:0; color:#fff; }
+        .rt-seat-head small { margin-inline-start:auto; font-size:12px; color:#A49FB8; }
+        .rt-dot { width:10px; height:10px; border-radius:50%; background:linear-gradient(135deg,var(--c1),var(--c2)); box-shadow:0 0 12px var(--c1); }
+        .rt-kpi { display:flex; flex-wrap:wrap; gap:6px; margin:10px 0 4px; }
+        .rt-kpi span { font-size:12px; color:#D9D4EA; background:rgba(255,255,255,.06); border-radius:999px; padding:4px 10px; }
+        .rt-team { display:flex; flex-wrap:wrap; gap:10px 6px; margin-top:12px; }
+        .rt-agent { all:unset; cursor:pointer; width:76px; display:flex; flex-direction:column; align-items:center; gap:6px; text-align:center; border-radius:14px; padding:4px 0; }
+        .rt-agent:focus-visible { outline:2px solid #C9B8FF; }
+        .rt-ring { width:56px; height:56px; border-radius:50%; display:grid; place-items:center; position:relative; transition:transform .18s ease; }
+        .rt-agent:hover .rt-ring, .rt-agent.sel .rt-ring { transform:translateY(-3px) scale(1.06); box-shadow:0 0 22px var(--c1); }
+        .rt-face { width:46px; height:46px; border-radius:50%; display:grid; place-items:center; font-size:22px; background:radial-gradient(circle at 35% 30%, var(--c1), var(--c2)); }
+        .rt-flag { position:absolute; top:-2px; right:-2px; width:18px; height:18px; border-radius:50%; border:2px solid #0E0C16; color:#fff; font-size:11px; font-weight:800; display:grid; place-items:center; }
+        .rt-agent em { font-style:normal; font-size:11.5px; line-height:1.25; color:#D9D4EA; }
+        @media (max-width: 760px) { .rt-wrap { grid-template-columns:1fr; grid-template-areas:"core" "s0" "s1" "s2" "s3"; padding:18px; } .rt-core { width:150px; height:150px; } .rt-core-in b { font-size:36px; } }
         .ag-dept { margin-bottom:28px; }
         .ag-floor { background:#fff; border:1px solid var(--line); border-radius:22px; padding:16px 18px 18px; margin-bottom:14px; box-shadow:0 6px 18px rgba(20,19,28,.05); }
         .ag-floor-no { font-size:12px; font-weight:700; color:#fff; background:#14131C; border-radius:999px; padding:3px 10px; }
@@ -293,31 +324,48 @@ export default function AgentsPage() {
           </div>
         )}
 
-        {agents && DEPTS.map((d) => {
-          const list = agents.filter((a) => a.dept === d).sort((a, b) => rank[tone(a)] - rank[tone(b)]);
-          if (!list.length) return null;
-          return (
-            <section key={d} className="ag-dept ag-floor">
-              <h2><span className="ag-floor-no">קומה {DEPTS.length - DEPTS.indexOf(d)}</span>{d} <small>{list.length} עובדים</small></h2>
-              {(floorKpi[d] || []).length > 0 && <div className="ag-floor-kpi">{floorKpi[d].map((k) => <span key={k}>{k}</span>)}</div>}
-              <div className="ag-orbs">
-                {list.map((a) => {
-                  const t = tone(a); const [c1, c2] = DEPT_C[a.dept] || ['#9B7BFF', '#6D4AFF'];
-                  return (
-                    <button key={a.key} type="button" className={`ag-orb${openKey === a.key ? ' sel' : ''}`} onClick={() => pick(openKey === a.key ? null : a.key)} aria-label={`${a.name}: ${health(a).label}`} title={a.oneLine}>
-                      <span className="ag-ring" style={{ background: a.runKey ? ring(a.runs) : `conic-gradient(${c1}, ${c2}, ${c1})` }}>
-                        <span className="ag-core" style={{ background: `radial-gradient(circle at 35% 30%, ${c1}, ${c2})`, ['--glow' as any]: c2 }} aria-hidden="true">{ICON[a.key] || '🤖'}</span>
-                        {(t === 'warn' || t === 'bad') && <span className={`ag-flag ag-pulse`} style={{ background: t === 'bad' ? 'var(--bad)' : 'var(--warn)', color: t === 'bad' ? 'var(--bad)' : 'var(--warn)' }}><span style={{ color: '#fff' }}>!</span></span>}
-                      </span>
-                      <b>{a.name}</b>
-                      <small>{a.runKey ? ago(a.runs[0]?.ran_at) : 'עובד תמיד'}</small>
-                    </button>
-                  );
-                })}
+        {/* 16.12 (שירן: "שולחן עגול עם כל המחלקות... עיצוב עתידני"): במרכז המטרה, סביבו 4 המחלקות, ובכל מחלקה העובדים שלה */}
+        {agents && (
+          <div className="rt-wrap">
+            <div className="rt-core">
+              <div className="rt-core-in">
+                <small>המטרה</small>
+                <b>{goalNow ?? '—'}<span>/100</span></b>
+                <small>מנויים משלמים</small>
               </div>
-            </section>
-          );
-        })}
+            </div>
+            {DEPTS.map((d, i) => {
+              const list = agents.filter((a) => a.dept === d).sort((a, b) => rank[tone(a)] - rank[tone(b)]);
+              if (!list.length) return null;
+              const issues = list.filter((a) => ['warn', 'bad'].includes(tone(a))).length;
+              const [c1, c2] = DEPT_C[d] || ['#9B7BFF', '#6D4AFF'];
+              return (
+                <section key={d} className={`rt-seat rt-s${i}`} style={{ ['--c1' as any]: c1, ['--c2' as any]: c2 }}>
+                  <div className="rt-seat-head">
+                    <span className="rt-dot" />
+                    <h2>{d}</h2>
+                    <small>{issues ? `${issues} צריכים מבט` : 'הכול תקין'}</small>
+                  </div>
+                  {(floorKpi[d] || []).length > 0 && <div className="rt-kpi">{floorKpi[d].map((k) => <span key={k}>{k}</span>)}</div>}
+                  <div className="rt-team">
+                    {list.map((a) => {
+                      const t = tone(a);
+                      return (
+                        <button key={a.key} type="button" className={`rt-agent${openKey === a.key ? ' sel' : ''}`} onClick={() => pick(openKey === a.key ? null : a.key)} aria-label={`${a.name}: ${health(a).label}`} title={`${a.name} · ${a.runKey ? ago(a.runs[0]?.ran_at) : 'עובד תמיד'}`}>
+                          <span className="rt-ring" style={{ background: a.runKey ? ring(a.runs) : `conic-gradient(${c1}, ${c2}, ${c1})` }}>
+                            <span className="rt-face" aria-hidden="true">{ICON[a.key] || '🤖'}</span>
+                            {(t === 'warn' || t === 'bad') && <span className="rt-flag" style={{ background: t === 'bad' ? '#EF4444' : '#F59E0B' }}>!</span>}
+                          </span>
+                          <em>{a.name}</em>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </section>
+              );
+            })}
+          </div>
+        )}
 
         {open && (
           <>
