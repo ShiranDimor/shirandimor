@@ -105,3 +105,17 @@ export async function markBatch(batch: number, undo = false) {
   await supabaseAdmin.from('channel_invites').update({ monday_synced_at: undo ? null : now.toISOString() }).eq('batch', batch);
   return { count: rows?.length || 0, synced };
 }
+
+// סימון אדם אחד (שירן 16.12: "שלחתי ל-10 מתוך המנה") - גם בטבלה וגם במאנדיי
+export async function markOne(pos: number, undo = false) {
+  const now = new Date();
+  const { data: r } = await supabaseAdmin.from('channel_invites').select('monday_item_id').eq('pos', pos).maybeSingle();
+  await supabaseAdmin.from('channel_invites').update({ sent_at: undo ? null : now.toISOString() }).eq('pos', pos);
+  const id = (r as { monday_item_id: string | null } | null)?.monday_item_id;
+  if (id) {
+    const date = now.toLocaleDateString('en-CA', { timeZone: 'Asia/Jerusalem' });
+    await monday(`mutation ($b: ID!, $i: ID!, $v: JSON!) { change_column_value (board_id: $b, item_id: $i, column_id: "${INVITE_COL}", value: $v) { id } }`, { b: BOARD, i: id, v: JSON.stringify(undo ? {} : { date }) }).catch((e) => console.error('channel invite monday', id, e));
+    await supabaseAdmin.from('channel_invites').update({ monday_synced_at: undo ? null : now.toISOString() }).eq('pos', pos);
+  }
+  return { ok: true };
+}

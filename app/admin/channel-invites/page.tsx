@@ -38,6 +38,11 @@ export default function ChannelInvitesPage() {
     setMsg(r?.error ? `לא נשמר: ${r.error}` : undo ? `מנה ${batch} סומנה כלא נשלחה` : `✓ מנה ${batch} סומנה כנשלחה (${r?.synced ?? 0} עודכנו במאנדיי)`);
     await load(false);
   }
+  async function toggleOne(r: Row) {
+    const undo = !!r.sent_at;
+    setRows((cur) => (cur || []).map((x) => (x.pos === r.pos ? { ...x, sent_at: undo ? null : new Date().toISOString() } : x)));
+    await fetch('/api/admin/channel-invites', { method: 'POST', headers: await auth(), body: JSON.stringify({ action: 'one', pos: r.pos, undo }) }).catch(() => null);
+  }
   useEffect(() => { load(); }, []);
 
   const batches = useMemo(() => {
@@ -56,8 +61,8 @@ export default function ChannelInvitesPage() {
   const list = (rs: Row[]) => (
     <div style={{ display: 'grid', gap: 4, marginTop: 10 }}>
       {rs.map((r) => (
-        <div key={r.pos} style={{ display: 'flex', justifyContent: 'space-between', gap: 10, fontSize: 14, padding: '6px 10px', borderRadius: 10, background: r.sent_at ? ceo.successBg : ceo.surfaceRaised, color: r.sent_at ? ceo.textTertiary : 'inherit' }}>
-          <span>{r.sent_at ? '✓ ' : ''}<b>{r.name}</b> <span style={{ color: ceo.textTertiary }}>(מאנדיי)</span></span>
+        <div key={r.pos} onClick={() => toggleOne(r)} title="לחיצה - שלחתי לו / ביטול" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10, fontSize: 14, padding: '7px 10px', borderRadius: 10, cursor: 'pointer', background: r.sent_at ? ceo.successBg : ceo.surfaceRaised, color: r.sent_at ? ceo.textTertiary : 'inherit' }}>
+          <span style={{ display: 'flex', alignItems: 'center', gap: 8 }}><span style={{ width: 20, height: 20, borderRadius: 6, border: `1.5px solid ${r.sent_at ? ceo.success : ceo.borderStrong}`, background: r.sent_at ? ceo.success : 'transparent', color: '#fff', fontSize: 13, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', flex: 'none' }}>{r.sent_at ? '✓' : ''}</span><span><b>{r.name}</b> <span style={{ color: ceo.textTertiary }}>(מאנדיי)</span></span></span>
           <span style={{ color: ceo.textTertiary, fontSize: 12.5 }}>{r.monday_group} · <span dir="ltr">{r.phone}</span></span>
         </div>
       ))}
@@ -68,7 +73,7 @@ export default function ChannelInvitesPage() {
     <CeoShell title="הזמנות לערוץ" subtitle="מנות של 30, לפי האלף-בית כמו אנשי הקשר בטלפון">
       <div style={{ maxWidth: 820 }}>
         <div style={{ ...card, background: ceo.accentSoft, lineHeight: 1.8, fontSize: 14.5 }}>
-          <b>איך שולחים מנה:</b> בווטסאפ ← הערוץ ← שלוש הנקודות ← <b>הזמנה לערוץ</b> ← מסמנים את 30 השמות של המנה (כולם מסתיימים ב&quot;(מאנדיי)&quot;) ← שליחה. אחר כך לוחצים כאן <b>&quot;✓ שלחתי את המנה&quot;</b> - וזה מסומן גם במאנדיי (עמודה &quot;הוזמן לערוץ&quot;).
+          <b>אפשר לסמן כל אחד בנפרד:</b> לוחצים על שם = שלחתי לו (שוב = ביטול). או בסוף המנה - &quot;✓ שלחתי את המנה&quot; מסמן את כולם.<br /><b>איך שולחים מנה:</b> בווטסאפ ← הערוץ ← שלוש הנקודות ← <b>הזמנה לערוץ</b> ← מסמנים את 30 השמות של המנה (כולם מסתיימים ב&quot;(מאנדיי)&quot;) ← שליחה. אחר כך לוחצים כאן <b>&quot;✓ שלחתי את המנה&quot;</b> - וזה מסומן גם במאנדיי (עמודה &quot;הוזמן לערוץ&quot;).
         </div>
 
         {!rows ? <div style={card}>{msg || 'טוענים…'}</div> : (
@@ -90,7 +95,7 @@ export default function ChannelInvitesPage() {
               <div style={{ ...card, border: `2px solid ${ceo.accent}` }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
                   <div><span style={{ background: ceo.accent, color: '#fff', borderRadius: 999, padding: '2px 10px', fontSize: 12.5, marginInlineEnd: 8 }}>המנה הבאה</span><b style={{ fontSize: 17 }}>מנה {next}</b></div>
-                  <button disabled={!!busy} onClick={() => mark(next)} style={btn(true)}>{busy === `b${next}` ? 'מסמנים…' : '✓ שלחתי את המנה'}</button>
+                  <button disabled={!!busy} onClick={() => mark(next)} style={btn(true)}>{busy === `b${next}` ? 'מסמנים…' : '✓ שלחתי לכל המנה'}</button>
                 </div>
                 <div style={{ fontSize: 13, color: ceo.textSecondary, marginTop: 6 }}>מ-<b>{batches.find(([b]) => b === next)?.[1][0]?.name}</b> עד <b>{batches.find(([b]) => b === next)?.[1].slice(-1)[0]?.name}</b></div>
                 {list(batches.find(([b]) => b === next)?.[1] || [])}

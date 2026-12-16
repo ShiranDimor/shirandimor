@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { supabaseAdmin } from '@/lib/instantLogin';
-import { syncInvites, markBatch } from '@/lib/channelInvites';
+import { syncInvites, markBatch, markOne } from '@/lib/channelInvites';
 
 export const dynamic = 'force-dynamic';
 export const maxDuration = 120;
@@ -24,6 +24,7 @@ export async function POST(request: Request) {
   const b = await request.json().catch(() => ({}));
   try {
     if (b.action === 'sync') return NextResponse.json(await syncInvites());
+    if (b.action === 'one' && Number(b.pos) > 0) return NextResponse.json(await markOne(Number(b.pos), !!b.undo));
     if (b.action === 'mark' && Number(b.batch) > 0) return NextResponse.json(await markBatch(Number(b.batch), !!b.undo));
   } catch (e) {
     return NextResponse.json({ error: e instanceof Error ? e.message : 'שגיאה' }, { status: 500 });
