@@ -42,6 +42,10 @@ export default function ChannelPage() {
   const [posted, setPosted] = useState<string[]>([]); // סטוריז שכבר עלו היום (admin_kv channel-stories-<תאריך>)
   const [lastClosed, setLastClosed] = useState<{ symbol: string; pct: number } | null>(null);
   const kvKey = `checklist-${todayIL()}`;
+  type OpenT = { id: string; symbol: string; direction: string; entry_price: number; current_price: number | null; opened_at: string };
+  const [openTrades, setOpenTrades] = useState<OpenT[]>([]);
+  const [pickT, setPickT] = useState('');
+  const [hideSym, setHideSym] = useState(false);
 
   useEffect(() => {
     (async () => {
@@ -59,6 +63,11 @@ export default function ChannelPage() {
       const { data: tc } = await supabase.from('trades').select('symbol, direction, entry_price, exit_price, closed_at').eq('status', 'closed').not('exit_price', 'is', null).is('parent_trade_id', null).gte('closed_at', new Date(Date.now() - 7 * 864e5).toISOString()).order('closed_at', { ascending: false }).limit(1);
       if (tc && tc[0]) { const t = tc[0] as { symbol: string; direction: string; entry_price: number; exit_price: number }; setLastClosed({ symbol: t.symbol, pct: ((t.exit_price - t.entry_price) / t.entry_price) * 100 * (t.direction === 'short' ? -1 : 1) }); }
       setLive(l && l[0] ? (l[0] as Live) : null);
+      const { data: ot } = await supabase.from('trades').select('id, symbol, direction, entry_price, current_price, opened_at').eq('status', 'open').is('parent_trade_id', null).order('opened_at', { ascending: false });
+      const ots = (ot || []) as OpenT[];
+      setOpenTrades(ots);
+      const want = (typeof window !== 'undefined' ? new URLSearchParams(window.location.search).get('trade') : '') || '';
+      setPickT((ots.find((t) => t.symbol.toUpperCase() === want.toUpperCase()) || ots[0])?.id || '');
       try { setDone((JSON.parse(kv?.value || '[]') as string[]).includes('channel')); } catch { /* */ }
     })();
   }, [kvKey]);
@@ -152,6 +161,21 @@ export default function ChannelPage() {
     : null;
   const tradeLine = `🔔 נכנסתי עכשיו לעסקה חדשה.\nהמנויים כבר רואים באתר את המניה, הכניסה והסטופ.\n\nרוצים לדעת ברגע שזה קורה? התראה לנייד, בלי עלות:\n${ALERTS}\n\n${BELL_LINE}`;
 
+  const openUpdate = (() => {
+    const t = openTrades.find((x) => x.id === pickT);
+    if (!t) return null;
+    const entry = Number(t.entry_price), cur = Number(t.current_price);
+    const pct = cur ? ((cur - entry) / entry) * 100 * (t.direction === 'short' ? -1 : 1) : null;
+    const d = new Date(t.opened_at);
+    const since = `${d.getUTCDate()}.${d.getUTCMonth() + 1}`;
+    const name = hideSym ? 'עסקה פתוחה בתיק' : `${t.symbol} - עסקה פתוחה בתיק`;
+    const pctTxt = pct === null ? '' : `${pct >= 0 ? '+' : '-'}${Math.abs(pct).toFixed(1)}%`;
+    const body = pct === null || pct >= 0
+      ? `מה אני עושה עכשיו? כלום.\nהסטופ והיעד במקומם, ואני לא נוגעת.\n\nבסווינג החלק הקשה הוא לא הכניסה - זה לשבת בשקט כשהעסקה עובדת, ולא לסגור מוקדם מפחד שהרווח ייעלם.`
+      : `מה אני עושה עכשיו? כלום.\nהסטופ במקומו - הוא קבע מראש כמה אני מוכנה להפסיד, ואני לא מזיזה אותו.\n\nבסווינג עסקה יכולה לרדת לפני שהיא עולה. התוכנית נקבעה לפני הכניסה, לא תוך כדי.`;
+    return `📊 עדכון: ${name}\nנכנסתי ב-${since}${pctTxt ? `. כרגע ${pctTxt}` : ''}\n\n${body}\n\nהמנויים רואים באתר את הכניסה, הסטופ והיעד, ומקבלים עדכון כשמשהו משתנה.\n\nרוצים לדעת כשאני נכנסת לעסקה הבאה? התראה לנייד, בלי עלות:\n${ALERTS}\n\nזו לא המלצה להשקעה\n\n${BELL_LINE}`;
+  })();
+
   const card: React.CSSProperties = { background: ceo.surface, border: `1px solid ${ceo.border}`, borderRadius: 14, padding: 16, marginBottom: 14 };
   const pre: React.CSSProperties = { whiteSpace: 'pre-wrap', fontFamily: 'inherit', fontSize: 14.5, lineHeight: 1.7, background: ceo.borderSoft, borderRadius: 10, padding: 14, margin: '10px 0', maxHeight: 420, overflowY: 'auto' };
   const btn = (bg: string, color: string): React.CSSProperties => ({ background: bg, color, border: 'none', borderRadius: 10, padding: '10px 16px', fontWeight: 700, fontSize: 14.5, cursor: 'pointer', fontFamily: 'inherit', textDecoration: 'none', display: 'inline-block' });
@@ -242,6 +266,23 @@ export default function ChannelPage() {
           <div style={pre}>{tradeLine}</div>
           <button onClick={() => copy(tradeLine)} style={btn(ceo.accent, '#fff')}>📋 להעתיק</button>
         </div>
+
+        {openTrades.length > 0 && openUpdate && (
+          <div style={card}>
+            <div style={{ fontSize: 17, fontWeight: 800 }}>עדכון על עסקה פתוחה</div>
+            <div style={{ fontSize: 13.5, color: ceo.textSecondary, marginTop: 4 }}>האחוז מחושב מהמחיר האחרון באתר. בתיק באתר שם המניה מוסתר ממי שאינו מנוי - כאן הוא מופיע, אלא אם מסמנים להסתיר.</div>
+            <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginTop: 10 }}>
+              {openTrades.map((t) => (
+                <button key={t.id} onClick={() => setPickT(t.id)} style={{ ...btn(pickT === t.id ? ceo.accent : 'transparent', pickT === t.id ? '#fff' : ceo.textPrimary), padding: '6px 12px', fontSize: 13.5, border: `1px solid ${ceo.border}` }}>{t.symbol}</button>
+              ))}
+            </div>
+            <label style={{ display: 'flex', gap: 6, alignItems: 'center', fontSize: 13.5, marginTop: 10, cursor: 'pointer' }}>
+              <input type="checkbox" checked={hideSym} onChange={(e) => setHideSym(e.target.checked)} /> להסתיר את שם המניה
+            </label>
+            <div style={pre}>{openUpdate}</div>
+            <button onClick={() => copy(openUpdate)} style={btn(ceo.accent, '#fff')}>📋 להעתיק</button>
+          </div>
+        )}
 
         {liveLine && (
           <div style={card}>
