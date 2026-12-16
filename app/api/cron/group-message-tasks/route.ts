@@ -1,7 +1,9 @@
 import { NextResponse } from 'next/server';
+export const maxDuration = 120;
 import { supabaseAdmin } from '@/lib/instantLogin';
 import { sendPushToAdmins } from '@/lib/webPush';
 import { listNewLeads } from '@/lib/newLeads';
+import { runFreeEmailNurture } from '@/lib/freeEmailNurture';
 
 // שירן (13.12): כשמגיע הזמן לשלוח הודעה מוכנה לקבוצות ווטסאפ (שהיא שולחת בעצמה) - התראה אחת לטלפון.
 // ההודעה עצמה מופיעה ב"מה לעשות היום" בבורד (DailyChecklist) - בלי משימות נפרדות (היא לא רוצה אזור משימות).
@@ -73,7 +75,17 @@ export async function GET(request: Request) {
     }
   }
   const daily = await dailyReminders(now);
-  return NextResponse.json({ ok: true, opened, closed, daily });
+  // 10:00 כל יום - רצף 4 המיילים לנרשמים במייל (שירן אישרה 16.12). פעם אחת ביום
+  let nurture: unknown = null;
+  if (now.hour >= 10) {
+    const flag = `nurture-ran-${now.date}`;
+    const { data: ran } = await supabaseAdmin.from('admin_kv').select('key').eq('key', flag).maybeSingle();
+    if (!ran) {
+      await supabaseAdmin.from('admin_kv').upsert({ key: flag, value: new Date().toISOString(), updated_at: new Date().toISOString() });
+      nurture = await runFreeEmailNurture().catch((e) => ({ error: String(e).slice(0, 200) }));
+    }
+  }
+  return NextResponse.json({ ok: true, opened, closed, daily, nurture });
 }
 
 // שירן 16.12: "כל מה שצריך לשלוח או לעלות - שתקפוץ לי משימה בשעה שאתה רוצה, שלא אצטרך להיכנס כל הזמן".
