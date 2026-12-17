@@ -32,6 +32,8 @@ export default function TrialsPage() {
   const [all, setList] = useState<M[] | null>(null);
   const [det, setDet] = useState<Record<string, D>>({});
   // 17.12 (שירן): מי שברשימת "ביטולים" ביומן - אין מה לדבר איתו עד יום לפני החיוב (אז היא בודקת אם אפשר לשמר)
+  // 17.12 (שירן): "אם סימנתי ששלחתי - שלא ימשיך להופיע, ככה אדע מה עוד נשאר". מי שכתבת לו ב-3 הימים האחרונים יורד מהרשימה
+  const handled = (x: M) => !!x.lastShiran && Date.now() - new Date(x.lastShiran).getTime() < 3 * 864e5;
   const waitingCancel = (x: M) => {
     if (!det[x.id]?.cancelRequested) return false;
     const today = new Date(new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Jerusalem' })).getTime();
@@ -40,8 +42,8 @@ export default function TrialsPage() {
   // 17.12 (שירן): "המטרה לא לדבר עם כל המנויים סתם - רק עם מי שיכול לבטל". ברירת מחדל: רק מי שבסיכון.
   // מי שבסדר (ירוק) או שסומן "הכל תקין" - מוסתר, עם כפתור להציג.
   const [showAll, setShowAll] = useState(false);
-  const list = useMemo(() => (all === null ? null : showAll ? all : all.filter((x) => !x.okMarked && !x.snoozeUntil && x.level !== 'green' && !waitingCancel(x))), [all, showAll, det]);
-  const calmCount = all ? all.filter((x) => x.okMarked || x.snoozeUntil || x.level === 'green' || waitingCancel(x)).length : 0;
+  const list = useMemo(() => (all === null ? null : showAll ? all : all.filter((x) => !x.okMarked && !x.snoozeUntil && x.level !== 'green' && !waitingCancel(x) && !handled(x))), [all, showAll, det]);
+  const calmCount = all ? all.filter((x) => x.okMarked || x.snoozeUntil || x.level === 'green' || waitingCancel(x) || handled(x)).length : 0;
   const [err, setErr] = useState('');
   const [i, setI] = useState(0);
   const [edit, setEdit] = useState<Record<string, string>>({});
@@ -98,7 +100,7 @@ export default function TrialsPage() {
         {all && all.length > 0 && list && !list.length && !showAll && <div style={{ ...card, color: ceo.textSecondary, fontSize: 16 }}>אין עכשיו אף מנוי ₪1 שבסיכון לבטל - אין עם מי לדבר 🎉</div>}
         {all && calmCount > 0 && (
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10, flexWrap: 'wrap', fontSize: 14, color: ceo.textSecondary, margin: '0 4px 12px' }}>
-            <span>{showAll ? `מוצגים כל ${all.length} המנויים` : `מוצגים רק מי שבסיכון לבטל (${list?.length || 0}). עוד ${calmCount} בסדר או בהמתנה - אין צורך לדבר איתם עכשיו`}</span>
+            <span>{showAll ? `מוצגים כל ${all.length} המנויים` : `מוצגים רק מי שבסיכון לבטל (${list?.length || 0}). עוד ${calmCount} כבר טופלו או בסדר - אין צורך לדבר איתם עכשיו`}</span>
             <button type="button" onClick={() => { setShowAll((v) => !v); setI(0); }} style={{ background: 'transparent', border: `1px solid ${ceo.border}`, borderRadius: 999, padding: '6px 14px', fontSize: 13, fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit', color: ceo.textPrimary }}>{showAll ? 'רק מי שבסיכון' : 'להציג את כולם'}</button>
           </div>
         )}
@@ -215,7 +217,7 @@ export default function TrialsPage() {
                   <textarea value={edit[m.id] ?? message(m)} onChange={(e) => setEdit((x) => ({ ...x, [m.id]: e.target.value }))} rows={9} style={{ width: '100%', boxSizing: 'border-box', borderRadius: 16, border: `1px solid ${ceo.border}`, padding: 14, fontSize: 14.5, lineHeight: 1.6, fontFamily: 'inherit', background: ceo.surfaceRaised, resize: 'vertical' }} />
                   <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: 12 }}>
                     <a href={`https://wa.me/${m.phone}?text=${encodeURIComponent(edit[m.id] ?? message(m))}`} target="_blank" rel="noreferrer" style={btn('#25D366', '#fff')}>ווטסאפ עם הנוסח</a>
-                    <button type="button" disabled={busy} onClick={async () => { if (await post({ id: m.id })) setDone((x) => ({ ...x, [m.id]: 'נשלח - סומן' })); }} style={btn(ceo.surface, ceo.textPrimary, ceo.borderStrong)}>✓ שלחתי</button>
+                    <button type="button" disabled={busy} onClick={async () => { if (await post({ id: m.id })) { setDone((x) => ({ ...x, [m.id]: 'נשלח - סומן' })); setList((l) => (l || []).map((x) => (x.id === m.id ? { ...x, lastShiran: new Date().toISOString(), needsShiran: false } : x))); if (!showAll) setI((k) => Math.max(0, Math.min(k, (list?.length || 1) - 2))); } }} style={btn(ceo.surface, ceo.textPrimary, ceo.borderStrong)}>✓ שלחתי</button>
                   </div>
                   <div style={{ marginTop: 16 }}>
                     <input value={note[m.id] ?? m.note ?? ''} onChange={(e) => setNote((x) => ({ ...x, [m.id]: e.target.value }))} placeholder="הערה שלך עליו (נשמרת לפעם הבאה)" style={{ width: '100%', boxSizing: 'border-box', borderRadius: 999, border: `1px solid ${ceo.border}`, padding: '10px 16px', fontSize: 14, fontFamily: 'inherit' }} />
