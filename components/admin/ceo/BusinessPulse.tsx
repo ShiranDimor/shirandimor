@@ -71,7 +71,7 @@ function Tile({ label, value, sub, series, color = '#7B2FF7', delta, href, dot, 
 
 // מצטרפים מול עוזבים - שני קווים
 function JoinsLeaves({ weekly }: { weekly: Metrics['weekly'] }) {
-  const w = 520, h = 140, pad = 18;
+  const w = 900, h = 150, pad = 18;
   const max = Math.max(1, ...weekly.flatMap((x) => [x.joins, x.leaves]));
   const xy = (i: number, v: number) => [pad + (i / Math.max(1, weekly.length - 1)) * (w - pad * 2), h - pad - (v / max) * (h - pad * 2)];
   const path = (k: 'joins' | 'leaves') => weekly.map((x, i) => { const [a, b] = xy(i, x[k]); return `${i ? 'L' : 'M'}${a},${b}`; }).join(' ');
@@ -140,8 +140,8 @@ export default function BusinessPulse({ tasksCount }: { tasksCount?: number | nu
 
   return (
     <div style={{ marginBottom: 16 }}>
-      <style>{`.pulse-tile:hover > div { transform: translateY(-2px); box-shadow: 0 12px 28px -16px rgba(20,19,28,0.35); } @media (max-width: 560px) { .pulse-tile { grid-column: auto !important; } }`}</style>
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(165px, 1fr))', gap: 12 }}>
+      <style>{`.pulse-tile:hover > div { transform: translateY(-2px); box-shadow: 0 12px 28px -16px rgba(20,19,28,0.35); } @media (max-width: 560px) { .pulse-tile { grid-column: auto !important; } } .pulse-grid { display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(165px, 1fr)); } @media (min-width: 1000px) { .pulse-grid { grid-template-columns: repeat(6, 1fr); } }`}</style>
+      <div className="pulse-grid">
         <Tile hero label="משימות היום" value={tasksCount == null ? '…' : String(tasksCount)} sub={tasksCount === 0 ? 'הכול בוצע' : 'לחיצה - הרשימה המלאה עם ווטסאפ מוכן'} href="/admin/today" />
         <Tile label="מנויים פעילים" value={fmt(k?.active)} series={subs} delta={<Delta now={subs[subs.length - 1]} prev={subs[0]} />} sub="45 ימים" href="/admin/subscribers" dot={k ? 'ok' : null} />
         <Tile label="הכנסה חודשית" value={k?.mrr != null ? `₪${fmt(k.mrr)}` : '—'} series={m?.mrrSeries.map((x) => x.value)} color="#E0186A" delta={<Delta now={k?.mrr} prev={k?.mrrPrev} />} sub="מול החודש הקודם" href="/admin/member-lifetime" />
