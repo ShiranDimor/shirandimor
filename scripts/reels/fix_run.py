@@ -29,6 +29,8 @@ for rid in job['ids']:
         g = api({'id': rid, 'action': 'get'})
         vc = g.get('video_check') or {}
         flags = ['--graphic', '--short'] if vc.get('graphic') else (['--screen'] if vc.get('screen') else [])
+        if job.get('cuts'):
+            flags = flags + ['--cuts']
         # 17.12: "sources" - קובץ חדש (למשל רילס שנבנה מחדש ב-30fps בענף reel-job) במקום הסרטון הנוכחי של הפוסט
         src_path = (job.get('sources') or {}).get(rid)
         if src_path:
