@@ -46,6 +46,7 @@ export const CEO_NAV = [
   { href: '/admin/trials', label: '🌱 מנויי ₪1 - אחד אחד', icon: 'goals' },
   { href: '/admin/trial-stats', label: '📊 האם ה-₪1 שווה?', icon: 'goals' },
   { href: '/admin/cancellations', label: '👋 ביטולים', icon: 'goals' },
+  { href: '/admin/member-lifetime', label: '⏳ כמה זמן מנוי נשאר', icon: 'goals' },
   // 16.12: קבוצת "מדברים עסקאות" נסגרה - במקומה הערוץ
   { href: '/admin/channel', label: '📣 הערוץ - מה מפרסמים היום', icon: 'goals' },
   { href: '/admin/channel-invites', label: '📨 הזמנות לערוץ', icon: 'goals' },

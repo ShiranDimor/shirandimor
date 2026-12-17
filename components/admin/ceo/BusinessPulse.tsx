@@ -138,11 +138,13 @@ function TrialFlow({ t }: { t: Trial['totals'] | null }) {
 export default function BusinessPulse() {
   const [m, setM] = useState<Metrics | null>(null);
   const [tr, setTr] = useState<Trial['totals'] | null>(null);
+  const [life, setLife] = useState<{ lifeMonths: number; ltv: number } | null>(null);
   useEffect(() => {
     (async () => {
       const { data: { session } } = await supabase.auth.getSession();
       const h = { Authorization: `Bearer ${session?.access_token || ''}` };
       fetch('/api/admin/ceo-metrics', { headers: h }).then((r) => (r.ok ? r.json() : null)).then(setM).catch(() => {});
+      fetch('/api/admin/retention-stats', { headers: h }).then((r) => (r.ok ? r.json() : null)).then((j) => j?.lifeMonths && setLife(j)).catch(() => {});
       fetch('/api/admin/trial-stats', { headers: h }).then((r) => (r.ok ? r.json() : null)).then((j) => j?.totals && setTr(j.totals)).catch(() => {});
     })();
   }, []);
@@ -160,6 +162,7 @@ export default function BusinessPulse() {
         <Tile label="הכנסה חודשית" value={k?.mrr != null ? `₪${fmt(k.mrr)}` : '—'} series={m?.mrrSeries.map((x) => x.value)} color="#E0186A" delta={<Delta now={k?.mrr ?? null} prev={k?.mrrPrev ?? null} />} sub="מול החודש הקודם" />
         <Tile label="לידים השבוע" value={fmt(k?.leads7)} series={leads} color="#F59E0B" delta={<Delta now={k?.leads7 ?? null} prev={k?.leadsPrev7 ?? null} />} sub="מול השבוע הקודם" href="/admin/new-leads" />
         <Tile label="עזיבה ב-30 יום" value={k?.churnPct != null ? `${k.churnPct}%` : '—'} color="#0F9D58" sub={k ? `${k.left30} עזבו` : undefined} />
+        <Tile label="מנוי נשאר בממוצע" value={life ? `${life.lifeMonths} חודשים` : '—'} color="#7B2FF7" sub={life ? `מכניס ₪${life.ltv.toLocaleString('he-IL')}` : undefined} href="/admin/member-lifetime" />
         <Tile label="מקבלים עדכונים בחינם" value={fmt(leadPush)} color="#2563EB" sub="התראות + מייל, לא מנויים" />
       </div>
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: 12, marginTop: 12 }}>
