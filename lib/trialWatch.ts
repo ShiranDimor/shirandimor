@@ -27,6 +27,7 @@ export type TrialMember = {
   note: string | null; // הערה שלה (שירן 8.12: "איפה לשים לך הערות")
   snoozeUntil: string | null; // "לא לטפל עד" - עד התאריך הזה לא מקפיץ לה
   why: string; // למה זה מחכה לה (או "הכול בסדר")
+  okMarked: boolean; // 17.12: היא סימנה "הכל תקין - אין מה לדבר איתו"
   pushOk: boolean; neverLoggedIn: boolean; notSeenDays: number | null;
   // לנוסח אישי מהכרטיס שלו (שירן 8.12): איפה הוא במסלול, מה חשוב לו, הלייב הבא
   pathPassed: number; pathTotal: number; nextStation: string | null; goals: string[]; nextLive: string | null;
@@ -65,6 +66,8 @@ export async function listTrialWatch(): Promise<TrialMember[]> {
   // 17.12: מי שסומן "ביטל - להוריד מהרשימה" (נמצא ממילא ברשימת הביטולים שלה) - לא מופיע כאן ולא נשלחות עליו משימות
   const { data: hidKv } = await supabaseAdmin.from('admin_kv').select('value').eq('key', 'trials-hidden').maybeSingle();
   const hidden = new Set<string>(parseIds(hidKv?.value));
+  const { data: okKv } = await supabaseAdmin.from('admin_kv').select('value').eq('key', 'trials-ok').maybeSingle();
+  const okSet = new Set<string>(parseIds(okKv?.value));
   const members = (profs || []).filter((p) => p.role !== 'admin' && !p.excluded_from_subscriber_list && !hidden.has(p.id) && !/ניסיון|בדיקה|test/i.test(p.full_name || ''));
   if (!members.length) return [];
   const ids = members.map((m) => m.id);
@@ -181,7 +184,12 @@ export async function listTrialWatch(): Promise<TrialMember[]> {
     const snoozed = !!(n?.snooze_until && n.snooze_until >= todayIL);
     if (snoozed && needsShiran && !(daysLeft <= 1 && level === 'red')) { needsShiran = false; why = `ביקשת לא לטפל עד ${heDate(n!.snooze_until!)}`; }
 
+    // 17.12 (שירן): "הכל תקין - אין מה לדבר איתו" - לא מקפיץ לה, אלא אם ביקש לבטל (אז משימת השימור ממילא קופצת)
+    const okMarked = okSet.has(m.id);
+    if (okMarked) { needsShiran = false; why = 'סימנת: הכל תקין - אין צורך לדבר איתו'; }
+
     out.push({
+      okMarked,
       id: m.id, name, firstName: name.split(/\s+/)[0] || '', phone: p9 ? '972' + p9 : '',
       dayN, chargeOn: new Date(charge).toISOString().slice(0, 10), daysLeft, level, missing, good, isNew, welcomePending,
       lastShiran: lastShiranT ? new Date(lastShiranT).toISOString() : null, events: events.slice(0, 8), needsShiran, why, note: n?.note || null, snoozeUntil: snoozed ? n!.snooze_until : null,
@@ -240,4 +248,12 @@ export async function hideTrialMember(id: string) {
 
 function parseIds(v: unknown): string[] {
   try { const a = JSON.parse(String(v || '[]')); return Array.isArray(a) ? a.map(String) : []; } catch { return []; }
+}
+
+export async function markTrialOk(id: string, ok: boolean) {
+  const { data } = await supabaseAdmin.from('admin_kv').select('value').eq('key', 'trials-ok').maybeSingle();
+  const cur = parseIds(data?.value).filter((x) => x !== id);
+  if (ok) cur.push(id);
+  await supabaseAdmin.from('admin_kv').upsert({ key: 'trials-ok', value: JSON.stringify(cur), updated_at: new Date().toISOString() });
+  if (ok) await supabaseAdmin.from('trial_watch').update({ needs_shiran: false }).eq('user_id', id);
 }

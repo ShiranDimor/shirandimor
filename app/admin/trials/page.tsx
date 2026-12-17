@@ -29,7 +29,12 @@ function stage(m: M, d?: D): { n: number; label: string } {
 const STAGES = ['נכנס לאתר', 'התראות', 'התחיל ללמוד', 'מסלול הסוחר', 'סיים'];
 
 export default function TrialsPage() {
-  const [list, setList] = useState<M[] | null>(null);
+  const [all, setList] = useState<M[] | null>(null);
+  // 17.12 (שירן): "המטרה לא לדבר עם כל המנויים סתם - רק עם מי שיכול לבטל". ברירת מחדל: רק מי שבסיכון.
+  // מי שבסדר (ירוק) או שסומן "הכל תקין" - מוסתר, עם כפתור להציג.
+  const [showAll, setShowAll] = useState(false);
+  const list = useMemo(() => (all === null ? null : showAll ? all : all.filter((x) => !x.okMarked && x.level !== 'green')), [all, showAll]);
+  const calmCount = all ? all.filter((x) => x.okMarked || x.level === 'green').length : 0;
   const [det, setDet] = useState<Record<string, D>>({});
   const [err, setErr] = useState('');
   const [i, setI] = useState(0);
@@ -83,7 +88,14 @@ export default function TrialsPage() {
       <div style={{ maxWidth: 760, margin: '0 auto' }}>
         {err && <div style={{ ...card, color: ceo.danger }}>{err}</div>}
         {list === null && <div style={{ ...card, color: ceo.textTertiary }}>טוען…</div>}
-        {list && !list.length && !err && <div style={{ ...card, color: ceo.textTertiary }}>אין כרגע מנויים בחודש ה-₪1</div>}
+        {all && !all.length && !err && <div style={{ ...card, color: ceo.textTertiary }}>אין כרגע מנויים בחודש ה-₪1</div>}
+        {all && all.length > 0 && list && !list.length && !showAll && <div style={{ ...card, color: ceo.textSecondary, fontSize: 16 }}>אין עכשיו אף מנוי ₪1 שבסיכון לבטל - אין עם מי לדבר 🎉</div>}
+        {all && calmCount > 0 && (
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10, flexWrap: 'wrap', fontSize: 14, color: ceo.textSecondary, margin: '0 4px 12px' }}>
+            <span>{showAll ? `מוצגים כל ${all.length} המנויים` : `מוצגים רק מי שבסיכון לבטל (${list?.length || 0}). עוד ${calmCount} בסדר - אין צורך לדבר איתם`}</span>
+            <button type="button" onClick={() => { setShowAll((v) => !v); setI(0); }} style={{ background: 'transparent', border: `1px solid ${ceo.border}`, borderRadius: 999, padding: '6px 14px', fontSize: 13, fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit', color: ceo.textPrimary }}>{showAll ? 'רק מי שבסיכון' : 'להציג את כולם'}</button>
+          </div>
+        )}
 
         {list && list.length > 0 && (
           <>
@@ -204,6 +216,7 @@ export default function TrialsPage() {
                     <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: 8 }}>
                       <button type="button" disabled={busy} onClick={async () => { if (await post({ id: m.id, action: 'note', note: note[m.id] ?? m.note ?? '', snoozeDays: null })) setDone((x) => ({ ...x, [m.id]: 'ההערה נשמרה' })); }} style={btn('transparent', ceo.textSecondary, ceo.border)}>שמירת הערה</button>
                       <button type="button" disabled={busy} onClick={async () => { if (await post({ id: m.id, action: 'note', note: note[m.id] ?? m.note ?? '', snoozeDays: 3 })) setDone((x) => ({ ...x, [m.id]: 'לא יקפוץ לך 3 ימים' })); }} style={btn('transparent', ceo.textSecondary, ceo.border)}>לא לטפל 3 ימים</button>
+                      <button type="button" disabled={busy} onClick={async () => { const ok = !m.okMarked; if (await post({ id: m.id, action: ok ? 'ok' : 'unok' })) { setList((l) => (l || []).map((x) => (x.id === m.id ? { ...x, okMarked: ok, needsShiran: ok ? false : x.needsShiran } : x))); setDone((x) => ({ ...x, [m.id]: ok ? 'סומן תקין - לא יקפוץ לך' : 'הסימון בוטל' })); if (ok && !showAll) setI((k) => Math.max(0, Math.min(k, (list?.length || 1) - 2))); } }} style={btn(m.okMarked ? 'transparent' : ceo.success, m.okMarked ? ceo.textSecondary : '#fff', m.okMarked ? ceo.border : 'transparent')}>{m.okMarked ? 'לבטל "הכל תקין"' : '✓ הכל תקין - אין מה לדבר איתו'}</button>
                       <button type="button" disabled={busy} onClick={async () => { if (await post({ id: m.id, action: 'hide' })) { setList((l) => (l || []).filter((x) => x.id !== m.id)); setI((k) => Math.max(0, Math.min(k, (list?.length || 1) - 2))); } }} style={btn('transparent', ceo.danger, ceo.border)}>ביטל - להוריד מהרשימה</button>
                     </div>
                     {done[m.id] && <div style={{ fontSize: 13.5, color: ceo.success, marginTop: 8 }}>✓ {done[m.id]}</div>}

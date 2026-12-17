@@ -13,7 +13,7 @@ type Ev = { at: string; who: 'shiran' | 'site'; text: string };
 export type M = {
   id: string; name: string; firstName: string; phone: string; dayN: number; chargeOn: string; daysLeft: number;
   level: 'green' | 'orange' | 'red'; missing: string[]; good: string[]; isNew: boolean; welcomePending: boolean;
-  lastShiran: string | null; events: Ev[]; needsShiran: boolean; why: string; note: string | null; snoozeUntil: string | null;
+  lastShiran: string | null; events: Ev[]; needsShiran: boolean; why: string; note: string | null; snoozeUntil: string | null; okMarked?: boolean;
   pathPassed: number; pathTotal: number; nextStation: string | null; goals: string[]; nextLive: string | null; pushOk: boolean; neverLoggedIn: boolean; notSeenDays: number | null;
 };
 
