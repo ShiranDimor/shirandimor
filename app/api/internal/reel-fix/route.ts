@@ -16,10 +16,10 @@ export async function POST(request: Request) {
   const id = String(b?.id || '');
   if (!/^[0-9a-f-]{36}$/.test(id)) return NextResponse.json({ error: 'bad_id' }, { status: 400 });
   const { data: post } = await supabaseAdmin.from('marketing_posts').select('id, content_type, status, video_url, video_check, published_at, ig_published_at').eq('id', id).maybeSingle();
-  if (!post || post.content_type !== 'reel') return NextResponse.json({ error: 'not_found' }, { status: 404 });
+  if (!post || !['reel', 'story'].includes(post.content_type) || !post.video_url) return NextResponse.json({ error: 'not_found' }, { status: 404 });
   if (post.published_at || post.ig_published_at) return NextResponse.json({ error: 'already_published' }, { status: 409 });
 
-  if (b.action === 'get') return NextResponse.json({ video_url: post.video_url, video_check: post.video_check });
+  if (b.action === 'get') return NextResponse.json({ video_url: post.video_url, video_check: post.video_check, content_type: post.content_type });
 
   if (b.action === 'upload_url') {
     const path = `reels/${id}-m${Date.now()}.mp4`;

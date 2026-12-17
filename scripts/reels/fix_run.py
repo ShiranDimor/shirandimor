@@ -3,9 +3,12 @@
 import json, os, subprocess, sys, urllib.request
 site = os.environ.get('SITE', 'https://www.shirandimor.com')
 here = os.path.dirname(os.path.abspath(__file__))
-tok = json.loads(urllib.request.urlopen(urllib.request.Request(f"{os.environ['ACTIONS_ID_TOKEN_REQUEST_URL']}&audience=shirandimor.com", headers={'Authorization': f"bearer {os.environ['ACTIONS_ID_TOKEN_REQUEST_TOKEN']}"})).read())['value']
+def _tok():
+    # 17.12: טוקן חדש לכל קריאה - טוקן OIDC פג אחרי כמה דקות, ובריצה של עשרות סרטונים הקריאות המאוחרות נכשלו ב-401
+    return json.loads(urllib.request.urlopen(urllib.request.Request(f"{os.environ['ACTIONS_ID_TOKEN_REQUEST_URL']}&audience=shirandimor.com", headers={'Authorization': f"bearer {os.environ['ACTIONS_ID_TOKEN_REQUEST_TOKEN']}"})).read())['value']
 
 def api(body):
+    tok = _tok()
     req = urllib.request.Request(f'{site}/api/internal/reel-fix', data=json.dumps(body).encode(), method='POST', headers={'Content-Type': 'application/json', 'Authorization': f'Bearer {tok}'})
     return json.loads(urllib.request.urlopen(req).read())
 
@@ -33,6 +36,8 @@ for rid in job['ids']:
             subprocess.run([sys.executable, f'{here}/motion_open.py', 'in.mp4', 'out.mp4'], check=True, capture_output=True)
         chk = json.loads(subprocess.run([sys.executable, f'{here}/check.py', 'out.mp4'] + flags, capture_output=True, text=True).stdout.strip().splitlines()[-1])
         chk['file'] = vc.get('file')
+        if mode == 'spec' and g.get('content_type') == 'story':
+            chk['pass'] = bool(chk.get('spec_ok')); chk['fails'] = chk.get('spec_fails', [])
         before = json.loads(subprocess.run([sys.executable, f'{here}/check.py', 'in.mp4'] + flags, capture_output=True, text=True).stdout.strip().splitlines()[-1])
         for tag, f in (('before', 'in.mp4'), ('after', 'out.mp4')):
             subprocess.run(['ffmpeg', '-v', 'error', '-y', '-t', '3', '-i', f, '-vf', 'fps=4,scale=144:-1,tile=12x1', '-frames:v', '1', f'fix-out/{rid[:8]}_{tag}.jpg'], check=True)
