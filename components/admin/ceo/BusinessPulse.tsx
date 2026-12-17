@@ -15,7 +15,7 @@ type Metrics = {
   leadsDaily: { label: string; plan: number; live: number; pay: number; mentoring: number }[];
   goals: { key: string; current: number | null; target: number }[];
 };
-type Trial = { totals: { signups: number; decided: number; paid: number; stay: number; trial: number } };
+type Trial = { totals: { signups: number; decided: number; paid: number; stay: number; trial: number; revenueIn: number; mrrFromStay: number } };
 
 const W = 160, H = 46;
 function spark(vals: number[]) {
@@ -127,6 +127,20 @@ function TrialFlow({ t }: { t: Trial['totals'] | null }) {
             </div>
           ))}
         </div>
+        {t && (
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 8, marginTop: 16 }}>
+            {[
+              { n: String(t.trial), l: 'בחודש ה-₪1 עכשיו' },
+              { n: `₪${t.revenueIn.toLocaleString('he-IL')}`, l: 'נכנסו מחיובים' },
+              { n: `₪${t.mrrFromStay.toLocaleString('he-IL')}`, l: 'בחודש מהנשארים' },
+            ].map((x) => (
+              <div key={x.l} style={{ background: ceo.surfaceRaised, borderRadius: 16, padding: '10px 12px' }}>
+                <div style={{ fontSize: 20, fontWeight: 800 }}>{x.n}</div>
+                <div style={{ fontSize: 11.5, color: ceo.textSecondary, marginTop: 2 }}>{x.l}</div>
+              </div>
+            ))}
+          </div>
+        )}
       </div>
     </Link>
   );
