@@ -51,7 +51,7 @@ export default function PathFreeGate({ tier, onChange, compact = false }: { tier
     const digits = phone.replace(/\D/g, '');
     if (n.length < 2) { setErr('איך קוראים לך?'); return; }
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(e)) { setErr('צריך כתובת מייל תקינה'); return; }
-    if (digits && !/^05\d{8}$/.test(digits)) { setErr('הנייד לא תקין (10 ספרות, מתחיל ב-05) - או להשאיר ריק'); return; }
+    if (!/^05\d{8}$/.test(digits)) { setErr('צריך גם מספר נייד תקין (10 ספרות, לדוגמה 0501234567)'); return; }
     setErr('');
     setBusy(true);
     const res = await fetch('/api/alerts/email', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email: e, name: n, source: getJoinSource() || 'path_gate', withPhone: !!digits }) }).catch(() => null);
@@ -122,7 +122,7 @@ export default function PathFreeGate({ tier, onChange, compact = false }: { tier
         </p>
         <input style={input} placeholder="איך קוראים לך?" value={name} onChange={(e) => setName(e.target.value)} autoComplete="name" />
         <input style={input} type="email" placeholder="המייל שלך" value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" inputMode="email" dir="ltr" />
-        <input style={input} placeholder="נייד (לא חובה)" value={phone} onChange={(e) => setPhone(e.target.value)} inputMode="tel" autoComplete="tel" dir="ltr" />
+        <input style={input} placeholder="נייד (10 ספרות)" value={phone} onChange={(e) => setPhone(e.target.value)} inputMode="tel" autoComplete="tel" dir="ltr" />
         {err && <div style={{ color: 'var(--loss)', fontSize: 13, marginBottom: 8 }}>{err}</div>}
         <button type="button" className="btn-primary" disabled={busy} onClick={submitLead} style={{ width: '100%' }}>{busy ? 'רגע…' : 'לפתוח את כל המסלול ←'}</button>
         <div style={{ fontSize: 12, color: 'var(--text-tertiary)', marginTop: 8, textAlign: 'center' }}>בלי תשלום ובלי ספאם. <Link href="/login" style={{ color: 'inherit' }}>כבר במנוי? כניסה</Link></div>

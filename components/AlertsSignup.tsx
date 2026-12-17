@@ -225,7 +225,7 @@ export default function AlertsSignup({ compact = false }: { compact?: boolean })
     setBusy(false);
   }
 
-  // 16.12 (שירן: "שהלידים יהיו חייבים להשאיר מייל, ומסלול הסוחר יישלח למייל"): שם + מייל חובה, נייד רשות.
+  // 16.12 (שירן: "שהלידים יהיו חייבים להשאיר מייל, ומסלול הסוחר יישלח למייל"): שם + מייל חובה, נייד רשות. 17.12: נייד חובה (שירן).
   // המייל נכנס לעדכונים החינמיים (מייל פתיחה עם קישור אישי למסלול) ולמאנדיי; אם יש נייד - גם ליד רגיל במאנדיי
   async function signupEmail() {
     const e = email.trim();
@@ -233,7 +233,8 @@ export default function AlertsSignup({ compact = false }: { compact?: boolean })
     const digits = phone.replace(/\D/g, '');
     if (!member && n.length < 2) { setEmailErr('איך קוראים לך?'); return; }
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(e)) { setEmailErr('צריך כתובת מייל תקינה'); return; }
-    if (digits && !/^05\d{8}$/.test(digits)) { setEmailErr('הנייד לא תקין (10 ספרות, מתחיל ב-05) - או להשאיר ריק'); return; }
+    // 17.12 (שירן: "תחייב נייד") - לכל מי שאינו מנוי הנייד חובה
+    if (!member && !/^05\d{8}$/.test(digits)) { setEmailErr('צריך גם מספר נייד תקין (10 ספרות, לדוגמה 0501234567)'); return; }
     setEmailErr(''); setBusy(true);
     trackFunnelEvent('alerts_email_click');
     try {
@@ -316,7 +317,7 @@ export default function AlertsSignup({ compact = false }: { compact?: boolean })
       {!member && <div style={{ fontSize: 13.5, color: 'var(--text-secondary)', margin: '4px 0 10px', lineHeight: 1.6 }}>10 תחנות קצרות, מהבסיס ועד העסקה הראשונה. ומייל ממני כשאני נכנסת לעסקה. בלי עלות.</div>}
       {!member && <input style={input} placeholder="איך קוראים לך?" value={name} onChange={(e) => setName(e.target.value)} autoComplete="name" />}
       <input style={input} type="email" placeholder="המייל שלך" value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" inputMode="email" dir="ltr" onKeyDown={(e) => { if (e.key === 'Enter') signupEmail(); }} />
-      {!member && <input style={input} placeholder="נייד (לא חובה)" value={phone} onChange={(e) => setPhone(e.target.value)} inputMode="tel" autoComplete="tel" dir="ltr" />}
+      {!member && <input style={input} placeholder="נייד (10 ספרות)" value={phone} onChange={(e) => setPhone(e.target.value)} inputMode="tel" autoComplete="tel" dir="ltr" />}
       <button type="button" className="btn-primary" disabled={busy} onClick={signupEmail} style={{ width: '100%', fontSize: 17, padding: '14px', marginTop: 2 }}>
         {busy ? 'רגע…' : member ? 'לקבל עדכונים במייל' : 'לשלוח לי את המסלול ←'}
       </button>
@@ -347,7 +348,7 @@ export default function AlertsSignup({ compact = false }: { compact?: boolean })
       {!compact && (
         <div style={{ margin: '18px 0 20px' }}>
           <h1 style={{ fontSize: 30, fontWeight: 800, margin: '0 0 8px', letterSpacing: '-0.5px', lineHeight: 1.25 }}>{member ? 'התראות ממני, ישר לטלפון 🔔' : 'לדעת כשאני נכנסת לעסקה 🔔'}</h1>
-          <p style={{ color: 'var(--text-secondary)', fontSize: 15.5, lineHeight: 1.6, margin: 0 }}>{member ? 'בלי אפליקציה להוריד. חצי דקה, פעם אחת, וזה מוכן.' : 'משאירים שם ומייל, ומקבלים מיד את מסלול הסוחר שלי - ועדכון בכל עסקה שאני פותחת וסוגרת. רוצים גם התראה לנייד? מפעילים בשלב הבא. בלי עלות.'}</p>
+          <p style={{ color: 'var(--text-secondary)', fontSize: 15.5, lineHeight: 1.6, margin: 0 }}>{member ? 'בלי אפליקציה להוריד. חצי דקה, פעם אחת, וזה מוכן.' : 'משאירים שם, מייל ונייד, ומקבלים מיד את מסלול הסוחר שלי - ועדכון בכל עסקה שאני פותחת וסוגרת. רוצים גם התראה לנייד? מפעילים בשלב הבא. בלי עלות.'}</p>
         </div>
       )}
 
