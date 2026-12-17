@@ -110,7 +110,7 @@ export default function TrialsPage() {
                     </div>
                     <div style={{ textAlign: 'left' }}>
                       <div style={{ fontSize: 13, opacity: 0.65 }}>יום {m.dayN} מתוך 30</div>
-                      <div style={{ fontSize: 15, fontWeight: 700, marginTop: 4 }}>חיוב ראשון: {he(m.chargeOn)}{m.daysLeft <= 0 ? ' (היום)' : m.daysLeft === 1 ? ' (מחר)' : ` (עוד ${m.daysLeft} ימים)`}</div>
+                      <div style={{ fontSize: 15, fontWeight: 700, marginTop: 4 }}>חיוב ראשון: {he(m.chargeOn)}{(() => { const dd = Math.round((new Date(new Date(m.chargeOn).toLocaleDateString('en-CA', { timeZone: 'Asia/Jerusalem' })).getTime() - new Date(new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Jerusalem' })).getTime()) / 864e5); return dd <= 0 ? ' (היום)' : dd === 1 ? ' (מחר)' : ` (עוד ${dd} ימים)`; })()}</div>
                     </div>
                   </div>
                   <div style={{ height: 6, borderRadius: 3, background: 'rgba(255,255,255,0.15)', marginTop: 16, overflow: 'hidden' }}>
