@@ -6,6 +6,7 @@ import { listNewLeads } from '@/lib/newLeads';
 import { runFreeEmailNurture } from '@/lib/freeEmailNurture';
 import { syncPendingInvites } from '@/lib/channelInvites';
 import { addEmailLeadToMonday } from '@/lib/mondayEmailLead';
+import { runDueCancellations } from '@/lib/cancellations';
 
 // שירן (13.12): כשמגיע הזמן לשלוח הודעה מוכנה לקבוצות ווטסאפ (שהיא שולחת בעצמה) - התראה אחת לטלפון.
 // ההודעה עצמה מופיעה ב"מה לעשות היום" בבורד (DailyChecklist) - בלי משימות נפרדות (היא לא רוצה אזור משימות).
@@ -88,6 +89,8 @@ export async function GET(request: Request) {
     }
   }
   const backlog = await retryLeadBacklog().catch((e) => ({ error: String(e).slice(0, 200) }));
+  // 17.12: ביטולים מהבורד - מי שביטל סופית והגיע סוף הגישה שלו: מאנדיי + האתר מתעדכנים לבד
+  await runDueCancellations().catch((e) => console.error('cancellations', e));
   const invites = await syncPendingInvites().catch((e) => ({ error: String(e).slice(0, 200) }));
   return NextResponse.json({ ok: true, opened, closed, daily, nurture, backlog, invites });
 }
