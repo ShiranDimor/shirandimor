@@ -129,8 +129,8 @@ async function dailyReminders(now: { date: string; hour: number }) {
   // 13:00 - פוסט הצהריים מסדרת "איך מתחילים"
   if (now.hour >= 13 && !postedAll.includes('post')) await once('post', { title: '✍️ פוסט הצהריים לערוץ', body: 'הנושא של היום מוכן להעתקה (סדרת "איך מתחילים")', url: '/admin/channel' });
   // 14:00 / 20:00 - עוד סטורי בערוץ (רק אם עוד לא עלו)
-  if (now.hour >= 14 && posted.length < 2) await once('story2', { title: '📸 סטורי לערוץ', body: 'תמונה + כיתוב מוכנים - מורידים, מעלים ומסמנים "העליתי"', url: '/admin/channel' });
-  if (now.hour >= 20 && posted.length < 3) await once('story3', { title: '📸 סטורי ערב לערוץ', body: 'עוד סטורי אחד להיום - מוכן בבורד', url: '/admin/channel' });
+  if (now.hour >= 14 && posted.length < 2) await once('story2', { title: '📸 תמונה לערוץ + סטטוס', body: 'תמונה + כיתוב מוכנים - מורידים, מעלים ומסמנים "העליתי"', url: '/admin/channel' });
+  if (now.hour >= 20 && posted.length < 3) await once('story3', { title: '📸 תמונת ערב לערוץ + סטטוס', body: 'עוד תמונה אחת להיום - מוכנה בבורד', url: '/admin/channel' });
   // 12:00 - לייב פתוח מחר או היום: להזכיר בערוץ
   if (now.hour >= 12) {
     const tomorrowEnd = new Date(new Date(dayStart).getTime() + 2 * 864e5).toISOString();

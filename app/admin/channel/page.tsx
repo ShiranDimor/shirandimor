@@ -281,8 +281,8 @@ export default function ChannelPage() {
         </div>
 
         <div style={card}>
-          <div style={{ fontSize: 17, fontWeight: 800 }}>2. הסטוריז של היום ({stories.filter((x) => !posted.includes(x.key)).length} נשארו)</div>
-          <div style={{ fontSize: 13.5, color: ceo.textSecondary, marginTop: 4, lineHeight: 1.7 }}>אחד בבוקר, אחד בצהריים, אחד בערב. מורידים את התמונה, מעלים כסטטוס בערוץ, ומדביקים את הכיתוב מתחת (שם הלינק לחיץ).</div>
+          <div style={{ fontSize: 17, fontWeight: 800 }}>2. תמונות היום ({stories.filter((x) => !posted.includes(x.key)).length} נשארו)</div>
+          <div style={{ fontSize: 13.5, color: ceo.textSecondary, marginTop: 4, lineHeight: 1.7 }}>לכל תמונה: פוסט בערוץ (📎 בתוך הערוץ) וגם סטטוס אישי (לשונית "עדכונים" ← הסטטוס שלי) - לערוץ עצמו אין סטטוס. מדביקים את הכיתוב מתחת לתמונה (שם הלינק לחיץ).</div>
           <div style={{ display: 'grid', gap: 10, marginTop: 12 }}>
             {stories.map((st, k) => posted.includes(st.key) ? (
               <div key={st.key} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, borderRadius: 14, padding: '8px 12px', background: ceo.successBg, fontSize: 13.5, color: ceo.textSecondary }}>
