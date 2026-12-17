@@ -29,7 +29,12 @@ for rid in job['ids']:
         g = api({'id': rid, 'action': 'get'})
         vc = g.get('video_check') or {}
         flags = ['--graphic', '--short'] if vc.get('graphic') else (['--screen'] if vc.get('screen') else [])
-        subprocess.run(['curl', '-sSfL', '-o', 'in.mp4', g['video_url']], check=True)
+        # 17.12: "sources" - קובץ חדש (למשל רילס שנבנה מחדש ב-30fps בענף reel-job) במקום הסרטון הנוכחי של הפוסט
+        src_path = (job.get('sources') or {}).get(rid)
+        if src_path:
+            subprocess.run(['cp', src_path, 'in.mp4'], check=True)
+        else:
+            subprocess.run(['curl', '-sSfL', '-o', 'in.mp4', g['video_url']], check=True)
         if mode == 'spec':
             subprocess.run([sys.executable, f'{here}/finalize.py', 'in.mp4', 'out.mp4'] + (['--keep-fps'] if job.get('keep_fps') else []), check=True, capture_output=True)
         else:
