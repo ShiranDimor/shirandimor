@@ -13,6 +13,9 @@ info = json.loads(subprocess.run(['ffprobe', '-v', 'error', '-select_streams', '
 W, H = int(info['width']), int(info['height'])
 n, d = info['r_frame_rate'].split('/'); fps = float(n) / float(d)
 OUT_FPS = 30
+CUTS = os.environ.get('REEL_CUTS') == '1'
+CUT_SEC = 2.4
+FRAMES = [(1.0, 0.5), (1.14, 0.38), (1.0, 0.5), (1.14, 0.62)]
 gop = OUT_FPS
 dec = subprocess.Popen(['ffmpeg', '-v', 'error', '-i', src, '-f', 'rawvideo', '-pix_fmt', 'bgr24', '-'], stdout=subprocess.PIPE)
 tmp = out + '.tmp.mp4'
@@ -34,6 +37,20 @@ while True:
         cur, src_i = buf, src_i + 1
     if ended or cur is None:
         break
+    if CUTS:
+        # 17.12 (שירן: "עדיין מקוטע"): בלי תנועה רציפה - מסגור קבוע שמתחלף בחיתוך חד כל CUT_SEC שניות.
+        # תנועה איטית רציפה על גרף מלא פרטים נהרסת בכיווץ של אינסטגרם/פייסבוק; פריימים זהים בין חיתוכים - לא
+        seg = int(t // CUT_SEC) % len(FRAMES)
+        z, fx = FRAMES[seg]
+        cx, cy = W * fx, h / 2
+        f = np.frombuffer(cur, np.uint8).reshape(H, W, 3).copy()
+        if z != 1.0:
+            reg = f[y0:y0 + h]
+            m = np.float32([[z, 0, (1 - z) * cx], [0, z, (1 - z) * cy]])
+            f[y0:y0 + h] = cv2.warpAffine(reg, m, (W, h), flags=cv2.INTER_CUBIC, borderMode=cv2.BORDER_REFLECT)
+        enc.stdin.write(f.tobytes())
+        i += 1
+        continue
     # 1.0 → zmax → 1.0 בגל סינוס איטי, והמרכז נע מעט לרוחב - תנועה בכל פריים, בלי עצירה
     z = 1 + (zmax - 1) * (0.5 - 0.5 * np.cos(2 * np.pi * (t + 3) / period))
     cx = W / 2 + 0.06 * W * np.sin(2 * np.pi * (t + 7) / (period * 1.37))  # מחזור אחר מה-zoom - אף פעם לא נעצרים שניהם יחד

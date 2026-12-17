@@ -145,7 +145,7 @@ if _n3 > 10 and fps > 0:
         else:
             run = 0
     still_any = round((best + _k3) / fps, 2) if best else 0.0
-    if still_any >= 1.5:
+    if still_any >= (3.0 if '--cuts' in sys.argv else 1.5):
         fails.append(f'תמונה עומדת {still_any} שנ\' באמצע הרילס (נראה תקוע) - פורמט "chart" עם תנועה רציפה, או קטע אחר')
 
 # 0. מפרט מטא להעלאה דרך ה-API (16.12.2026, אחרי "כל הסרטונים עדיין מקוטעים"): בלי edit lists, moov בתחילת הקובץ,

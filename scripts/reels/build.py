@@ -10,6 +10,7 @@ import json, os, subprocess, sys
 import numpy as np
 
 job = json.load(open(sys.argv[1]))
+job_cuts = bool(job.get("cuts"))
 SRC = sys.argv[2]
 OUT = os.path.abspath('reels-out')
 os.makedirs(OUT, exist_ok=True)
@@ -119,8 +120,9 @@ for r in job['reels']:
     final = f'{OUT}/{name}.mp4'
     if r.get('layout') == 'chart':
         # בלי מצלמה אין מה ש-drop.py ינקה; התנועה הרציפה (zoom איטי על הגרף לכל האורך) מונעת "תקוע"
-        subprocess.run([sys.executable, f'{here}/kenburns.py', f'{OUT}/raw_{name}.mp4', final, '480', '820'], check=True)
-        flags = ['--screen']
+        env = dict(os.environ, REEL_CUTS='1') if r.get('cuts') or job_cuts else None
+        subprocess.run([sys.executable, f'{here}/kenburns.py', f'{OUT}/raw_{name}.mp4', final, '480', '820'], check=True, env=env)
+        flags = ['--screen'] + (['--cuts'] if env else [])
     else:
         subprocess.run([sys.executable, f'{here}/drop.py', f'{OUT}/raw_{name}.mp4', f'{OUT}/dr_{name}.mp4'], check=True)
         flags = []
