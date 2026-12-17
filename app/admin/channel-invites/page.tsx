@@ -12,7 +12,7 @@ type Row = { batch: number; pos: number; name: string; phone: string; monday_gro
 
 // שירן 17.12: כפתור SMS רגיל / ווטסאפ ליד כל שם - פותח את ההודעה בטלפון עם נוסח קבוע, והיא שולחת בעצמה.
 const TEXT_KEY = 'channel_invite_text';
-const DEFAULT_TEXT = 'היי {שם}, מה שלומך? 😊\nפתחתי ערוץ ווטסאפ - שם אני משתפת עדכונים קצרים מהשוק, עסקאות ולייבים.\nמוזמנים להצטרף:\nhttps://whatsapp.com/channel/0029Vb9nCc7FSAt9uD2RZN21\nובערוץ לוחצים על הפעמון 🔔 כדי לקבל התראות';
+const DEFAULT_TEXT = 'היי {שם}, מה שלומך? 😊\nזאת שירן דימור "מדברים עסקאות" בשוק ההון\n\nפתחתי ערוץ ווטסאפ - שם אני משתפת עדכונים קצרים מהשוק, עסקאות ולייבים.\n\nמוזמנים להצטרף:\nhttps://whatsapp.com/channel/0029Vb9nCc7FSAt9uD2RZN21\n\nובערוץ לוחצים על הפעמון 🔔 כדי לקבל התראות';
 const firstName = (n: string) => (n || '').trim().split(/\s+/)[0] || '';
 const fill = (t: string, r: Row) => t.replace(/\{שם\}/g, firstName(r.name)).replace(/ ,/g, ',');
 const intl = (p: string) => { const d = (p || '').replace(/\D/g, ''); return d.startsWith('972') ? d : d.startsWith('0') ? `972${d.slice(1)}` : d; };
