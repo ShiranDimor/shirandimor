@@ -25,16 +25,21 @@ export default function MeetingCard() {
   if (!m) return null;
   return (
     <div style={{ background: ceo.surface, border: `1px solid ${ceo.border}`, borderRadius: 20, padding: '16px 18px', marginBottom: 16 }}>
+      {/* 17.12 (שירן: "רק מילים"): במבט ראשון - 4 קומות, נקודת מצב ומספר אחד. הפירוט בלחיצה */}
       <button onClick={() => setOpen(!open)} style={{ all: 'unset', cursor: 'pointer', display: 'block', width: '100%' }}>
-        <div style={{ fontSize: 12.5, color: ceo.textTertiary }}>ישיבת ההנהלה של הבוקר · {m.date.split('-').reverse().slice(0, 2).join('.')}</div>
-        <div style={{ fontSize: 16, fontWeight: 800, marginTop: 2 }}>{m.headline}</div>
-        <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: 8 }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+          <span style={{ fontSize: 13, color: ceo.textTertiary, fontWeight: 600 }}>מצב המחלקות · {m.date.split('-').reverse().slice(0, 2).join('.')}</span>
+          <span style={{ fontSize: 12.5, color: ceo.accent, fontWeight: 700 }}>{open ? 'לסגור' : 'פירוט'}</span>
+        </div>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(160px, 1fr))', gap: 10, marginTop: 12 }}>
           {m.floors.map((f) => (
-            <span key={f.floor} style={{ fontSize: 12.5, borderRadius: 999, padding: '4px 10px', background: ceo.surfaceRaised, display: 'inline-flex', alignItems: 'center', gap: 6 }}>
-              <i style={{ width: 8, height: 8, borderRadius: 99, background: DOT[f.status] }} />קומה {f.floor} · {f.name}
-            </span>
+            <div key={f.floor} style={{ borderRadius: 20, padding: '12px 14px', background: f.status === 'ok' ? 'rgba(22,163,74,0.08)' : f.status === 'watch' ? 'rgba(217,119,6,0.10)' : 'rgba(220,38,38,0.09)' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 7, fontSize: 13, fontWeight: 700 }}>
+                <i style={{ width: 9, height: 9, borderRadius: 99, background: DOT[f.status], flexShrink: 0 }} />{f.name}
+              </div>
+              {f.number && <div style={{ fontSize: 13, color: ceo.textSecondary, marginTop: 6, lineHeight: 1.45 }}>{f.number}</div>}
+            </div>
           ))}
-          <span style={{ fontSize: 12.5, color: ceo.accent, fontWeight: 700 }}>{open ? 'לסגור ▲' : 'לכל הישיבה ▼'}</span>
         </div>
       </button>
       {open && (

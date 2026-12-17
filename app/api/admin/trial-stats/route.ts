@@ -31,6 +31,12 @@ type Person = { name: string; start: string; outcome: Outcome; note: string };
 export async function GET(request: Request) {
   if (!(await isAdmin(request))) return NextResponse.json({ error: 'אין הרשאה' }, { status: 401 });
   try {
+    // מטמון של שעה - הלוח הראשי טוען את זה בכל כניסה, ולא שורפים מכסת מאנדיי
+    const fresh = new URL(request.url).searchParams.get('fresh') === '1';
+    if (!fresh) {
+      const { data: c } = await supabaseAdmin.from('admin_kv').select('value, updated_at').eq('key', 'trial-stats-cache').maybeSingle();
+      if (c?.value && Date.now() - new Date(c.updated_at).getTime() < 3600e3) return NextResponse.json(JSON.parse(c.value));
+    }
     const token = process.env.MONDAY_API_TOKEN;
     if (!token) return NextResponse.json({ error: 'מאנדיי לא מחובר' }, { status: 502 });
     const q = `query { items_page_by_column_values (board_id: 1815901970, limit: 300, columns: [{column_id: "color_mkv7fdjh", column_values: ["חודש ראשון ב-1 ש\\"ח"]}]) { items { name group { title } column_values (ids: ["contact_phone", "date_mkn2e0s6", "numbers_mkn2nxdj", "timerange_mknswqs0"]) { id text } } } }`;
@@ -87,7 +93,7 @@ export async function GET(request: Request) {
     const months = Math.max(1, (now - first) / (30 * DAY));
     const staying = people.filter((x) => x.outcome === 'paid_stay').map((x) => new Date(x.start).getTime() + 60 * DAY).filter((t) => t > now).sort((a, b) => a - b);
 
-    return NextResponse.json({
+    const out = {
       people,
       totals: {
         signups: people.length, decided, paid, stay, paidLeaving: n('paid_leaving'), paidLeft: n('paid_left'), leftBefore: n('left_before'),
@@ -96,7 +102,9 @@ export async function GET(request: Request) {
         nextSecondCharge: staying[0] ? new Date(staying[0]).toISOString() : null,
         since: new Date(first).toISOString(),
       },
-    });
+    };
+    await supabaseAdmin.from('admin_kv').upsert({ key: 'trial-stats-cache', value: JSON.stringify(out), updated_at: new Date().toISOString() });
+    return NextResponse.json(out);
   } catch (e) {
     console.error('trial-stats', e);
     return NextResponse.json({ error: 'לא הצלחנו לחשב את הנתונים - כדאי לנסות שוב' }, { status: 502 });

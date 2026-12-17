@@ -4,6 +4,7 @@ import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { supabase } from '@/lib/supabase';
 import DailyChecklist from '@/components/admin/DailyChecklist';
+import BusinessPulse from '@/components/admin/ceo/BusinessPulse';
 import MeetingCard from '@/components/admin/ceo/MeetingCard';
 import TrialWatch from '@/components/admin/TrialWatch';
 import DorFollowups from '@/components/admin/DorFollowups';
@@ -346,17 +347,10 @@ export default function AdminDashboard() {
       {/* 16.12 (שירן: "הכי נכון לי כמנכ"לית להסתכל ולעבוד מתחילת היום"): קודם המספרים והכותרת של היום - מבט אחד, ואז הצ'קליסט */}
       {/* "היום שלך" (שירן 6.12, אחרי 11 שאלות): הדבר הכי חשוב היום, 4 מספרים בלבד (מנויים, כסף, לידים),
           ומה לעשות היום - עם ווטסאפ מוכן (בלי היומן - שירן 6.12: "לא צריך את היומן שלי בבורד"). כל השאר מקופל ב"עוד" למטה */}
-      <div style={{ background: ceo.surface, border: `1px solid ${ceo.border}`, borderRadius: '14px', padding: '16px 18px', marginBottom: '16px' }}>
-        <div style={{ fontSize: '12px', color: ceo.textTertiary, fontWeight: 600, marginBottom: '4px' }}>
-          היום שלך · {new Date().toLocaleDateString('he-IL', { weekday: 'long', day: 'numeric', month: 'numeric', timeZone: 'Asia/Jerusalem' })}
-        </div>
-        {review && review.review_date === new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Jerusalem' }) && (
-          <div style={{ fontSize: '15px', fontWeight: 700, lineHeight: 1.55, marginBottom: '12px' }}>{review.headline}</div>
-        )}
-        <CeoCharts only={['paying', 'mrr', 'leads_week', 'lead_push', 'channel_followers', 'trials_month']} tilesOnly />
-        <div style={{ display: 'flex', flexWrap: 'wrap', gap: '14px', marginTop: '6px' }}>
-          <div id="today-tasks" style={{ flex: '2 1 320px', minWidth: 0, scrollMarginTop: 80 }}><TodayTasks /></div>
-        </div>
+      {/* 17.12 (שירן: "פחות מילים ויותר סטטיסטיקות"): קודם הדופק של העסק - מספרים ומגמות, בלי משפטים */}
+      <BusinessPulse />
+      <div style={{ background: ceo.surface, border: `1px solid ${ceo.border}`, borderRadius: '26px', padding: '16px 18px', marginBottom: '16px' }}>
+        <div id="today-tasks" style={{ minWidth: 0, scrollMarginTop: 80 }}><TodayTasks /></div>
       </div>
 
       {/* הצ'קליסט של היום (שירן 8.12) - מתחילים כאן בבוקר, וי אחרי וי, בלי לזכור ובלי לעבור בין טאבים */}
