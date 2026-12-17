@@ -153,12 +153,12 @@ export default function ChannelPage() {
     } else if (theme === 2) {
       // גרף נרות מופשט (לא מניה אמיתית) ברקע
       x.fillStyle = '#0B1220'; x.fillRect(0, 0, 1080, 1920);
-      let p = 900;
-      for (let i = 0; i < 26; i++) {
-        const o = p, c2 = p + (r() - 0.45) * 90, hi = Math.min(o, c2) - r() * 50, lo = Math.max(o, c2) + r() * 50;
-        const cx = 60 + i * 37; x.globalAlpha = 0.35;
+      let p = 760;
+      for (let i = 0; i < 22; i++) {
+        const o = p, c2 = Math.max(200, Math.min(900, p + (r() - 0.58) * 120)), hi = Math.min(o, c2) - r() * 60, lo = Math.max(o, c2) + r() * 60;
+        const cx = 70 + i * 45; x.globalAlpha = 0.5;
         x.strokeStyle = x.fillStyle = c2 < o ? '#22C55E' : '#EF4444';
-        x.fillRect(cx - 1.5, hi, 3, lo - hi); x.fillRect(cx - 11, Math.min(o, c2), 22, Math.max(4, Math.abs(c2 - o))); p = c2;
+        x.fillRect(cx - 2, hi, 4, lo - hi); x.fillRect(cx - 14, Math.min(o, c2), 28, Math.max(5, Math.abs(c2 - o))); p = c2;
       }
       x.globalAlpha = 1;
       const g = x.createLinearGradient(0, 300, 0, 1200); g.addColorStop(0, 'rgba(11,18,32,0)'); g.addColorStop(1, 'rgba(11,18,32,1)');
@@ -194,8 +194,8 @@ export default function ChannelPage() {
     x.textAlign = 'center';
     x.fillStyle = theme === 3 ? 'rgba(21,24,33,0.07)' : 'rgba(255,255,255,0.14)';
     x.beginPath(); x.roundRect(90, 1660, 900, 104, 52); x.fill();
-    x.fillStyle = ink; x.font = '700 38px Rubik, Arial, sans-serif';
-    x.fillText('🔔 בערוץ: לוחצים על הפעמון למעלה - אחרת הוא על שקט', 540, 1726);
+    x.fillStyle = ink; x.font = '700 36px Rubik, Arial, sans-serif';
+    x.fillText('🔔 בערוץ: לוחצים על הפעמון - אחרת הוא על שקט', 540, 1725);
     x.fillStyle = theme === 3 ? 'rgba(21,24,33,0.45)' : 'rgba(255,255,255,0.55)'; x.font = '500 34px Rubik, Arial, sans-serif';
     x.fillText('שירן דימור · מדברים עסקאות', 540, 1850);
     return c.toDataURL('image/jpeg', 0.92);
