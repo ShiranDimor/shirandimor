@@ -18,7 +18,7 @@ const BELL_LINE = '🔔 כדי שהפוסטים מהערוץ יגיעו אליכ
 // 16.12 (שירן): להפריד בבירור בין הפעמון בערוץ לבין ההתראה באתר, ולא להטעות - ההתראה החינמית רק אומרת שנפתחה עסקה
 const SITE_ALERT = `📲 ובנפרד מהערוץ - התראה לנייד מהאתר, ברגע שאני נכנסת לעסקה חדשה.\nההתראה אומרת שנפתחה עסקה. שם המניה והפרטים המלאים - למנויים.\nההפעלה בחינם:\n${ALERTS}`;
 // 16.12 (שירן): בערוץ ההתראות כבויות כברירת מחדל - בכל סטורי ובכל פרסום מזכירים להדליק את הפעמון
-const STATUS_CAPTION = `העדכון המלא כבר בערוץ 👆\nהתראה לנייד כשאני נכנסת לעסקה (בלי שם המניה), בחינם 👇\nshirandimor.com/alerts`;
+const STATUS_CAPTION = `סיכום הבוקר המלא - בפוסט האחרון בערוץ\n\nרוצים לדעת ברגע שאני נכנסת לעסקה? התראה לנייד, בחינם:\nshirandimor.com/alerts`;
 
 // עדכון הבוקר נכתב גם לאתר - בערוץ אין תגובות והקבוצה נסגרה, אז מנקים את מה שלא מתאים
 function forChannel(title: string, content: string) {
@@ -47,6 +47,8 @@ export default function ChannelPage() {
   type OpenT = { id: string; symbol: string; direction: string; entry_price: number; current_price: number | null; opened_at: string };
   const [openTrades, setOpenTrades] = useState<OpenT[]>([]);
   const [pickT, setPickT] = useState('');
+  const [themeShift, setThemeShift] = useState<Record<string, number>>({});
+  const [previews, setPreviews] = useState<Record<string, string>>({});
   const [hideSym, setHideSym] = useState(false);
 
   useEffect(() => {
@@ -118,39 +120,102 @@ export default function ChannelPage() {
     ...([0, 2, 4].includes(new Date().getDay()) ? [{ key: 'bell', label: 'רגע לפני שממשיכים', title: 'בערוץ ההתראות כבויות. לחיצה על הפעמון למעלה - וכל עדכון מגיע', sub: 'לוקח שנייה', caption: `🔔 לוחצים על הפעמון בראש הערוץ\nככה לא מפספסים עסקה, לייב או עדכון` }] : []),
   ].map((st) => (st.key === 'bell' || st.caption.includes('הפעמון') ? st : { ...st, caption: `${st.caption}\n\n${BELL_LINE}` }));
 
-  async function drawStory(st: Story) {
+  // 17.12 (שירן: "כל הזמן התמונה לסטורי היא עם הרקע שלי, לא חייב תמיד אותו הדבר" + "לא לשכוח להזכיר להפעיל את
+  // ההתראות בערוץ"): 5 עיצובים מתחלפים (לפי היום והסטורי, ואפשר "עיצוב אחר"), ובכל תמונה שורת פעמון בתחתית.
+  const dayN = Math.floor(Date.now() / 864e5);
+  const THEMES = 5;
+  async function renderStory(st: Story, theme: number): Promise<string> {
     const c = document.createElement('canvas'); c.width = 1080; c.height = 1920;
-    const x = c.getContext('2d'); if (!x) return;
+    const x = c.getContext('2d'); if (!x) return '';
     await document.fonts?.load?.('800 80px Rubik').catch(() => {});
-    x.fillStyle = '#121013'; x.fillRect(0, 0, 1080, 1920);
-    const img = new Image(); img.src = '/business/shiran.jpg';
-    await new Promise((r) => { img.onload = r; img.onerror = r; });
-    if (img.naturalWidth) {
-      const H = 1080, sc = Math.max(1080 / img.naturalWidth, H / img.naturalHeight);
-      const w = img.naturalWidth * sc, h = img.naturalHeight * sc;
-      x.drawImage(img, (1080 - w) / 2, (H - h) / 2.6, w, h);
-      const g = x.createLinearGradient(0, 560, 0, 1060); g.addColorStop(0, 'rgba(18,16,19,0)'); g.addColorStop(0.6, 'rgba(18,16,19,0.75)'); g.addColorStop(1, 'rgba(18,16,19,1)');
-      x.fillStyle = g; x.fillRect(0, 560, 1080, 530);
+    let rnd = (st.key.length * 7919 + dayN) % 2147483647;
+    const r = () => (rnd = (rnd * 48271) % 2147483647) / 2147483647;
+    let ink = '#FFFFFF', sub = '#B4ADB8', textTop = 1240;
+    if (theme === 0) {
+      x.fillStyle = '#121013'; x.fillRect(0, 0, 1080, 1920);
+      const img = new Image(); img.src = '/business/shiran.jpg';
+      await new Promise((res) => { img.onload = res; img.onerror = res; });
+      if (img.naturalWidth) {
+        const H = 1080, sc = Math.max(1080 / img.naturalWidth, H / img.naturalHeight);
+        const w = img.naturalWidth * sc, h = img.naturalHeight * sc;
+        x.drawImage(img, (1080 - w) / 2, (H - h) / 2.6, w, h);
+        const g = x.createLinearGradient(0, 560, 0, 1060); g.addColorStop(0, 'rgba(18,16,19,0)'); g.addColorStop(0.6, 'rgba(18,16,19,0.75)'); g.addColorStop(1, 'rgba(18,16,19,1)');
+        x.fillStyle = g; x.fillRect(0, 560, 1080, 530);
+      }
+    } else if (theme === 1) {
+      // זוהר רך: כתמי צבע מטושטשים על כהה
+      x.fillStyle = '#0E0C14'; x.fillRect(0, 0, 1080, 1920);
+      x.filter = 'blur(120px)';
+      for (const [cx, cy, rad, col] of [[200, 380, 420, '#FF2D78'], [880, 620, 380, '#7B3FF2'], [560, 160, 300, '#FF8A3D']] as [number, number, number, string][]) {
+        x.fillStyle = col; x.globalAlpha = 0.75; x.beginPath(); x.arc(cx, cy, rad, 0, Math.PI * 2); x.fill();
+      }
+      x.filter = 'none'; x.globalAlpha = 1; textTop = 880;
+    } else if (theme === 2) {
+      // גרף נרות מופשט (לא מניה אמיתית) ברקע
+      x.fillStyle = '#0B1220'; x.fillRect(0, 0, 1080, 1920);
+      let p = 900;
+      for (let i = 0; i < 26; i++) {
+        const o = p, c2 = p + (r() - 0.45) * 90, hi = Math.min(o, c2) - r() * 50, lo = Math.max(o, c2) + r() * 50;
+        const cx = 60 + i * 37; x.globalAlpha = 0.35;
+        x.strokeStyle = x.fillStyle = c2 < o ? '#22C55E' : '#EF4444';
+        x.fillRect(cx - 1.5, hi, 3, lo - hi); x.fillRect(cx - 11, Math.min(o, c2), 22, Math.max(4, Math.abs(c2 - o))); p = c2;
+      }
+      x.globalAlpha = 1;
+      const g = x.createLinearGradient(0, 300, 0, 1200); g.addColorStop(0, 'rgba(11,18,32,0)'); g.addColorStop(1, 'rgba(11,18,32,1)');
+      x.fillStyle = g; x.fillRect(0, 300, 1080, 900); sub = '#94A3B8'; textTop = 1180;
+    } else if (theme === 3) {
+      // בהיר: לבן עם צורה ורודה גדולה
+      x.fillStyle = '#FFFFFF'; x.fillRect(0, 0, 1080, 1920);
+      const g = x.createLinearGradient(0, 0, 1080, 900); g.addColorStop(0, '#FF2D78'); g.addColorStop(1, '#FF8A3D');
+      x.fillStyle = g; x.beginPath(); x.ellipse(900, 260, 620, 520, -0.4, 0, Math.PI * 2); x.fill();
+      ink = '#151821'; sub = '#4B5160'; textTop = 1020;
+    } else {
+      // צבע מלא: גרדיאנט ורוד-כתום
+      const g = x.createLinearGradient(0, 0, 1080, 1920); g.addColorStop(0, '#FF2D78'); g.addColorStop(1, '#FF8A3D');
+      x.fillStyle = g; x.fillRect(0, 0, 1080, 1920);
+      x.fillStyle = 'rgba(255,255,255,0.10)'; x.beginPath(); x.arc(120, 300, 360, 0, Math.PI * 2); x.fill();
+      sub = 'rgba(255,255,255,0.85)'; textTop = 820;
     }
     x.direction = 'rtl'; x.textAlign = 'right';
     x.font = '700 40px Rubik, Arial, sans-serif';
     const pw = x.measureText(st.label).width + 64;
-    const pg = x.createLinearGradient(1000 - pw, 0, 1000, 0); pg.addColorStop(0, '#FF6A3D'); pg.addColorStop(1, '#FF2D78');
-    x.fillStyle = pg; x.beginPath(); x.roundRect(1000 - pw, 1040, pw, 80, 40); x.fill();
-    x.fillStyle = '#fff'; x.fillText(st.label, 968, 1094);
-    x.fillStyle = '#FFFFFF'; x.font = '800 84px Rubik, Arial, sans-serif';
+    if (theme === 4) { x.fillStyle = 'rgba(255,255,255,0.22)'; } else { const pg = x.createLinearGradient(1000 - pw, 0, 1000, 0); pg.addColorStop(0, '#FF6A3D'); pg.addColorStop(1, '#FF2D78'); x.fillStyle = pg; }
+    x.beginPath(); x.roundRect(1000 - pw, textTop - 200, pw, 80, 40); x.fill();
+    x.fillStyle = '#fff'; x.fillText(st.label, 968, textTop - 146);
+    x.fillStyle = ink; x.font = '800 84px Rubik, Arial, sans-serif';
     const words = st.title.split(/\s+/); const lines: string[] = []; let cur = '';
     for (const w of words) { const t = cur ? `${cur} ${w}` : w; if (x.measureText(t).width > 920 && cur) { lines.push(cur); cur = w; } else cur = t; }
     if (cur) lines.push(cur);
-    lines.slice(0, 4).forEach((ln, i) => x.fillText(ln, 1000, 1240 + i * 104));
-    const yEnd = 1240 + Math.min(4, lines.length) * 104 + 40;
-    x.fillStyle = '#B4ADB8'; x.font = '500 46px Rubik, Arial, sans-serif';
+    lines.slice(0, 4).forEach((ln, i) => x.fillText(ln, 1000, textTop + i * 104));
+    const yEnd = textTop + Math.min(4, lines.length) * 104 + 40;
+    x.fillStyle = sub; x.font = '500 46px Rubik, Arial, sans-serif';
     x.fillText(st.sub, 1000, yEnd + 30);
-    x.textAlign = 'center'; x.fillStyle = 'rgba(255,255,255,0.55)'; x.font = '500 36px Rubik, Arial, sans-serif';
-    x.fillText('שירן דימור · מדברים עסקאות', 540, 1840);
-    const a = document.createElement('a'); a.href = c.toDataURL('image/jpeg', 0.92); a.download = `story-${st.key}-${todayIL()}.jpg`; a.click();
-    say('התמונה ירדה - מעלים כסטטוס בערוץ, ומדביקים את הכיתוב');
+    // שורת הפעמון - בכל סטורי (בערוץ ההתראות כבויות כברירת מחדל)
+    x.textAlign = 'center';
+    x.fillStyle = theme === 3 ? 'rgba(21,24,33,0.07)' : 'rgba(255,255,255,0.14)';
+    x.beginPath(); x.roundRect(90, 1660, 900, 104, 52); x.fill();
+    x.fillStyle = ink; x.font = '700 38px Rubik, Arial, sans-serif';
+    x.fillText('🔔 בערוץ: לוחצים על הפעמון למעלה - אחרת הוא על שקט', 540, 1726);
+    x.fillStyle = theme === 3 ? 'rgba(21,24,33,0.45)' : 'rgba(255,255,255,0.55)'; x.font = '500 34px Rubik, Arial, sans-serif';
+    x.fillText('שירן דימור · מדברים עסקאות', 540, 1850);
+    return c.toDataURL('image/jpeg', 0.92);
   }
+  const themeOf = (st: Story, k: number) => ((st.key === 'bell' ? 4 : (k + dayN)) + (themeShift[st.key] || 0)) % THEMES;
+  async function drawStory(st: Story, k: number) {
+    const url = await renderStory(st, themeOf(st, k));
+    const a = document.createElement('a'); a.href = url; a.download = `story-${st.key}-${todayIL()}.jpg`; a.click();
+    say('התמונה ירדה');
+  }
+  useEffect(() => {
+    let off = false;
+    (async () => {
+      const out: Record<string, string> = {};
+      for (const [k, st] of stories.entries()) out[st.key + ':' + themeOf(st, k)] = await renderStory(st, themeOf(st, k));
+      if (!off) setPreviews((p) => ({ ...p, ...out }));
+    })();
+    return () => { off = true; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [stories.map((x) => x.key + x.title).join('|'), JSON.stringify(themeShift)]);
 
   const liveLine = live
     ? (() => {
@@ -178,19 +243,15 @@ export default function ChannelPage() {
     return `📊 עדכון: ${name}\nנכנסתי ב-${since}${pctTxt ? `. כרגע ${pctTxt}` : ''}\n\n${body}\n\nהמנויים רואים באתר את הכניסה, הסטופ והיעד, ומקבלים עדכון כשמשהו משתנה.\n\n${SITE_ALERT}\n\nזו לא המלצה להשקעה\n\n${BELL_LINE}`;
   })();
 
-  const card: React.CSSProperties = { background: ceo.surface, border: `1px solid ${ceo.border}`, borderRadius: 14, padding: 16, marginBottom: 14 };
-  const pre: React.CSSProperties = { whiteSpace: 'pre-wrap', fontFamily: 'inherit', fontSize: 14.5, lineHeight: 1.7, background: ceo.borderSoft, borderRadius: 10, padding: 14, margin: '10px 0', maxHeight: 420, overflowY: 'auto' };
-  const btn = (bg: string, color: string): React.CSSProperties => ({ background: bg, color, border: 'none', borderRadius: 10, padding: '10px 16px', fontWeight: 700, fontSize: 14.5, cursor: 'pointer', fontFamily: 'inherit', textDecoration: 'none', display: 'inline-block' });
+  const card: React.CSSProperties = { background: ceo.surface, border: `1px solid ${ceo.border}`, borderRadius: 24, padding: 20, marginBottom: 14 };
+  const pre: React.CSSProperties = { whiteSpace: 'pre-wrap', fontFamily: 'inherit', fontSize: 14.5, lineHeight: 1.7, background: ceo.surfaceRaised, borderRadius: 16, padding: 14, margin: '10px 0', maxHeight: 420, overflowY: 'auto' };
+  const btn = (bg: string, color: string): React.CSSProperties => ({ background: bg, color, border: 'none', borderRadius: 999, padding: '10px 18px', fontWeight: 700, fontSize: 14.5, cursor: 'pointer', fontFamily: 'inherit', textDecoration: 'none', display: 'inline-block' });
 
   return (
     <CeoShell title="מה מפרסמים היום בערוץ">
       <div style={{ maxWidth: 760 }}>
         <div style={{ ...card, background: ceo.accentSoft, lineHeight: 1.8, fontSize: 14.5 }}>
-          <b>איך מפרסמים (ווטסאפ לא מאפשר להכניס טקסט לערוץ אוטומטית):</b><br />
-          1. לוחצים &quot;📋 להעתיק את הנוסח&quot;<br />
-          2. פותחים את ווטסאפ (במחשב או בנייד) ← הערוץ &quot;שירן דימור - מדברים עסקאות&quot;<br />
-          3. לוחצים בשורה &quot;הקלדת עדכון&quot; ← הדבקה (Ctrl+V) ← שליחה<br />
-          4. חוזרים לכאן ולוחצים &quot;✓ פרסמתי&quot;
+          <b>הכול כאן מוכן להעתקה.</b> מעתיקים, מדביקים בערוץ, ומסמנים ✓ - ככה הלוח יודע מה כבר עלה היום.
         </div>
 
         <div style={card}>
@@ -213,22 +274,28 @@ export default function ChannelPage() {
 
         <div style={card}>
           <div style={{ fontSize: 17, fontWeight: 800 }}>2. הסטוריז של היום ({stories.filter((x) => !posted.includes(x.key)).length} נשארו)</div>
-          <div style={{ fontSize: 13.5, color: ceo.textSecondary, marginTop: 4, lineHeight: 1.7 }}>מפזרים לאורך היום (בוקר, צהריים, ערב). לכל אחד: מורידים תמונה ← בערוץ לוחצים על סמל הסטטוס למעלה ← מעלים ← מדביקים את הכיתוב בשורה למטה (שם הלינק לחיץ).</div>
+          <div style={{ fontSize: 13.5, color: ceo.textSecondary, marginTop: 4, lineHeight: 1.7 }}>אחד בבוקר, אחד בצהריים, אחד בערב. מורידים את התמונה, מעלים כסטטוס בערוץ, ומדביקים את הכיתוב מתחת (שם הלינק לחיץ).</div>
           <div style={{ display: 'grid', gap: 10, marginTop: 12 }}>
-            {stories.map((st) => posted.includes(st.key) ? (
+            {stories.map((st, k) => posted.includes(st.key) ? (
               <div key={st.key} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, borderRadius: 14, padding: '8px 12px', background: ceo.successBg, fontSize: 13.5, color: ceo.textSecondary }}>
                 <span>✓ עלה היום: <b>{st.label}</b></span>
                 <button onClick={() => togglePosted(st.key)} style={{ ...btn('transparent', ceo.textTertiary), padding: '4px 10px', fontSize: 12.5 }}>ביטול</button>
               </div>
             ) : (
-              <div key={st.key} style={{ border: `1px solid ${ceo.borderSoft}`, borderRadius: 16, padding: 12 }}>
-                <div style={{ fontSize: 12.5, color: ceo.accent, fontWeight: 700 }}>{st.label}</div>
-                <div style={{ fontSize: 15, fontWeight: 700, margin: '2px 0 8px' }}>{st.title}</div>
-                <div style={{ ...pre, margin: '0 0 8px', fontSize: 13.5 }}>{st.caption}</div>
-                <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-                  <button onClick={() => drawStory(st)} style={btn(ceo.accent, '#fff')}>⬇️ תמונה</button>
-                  <button onClick={() => copy(st.caption)} style={btn('transparent', ceo.accent)}>📋 כיתוב</button>
-                  <button onClick={() => togglePosted(st.key)} style={btn('transparent', ceo.success)}>✓ העליתי</button>
+              <div key={st.key} style={{ display: 'flex', gap: 14, border: `1px solid ${ceo.borderSoft}`, borderRadius: 20, padding: 12, alignItems: 'flex-start' }}>
+                <div style={{ width: 92, flexShrink: 0 }}>
+                  {previews[st.key + ':' + themeOf(st, k)] ? <img src={previews[st.key + ':' + themeOf(st, k)]} alt="" style={{ width: 92, height: 164, objectFit: 'cover', borderRadius: 12, display: 'block' }} /> : <div style={{ width: 92, height: 164, borderRadius: 12, background: ceo.neutralBg }} />}
+                  <button onClick={() => setThemeShift((t) => ({ ...t, [st.key]: (t[st.key] || 0) + 1 }))} style={{ ...btn('transparent', ceo.textSecondary), padding: '6px 0', fontSize: 12.5, width: '100%' }}>עיצוב אחר</button>
+                </div>
+                <div style={{ flex: 1, minWidth: 0 }}>
+                  <div style={{ fontSize: 12.5, color: ceo.accent, fontWeight: 700 }}>{st.label}</div>
+                  <div style={{ fontSize: 15, fontWeight: 700, margin: '2px 0 8px' }}>{st.title}</div>
+                  <div style={{ ...pre, margin: '0 0 8px', fontSize: 13.5 }}>{st.caption}</div>
+                  <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+                    <button onClick={() => drawStory(st, k)} style={btn(ceo.accent, '#fff')}>הורדת תמונה</button>
+                    <button onClick={() => copy(st.caption)} style={btn('transparent', ceo.accent)}>העתקת כיתוב</button>
+                    <button onClick={() => togglePosted(st.key)} style={btn('transparent', ceo.success)}>✓ העליתי</button>
+                  </div>
                 </div>
               </div>
             ))}
