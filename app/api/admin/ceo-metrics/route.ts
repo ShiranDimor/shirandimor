@@ -138,8 +138,9 @@ export async function GET(request: Request) {
   const leadPushOnly = new Set((allPushRes.data || []).filter((r: any) => !r.user_id || !notLead.has(r.user_id)).map((r: any) => {
     if (r.user_id) return `u:${r.user_id}`;
     const ph = normalizePhone(r.phone), em = normalizeEmail(r.email);
-    return ph || em ? `c:${ph}|${em}` : `e:${r.endpoint}`;
-  })).size;
+    // מכשיר בלי טלפון ובלי מייל (נרשם לפני שהפרטים היו חובה) - לא יודעים מי זה, ייתכן שאחד מהאחרים: לא נספר
+    return ph || em ? `c:${ph}|${em}` : null;
+  }).filter(Boolean)).size;
   // 16.12: מאז שהלידים נרשמים קודם במייל - נספרים גם מי שמקבלים את העדכונים במייל (ולא מנויים)
   const { data: freeEmails } = await supabaseAdmin.from('free_alert_emails').select('email').is('unsubscribed_at', null);
   const { data: memberEmails } = await supabaseAdmin.from('profiles').select('email').eq('subscription_status', 'active');
