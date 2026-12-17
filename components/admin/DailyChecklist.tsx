@@ -20,7 +20,7 @@ const PUSH_CAMPAIGN_END = '2026-12-14';
 const UPD_MSG_DATE: Record<string, string> = { u5: '2026-12-16', u8: '2026-12-17', u6: '2026-12-20', u7: '2026-12-27' };
 const PUSH_MSG_DATE: Record<string, string> = { m1: '2026-12-06', m2: '2026-12-08', m3: '2026-12-09', m4: '2026-12-10', m5: '2026-12-11', m6: '2026-12-13', m7: '2026-12-14', m8: '2026-12-16', m9: '2026-12-18', m10: '2026-12-27' };
 
-export default function DailyChecklist() {
+export default function DailyChecklist({ onCount, hidden }: { onCount?: (n: number) => void; hidden?: boolean } = {}) {
   const [items, setItems] = useState<Item[] | null>(null);
   const [checked, setChecked] = useState<string[]>([]);
   const kvKey = `checklist-${todayIL()}`;
@@ -62,8 +62,8 @@ export default function DailyChecklist() {
 
       // שירן 16.12: הערוץ הוא המקום שבו כולם נמצאים - כל בוקר להעביר אליו את עדכון השוק מלוח המודעות (היא מעתיקה ומפרסמת בעצמה)
       if (new Date().getDay() !== 6) list.push({ key: 'channel', label: 'הערוץ: עדכון הבוקר, פוסט צהריים ו-3-4 סטוריז', detail: 'הכול מוכן בעמוד הערוץ: עדכון הבוקר להעתקה, סטוריז עם תמונה וכיתוב, שורות לעסקה חדשה וללייב, ועדכון מספר העוקבים', href: '/admin/channel', count: null, autoDone: false });
-      list.push({ key: 'requests', label: 'בקשות מהצוות שמחכות לך', detail: 'אישור, תיקון או "לא צריך" - בראש הלוח', href: '#command-inbox', count: reqT.count ?? 0, autoDone: (reqT.count ?? 0) === 0 });
-      list.push({ key: 'trial', label: 'מנויי ₪1 שצריכים אותך', detail: 'ווטסאפ אישי לפני החיוב הראשון - בכרטיס "החודש הראשון ב-₪1"', href: '#trial-watch', count: trialN, autoDone: trialN === 0 });
+      list.push({ key: 'requests', label: 'בקשות מהצוות שמחכות לך', detail: 'אישור, תיקון או "לא צריך"', href: '#command-inbox', count: reqT.count ?? 0, autoDone: (reqT.count ?? 0) === 0 });
+      list.push({ key: 'trial', label: 'מנויי ₪1 שצריכים אותך', detail: 'ווטסאפ אישי לפני החיוב הראשון - בכרטיס "החודש הראשון ב-₪1"', href: '/admin/trials', count: trialN, autoDone: trialN === 0 });
       const dorN = (dorJ?.conversations || []).length;
       if (!leadsJ?.groupOnly) list.push({ key: 'dor', label: 'מי שדיבר עם דור', detail: 'מה קרה בשיחה + פתיח מוכן לווטסאפ - בכרטיס "דיברו עם דור"', href: '#dor-followups', count: dorJ ? dorN : null, autoDone: dorJ ? dorN === 0 : false });
       {
@@ -128,7 +128,13 @@ export default function DailyChecklist() {
     await supabase.from('admin_kv').upsert({ key: kvKey, value: JSON.stringify(next), updated_at: new Date().toISOString() });
   }
 
-  if (!items) return null;
+  // 17.12: מספר המשימות הפתוחות - לריבוע "משימות היום" בלוח הראשי
+  // eslint-disable-next-line react-hooks/rules-of-hooks
+  useEffect(() => {
+    if (!items || !onCount) return;
+    onCount(items.filter((i) => !checked.includes(i.key) && !(i.autoDone && !checked.includes(i.key))).length);
+  }, [items, checked, onCount]);
+  if (!items || hidden) return null;
   // וי = רק מה שהיא סימנה, או מה שהיה בו משהו היום והתרוקן. שורה שאין בה כלום כרגע = "אין כרגע" (לא וי) - שירן 8.12
   const isDone = (it: Item) => checked.includes(it.key);
   const isEmpty = (it: Item) => it.autoDone && !checked.includes(it.key);
@@ -166,7 +172,7 @@ export default function DailyChecklist() {
               ? <a href={it.href} style={{ flex: 1, minWidth: 0, textDecoration: 'none', color: 'inherit' }}>{inner}</a>
               : <Link href={it.href} style={{ flex: 1, minWidth: 0, textDecoration: 'none', color: 'inherit' }}>{inner}</Link>}
             {!done && !empty && it.href.startsWith('http') && <a href={it.href} target="_blank" rel="noopener noreferrer" style={{ fontSize: 13, color: ceo.accent, fontWeight: 700, textDecoration: 'none', flexShrink: 0 }}>לפתוח ←</a>}
-            {!done && !empty && !it.href.startsWith('http') && <Link href={it.href.startsWith('#') ? `/admin${it.href}` : it.href} style={{ fontSize: 13, color: ceo.accent, fontWeight: 700, textDecoration: 'none', flexShrink: 0 }}>לטפל ←</Link>}
+            {!done && !empty && !it.href.startsWith('http') && <Link href={it.href.startsWith("#") ? `/admin/today${it.href}` : it.href} style={{ fontSize: 13, color: ceo.accent, fontWeight: 700, textDecoration: 'none', flexShrink: 0 }}>לטפל ←</Link>}
           </div>
         );
       })}

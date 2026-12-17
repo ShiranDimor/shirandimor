@@ -4,16 +4,11 @@ import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { supabase } from '@/lib/supabase';
 import DailyChecklist from '@/components/admin/DailyChecklist';
-import TrialsMini from '@/components/admin/ceo/TrialsMini';
 import BusinessPulse from '@/components/admin/ceo/BusinessPulse';
-import MeetingCard from '@/components/admin/ceo/MeetingCard';
-import DorFollowups from '@/components/admin/DorFollowups';
 import CeoShell from '@/components/admin/ceo/CeoShell';
 import GlobalSearch from '@/components/admin/ceo/GlobalSearch';
 import QuickCreateModal from '@/components/admin/ceo/QuickCreateModal';
 import CeoCharts from '@/components/admin/ceo/CeoCharts';
-import CommandInbox from '@/components/admin/ceo/CommandInbox';
-import TodayTasks from '@/components/admin/ceo/TodayTasks';
 import { ceo, statusBadge, formatHeDate, formatHeDateTime } from '@/lib/ceoTheme';
 
 type AttentionItem = {
@@ -60,6 +55,7 @@ export default function AdminDashboard() {
   // מנויים פעילים שעוד לא אישרו את ההסכם (שירן 5.12: במקום משימה ביומן - הלוח מזכיר לבד).
   // רק מי שהצטרף לפני יותר מיומיים - קודם לזה סביר שעוד לא נכנס לאתר בכלל
   const [termsMissing, setTermsMissing] = useState(0);
+  const [tasksCount, setTasksCount] = useState<number | null>(null);
   const [enabledAutomationsCount, setEnabledAutomationsCount] = useState(0);
 
   const [sendingSummary, setSendingSummary] = useState(false);
@@ -348,27 +344,9 @@ export default function AdminDashboard() {
       {/* "היום שלך" (שירן 6.12, אחרי 11 שאלות): הדבר הכי חשוב היום, 4 מספרים בלבד (מנויים, כסף, לידים),
           ומה לעשות היום - עם ווטסאפ מוכן (בלי היומן - שירן 6.12: "לא צריך את היומן שלי בבורד"). כל השאר מקופל ב"עוד" למטה */}
       {/* 17.12 (שירן: "פחות מילים ויותר סטטיסטיקות"): קודם הדופק של העסק - מספרים ומגמות, בלי משפטים */}
-      <BusinessPulse />
-      <div style={{ background: ceo.surface, border: `1px solid ${ceo.border}`, borderRadius: '26px', padding: '16px 18px', marginBottom: '16px' }}>
-        <div id="today-tasks" style={{ minWidth: 0, scrollMarginTop: 80 }}><TodayTasks /></div>
-      </div>
-
-      {/* הצ'קליסט של היום (שירן 8.12) - מתחילים כאן בבוקר, וי אחרי וי, בלי לזכור ובלי לעבור בין טאבים */}
-      <MeetingCard />
-      <DailyChecklist />
-
-      <div id="command-inbox" style={{ scrollMarginTop: 80 }}>
-      <CommandInbox extras={[
-        ...(mentoringPending > 0 ? [{ text: `ליווי אישי: ${mentoringPending} ${mentoringPending === 1 ? 'פריט מחכה' : 'פריטים מחכים'} לניתוח שלך`, href: '/admin/mentoring' }] : []),
-        ...(termsMissing > 0 ? [{ text: `הסכם: ${termsMissing === 1 ? 'מנוי אחד עוד לא אישר' : `${termsMissing} מנויים עוד לא אישרו`} (נכנסים לאתר ומאשרים בכניסה הראשונה)`, href: '/admin/subscribers?terms=missing' }] : []),
-      ]} />
-      </div>
-
-
-      {/* החודש הראשון ב-₪1 (שירן 8.12): כל מנוי ₪1 עד החיוב הראשון - מי צריך אותה, מה כבר נשלח, ווטסאפ מוכן */}
-      <div id="trial-watch" style={{ scrollMarginTop: 80 }}><TrialsMini /></div>
-      <div id="dor-followups" style={{ scrollMarginTop: 80 }}><DorFollowups /></div>
-      {/* הפס הירוק של הלידים והכפתור של משימת העל - נכנסו לצ'קליסט למעלה (שירן 8.12) */}
+      {/* 17.12 (שירן): הלוח הראשי = מבט מלמעלה. ריבוע לכל מחלקה, לחיצה = העמוד שלה. המשימות כולן בעמוד "משימות היום" */}
+      <DailyChecklist hidden onCount={setTasksCount} />
+      <BusinessPulse tasksCount={tasksCount} />
 
       {/* כל השאר - מקופל. העמוד הראשי = מה שמחכה לך, מה לעשות, והמספרים. השאר למי שרוצה להעמיק
           (שירן 4.12: "המון רעש ומידע שלא תמיד נחוץ") - שום דבר לא נמחק, רק לא צועק */}
