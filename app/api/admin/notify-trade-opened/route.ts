@@ -45,6 +45,12 @@ export async function POST(request: Request) {
     url: '/portfolio?trade=new',
   }, 'trade');
 
+  // 17.12 (בקר האיכות): כששתי עסקאות נפתחות יחד (16.12, SITM+ARM) - ההתראה החינמית זהה (בלי סימבול),
+  // אז לא שולחים אותה פעמיים. אם כבר יצאה ב-10 הדקות האחרונות - מדלגים (גם על התזכורת לשירן לפרסם בערוץ)
+  const { count: recentTeasers } = await supabaseAdmin.from('notification_log').select('id', { count: 'exact', head: true })
+    .eq('kind', 'trade').eq('audience', 'non_subscribers').gte('created_at', new Date(Date.now() - 10 * 60e3).toISOString());
+  if (recentTeasers) return NextResponse.json({ ok: true, freeEmails: 0, skippedDuplicateTeaser: true });
+
   await sendPushToNonSubscribers({
     // 16.12 (שירן): ההתראה החינמית היא הרגע שבו מבינים מה חסר - איזו מניה. ההזמנה ל-₪1 כאן
     title: '🆕 נכנסתי עכשיו לעסקה חדשה',
