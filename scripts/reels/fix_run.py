@@ -37,13 +37,18 @@ for rid in job['ids']:
             subprocess.run(['cp', src_path, 'in.mp4'], check=True)
         else:
             subprocess.run(['curl', '-sSfL', '-o', 'in.mp4', g['video_url']], check=True)
-        if mode == 'spec':
+        if mode == 'asis':
+            # 17.12: בדיקת אבחון - מעלים את הקובץ בדיוק כמו שהוא (בלי finalize ובלי שינוי)
+            subprocess.run(['cp', 'in.mp4', 'out.mp4'], check=True)
+        elif mode == 'spec':
             subprocess.run([sys.executable, f'{here}/finalize.py', 'in.mp4', 'out.mp4'] + (['--keep-fps'] if job.get('keep_fps') else []), check=True, capture_output=True)
         else:
             subprocess.run([sys.executable, f'{here}/motion_open.py', 'in.mp4', 'out.mp4'], check=True, capture_output=True)
         chk = json.loads(subprocess.run([sys.executable, f'{here}/check.py', 'out.mp4'] + flags, capture_output=True, text=True).stdout.strip().splitlines()[-1])
         chk['file'] = vc.get('file')
-        if mode == 'spec' and g.get('content_type') == 'story':
+        if mode == 'asis':
+            chk['pass'] = True; chk['fails'] = []
+        elif mode == 'spec' and g.get('content_type') == 'story':
             chk['pass'] = bool(chk.get('spec_ok')); chk['fails'] = chk.get('spec_fails', [])
         before = json.loads(subprocess.run([sys.executable, f'{here}/check.py', 'in.mp4'] + flags, capture_output=True, text=True).stdout.strip().splitlines()[-1])
         for tag, f in (('before', 'in.mp4'), ('after', 'out.mp4')):
