@@ -1,5 +1,5 @@
 import { supabaseAdmin } from '@/lib/instantLogin';
-import { sendPushToEveryone } from '@/lib/webPush';
+import { sendPushToEveryone, sendPushToActiveSubscribers, sendPushToNonSubscribers } from '@/lib/webPush';
 
 // לוגיקת השליחה בפועל של התראת פוש על הודעת לוח מודעות - משותפת בין שליחה ידנית מיידית
 // (app/api/admin/announcements/[id]/notify) לבין שליחה מתוזמנת (app/api/cron/send-scheduled-announcements),
@@ -14,7 +14,13 @@ export async function sendAnnouncementNotification(announcementId: string) {
     url: announcement.published ? `/announcements#ann-${announcementId}` : '/admin/announcements',
   };
 
-  const result = await sendPushToEveryone(payload, 'announcement', announcementId);
+  // 17.12 (שירן): הודעה יכולה להיות לכולם, רק למנויים או רק למי שלא מנוי (announcements.audience)
+  const aud = (announcement as { audience?: string }).audience;
+  const result = aud === 'members'
+    ? await sendPushToActiveSubscribers(payload, 'announcement', announcementId)
+    : aud === 'non_members'
+      ? await sendPushToNonSubscribers(payload, 'announcement', announcementId)
+      : await sendPushToEveryone(payload, 'announcement', announcementId);
 
   const { data: updated } = await supabaseAdmin
     .from('announcements')

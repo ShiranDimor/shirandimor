@@ -23,7 +23,7 @@ export async function PATCH(request: Request, { params }: { params: { id: string
   if (!admin) return NextResponse.json({ error: 'אין הרשאת ניהול' }, { status: 403 });
 
   const body = await request.json().catch(() => ({}));
-  const { published, title, content, image_url, scheduled_notify_at } = body as { published?: unknown; title?: unknown; content?: unknown; image_url?: unknown; scheduled_notify_at?: unknown };
+  const { published, title, content, image_url, scheduled_notify_at, audience } = body as { published?: unknown; title?: unknown; content?: unknown; image_url?: unknown; scheduled_notify_at?: unknown; audience?: unknown };
 
   const updates: Record<string, unknown> = {};
   if (published !== undefined) {
@@ -55,6 +55,10 @@ export async function PATCH(request: Request, { params }: { params: { id: string
   if (image_url !== undefined) {
     if (image_url !== null && typeof image_url !== 'string') return NextResponse.json({ error: 'image_url לא תקין' }, { status: 400 });
     updates.image_url = image_url || null;
+  }
+  if (audience !== undefined) {
+    if (!['all', 'members', 'non_members'].includes(String(audience))) return NextResponse.json({ error: 'קהל לא תקין' }, { status: 400 });
+    updates.audience = audience;
   }
   if (Object.keys(updates).length === 0) return NextResponse.json({ error: 'אין מה לעדכן' }, { status: 400 });
 

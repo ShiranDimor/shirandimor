@@ -14,6 +14,7 @@ type Announcement = {
   created_at: string;
   notification_sent_at: string | null;
   scheduled_notify_at: string | null;
+  audience?: 'all' | 'members' | 'non_members';
 };
 
 function formatDateTime(iso: string) {
@@ -281,6 +282,18 @@ export default function AdminAnnouncementsPage() {
   // מתזמנים את שליחת ההתראה לזמן עתידי במקום עכשיו - קרון (/api/cron/send-scheduled-announcements,
   // כל 15 דקות) בודק ושולח בפועל כשהזמן מגיע. ההודעה עצמה כבר מאושרת/מפורסמת - זה רק דוחה
   // את שלב ההתראה, לא מפרסם שום דבר חדש אוטומטית
+  // 17.12 (שירן): למי ההודעה - לכולם, רק למנויים, או רק למי שלא מנוי (גם בלוח וגם בהתראה)
+  async function handleAudience(id: string, audience: 'all' | 'members' | 'non_members') {
+    const res = await fetch(`/api/admin/announcements/${id}`, { method: 'PATCH', headers: await authHeader(), body: JSON.stringify({ audience }) });
+    if (res.ok) {
+      const data = await res.json();
+      setAnnouncements((prev) => prev.map((a) => (a.id === id ? data.announcement : a)));
+    } else {
+      const data = await res.json().catch(() => ({}));
+      window.alert(data.error || 'שגיאה בעדכון הקהל');
+    }
+  }
+
   async function handleSchedule(id: string, isoTime: string) {
     setScheduleSavingId(id);
     const res = await fetch(`/api/admin/announcements/${id}`, { method: 'PATCH', headers: await authHeader(), body: JSON.stringify({ scheduled_notify_at: isoTime }) });
@@ -549,6 +562,14 @@ export default function AdminAnnouncementsPage() {
               </button>
               <button className="btn-outline" style={{ padding: '5px 10px', fontSize: '11.5px', marginTop: '8px' }} onClick={() => { setSchedulingId(''); setScheduleCustom(''); }}>סגירה</button>
               <p style={{ fontSize: '10.5px', color: 'var(--text-tertiary)', marginTop: '6px', marginBottom: 0 }}>בדיקה פנימית כל 15 דקות - ייתכן איחור קטן בטווח הזה מהזמן המדויק שנבחר.</p>
+            </div>
+          )}
+          {editingId !== a.id && (
+            <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap', alignItems: 'center', marginBottom: '10px' }}>
+              <span style={{ fontSize: '12px', color: 'var(--text-tertiary)' }}>למי:</span>
+              {([['all', 'לכולם'], ['non_members', 'רק למי שלא מנוי'], ['members', 'רק למנויים']] as const).map(([v, l]) => (
+                <button key={v} className={(a.audience || 'all') === v ? 'btn-primary' : 'btn-outline'} style={{ padding: '5px 10px', fontSize: '12px' }} onClick={() => handleAudience(a.id, v)}>{l}</button>
+              ))}
             </div>
           )}
           {editingId !== a.id && a.image_url && (/\.mp4($|\?)/i.test(a.image_url) ? <video src={a.image_url} controls playsInline preload="metadata" style={{ ...{ width: '100%', borderRadius: '8px', marginBottom: '10px' }, display: 'block', background: '#000', maxHeight: '70vh' }} /> : <img src={a.image_url} alt="" style={{ width: '100%', borderRadius: '8px', marginBottom: '10px' }} />)}

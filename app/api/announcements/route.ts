@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { supabaseAdmin } from '@/lib/instantLogin';
+import { entitlementOrFilter } from '@/lib/entitlement';
 
 // ה-route הזה היה הפוך-GET-בלי-request היחיד באתר (ראה business-call/slots) בלי dynamic
 // מפורש - Next App Router מזהה route כזה (בלי headers/cookies/searchParams) כסטטי לגמרי
@@ -13,11 +14,23 @@ export const fetchCache = 'force-no-store';
 
 // GET - כל ההודעות המפורסמות בלוח המודעות, מהחדש לישן - ציבורי לגמרי (גם בלי להתחבר),
 // כדי שגם מי שהגיע מהתראת פוש בלי חשבון יוכל לראות את התוכן
-export async function GET() {
+export async function GET(request: Request) {
+  // 17.12 (שירן): הודעה רק למנויים / רק למי שלא מנוי (announcements.audience). מי שלא מזוהה = לא מנוי.
+  // הודעה למנויים (עם סטופים ויעדים) לא נחשפת לאף אחד אחר
+  let isMember = false;
+  const token = (request.headers.get('authorization') || '').replace('Bearer ', '');
+  if (token) {
+    const { data: { user } } = await supabaseAdmin.auth.getUser(token);
+    if (user) {
+      const { data: p } = await supabaseAdmin.from('profiles').select('id').eq('id', user.id).or(entitlementOrFilter()).maybeSingle();
+      isMember = !!p;
+    }
+  }
   const { data, error } = await supabaseAdmin
     .from('announcements')
     .select('id, title, content, image_url, created_at')
     .eq('published', true)
+    .in('audience', ['all', isMember ? 'members' : 'non_members'])
     .order('created_at', { ascending: false });
 
   if (error) return NextResponse.json({ error: 'שגיאה בשליפה' }, { status: 500 });

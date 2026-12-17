@@ -3,6 +3,7 @@
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { FormattedText } from '@/lib/formatText';
+import { supabase } from '@/lib/supabase';
 import PushNotificationButton from '@/components/PushNotificationButton';
 
 type Announcement = {
@@ -22,7 +23,8 @@ export default function AnnouncementsPage() {
   const [loading, setLoading] = useState(true);
 
   function loadAnnouncements() {
-    fetch('/api/announcements', { cache: 'no-store' })
+    supabase.auth.getSession()
+      .then(({ data }) => fetch('/api/announcements', { cache: 'no-store', headers: data.session?.access_token ? { Authorization: `Bearer ${data.session.access_token}` } : {} }))
       .then((res) => res.json())
       .then((data) => setAnnouncements(data.announcements || []))
       .finally(() => setLoading(false));

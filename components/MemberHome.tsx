@@ -75,7 +75,7 @@ export default function MemberHome() {
         setTrades(j.open || []);
       } catch { setTrades([]); }
       try {
-        const res = await fetch('/api/announcements', { cache: 'no-store' });
+        const res = await fetch('/api/announcements', { cache: 'no-store', headers: tok ? { Authorization: `Bearer ${tok}` } : {} });
         const j = await res.json();
         setAnn((j.announcements || [])[0] || null);
       } catch { setAnn(null); }
