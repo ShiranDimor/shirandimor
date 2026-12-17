@@ -58,6 +58,10 @@ export default function ChannelPage() {
   const [themeShift, setThemeShift] = useState<Record<string, number>>({});
   const [previews, setPreviews] = useState<Record<string, string>>({});
   const [hideSym, setHideSym] = useState(false);
+  // 17.12 (שירן: "אני רוצה לכתוב על מניה שנסגרה היום"): עסקאות שנסגרו ב-7 הימים האחרונים - פוסט אישי מוכן
+  type ClosedT = { id: string; symbol: string; direction: string; entry_price: number; exit_price: number; target_price: number | null; stop_loss: number | null; opened_at: string; closed_at: string };
+  const [closedTrades, setClosedTrades] = useState<ClosedT[]>([]);
+  const [pickC, setPickC] = useState('');
 
   useEffect(() => {
     (async () => {
@@ -75,6 +79,10 @@ export default function ChannelPage() {
       const { data: tc } = await supabase.from('trades').select('symbol, direction, entry_price, exit_price, closed_at').eq('status', 'closed').not('exit_price', 'is', null).is('parent_trade_id', null).gte('closed_at', new Date(Date.now() - 7 * 864e5).toISOString()).order('closed_at', { ascending: false }).limit(1);
       if (tc && tc[0]) { const t = tc[0] as { symbol: string; direction: string; entry_price: number; exit_price: number }; setLastClosed({ symbol: t.symbol, pct: ((t.exit_price - t.entry_price) / t.entry_price) * 100 * (t.direction === 'short' ? -1 : 1) }); }
       setLive(l && l[0] ? (l[0] as Live) : null);
+      const { data: cts } = await supabase.from('trades').select('id, symbol, direction, entry_price, exit_price, target_price, stop_loss, opened_at, closed_at').eq('status', 'closed').not('exit_price', 'is', null).is('parent_trade_id', null).gte('closed_at', new Date(Date.now() - 7 * 864e5).toISOString()).order('closed_at', { ascending: false });
+      const cl = (cts || []) as ClosedT[];
+      setClosedTrades(cl);
+      setPickC(cl[0]?.id || '');
       const { data: ot } = await supabase.from('trades').select('id, symbol, direction, entry_price, current_price, opened_at').eq('status', 'open').is('parent_trade_id', null).order('opened_at', { ascending: false });
       const ots = (ot || []) as OpenT[];
       setOpenTrades(ots);
@@ -251,6 +259,23 @@ export default function ChannelPage() {
     return `📊 עדכון: ${name}\nנכנסתי ב-${since}${pctTxt ? `. כרגע ${pctTxt}` : ''}\n\n${body}\n\nהמנויים רואים באתר את הכניסה, הסטופ והיעד, ומקבלים עדכון כשמשהו משתנה.\n\n${SITE_ALERT}\n\nזו לא המלצה להשקעה\n\n${BELL_LINE}`;
   })();
 
+  const closedPost = (() => {
+    const t = closedTrades.find((x) => x.id === pickC);
+    if (!t) return null;
+    const entry = Number(t.entry_price), exit = Number(t.exit_price);
+    const pct = ((exit - entry) / entry) * 100 * (t.direction === 'short' ? -1 : 1);
+    const pctTxt = `\u200f${pct >= 0 ? '+' : '-'}${Math.abs(pct).toFixed(1)}%`;
+    const o = new Date(t.opened_at), c = new Date(t.closed_at);
+    const days = Math.max(1, Math.round((c.getTime() - o.getTime()) / 864e5));
+    const ilDay = (d: Date) => d.toLocaleDateString('he-IL', { timeZone: 'Asia/Jerusalem', day: 'numeric', month: 'numeric' });
+    const when = ilDay(c) === ilDay(new Date()) ? 'היום' : `ב-${ilDay(c)}`;
+    const atTarget = t.target_price != null && Math.abs(exit - Number(t.target_price)) / exit < 0.005;
+    const tail = `רוצים לדעת כשאני נכנסת לעסקה הבאה? 👇\nhttps://www.shirandimor.com/alerts?src=channel\n\n🔔 ותפעילו פעמון בערוץ, שלא תפספסו\n\nזו לא המלצה להשקעה`;
+    if (pct < 0) return `${t.symbol} נסגרה ${when} בסטופ\n${pctTxt} אחרי ${days} ימים.\n\nלא כיף, אבל בשביל זה יש סטופ: את ההפסד הזה קבעתי מראש, עוד לפני שנכנסתי - ולא חיכיתי שהמניה "תחזור".\n\nעסקה שנסגרה לפי התוכנית היא עסקה טובה, גם כשהיא בהפסד. ממשיכים לעסקה הבאה.\n\n${tail}`;
+    if (atTarget) return `${t.symbol} נסגרה ${when} ביעד 🎯\n${pctTxt} ב-${days} ימים.\n\nכשנכנסתי ב-${ilDay(o)} כבר ידעתי איפה אני יוצאת. ${when === 'היום' ? 'היום' : 'ב-' + ilDay(c)} המחיר הגיע לשם, הפקודה עשתה את שלה - ואני רק קיבלתי הודעה 🙂\n\nשואלים אותי הרבה מה הסוד. זה הסוד: להחליט מראש, ואז לא להפריע לעסקה לעבוד.\n\n${tail}`;
+    return `${t.symbol} נסגרה ${when} ברווח\n${pctTxt} ב-${days} ימים.\n\nנכנסתי ב-${ilDay(o)}, ויצאתי לפי התוכנית - בלי לנסות לסחוט עוד כמה אחוזים.\n\nרווח שנלקח לפי התוכנית שווה יותר מרווח שהיה "יכול להיות".\n\n${tail}`;
+  })();
+
   const card: React.CSSProperties = { background: ceo.surface, border: `1px solid ${ceo.border}`, borderRadius: 24, padding: 20, marginBottom: 14 };
   const pre: React.CSSProperties = { whiteSpace: 'pre-wrap', fontFamily: 'inherit', fontSize: 14.5, lineHeight: 1.7, background: ceo.surfaceRaised, borderRadius: 16, padding: 14, margin: '10px 0', maxHeight: 420, overflowY: 'auto' };
   const btn = (bg: string, color: string): React.CSSProperties => ({ background: bg, color, border: 'none', borderRadius: 999, padding: '10px 18px', fontWeight: 700, fontSize: 14.5, cursor: 'pointer', fontFamily: 'inherit', textDecoration: 'none', display: 'inline-block' });
@@ -358,6 +383,20 @@ export default function ChannelPage() {
             </label>
             <div style={pre}>{openUpdate}</div>
             <button onClick={() => copy(openUpdate)} style={btn(ceo.accent, '#fff')}>📋 להעתיק</button>
+          </div>
+        )}
+
+        {closedTrades.length > 0 && closedPost && (
+          <div style={card}>
+            <div style={{ fontSize: 17, fontWeight: 800 }}>עסקה שנסגרה</div>
+            <div style={{ fontSize: 13.5, color: ceo.textSecondary, marginTop: 4 }}>מ-7 הימים האחרונים. פוסט אישי מוכן - גם על הפסד.</div>
+            <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginTop: 10 }}>
+              {closedTrades.map((t) => (
+                <button key={t.id} onClick={() => setPickC(t.id)} style={{ ...btn(pickC === t.id ? ceo.accent : 'transparent', pickC === t.id ? '#fff' : ceo.textPrimary), padding: '6px 12px', fontSize: 13.5, border: `1px solid ${ceo.border}` }}>{t.symbol}</button>
+              ))}
+            </div>
+            <div style={pre}>{closedPost}</div>
+            <button onClick={() => copy(closedPost)} style={btn(ceo.accent, '#fff')}>📋 להעתיק</button>
           </div>
         )}
 
