@@ -34,7 +34,7 @@ export default function AdminRefresh() {
     <button
       onClick={run}
       disabled={state === 'busy'}
-      title="מעדכן עכשיו את המנויים מול מאנדיי ואת מצב השימור, וטוען את העמוד מחדש"
+      title="מעדכן עכשיו את מצב השימור וטוען את העמוד מחדש. המנויים מול מאנדיי מתעדכנים פעם ביום (בבוקר), כדי לא לגמור את המכסה היומית של מאנדיי"
       style={{
         position: 'fixed', bottom: 16, left: 16, zIndex: 60, direction: 'rtl',
         padding: '9px 14px', borderRadius: 999, border: '1px solid rgba(0,0,0,.12)',

@@ -7,7 +7,7 @@ export const dynamic = 'force-dynamic';
 export const maxDuration = 300;
 
 // כפתור "לרענן נתונים" באדמין (שירן 6.12): מריץ עכשיו את מה שבדרך כלל מתעדכן רק בבדיקה המתוזמנת -
-// סנכרון המנויים מול מאנדיי (בדרך כלל ב-06:00) ומצב השימור של כל מנוי - ואז העמוד נטען מחדש.
+// סנכרון המנויים מול מאנדיי (רק אם עוד לא רץ היום - ר' למטה) ומצב השימור של כל מנוי - ואז העמוד נטען מחדש.
 // שאר הנתונים באדמין (מספרים, לידים, משימות) כבר נקראים ישירות מהמסד בכל טעינה.
 // הבדיקות המתוזמנות ממשיכות לרוץ כרגיל - זה בנוסף, לא במקום.
 async function isAdmin(request: Request): Promise<boolean> {
@@ -24,8 +24,27 @@ export async function POST(request: Request) {
   const done: string[] = [];
   const failed: string[] = [];
 
-  const monday = await syncSubscribersBidirectional().catch((e) => ({ error: e instanceof Error ? e.message : 'שגיאה' }));
-  if ('error' in monday) failed.push('הסנכרון מול מאנדיי');
+  // מכסת מאנדיי (שירן 16.12): המכסה היומית של מאנדיי נגמרה סביב 16:30, והכפתור הזה הריץ סנכרון מלא
+  // בכל לחיצה (7 פעמים בשבוע מעבר לריצה היומית). לכן הסנכרון מול מאנדיי רץ פעם אחת ביום: אם כבר
+  // הייתה היום (שעון ישראל) ריצה מוצלחת - מדלגים עליה כאן ומרעננים רק את מצב השימור.
+  // סנכרון מיידי בכל זאת: כפתור "סנכרון מלא" בעמוד המנויים (app/api/sync-subscribers).
+  const todayIL = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Jerusalem' }).format(new Date());
+  const { data: lastSync } = await supabaseAdmin
+    .from('agent_runs')
+    .select('ran_at')
+    .eq('agent_key', 'monday_sync')
+    .in('status', ['ok', 'warn'])
+    .order('ran_at', { ascending: false })
+    .limit(1)
+    .maybeSingle();
+  const syncedToday = !!lastSync?.ran_at
+    && new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Jerusalem' }).format(new Date(lastSync.ran_at)) === todayIL;
+
+  const monday = syncedToday
+    ? null
+    : await syncSubscribersBidirectional().catch((e) => ({ error: e instanceof Error ? e.message : 'שגיאה' }));
+  if (monday === null) done.push('מנויים מול מאנדיי - כבר סונכרנו היום');
+  else if ('error' in monday) failed.push('הסנכרון מול מאנדיי');
   else {
     const parts = [`נבדקו ${monday.checked}`];
     if (monday.created) parts.push(`נוספו באתר: ${monday.createdNames.join(', ')}`);
