@@ -51,7 +51,7 @@ async function blockedNames(): Promise<string[]> {
   return [...skip.map((x: any) => norm(typeof x === 'string' ? x : x?.name)), ...cq.map((x: any) => norm(x?.name))].filter(Boolean);
 }
 // כל המילים בשם שברשימה מופיעות בשם המנוי (גם בסדר הפוך, "כפרי גדעון"), בלי תלות ב-י/ו ("בינימין" = "בנימין")
-function nameBlocked(full: string, list: string[]): boolean {
+export function nameBlocked(full: string, list: string[]): boolean {
   const toks = (x: string) => norm(x).replace(/[()]/g, ' ').split(' ').map((t) => t.replace(/[יו]/g, '')).filter(Boolean);
   const ft = toks(full);
   return list.some((b) => { const bt = toks(b); return bt.length > 0 && bt.every((t) => ft.includes(t)); });

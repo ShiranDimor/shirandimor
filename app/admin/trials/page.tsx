@@ -30,12 +30,18 @@ const STAGES = ['נכנס לאתר', 'התראות', 'התחיל ללמוד', '�
 
 export default function TrialsPage() {
   const [all, setList] = useState<M[] | null>(null);
+  const [det, setDet] = useState<Record<string, D>>({});
+  // 17.12 (שירן): מי שברשימת "ביטולים" ביומן - אין מה לדבר איתו עד יום לפני החיוב (אז היא בודקת אם אפשר לשמר)
+  const waitingCancel = (x: M) => {
+    if (!det[x.id]?.cancelRequested) return false;
+    const today = new Date(new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Jerusalem' })).getTime();
+    return Math.round((new Date(x.chargeOn).getTime() - today) / 864e5) > 1;
+  };
   // 17.12 (שירן): "המטרה לא לדבר עם כל המנויים סתם - רק עם מי שיכול לבטל". ברירת מחדל: רק מי שבסיכון.
   // מי שבסדר (ירוק) או שסומן "הכל תקין" - מוסתר, עם כפתור להציג.
   const [showAll, setShowAll] = useState(false);
-  const list = useMemo(() => (all === null ? null : showAll ? all : all.filter((x) => !x.okMarked && !x.snoozeUntil && x.level !== 'green')), [all, showAll]);
-  const calmCount = all ? all.filter((x) => x.okMarked || x.snoozeUntil || x.level === 'green').length : 0;
-  const [det, setDet] = useState<Record<string, D>>({});
+  const list = useMemo(() => (all === null ? null : showAll ? all : all.filter((x) => !x.okMarked && !x.snoozeUntil && x.level !== 'green' && !waitingCancel(x))), [all, showAll, det]);
+  const calmCount = all ? all.filter((x) => x.okMarked || x.snoozeUntil || x.level === 'green' || waitingCancel(x)).length : 0;
   const [err, setErr] = useState('');
   const [i, setI] = useState(0);
   const [edit, setEdit] = useState<Record<string, string>>({});

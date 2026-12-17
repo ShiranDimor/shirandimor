@@ -3,6 +3,7 @@
 // מה המצב שלו (במילים), מה כבר נשלח אליו (ממנה ומהאתר), והצעד הבא - עם ווטסאפ מוכן כשצריך אותה.
 // מחושב כל שעה (/api/cron/trial-watch) ונשמר ב-trial_watch, כדי שהפוש של הבוקר יספור את מי שמחכה לה.
 // שום דבר לא נשלח בווטסאפ לבד - wa.me בלבד, היא שולחת בעצמה. "✓ נשלח" ממלא "שלחתי ווטסאפ" במאנדיי.
+import { nameBlocked } from '@/lib/retentionAgent';
 import { supabaseAdmin } from '@/lib/instantLogin';
 import { STATIONS } from '@/lib/course/stations';
 
@@ -68,6 +69,9 @@ export async function listTrialWatch(): Promise<TrialMember[]> {
   const hidden = new Set<string>(parseIds(hidKv?.value));
   const { data: okKv } = await supabaseAdmin.from('admin_kv').select('value').eq('key', 'trials-ok').maybeSingle();
   const okSet = new Set<string>(parseIds(okKv?.value));
+  const { data: cqKv } = await supabaseAdmin.from('admin_kv').select('value').eq('key', 'cancel-queue').maybeSingle();
+  let cancelQ: { name: string; date: string }[] = [];
+  try { const a = JSON.parse(String(cqKv?.value || '[]')); if (Array.isArray(a)) cancelQ = a; } catch { /* ריק */ }
   const members = (profs || []).filter((p) => p.role !== 'admin' && !p.excluded_from_subscriber_list && !hidden.has(p.id) && !/ניסיון|בדיקה|test/i.test(p.full_name || ''));
   if (!members.length) return [];
   const ids = members.map((m) => m.id);
@@ -187,6 +191,8 @@ export async function listTrialWatch(): Promise<TrialMember[]> {
     // 17.12 (שירן): "הכל תקין - אין מה לדבר איתו" - לא מקפיץ לה, אלא אם ביקש לבטל (אז משימת השימור ממילא קופצת)
     const okMarked = okSet.has(m.id);
     if (okMarked) { needsShiran = false; why = 'סימנת: הכל תקין - אין צורך לדבר איתו'; }
+    // ברשימת "ביטולים" ביומן - לא מקפיץ עד יום לפני החיוב (אז קופצת משימת שיחת השימור)
+    if (daysLeft > 1 && cancelQ.some((c) => nameBlocked(name, [c.name]))) { needsShiran = false; why = 'ברשימת הביטולים - שיחת שימור יום לפני החיוב'; }
 
     out.push({
       okMarked,
