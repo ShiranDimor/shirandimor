@@ -1,0 +1,83 @@
+[
+ {
+  "id": "a764a39a-8c0f-4f53-ad63-96a45c813250",
+  "mode": "spec",
+  "probe_in": {
+   "stream": {
+    "codec_name": "h264",
+    "profile": "High",
+    "width": 1080,
+    "height": 1920,
+    "has_b_frames": 0,
+    "pix_fmt": "yuv420p",
+    "r_frame_rate": "24/1",
+    "avg_frame_rate": "24/1",
+    "nb_frames": "1380"
+   },
+   "format": {
+    "duration": "57.540000",
+    "bit_rate": "2023345"
+   },
+   "pkt_durations_first6s": [
+    0.0417
+   ],
+   "edit_list": true
+  },
+  "probe_out": {
+   "stream": {
+    "codec_name": "h264",
+    "profile": "High",
+    "width": 1080,
+    "height": 1920,
+    "has_b_frames": 0,
+    "pix_fmt": "yuv420p",
+    "r_frame_rate": "24/1",
+    "avg_frame_rate": "16957440/706823",
+    "nb_frames": "1380"
+   },
+   "format": {
+    "duration": "57.521403",
+    "bit_rate": "2395899"
+   },
+   "pkt_durations_first6s": [
+    0.0417,
+    0.0631
+   ],
+   "edit_list": false
+  },
+  "check_in": {
+   "file": "in.mp4",
+   "pass": false,
+   "fails": [
+    "לא עומד במפרט - להריץ scripts/reels/finalize.py ולבדוק שוב: יש edit list בקובץ (מטא דורשת שלא יהיה)"
+   ],
+   "duration": 57.5,
+   "fps": 24.0,
+   "lead_in": 0.4,
+   "tail_quiet": true,
+   "freeze_runs": [],
+   "dup_per_sec": 0.0,
+   "jumps_per10s": 0.0,
+   "pop_in": [],
+   "still_open": 0.0,
+   "still_any": 0.88,
+   "graphic": true,
+   "spec_ok": false,
+   "spec_fails": [
+    "יש edit list בקובץ (מטא דורשת שלא יהיה)"
+   ]
+  },
+  "flags": [
+   "--graphic",
+   "--short"
+  ],
+  "before_still": 0.0,
+  "after_still": 0.0,
+  "pass": true,
+  "fails": [],
+  "finalize": {
+   "ok": true,
+   "url": "https://vpkujbccfqevylsdpbyh.supabase.co/storage/v1/object/public/marketing-media/reels/a764a39a-8c0f-4f53-ad63-96a45c813250-m1797501127123.mp4"
+  }
+ }
+]
