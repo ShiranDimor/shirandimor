@@ -122,7 +122,7 @@ export default function AdminSequencesPage() {
         <button className={filter === 'active' ? 'btn-primary' : 'btn-outline'} style={{ padding: '6px 14px', fontSize: '12.5px' }} onClick={() => setFilter('active')}>פעילים</button>
         <button className={filter === 'stopped' ? 'btn-primary' : 'btn-outline'} style={{ padding: '6px 14px', fontSize: '12.5px' }} onClick={() => setFilter('stopped')}>הסתיימו/נעצרו</button>
         <button className={filter === 'all' ? 'btn-primary' : 'btn-outline'} style={{ padding: '6px 14px', fontSize: '12.5px' }} onClick={() => setFilter('all')}>הכל</button>
-        <button className="btn-outline" style={{ padding: '6px 14px', fontSize: '12.5px', marginRight: 'auto' }} onClick={loadRows} disabled={loading}>{loading ? '...' : '🔄 רענון'}</button>
+
       </div>
 
       {loading && <p style={{ fontSize: '13px', color: 'var(--text-tertiary)' }}>טוענים...</p>}

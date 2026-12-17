@@ -212,12 +212,15 @@ export default function AdminPushSubscriptionsPage() {
         )}
       </div>
       <p style={{ fontSize: '12.5px', color: 'var(--text-tertiary)', marginBottom: '18px', lineHeight: 1.6 }}>
-        כל מי שהפעיל התראות באתר - מנויים (מקבלים פרטים מלאים) ולידים שהגיעו דרך שער ההרשמה (מקבלים גרסה מטושטשת, גם נוצר להם ליד במאנדיי). מחיקה כאן מפסיקה לשלוח להם התראות, אבל לא מוחקת אותם ממאנדיי. ⚠️ ליד או מנוי עם שגיאת סנכרון מאנדיי כן מקבל התראות כרגיל, אבל הכרטיס שלו במאנדיי לא התעדכן - אפשר לנסות "🔄 סנכרון מחדש למאנדיי" למטה.
+        כל מי שהפעיל התראות באתר - מנויים (מקבלים פרטים מלאים) ולידים שהגיעו דרך שער ההרשמה (מקבלים גרסה מטושטשת, גם נוצר להם ליד במאנדיי). מחיקה כאן מפסיקה לשלוח להם התראות, אבל לא מוחקת אותם ממאנדיי. ⚠️ ליד או מנוי עם שגיאת סנכרון מאנדיי כן מקבל התראות כרגיל, אבל הכרטיס שלו במאנדיי לא התעדכן.
       </p>
 
-      <button onClick={handleResyncMonday} disabled={resyncing} className="btn-outline" style={{ marginBottom: '8px' }}>
-        {resyncing ? 'מסנכרן...' : '🔄 סנכרון מחדש למאנדיי (תיקון חד-פעמי למי שהתעדכן קודם)'}
-      </button>
+      {/* 17.12 (שירן: כפתורי סנכרון כפולים) - מופיע רק כשיש באמת מי שלא סונכרן */}
+      {rows.some((r) => r.mondaySyncError) && (
+        <button onClick={handleResyncMonday} disabled={resyncing} className="btn-outline" style={{ marginBottom: '8px' }}>
+          {resyncing ? 'מסנכרן...' : `לסנכרן למאנדיי את ${rows.filter((r) => r.mondaySyncError).length} שלא עלו`}
+        </button>
+      )}
       {resyncMessage && <p style={{ fontSize: '12.5px', color: 'var(--text-secondary)', marginBottom: '18px' }}>{resyncMessage}</p>}
 
       {approveMessage && <p style={{ fontSize: '12.5px', color: 'var(--text-secondary)', marginBottom: '18px' }}>{approveMessage}</p>}
