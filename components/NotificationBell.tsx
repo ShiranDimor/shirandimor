@@ -99,7 +99,17 @@ export default function NotificationBell() {
   // /ad - דף נחיתה ייעודי למודעות, מטרה אחת בכוונה (ר' app/ad/page.tsx) - הפעמון (שיכול להראות
   // "9+" להודעות ישנות שלא קשורות לליד החדש) הוא בדיוק סוג ההסחה שהעמוד הזה בנוי להימנע ממנה
   if (pathname?.startsWith('/admin') || pathname?.startsWith('/dor-english') || pathname?.startsWith('/business') || pathname?.startsWith('/ad')) return null;
-  if (!ready || !signedIn) return null;
+  if (!ready) return null;
+  // 17.12 (שירן: "לא רואים את הפעמון"): גם למבקרים בלי חשבון יש פעמון - הוא מוביל להפעלת ההתראה החינמית
+  // (עמוד ההתראות, עם שם וטלפון). בעמוד ההתראות עצמו אין צורך בו
+  if (!signedIn) {
+    if (pathname?.startsWith('/alerts')) return null;
+    return (
+      <a href="/alerts?src=bell" className="notif-bell-btn notif-bell-visitor" aria-label="הפעלת התראות לנייד בחינם" title="הפעלת התראות לנייד בחינם">
+        🔔
+      </a>
+    );
+  }
 
   return (
     <>

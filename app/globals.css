@@ -2559,3 +2559,9 @@ body:not(:has(.wa-float-btn)) .a11y-float-btn { bottom: calc(var(--bottom-nav-h)
 body:not(:has(.wa-float-btn)) .notif-bell-btn { bottom: calc(var(--bottom-nav-h) + 70px) !important; }
 body:not(:has(.wa-float-btn)):has(.sticky-cta) .a11y-float-btn { bottom: calc(var(--bottom-nav-h) + 84px); }
 body:not(:has(.wa-float-btn)):has(.sticky-cta) .notif-bell-btn { bottom: calc(var(--bottom-nav-h) + 134px) !important; }
+
+/* 17.12: פעמון למבקרים בלי חשבון - מוביל להפעלת התראה חינמית; פעימה עדינה כדי שישימו לב אליו */
+a.notif-bell-btn { text-decoration: none; color: inherit; }
+.notif-bell-visitor { border-color: var(--teal, #22C5E0) !important; animation: notifBellPulse 2.6s ease-out infinite; }
+@keyframes notifBellPulse { 0% { box-shadow: 0 0 0 0 rgba(34,197,224,.55); } 70% { box-shadow: 0 0 0 12px rgba(34,197,224,0); } 100% { box-shadow: 0 0 0 0 rgba(34,197,224,0); } }
+@media (prefers-reduced-motion: reduce) { .notif-bell-visitor { animation: none; } }
