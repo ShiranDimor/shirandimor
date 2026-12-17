@@ -1,0 +1,21 @@
+{
+ "source": {
+  "codec_name": "h264",
+  "width": 1920,
+  "height": 1080,
+  "r_frame_rate": "24/1",
+  "avg_frame_rate": "24/1"
+ },
+ "frames_in_segment": 712,
+ "seconds": 29.700000000000045,
+ "real_fps": 23.97,
+ "unique_frames": 544,
+ "unique_fps": 18.32,
+ "frame_gap_ms_histogram": {
+  "42": 711
+ },
+ "gap_max_ms": 42,
+ "gap_median_ms": 42,
+ "encode_ok": true,
+ "encode_err": ""
+}
