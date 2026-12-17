@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { supabaseAdmin } from '@/lib/instantLogin';
 import { normalizePhone, normalizeEmail } from '@/lib/subscriberStatus';
+import { countPushRecipients } from '@/lib/webPush';
 
 // נתונים לגרפים של לוח המנכ"לית (שירן, 3.12: "פחות מילים, יותר גרפים ותרשימים").
 // הכל מחושב מהטבלאות האמיתיות - אין מספר מומצא. מה שאין לו מקור מוחזר כ-null.
@@ -149,7 +150,9 @@ export async function GET(request: Request) {
   const pushEmails = new Set((allPushRes.data || []).map((r: any) => String(r.email || '').toLowerCase()).filter(Boolean));
   const leadEmail = (freeEmails || []).filter((r: any) => { const e = String(r.email || '').toLowerCase(); return !memberSet.has(e) && !pushEmails.has(e); }).length;
   // 17.12 (שירן: "ה-12 לא מקבלים את ההודעה מהאתר"): המספר הראשי = מי שמקבל התראה לנייד; המייל בנפרד
-  const leadPush = leadPushOnly;
+  const pushCount = await countPushRecipients();
+  void leadPushOnly;
+  const leadPush = pushCount.nonSubscribers;
 
   // עוקבים בערוץ הווטסאפ - אין דרך לקרוא את זה אוטומטית (ושום דבר לא מתחבר לווטסאפ), שירן מעדכנת ידנית בעמוד הערוץ
   const { data: chKv } = await supabaseAdmin.from('admin_kv').select('value').eq('key', 'channel_followers').maybeSingle();
@@ -202,7 +205,7 @@ export async function GET(request: Request) {
   return NextResponse.json({
     areas,
     lists: { trials_month: joinsMonthList, churn: left30List, paying: trialList },
-    kpi: { leadEmailOnly: leadEmail, mrr: cur?.mrr ?? null, mrrPrev: prev?.mrr ?? null, paying, trials, active: active.length, churnPct, left30, joinsMonth, leads7, leadsPrev7, reachPct },
+    kpi: { leadEmailOnly: leadEmail, pushSubscribers: pushCount.subscribers, mrr: cur?.mrr ?? null, mrrPrev: prev?.mrr ?? null, paying, trials, active: active.length, churnPct, left30, joinsMonth, leads7, leadsPrev7, reachPct },
     goals, mrrSeries, subsDaily, weekly, leadsDaily, funnel, agents, traffic: traffic || null,
   });
 }

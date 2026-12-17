@@ -226,6 +226,16 @@ export async function sendPushToActiveSubscribers(payload: PushPayload, kind: No
   return result;
 }
 
+// 17.12 (שירן: "מספר אמיתי שתואם למה שנשלח"): בדיוק אותה ספירה כמו בשליחה - אנשים (recipientKey),
+// לא מכשירים. subscribers = מה ש-sendPushToActiveSubscribers מגיע אליו, nonSubscribers = sendPushToNonSubscribers
+export async function countPushRecipients(): Promise<{ subscribers: number; nonSubscribers: number }> {
+  const ids = new Set(await getActiveSubscriberUserIds());
+  const { data } = await supabaseAdmin.from('push_subscriptions').select('id, endpoint, p256dh, auth, user_id, phone, email').is('invalid_at', null);
+  const sub = new Set<string>(), non = new Set<string>();
+  for (const r of (data || []) as SubscriptionRow[]) (r.user_id && ids.has(r.user_id) ? sub : non).add(recipientKey(r));
+  return { subscribers: sub.size, nonSubscribers: non.size };
+}
+
 // שולח לכל מי שאינו מנוי פעיל כרגע - גם לידים בלי חשבון בכלל (user_id null, נרשמו דרך שער
 // ההרשמה), וגם למי שכן מחובר עם חשבון אבל אינו מנוי פעיל (למשל מנוי שפג)
 export async function sendPushToNonSubscribers(
