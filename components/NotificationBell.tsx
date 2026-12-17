@@ -42,6 +42,12 @@ export default function NotificationBell() {
 
   useEffect(() => {
     load();
+    // 17.12 (שירן: "למה אני לא רואה את ההודעה על העסקה שנסגרה"): הרשימה נטענה פעם אחת בכניסה לדף,
+    // אז עמוד שנשאר פתוח לא הראה התראות חדשות. עכשיו - טעינה מחדש כשחוזרים לטאב/לאפליקציה וכל 2 דקות
+    const onVis = () => { if (document.visibilityState === 'visible') load(); };
+    document.addEventListener('visibilitychange', onVis);
+    const iv = window.setInterval(load, 120000);
+    return () => { document.removeEventListener('visibilitychange', onVis); window.clearInterval(iv); };
   }, []);
 
   async function load() {
@@ -87,6 +93,7 @@ export default function NotificationBell() {
     const next = !open;
     setOpen(next);
     if (next) {
+      load();
       setUnread(0);
       try {
         localStorage.setItem(LAST_SEEN_KEY, String(Date.now()));
