@@ -5,6 +5,7 @@ import { sendPushToAdmins } from '@/lib/webPush';
 import { listNewLeads } from '@/lib/newLeads';
 import { runFreeEmailNurture } from '@/lib/freeEmailNurture';
 import { syncPendingInvites } from '@/lib/channelInvites';
+import { addEmailLeadToMonday } from '@/lib/mondayEmailLead';
 
 // שירן (13.12): כשמגיע הזמן לשלוח הודעה מוכנה לקבוצות ווטסאפ (שהיא שולחת בעצמה) - התראה אחת לטלפון.
 // ההודעה עצמה מופיעה ב"מה לעשות היום" בבורד (DailyChecklist) - בלי משימות נפרדות (היא לא רוצה אזור משימות).
@@ -154,6 +155,14 @@ async function retryLeadBacklog() {
   const { data: rows } = await supabaseAdmin.from('lead_backlog').select('id, name, phone, email, source, attempts').is('synced_at', null).lt('attempts', 30).order('created_at').limit(3);
   let synced = 0;
   for (const r of rows || []) {
+    // 17.12: נרשם/ה לעדכונים במייל בלבד (בלי נייד) - עולה דרך מסלול המייל
+    if (!r.phone && r.email) {
+      const src = String(r.source || '').replace(/^התראות במייל( \| )?/, '') || undefined;
+      const er = await addEmailLeadToMonday(r.email, r.name || undefined, src, { fromBacklog: true });
+      await supabaseAdmin.from('lead_backlog').update(er.ok ? { synced_at: new Date().toISOString(), attempts: r.attempts + 1 } : { attempts: r.attempts + 1 }).eq('id', r.id);
+      if (er.ok) { synced++; continue; }
+      break;
+    }
     const res = await fetch('https://www.shirandimor.com/api/lead', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${process.env.CRON_SECRET}` },
