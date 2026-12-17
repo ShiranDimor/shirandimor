@@ -3,11 +3,17 @@
 // כפתור "לרענן נתונים" - קבוע בפינת כל עמוד באדמין (שירן 6.12: "אפשרות לרענן ידנית בכל מקום של נתונים
 // במקום לחכות לבדיקה - לא במקום"). מריץ עכשיו את הסנכרונים (app/api/admin/refresh-data) וטוען את העמוד מחדש.
 import { useEffect, useState } from 'react';
+import { usePathname } from 'next/navigation';
+
+// 17.12 (שירן: "כפתור למטה בכל עמוד וגם בחלק מהעמודים עוד כפתור סנכרון") - בעמודים שיש להם סנכרון משלהם
+// (לידים חדשים, מנויים) הכפתור הכללי לא מופיע: כפתור אחד בכל עמוד
+const OWN_SYNC = ['/admin/new-leads', '/admin/subscribers'];
 import { supabase } from '@/lib/supabase';
 
 export default function AdminRefresh() {
   const [ok, setOk] = useState(false);
   const [state, setState] = useState<'idle' | 'busy' | 'error'>('idle');
+  const path = usePathname();
 
   useEffect(() => {
     (async () => {
@@ -18,7 +24,7 @@ export default function AdminRefresh() {
     })();
   }, []);
 
-  if (!ok) return null;
+  if (!ok || OWN_SYNC.includes(path || '')) return null;
 
   async function run() {
     setState('busy');
@@ -34,7 +40,7 @@ export default function AdminRefresh() {
     <button
       onClick={run}
       disabled={state === 'busy'}
-      title="מעדכן עכשיו את המנויים מול מאנדיי ואת מצב השימור, וטוען את העמוד מחדש"
+      title="מעדכן עכשיו את מצב השימור וטוען את העמוד מחדש. המנויים מול מאנדיי מתעדכנים פעם ביום (בבוקר), כדי לא לגמור את המכסה היומית של מאנדיי"
       style={{
         position: 'fixed', bottom: 16, left: 16, zIndex: 60, direction: 'rtl',
         padding: '9px 14px', borderRadius: 999, border: '1px solid rgba(0,0,0,.12)',

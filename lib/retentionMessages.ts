@@ -8,7 +8,14 @@ import { isQuietNow } from '@/lib/quietHours';
 import { RETENTION_TEMPLATES, type RetentionKind } from '@/lib/retentionTemplates';
 export { RETENTION_TEMPLATES, type RetentionKind };
 
+// 17.12 (שירן: "אני מטפלת באסף, לא לגעת בו"): מי שברשימה 'no-auto-contact' לא מקבל שום הודעה אישית/התראה אוטומטית
+async function noAutoContact(userId: string) {
+  const { data } = await supabaseAdmin.from('admin_kv').select('value').eq('key', 'no-auto-contact').maybeSingle();
+  try { const a = JSON.parse(String(data?.value || '[]')); return Array.isArray(a) && a.includes(userId); } catch { return false; }
+}
+
 export async function sendRetentionMessage(userId: string, kind: RetentionKind, opts: { test?: boolean } = {}) {
+  if (!opts.test && await noAutoContact(userId)) return { ok: false, error: 'no_auto_contact' };
   const t = RETENTION_TEMPLATES[kind];
   const { data: row, error } = await supabaseAdmin.from('member_messages').insert({
     user_id: userId, kind, title: t.title, body: t.body, cta_label: t.ctaLabel, cta_url: t.ctaUrl, is_test: !!opts.test,
@@ -27,6 +34,7 @@ export async function sendRetentionMessage(userId: string, kind: RetentionKind, 
 // מסלול ההפעלה למנויי ₪1 (שירן 14.12): הודעה אישית שנבנית מהנתונים של המנוי (מה בחר כחשוב לו, מה כבר עשה)
 // על הצעד הבא שחסר לו. אותו ערוץ כמו שאר הודעות השימור: הודעה באתר + התראה רק בשעות המותרות
 export async function sendCustomMemberMessage(userId: string, kind: string, m: { title: string; body: string; push: string; ctaLabel: string; ctaUrl: string }) {
+  if (await noAutoContact(userId)) return { ok: false, error: 'no_auto_contact' };
   const { data: row, error } = await supabaseAdmin.from('member_messages').insert({
     user_id: userId, kind, title: m.title, body: m.body, cta_label: m.ctaLabel, cta_url: m.ctaUrl, is_test: false,
   }).select('id').single();

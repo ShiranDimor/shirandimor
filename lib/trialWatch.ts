@@ -3,6 +3,7 @@
 // מה המצב שלו (במילים), מה כבר נשלח אליו (ממנה ומהאתר), והצעד הבא - עם ווטסאפ מוכן כשצריך אותה.
 // מחושב כל שעה (/api/cron/trial-watch) ונשמר ב-trial_watch, כדי שהפוש של הבוקר יספור את מי שמחכה לה.
 // שום דבר לא נשלח בווטסאפ לבד - wa.me בלבד, היא שולחת בעצמה. "✓ נשלח" ממלא "שלחתי ווטסאפ" במאנדיי.
+import { nameBlocked } from '@/lib/retentionAgent';
 import { supabaseAdmin } from '@/lib/instantLogin';
 import { STATIONS } from '@/lib/course/stations';
 
@@ -27,6 +28,7 @@ export type TrialMember = {
   note: string | null; // הערה שלה (שירן 8.12: "איפה לשים לך הערות")
   snoozeUntil: string | null; // "לא לטפל עד" - עד התאריך הזה לא מקפיץ לה
   why: string; // למה זה מחכה לה (או "הכול בסדר")
+  okMarked: boolean; // 17.12: היא סימנה "הכל תקין - אין מה לדבר איתו"
   pushOk: boolean; neverLoggedIn: boolean; notSeenDays: number | null;
   // לנוסח אישי מהכרטיס שלו (שירן 8.12): איפה הוא במסלול, מה חשוב לו, הלייב הבא
   pathPassed: number; pathTotal: number; nextStation: string | null; goals: string[]; nextLive: string | null;
@@ -62,7 +64,15 @@ export async function listTrialWatch(): Promise<TrialMember[]> {
   const { data: profs } = await supabaseAdmin.from('profiles')
     .select('id, full_name, phone, role, subscription_started_at, last_seen_at, excluded_from_subscriber_list')
     .eq('subscription_status', 'active').eq('monthly_price', 1).gte('subscription_started_at', since);
-  const members = (profs || []).filter((p) => p.role !== 'admin' && !p.excluded_from_subscriber_list && !/ניסיון|בדיקה|test/i.test(p.full_name || ''));
+  // 17.12: מי שסומן "ביטל - להוריד מהרשימה" (נמצא ממילא ברשימת הביטולים שלה) - לא מופיע כאן ולא נשלחות עליו משימות
+  const { data: hidKv } = await supabaseAdmin.from('admin_kv').select('value').eq('key', 'trials-hidden').maybeSingle();
+  const hidden = new Set<string>(parseIds(hidKv?.value));
+  const { data: okKv } = await supabaseAdmin.from('admin_kv').select('value').eq('key', 'trials-ok').maybeSingle();
+  const okSet = new Set<string>(parseIds(okKv?.value));
+  const { data: cqKv } = await supabaseAdmin.from('admin_kv').select('value').eq('key', 'cancel-queue').maybeSingle();
+  let cancelQ: { name: string; date: string }[] = [];
+  try { const a = JSON.parse(String(cqKv?.value || '[]')); if (Array.isArray(a)) cancelQ = a; } catch { /* ריק */ }
+  const members = (profs || []).filter((p) => p.role !== 'admin' && !p.excluded_from_subscriber_list && !hidden.has(p.id) && !/ניסיון|בדיקה|test/i.test(p.full_name || ''));
   if (!members.length) return [];
   const ids = members.map((m) => m.id);
   const since7 = new Date(now - 7 * DAY).toISOString();
@@ -178,7 +188,14 @@ export async function listTrialWatch(): Promise<TrialMember[]> {
     const snoozed = !!(n?.snooze_until && n.snooze_until >= todayIL);
     if (snoozed && needsShiran && !(daysLeft <= 1 && level === 'red')) { needsShiran = false; why = `ביקשת לא לטפל עד ${heDate(n!.snooze_until!)}`; }
 
+    // 17.12 (שירן): "הכל תקין - אין מה לדבר איתו" - לא מקפיץ לה, אלא אם ביקש לבטל (אז משימת השימור ממילא קופצת)
+    const okMarked = okSet.has(m.id);
+    if (okMarked) { needsShiran = false; why = 'סימנת: הכל תקין - אין צורך לדבר איתו'; }
+    // ברשימת "ביטולים" ביומן - לא מקפיץ עד יום לפני החיוב (אז קופצת משימת שיחת השימור)
+    if (daysLeft > 1 && cancelQ.some((c) => nameBlocked(name, [c.name]))) { needsShiran = false; why = 'ברשימת הביטולים - שיחת שימור יום לפני החיוב'; }
+
     out.push({
+      okMarked,
       id: m.id, name, firstName: name.split(/\s+/)[0] || '', phone: p9 ? '972' + p9 : '',
       dayN, chargeOn: new Date(charge).toISOString().slice(0, 10), daysLeft, level, missing, good, isNew, welcomePending,
       lastShiran: lastShiranT ? new Date(lastShiranT).toISOString() : null, events: events.slice(0, 8), needsShiran, why, note: n?.note || null, snoozeUntil: snoozed ? n!.snooze_until : null,
@@ -226,4 +243,23 @@ export async function saveTrialNote(userId: string, note: string | null, snoozeD
   const { error } = await supabaseAdmin.from('trial_notes').upsert(patch, { onConflict: 'user_id' });
   if (error) throw error;
   if (snoozeDays && snoozeDays > 0) await supabaseAdmin.from('trial_watch').update({ needs_shiran: false }).eq('user_id', userId);
+}
+
+export async function hideTrialMember(id: string) {
+  const { data } = await supabaseAdmin.from('admin_kv').select('value').eq('key', 'trials-hidden').maybeSingle();
+  const cur: string[] = parseIds(data?.value);
+  if (!cur.includes(id)) cur.push(id);
+  await supabaseAdmin.from('admin_kv').upsert({ key: 'trials-hidden', value: JSON.stringify(cur), updated_at: new Date().toISOString() });
+}
+
+function parseIds(v: unknown): string[] {
+  try { const a = JSON.parse(String(v || '[]')); return Array.isArray(a) ? a.map(String) : []; } catch { return []; }
+}
+
+export async function markTrialOk(id: string, ok: boolean) {
+  const { data } = await supabaseAdmin.from('admin_kv').select('value').eq('key', 'trials-ok').maybeSingle();
+  const cur = parseIds(data?.value).filter((x) => x !== id);
+  if (ok) cur.push(id);
+  await supabaseAdmin.from('admin_kv').upsert({ key: 'trials-ok', value: JSON.stringify(cur), updated_at: new Date().toISOString() });
+  if (ok) await supabaseAdmin.from('trial_watch').update({ needs_shiran: false }).eq('user_id', id);
 }

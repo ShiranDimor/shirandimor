@@ -8,6 +8,7 @@ import { recordSignupSource } from '@/lib/joinSource';
 import { recordPaymentAttempt } from '@/lib/paymentAbandon';
 import { recordReferralLead } from '@/lib/referrals';
 import { getStoredSourceServerSafe } from '@/lib/leadSourceUtil';
+import { getMondayContacts, addToMondayContacts } from '@/lib/mondayContactCache';
 
 // אם כל ניסיון היצירה במאנדיי נכשל (לא רק סימון כפילות/עדכון, אלא כל הבלוק) - הליד לא נשמר
 // בשום מקום אחר (אין טבלה מקומית ל"לידים טהורים", רק במאנדיי). בלי ההתראה הזו הוא היה נעלם
@@ -215,9 +216,15 @@ export async function POST(request: Request) {
       console.error(`Monday.com: לא נמצאה קבוצה בשם "${LEAD_GROUP_NAME}" בלוח ${boardId}`);
     }
 
-    const existingItemId = phoneColumnId
-      ? await findExistingItemByPhone(token, boardId, phoneColumnId, normalizePhone(phone), name || '').catch(() => null)
-      : null;
+    // 16.12: חיפוש כרטיס קיים מתמונת אנשי הקשר השמורה (מתרעננת פעם בשעה) - לא סריקה של כל הלוח בכל ליד,
+    // שזה מה ששרף את מכסת הקריאות היומית. אין תמונה בכלל - נופלים לסריקה הישנה
+    const snap = await getMondayContacts().catch(() => null);
+    const target = normalizePhone(phone);
+    const existingItemId = snap
+      ? (snap.items.find((it) => it[3] === target) || snap.items.find((it) => sameNameNearPhone(it[1], name || '', it[3], target)))?.[0] || null
+      : phoneColumnId
+        ? await findExistingItemByPhone(token, boardId, phoneColumnId, target, name || '').catch(() => null)
+        : null;
 
     let itemId: string | undefined;
 
@@ -252,6 +259,7 @@ export async function POST(request: Request) {
       );
 
       itemId = createItemData?.data?.create_item?.id;
+      if (itemId) await addToMondayContacts({ id: itemId, name, groupId: groupId || '', phone, email }).catch(() => {});
 
       if (itemId) {
         await mondayRequest(

@@ -51,10 +51,29 @@ async function blockedNames(): Promise<string[]> {
   return [...skip.map((x: any) => norm(typeof x === 'string' ? x : x?.name)), ...cq.map((x: any) => norm(x?.name))].filter(Boolean);
 }
 // כל המילים בשם שברשימה מופיעות בשם המנוי (גם בסדר הפוך, "כפרי גדעון"), בלי תלות ב-י/ו ("בינימין" = "בנימין")
-function nameBlocked(full: string, list: string[]): boolean {
+export function nameBlocked(full: string, list: string[]): boolean {
   const toks = (x: string) => norm(x).replace(/[()]/g, ' ').split(' ').map((t) => t.replace(/[יו]/g, '')).filter(Boolean);
   const ft = toks(full);
   return list.some((b) => { const bt = toks(b); return bt.length > 0 && bt.every((t) => ft.includes(t)); });
+}
+
+// 17.12 (שירן: "משימות שכבר טופלו, כפילויות וחוסר סנכרון"): משימת "לדבר עם X" פתוחה נסגרת לבד כש-X כבר לא
+// מנוי פעיל, כשהוא בחודש ה-₪1 (מטופל בעמוד מנויי ₪1), כשהוא ברשימת הביטולים/"לא להציע שוב", או כשהמשימה בת יותר מ-10 ימים
+async function closeStaleTalkTasks(members: Member[]) {
+  const { data: open } = await supabaseAdmin.from('ceo_tasks').select('id, title, created_at').is('done_at', null).like('title', 'לדבר עם %').in('source', ['retention']);
+  if (!open?.length) return;
+  const blocked = await blockedNames();
+  const { data: tw } = await supabaseAdmin.from('trial_watch').select('user_id');
+  const trial = new Set((tw || []).map((r: any) => r.user_id));
+  const ids: number[] = [];
+  for (const t of open) {
+    if (/שיחת שימור/.test(t.title)) continue; // משימות יום-לפני-החיוב נשארות
+    const name = t.title.replace(/^לדבר עם /, '').trim();
+    const m = members.find((x) => nameBlocked(x.name, [name]));
+    const old = Date.now() - new Date(t.created_at).getTime() > 10 * DAY;
+    if (!m || trial.has(m.id) || nameBlocked(name, blocked) || old) ids.push(t.id);
+  }
+  if (ids.length) await supabaseAdmin.from('ceo_tasks').update({ done_at: new Date().toISOString() }).in('id', ids);
 }
 
 // יום לפני החיוב של מי שביקש לבטל - משימה לשיחת שימור (שירן 16.12: "יום לפני אני מדברת איתו")
@@ -236,6 +255,7 @@ export async function runRetentionAgent(opts: { dryRun?: boolean } = {}) {
 
   // משימות לשירן - רק לאדומים שהאתר לא מגיע אליהם בהתראות, בלי כפילויות (אותו אדם ב-14 הימים האחרונים), עד 4 בריצה
   let tasks = 0;
+  if (!opts.dryRun) await closeStaleTalkTasks(members).catch(() => {});
   if (!opts.dryRun) tasks += await cancelQueueTasks(members).catch(() => 0);
   if (!opts.dryRun && reds.length) {
     // שירן 16.12: "יש כאלו ששלחתי כמה פעמים ואין לי כבר מה לשלוח" - אותו אדם לא חוזר לפני 45 יום,

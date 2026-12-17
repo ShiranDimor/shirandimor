@@ -10,10 +10,10 @@ import { ceo } from '@/lib/ceoTheme';
 import { GOAL_LABEL } from '@/lib/memberGoals';
 
 type Ev = { at: string; who: 'shiran' | 'site'; text: string };
-type M = {
+export type M = {
   id: string; name: string; firstName: string; phone: string; dayN: number; chargeOn: string; daysLeft: number;
   level: 'green' | 'orange' | 'red'; missing: string[]; good: string[]; isNew: boolean; welcomePending: boolean;
-  lastShiran: string | null; events: Ev[]; needsShiran: boolean; why: string; note: string | null; snoozeUntil: string | null;
+  lastShiran: string | null; events: Ev[]; needsShiran: boolean; why: string; note: string | null; snoozeUntil: string | null; okMarked?: boolean;
   pathPassed: number; pathTotal: number; nextStation: string | null; goals: string[]; nextLive: string | null; pushOk: boolean; neverLoggedIn: boolean; notSeenDays: number | null;
 };
 
@@ -22,29 +22,23 @@ const he = (d: string) => new Date(d).toLocaleDateString('he-IL', { day: 'numeri
 
 // נוסח אישי מהכרטיס שלו (שירן 8.12: "יהיה יותר אישי אם אשלח משהו מהכרטיס האישי שלו - אם התחיל את המסלול
 // משהו על זה, אם לא - משהו על זה"): איפה הוא במסלול הסוחר, מה הוא סימן שחשוב לו, התראות, הלייב הבא.
-function message(m: M): string {
-  // מנוי כבר מכיר אותה - בלי שורת ההיכרות (שירן 8.12)
-  const hi = m.firstName ? `היי ${m.firstName}, מה שלומך?` : 'היי, מה שלומך?';
-  const lines: string[] = [];
-  if (m.neverLoggedIn) {
-    lines.push(`ראיתי שעוד לא יצא לך להיכנס לאתר. שם מחכות כל העסקאות הפתוחות עם כניסה, סטופ והסבר, הלייבים ו*מסלול הסוחר שלי*. נכנסים עם המייל שנרשמת איתו:\n\n${SITE}/login`);
-  } else if (m.pathPassed >= m.pathTotal) {
-    lines.push('ראיתי שסיימת את כל מסלול הסוחר שלי - כל הכבוד! מה הכי עזר לך שם? ויש משהו שהיית רוצה שאעמיק בו?');
-  } else if (m.pathPassed > 0) {
-    lines.push(`ראיתי שכבר עברת ${m.pathPassed === 1 ? 'תחנה אחת' : `${m.pathPassed} תחנות`} במסלול הסוחר שלי - כל הכבוד!${m.nextStation ? ` התחנה הבאה היא *"${m.nextStation}"*, כמה דקות וממשיכים:` : ''}\n\n${SITE}/path`);
-  } else if (m.goals.includes('trades')) {
-    lines.push(`סימנת שהכי חשוב לך לקבל את העסקאות ולפעול בעצמך. כל העסקאות הפתוחות מחכות באתר עם כניסה, סטופ והסבר:\n\n${SITE}/portfolio\n\nואם בא לך לוודא שקוראים את ההתראה נכון - התחנה הראשונה במסלול הסוחר שלי מסבירה בדיוק את זה, כמה דקות:\n\n${SITE}/path`);
-  } else if (m.goals.includes('lives') && m.nextLive) {
-    lines.push(`סימנת שהכי חשוב לך לסחור יחד בלייבים - הלייב הבא הוא ${m.nextLive}, אשמח לראות אותך שם:\n\n${SITE}/lives`);
-  } else {
-    lines.push(`עוד לא יצא לך להתחיל את *מסלול הסוחר שלי* - 10 תחנות קצרות, מהבסיס ועד העסקה הראשונה. התחנה הראשונה לוקחת כמה דקות:\n\n${SITE}/path`);
-  }
-  if (!m.neverLoggedIn && m.notSeenDays !== null && m.notSeenDays >= 7) lines.push(`ובינתיים נפתחו עסקאות חדשות - הכול מחכה באתר:\n\n${SITE}/portfolio`);
-  if (!m.pushOk) lines.push(`ועוד דבר קטן שעושה הבדל גדול - *להפעיל התראות*, ככה כל עסקה שאני פותחת מגיעה ישר לנייד:\n\n${SITE}/alerts`);
-  else if (m.missing.includes('ההתראות לא מגיעות לטלפון')) lines.push(`שמתי לב שההתראות לא מגיעות לטלפון שלך בימים האחרונים - שווה להפעיל אותן מחדש, חצי דקה:\n\n${SITE}/alerts`);
-  // שירן 8.12: לא מזכירים את החיוב שמתקרב - זה ברור מאליו, ורק מעלה התנגדויות. רק שאלה פתוחה.
-  const charge = '\n\nואם משהו חסר לך או לא ברור - פשוט לכתוב לי.';
-  return `${hi}\nרציתי לשאול אישית - איך מרגיש לך בקהילה עד עכשיו?\n\n${lines.slice(0, 2).join('\n\n')}${charge}\n\nאשמח לשמוע ממך.`;
+export function message(m: M): string {
+  // 17.12 (שירן: "רציתי לשאול אותך שאלה אישית" - רובוטי). נוסח קצר וחם, כמו שהיא כותבת: ברכה לפי השעה,
+  // שאלה אמיתית, דבר אחד אישי (עם לינק אחד לכל היותר), וסגירה של "אני כאן". מנוי כבר מכיר אותה - בלי שורת היכרות.
+  // לא מזכירים את החיוב שמתקרב (שירן 8.12).
+  const h = Number(new Date().toLocaleString('en-US', { hour: 'numeric', hour12: false, timeZone: 'Asia/Jerusalem' }));
+  const greet = h >= 5 && h < 12 ? 'בוקר טוב' : h >= 17 || h < 5 ? 'ערב טוב' : 'צהריים טובים';
+  const name = m.firstName ? ` ${m.firstName}` : '';
+  let line: string;
+  if (m.neverLoggedIn) line = `שמתי לב שעוד לא יצא לך להיכנס לאתר - כל העסקאות שלי מחכות שם עם הכניסה, הסטופ וההסבר. נכנסים עם המייל שנרשמת איתו:\n${SITE}/login`;
+  else if (!m.pushOk) line = `דבר אחד קטן שממש יעשה לך את החיים קלים - להפעיל התראות, ככה כל עסקה שאני נכנסת אליה קופצת לך ישר בנייד:\n${SITE}/alerts`;
+  else if (m.missing.includes('ההתראות לא מגיעות לטלפון')) line = `נראה לי שההתראות הפסיקו להגיע אליך בימים האחרונים - שווה להפעיל מחדש, זה חצי דקה:\n${SITE}/alerts`;
+  else if (m.pathPassed >= m.pathTotal) line = 'ראיתי שסיימת את כל מסלול הסוחר - איזה כיף! מה הכי התחבר לך שם?';
+  else if (m.pathPassed > 0) line = `ראיתי שהתחלת את מסלול הסוחר, כל הכבוד 💪 ${m.nextStation ? `התחנה הבאה ("${m.nextStation}") קצרה ממש:` : 'ממשיכים מכאן:'}\n${SITE}/path`;
+  else if (m.notSeenDays !== null && m.notSeenDays >= 7) line = `נכנסתי לכמה עסקאות חדשות מאז שהיית באתר - שווה להציץ:\n${SITE}/portfolio`;
+  else if (m.goals.includes('lives') && m.nextLive) line = `הלייב הבא שלנו ${m.nextLive} - אשמח מאוד לראות אותך שם:\n${SITE}/lives`;
+  else line = `אם בא לך להתחיל מהבסיס - הכנתי מסלול קצר של 10 תחנות, הראשונה לוקחת כמה דקות:\n${SITE}/path`;
+  return `היי${name}, ${greet} 🙂\nמה שלומך? איך מרגיש לך איתנו עד עכשיו?\n\n${line}\n\nואם משהו לא ברור או תקוע - אני כאן, פשוט לכתוב לי.`;
 }
 
 export default function TrialWatch() {

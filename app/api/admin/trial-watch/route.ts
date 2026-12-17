@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { supabaseAdmin } from '@/lib/instantLogin';
-import { listTrialWatch, storeTrialWatch, markTrialContact, saveTrialNote } from '@/lib/trialWatch';
+import { listTrialWatch, storeTrialWatch, markTrialContact, saveTrialNote, hideTrialMember, markTrialOk } from '@/lib/trialWatch';
 
 export const dynamic = 'force-dynamic';
 export const maxDuration = 60;
@@ -37,6 +37,8 @@ export async function POST(request: Request) {
       await saveTrialNote(id, typeof b.note === 'string' ? b.note.slice(0, 1000) : null, typeof b.snoozeDays === 'number' ? Math.max(0, Math.min(60, b.snoozeDays)) : null);
       return NextResponse.json({ ok: true });
     }
+    if (b.action === 'ok' || b.action === 'unok') { await markTrialOk(id, b.action === 'ok'); return NextResponse.json({ ok: true }); }
+    if (b.action === 'hide') { await hideTrialMember(id); return NextResponse.json({ ok: true }); }
     await markTrialContact(id);
     return NextResponse.json({ ok: true });
   } catch (e) {

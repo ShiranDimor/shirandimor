@@ -574,15 +574,7 @@ export default function AdminSubscribersPage() {
             ⏳ {termsMissing} לא אישרו הסכם {termsMissingOnly ? '· להציג את כולם' : '· להציג רק אותם'}
           </button>
         )}
-        <button
-          type="button"
-          onClick={refreshApprovedSubs}
-          disabled={refreshing}
-          title="רענון סטטוס ההתראות של כל המנויים"
-          style={{ background: 'none', border: 'none', cursor: 'pointer', fontSize: '14px', marginRight: '8px', padding: 0, color: 'var(--text-tertiary)' }}
-        >
-          {refreshing ? '…' : '🔄'}
-        </button>
+        
       </div>
 
       <button className="btn-outline" style={{ width: '100%', marginBottom: '14px' }} onClick={handleSyncSubscribers} disabled={syncing}>
