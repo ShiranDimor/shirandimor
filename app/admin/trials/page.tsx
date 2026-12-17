@@ -204,6 +204,7 @@ export default function TrialsPage() {
                     <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: 8 }}>
                       <button type="button" disabled={busy} onClick={async () => { if (await post({ id: m.id, action: 'note', note: note[m.id] ?? m.note ?? '', snoozeDays: null })) setDone((x) => ({ ...x, [m.id]: 'ההערה נשמרה' })); }} style={btn('transparent', ceo.textSecondary, ceo.border)}>שמירת הערה</button>
                       <button type="button" disabled={busy} onClick={async () => { if (await post({ id: m.id, action: 'note', note: note[m.id] ?? m.note ?? '', snoozeDays: 3 })) setDone((x) => ({ ...x, [m.id]: 'לא יקפוץ לך 3 ימים' })); }} style={btn('transparent', ceo.textSecondary, ceo.border)}>לא לטפל 3 ימים</button>
+                      <button type="button" disabled={busy} onClick={async () => { if (await post({ id: m.id, action: 'hide' })) { setList((l) => (l || []).filter((x) => x.id !== m.id)); setI((k) => Math.max(0, Math.min(k, (list?.length || 1) - 2))); } }} style={btn('transparent', ceo.danger, ceo.border)}>ביטל - להוריד מהרשימה</button>
                     </div>
                     {done[m.id] && <div style={{ fontSize: 13.5, color: ceo.success, marginTop: 8 }}>✓ {done[m.id]}</div>}
                   </div>

@@ -62,7 +62,10 @@ export async function listTrialWatch(): Promise<TrialMember[]> {
   const { data: profs } = await supabaseAdmin.from('profiles')
     .select('id, full_name, phone, role, subscription_started_at, last_seen_at, excluded_from_subscriber_list')
     .eq('subscription_status', 'active').eq('monthly_price', 1).gte('subscription_started_at', since);
-  const members = (profs || []).filter((p) => p.role !== 'admin' && !p.excluded_from_subscriber_list && !/ניסיון|בדיקה|test/i.test(p.full_name || ''));
+  // 17.12: מי שסומן "ביטל - להוריד מהרשימה" (נמצא ממילא ברשימת הביטולים שלה) - לא מופיע כאן ולא נשלחות עליו משימות
+  const { data: hidKv } = await supabaseAdmin.from('admin_kv').select('value').eq('key', 'trials-hidden').maybeSingle();
+  const hidden = new Set<string>(parseIds(hidKv?.value));
+  const members = (profs || []).filter((p) => p.role !== 'admin' && !p.excluded_from_subscriber_list && !hidden.has(p.id) && !/ניסיון|בדיקה|test/i.test(p.full_name || ''));
   if (!members.length) return [];
   const ids = members.map((m) => m.id);
   const since7 = new Date(now - 7 * DAY).toISOString();
@@ -226,4 +229,15 @@ export async function saveTrialNote(userId: string, note: string | null, snoozeD
   const { error } = await supabaseAdmin.from('trial_notes').upsert(patch, { onConflict: 'user_id' });
   if (error) throw error;
   if (snoozeDays && snoozeDays > 0) await supabaseAdmin.from('trial_watch').update({ needs_shiran: false }).eq('user_id', userId);
+}
+
+export async function hideTrialMember(id: string) {
+  const { data } = await supabaseAdmin.from('admin_kv').select('value').eq('key', 'trials-hidden').maybeSingle();
+  const cur: string[] = parseIds(data?.value);
+  if (!cur.includes(id)) cur.push(id);
+  await supabaseAdmin.from('admin_kv').upsert({ key: 'trials-hidden', value: JSON.stringify(cur), updated_at: new Date().toISOString() });
+}
+
+function parseIds(v: unknown): string[] {
+  try { const a = JSON.parse(String(v || '[]')); return Array.isArray(a) ? a.map(String) : []; } catch { return []; }
 }
