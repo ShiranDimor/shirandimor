@@ -148,7 +148,8 @@ export async function GET(request: Request) {
   // מי שיש לו גם התראה וגם מייל נספר פעם אחת
   const pushEmails = new Set((allPushRes.data || []).map((r: any) => String(r.email || '').toLowerCase()).filter(Boolean));
   const leadEmail = (freeEmails || []).filter((r: any) => { const e = String(r.email || '').toLowerCase(); return !memberSet.has(e) && !pushEmails.has(e); }).length;
-  const leadPush = leadPushOnly + leadEmail;
+  // 17.12 (שירן: "ה-12 לא מקבלים את ההודעה מהאתר"): המספר הראשי = מי שמקבל התראה לנייד; המייל בנפרד
+  const leadPush = leadPushOnly;
 
   // עוקבים בערוץ הווטסאפ - אין דרך לקרוא את זה אוטומטית (ושום דבר לא מתחבר לווטסאפ), שירן מעדכנת ידנית בעמוד הערוץ
   const { data: chKv } = await supabaseAdmin.from('admin_kv').select('value').eq('key', 'channel_followers').maybeSingle();
@@ -201,7 +202,7 @@ export async function GET(request: Request) {
   return NextResponse.json({
     areas,
     lists: { trials_month: joinsMonthList, churn: left30List, paying: trialList },
-    kpi: { mrr: cur?.mrr ?? null, mrrPrev: prev?.mrr ?? null, paying, trials, active: active.length, churnPct, left30, joinsMonth, leads7, leadsPrev7, reachPct },
+    kpi: { leadEmailOnly: leadEmail, mrr: cur?.mrr ?? null, mrrPrev: prev?.mrr ?? null, paying, trials, active: active.length, churnPct, left30, joinsMonth, leads7, leadsPrev7, reachPct },
     goals, mrrSeries, subsDaily, weekly, leadsDaily, funnel, agents, traffic: traffic || null,
   });
 }
