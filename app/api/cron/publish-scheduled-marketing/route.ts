@@ -36,10 +36,14 @@ export async function GET(request: Request) {
   // מתג עצירה לסרטונים (שירן 16.12: "אל תעלה כלום שהוא סרטון" עד פתרון לקיטועים): admin_kv 'video-publish-paused'='1'
   const { data: vp } = await supabaseAdmin.from('admin_kv').select('value').eq('key', 'video-publish-paused').maybeSingle();
   const videoPaused = vp?.value === '1';
+  // 17.12: פוסט ששירן ביקשה במפורש להעלות עכשיו לבדיקה (admin_kv 'video-publish-allow', רשימת מזהים) - עובר את העצירה ואת שער המפרט
+  const { data: va } = await supabaseAdmin.from('admin_kv').select('value').eq('key', 'video-publish-allow').maybeSingle();
+  let allowIds: string[] = [];
+  try { const a = JSON.parse(String(va?.value || '[]')); if (Array.isArray(a)) allowIds = a.map(String); } catch { /* ריק */ }
 
   const published = [];
   for (const row of due || []) {
-    if (videoPaused && (row.content_type === 'reel' || row.video_url)) {
+    if (videoPaused && (row.content_type === 'reel' || row.video_url) && !allowIds.includes(row.id)) {
       await supabaseAdmin.from('marketing_posts').update({ status: 'approved', publish_error: 'הושהה: העלאת סרטונים עצורה עד פתרון הקיטועים (16.12)', updated_at: new Date().toISOString() }).eq('id', row.id);
       published.push({ id: row.id, allDone: false, error: 'paused: video publishing stopped' });
       continue;
@@ -55,7 +59,7 @@ export async function GET(request: Request) {
     }
     // שער מפרט (16.12): כל סרטון (רילס או סטורי וידאו) עולה רק אם check.py אישר שהוא עומד במפרט של מטא -
     // 30fps קבוע, בלי edit lists, moov בהתחלה, 1080x1920, שמע 48kHz (scripts/reels/finalize.py). אחרת חוזר ל"מאושר" עם הסבר
-    if (row.video_url && (row.video_check as any)?.spec_ok !== true) {
+    if (row.video_url && (row.video_check as any)?.spec_ok !== true && !allowIds.includes(row.id)) {
       await supabaseAdmin.from('marketing_posts').update({ status: 'approved', publish_error: 'לא עלה: הסרטון לא עבר את בדיקת המפרט (scripts/reels/finalize.py ואז check.py)', updated_at: new Date().toISOString() }).eq('id', row.id);
       published.push({ id: row.id, allDone: false, error: 'blocked: video spec not verified' });
       continue;
