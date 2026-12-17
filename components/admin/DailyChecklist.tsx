@@ -37,7 +37,8 @@ export default function DailyChecklist({ onCount, hidden }: { onCount?: (n: numb
         get('/api/admin/warm-outreach'),
         get('/api/admin/new-members'),
         supabase.from('trial_watch').select('needs_shiran'),
-        supabase.from('ceo_tasks').select('id', { count: 'exact', head: true }).is('done_at', null).is('deleted_at', null).lte('due_date', today).or('source.is.null,source.neq.swing'),
+        // 17.12: אותו מקור כמו רשימת "לעשות היום" (api/admin/tasks) - אחרת הספירה כאן הייתה 0 כשברשימה היו משימות
+        get('/api/admin/tasks').then((j) => ({ count: Array.isArray(j?.tasks) ? j.tasks.length : 0 })),
         supabase.from('tasks').select('id', { count: 'exact', head: true }).eq('claude_status', 'needs_shiran').not('status', 'in', '(done,cancelled)'),
         supabase.from('admin_dismissals').select('item_id').or('item_id.like.pushkit-%,item_id.like.updgroup-%'),
         get('/api/admin/ceo-metrics'),
@@ -117,7 +118,7 @@ export default function DailyChecklist({ onCount, hidden }: { onCount?: (n: numb
         const url = st.note?.match(/https:\/\/claude\.ai\/artifact\/\S+/)?.[0] || 'https://claude.ai/artifact/HkiRVtXLWr1qPivpwk51ZC';
         list.push({ key: 'swing', label: 'רשימת הסווינג של השבוע - לעבור לפני הפתיחה', detail: (st.note || '').split('\n')[0].slice(0, 140), href: url, count: st.done_at ? 0 : 1, autoDone: !!st.done_at });
       }
-      list.push({ key: 'today_tasks', label: 'משימות "לעשות היום"', detail: 'כל מה שנקבע להיום או באיחור', href: '#today-tasks', count: ceoT.count ?? 0, autoDone: (ceoT.count ?? 0) === 0 });
+      list.push({ key: 'today_tasks', label: 'משימות "לעשות היום"', detail: 'כל מה שנקבע להיום או באיחור - עם ווטסאפ מוכן', href: '#today-tasks', count: ceoT.count ?? 0, autoDone: (ceoT.count ?? 0) === 0 });
       setItems(list);
     })();
   }, [kvKey]);
