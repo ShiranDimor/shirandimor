@@ -1,0 +1,314 @@
+[
+ {
+  "id": "46ce8bae-4ebc-4789-b8d8-4fca4d547710",
+  "mode": "spec",
+  "probe_in": {
+   "stream": {
+    "codec_name": "h264",
+    "profile": "High",
+    "width": 1080,
+    "height": 1920,
+    "has_b_frames": 0,
+    "pix_fmt": "yuv420p",
+    "r_frame_rate": "24/1",
+    "avg_frame_rate": "20127744/838919",
+    "nb_frames": "1638"
+   },
+   "format": {
+    "duration": "68.271403",
+    "bit_rate": "2226435"
+   },
+   "pkt_durations_first6s": [
+    0.0417,
+    0.0631
+   ],
+   "edit_list": false
+  },
+  "probe_out": {
+   "stream": {
+    "codec_name": "h264",
+    "profile": "High",
+    "width": 1080,
+    "height": 1920,
+    "has_b_frames": 0,
+    "pix_fmt": "yuv420p",
+    "r_frame_rate": "30/1",
+    "avg_frame_rate": "1310080/43683",
+    "nb_frames": "2047"
+   },
+   "format": {
+    "duration": "68.275333",
+    "bit_rate": "2580706"
+   },
+   "pkt_durations_first6s": [
+    0.0333,
+    0.0547
+   ],
+   "edit_list": false
+  },
+  "check_in": {
+   "file": "in.mp4",
+   "pass": true,
+   "fails": [],
+   "duration": 68.3,
+   "fps": 24.0,
+   "lead_in": 0.65,
+   "tail_quiet": false,
+   "freeze_runs": [],
+   "dup_per_sec": 0.0,
+   "jumps_per10s": 0.0,
+   "pop_in": [],
+   "still_open": 0.0,
+   "still_any": 0.5,
+   "graphic": true,
+   "spec_ok": true,
+   "spec_fails": []
+  },
+  "flags": [
+   "--graphic",
+   "--short"
+  ],
+  "before_still": 0.0,
+  "after_still": 0.0,
+  "pass": true,
+  "fails": [],
+  "finalize": {
+   "ok": true,
+   "url": "https://vpkujbccfqevylsdpbyh.supabase.co/storage/v1/object/public/marketing-media/reels/46ce8bae-4ebc-4789-b8d8-4fca4d547710-m1797505836779.mp4"
+  }
+ },
+ {
+  "id": "b5e5da9b-b315-467e-8b8c-2ce005355b03",
+  "mode": "spec",
+  "probe_in": {
+   "stream": {
+    "codec_name": "h264",
+    "profile": "High",
+    "width": 1080,
+    "height": 1920,
+    "has_b_frames": 0,
+    "pix_fmt": "yuv420p",
+    "r_frame_rate": "24/1",
+    "avg_frame_rate": "14376960/599303",
+    "nb_frames": "1170"
+   },
+   "format": {
+    "duration": "48.771403",
+    "bit_rate": "1702315"
+   },
+   "pkt_durations_first6s": [
+    0.0417,
+    0.0631
+   ],
+   "edit_list": false
+  },
+  "probe_out": {
+   "stream": {
+    "codec_name": "h264",
+    "profile": "High",
+    "width": 1080,
+    "height": 1920,
+    "has_b_frames": 0,
+    "pix_fmt": "yuv420p",
+    "r_frame_rate": "30/1",
+    "avg_frame_rate": "935680/31203",
+    "nb_frames": "1462"
+   },
+   "format": {
+    "duration": "48.784667",
+    "bit_rate": "1956420"
+   },
+   "pkt_durations_first6s": [
+    0.0333,
+    0.0547
+   ],
+   "edit_list": false
+  },
+  "check_in": {
+   "file": "in.mp4",
+   "pass": true,
+   "fails": [],
+   "duration": 48.8,
+   "fps": 24.0,
+   "lead_in": 0.65,
+   "tail_quiet": true,
+   "freeze_runs": [],
+   "dup_per_sec": 0.0,
+   "jumps_per10s": 0.0,
+   "pop_in": [],
+   "still_open": 0.0,
+   "still_any": 0.42,
+   "graphic": true,
+   "spec_ok": true,
+   "spec_fails": []
+  },
+  "flags": [
+   "--graphic",
+   "--short"
+  ],
+  "before_still": 0.0,
+  "after_still": 0.0,
+  "pass": true,
+  "fails": [],
+  "finalize": {
+   "ok": true,
+   "url": "https://vpkujbccfqevylsdpbyh.supabase.co/storage/v1/object/public/marketing-media/reels/b5e5da9b-b315-467e-8b8c-2ce005355b03-m1797505869943.mp4"
+  }
+ },
+ {
+  "id": "a933abe6-4dc2-49bb-acf7-a8081e99db43",
+  "mode": "spec",
+  "probe_in": {
+   "stream": {
+    "codec_name": "h264",
+    "profile": "High",
+    "width": 1080,
+    "height": 1920,
+    "has_b_frames": 0,
+    "pix_fmt": "yuv420p",
+    "r_frame_rate": "24/1",
+    "avg_frame_rate": "5550080/231341",
+    "nb_frames": "1355"
+   },
+   "format": {
+    "duration": "56.479736",
+    "bit_rate": "2936683"
+   },
+   "pkt_durations_first6s": [
+    0.0417,
+    0.0631
+   ],
+   "edit_list": false
+  },
+  "probe_out": {
+   "stream": {
+    "codec_name": "h264",
+    "profile": "High",
+    "width": 1080,
+    "height": 1920,
+    "has_b_frames": 0,
+    "pix_fmt": "yuv420p",
+    "r_frame_rate": "30/1",
+    "avg_frame_rate": "1083520/36131",
+    "nb_frames": "1693"
+   },
+   "format": {
+    "duration": "56.480708",
+    "bit_rate": "3339106"
+   },
+   "pkt_durations_first6s": [
+    0.0333,
+    0.0547
+   ],
+   "edit_list": false
+  },
+  "check_in": {
+   "file": "in.mp4",
+   "pass": true,
+   "fails": [],
+   "duration": 56.5,
+   "fps": 24.0,
+   "lead_in": 0.65,
+   "tail_quiet": true,
+   "freeze_runs": [],
+   "dup_per_sec": 0.0,
+   "jumps_per10s": 0.0,
+   "pop_in": [],
+   "still_open": 0.0,
+   "still_any": 0.29,
+   "graphic": true,
+   "spec_ok": true,
+   "spec_fails": []
+  },
+  "flags": [
+   "--graphic",
+   "--short"
+  ],
+  "before_still": 0.0,
+  "after_still": 0.0,
+  "pass": true,
+  "fails": [],
+  "finalize": {
+   "ok": true,
+   "url": "https://vpkujbccfqevylsdpbyh.supabase.co/storage/v1/object/public/marketing-media/reels/a933abe6-4dc2-49bb-acf7-a8081e99db43-m1797505914559.mp4"
+  }
+ },
+ {
+  "id": "eb4dcab4-4025-4182-b775-226b9232da8f",
+  "mode": "spec",
+  "probe_in": {
+   "stream": {
+    "codec_name": "h264",
+    "profile": "High",
+    "width": 1080,
+    "height": 1920,
+    "has_b_frames": 0,
+    "pix_fmt": "yuv420p",
+    "r_frame_rate": "24/1",
+    "avg_frame_rate": "16232448/676615",
+    "nb_frames": "1321"
+   },
+   "format": {
+    "duration": "55.063070",
+    "bit_rate": "2757538"
+   },
+   "pkt_durations_first6s": [
+    0.0417,
+    0.0631
+   ],
+   "edit_list": false
+  },
+  "probe_out": {
+   "stream": {
+    "codec_name": "h264",
+    "profile": "High",
+    "width": 1080,
+    "height": 1920,
+    "has_b_frames": 0,
+    "pix_fmt": "yuv420p",
+    "r_frame_rate": "30/1",
+    "avg_frame_rate": "211328/7047",
+    "nb_frames": "1651"
+   },
+   "format": {
+    "duration": "55.077333",
+    "bit_rate": "2964042"
+   },
+   "pkt_durations_first6s": [
+    0.0333,
+    0.0547
+   ],
+   "edit_list": false
+  },
+  "check_in": {
+   "file": "in.mp4",
+   "pass": true,
+   "fails": [],
+   "duration": 55.1,
+   "fps": 24.0,
+   "lead_in": 0.15,
+   "tail_quiet": false,
+   "freeze_runs": [],
+   "dup_per_sec": 0.0,
+   "jumps_per10s": 0.0,
+   "pop_in": [],
+   "still_open": 0.0,
+   "still_any": 0.42,
+   "graphic": true,
+   "spec_ok": true,
+   "spec_fails": []
+  },
+  "flags": [
+   "--graphic",
+   "--short"
+  ],
+  "before_still": 0.0,
+  "after_still": 0.0,
+  "pass": true,
+  "fails": [],
+  "finalize": {
+   "ok": true,
+   "url": "https://vpkujbccfqevylsdpbyh.supabase.co/storage/v1/object/public/marketing-media/reels/eb4dcab4-4025-4182-b775-226b9232da8f-m1797505959975.mp4"
+  }
+ }
+]
