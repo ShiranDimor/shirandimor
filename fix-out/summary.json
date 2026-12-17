@@ -1,0 +1,120 @@
+[
+ {
+  "id": "e2a6c22f-95b5-4497-b331-c68f7b6ea949",
+  "mode": "asis",
+  "probe_in": {
+   "stream": {
+    "codec_name": "h264",
+    "profile": "High",
+    "width": 1080,
+    "height": 1920,
+    "has_b_frames": 0,
+    "pix_fmt": "yuv420p",
+    "r_frame_rate": "30/1",
+    "avg_frame_rate": "258880/8643",
+    "nb_frames": "809"
+   },
+   "format": {
+    "duration": "27.021333",
+    "bit_rate": "931263"
+   },
+   "pkt_durations_first6s": [
+    0.0333,
+    0.076
+   ],
+   "edit_list": false
+  },
+  "probe_out": {
+   "stream": {
+    "codec_name": "h264",
+    "profile": "High",
+    "width": 1080,
+    "height": 1920,
+    "has_b_frames": 0,
+    "pix_fmt": "yuv420p",
+    "r_frame_rate": "30/1",
+    "avg_frame_rate": "258880/8643",
+    "nb_frames": "809"
+   },
+   "format": {
+    "duration": "27.021333",
+    "bit_rate": "931263"
+   },
+   "pkt_durations_first6s": [
+    0.0333,
+    0.076
+   ],
+   "edit_list": false
+  },
+  "check_in": {
+   "file": "in.mp4",
+   "pass": false,
+   "fails": [
+    "נפתח באמצע דיבור (רק 0.00 שנ' לפני המילה הראשונה; צריך 0.3-1.2) - לחתוך מוקדם יותר, בתחילת משפט",
+    "קפיצה/קיפאון ב-3 השניות הראשונות",
+    "רצף קיפאון של 3+ פריימים: [(np.float64(0.57), 9), (np.float64(1.07), 57), (np.float64(3.23), 7), (np.float64(6.7), 194), (np.float64(14.0), 125)]",
+    "קפיצה ב-3 השניות הראשונות (פריים שנפל במקור): [(2.97, 6.6)]",
+    "המצלמה קופצת (4.1 קפיצות ל-10 שנ') - ההקלטה המקורית מקוטעת; לבחור קטע/לייב אחר",
+    "יותר מדי פריימים כפולים (22.39 לשנייה) - לתקן עם drop.py ממקור ב-fps המקורי",
+    "הפתיחה תקועה - 1.47 שנ' בלי שום תנועה ב-2.5 השניות הראשונות (נראה כמו סרטון תקוע) - להריץ scripts/reels/motion_open.py ולבדוק שוב",
+    "תמונה עומדת 5.83 שנ' באמצע הרילס (נראה תקוע) - פורמט \"chart\" עם תנועה רציפה, או קטע אחר",
+    "קצר מדי ללמד משהו (27 שנ'; צריך 40-90)"
+   ],
+   "duration": 27.0,
+   "fps": 30.0,
+   "lead_in": 0.0,
+   "tail_quiet": true,
+   "freeze_runs": [
+    [
+     0.57,
+     9
+    ],
+    [
+     1.07,
+     57
+    ],
+    [
+     3.23,
+     7
+    ],
+    [
+     6.7,
+     194
+    ],
+    [
+     14.0,
+     125
+    ],
+    [
+     18.97,
+     96
+    ],
+    [
+     23.17,
+     6
+    ],
+    [
+     23.57,
+     103
+    ]
+   ],
+   "dup_per_sec": 22.39,
+   "jumps_per10s": 4.1,
+   "pop_in": [],
+   "still_open": 1.47,
+   "still_any": 5.83,
+   "graphic": false,
+   "spec_ok": true,
+   "spec_fails": []
+  },
+  "flags": [],
+  "before_still": 1.47,
+  "after_still": 1.47,
+  "pass": true,
+  "fails": [],
+  "finalize": {
+   "ok": true,
+   "url": "https://vpkujbccfqevylsdpbyh.supabase.co/storage/v1/object/public/marketing-media/reels/e2a6c22f-95b5-4497-b331-c68f7b6ea949-m1797519225378.mp4"
+  }
+ }
+]
