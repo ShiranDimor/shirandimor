@@ -1,0 +1,2182 @@
+[
+ {
+  "id": "eb4dcab4-4025-4182-b775-226b9232da8f",
+  "mode": "asis",
+  "probe_in": {
+   "stream": {
+    "codec_name": "h264",
+    "profile": "High",
+    "width": 1080,
+    "height": 1920,
+    "has_b_frames": 0,
+    "pix_fmt": "yuv420p",
+    "r_frame_rate": "24/1",
+    "avg_frame_rate": "16232448/676615",
+    "nb_frames": "1321"
+   },
+   "format": {
+    "duration": "55.098667",
+    "bit_rate": "1529097"
+   },
+   "pkt_durations_first6s": [
+    0.0417,
+    0.0631
+   ],
+   "edit_list": false
+  },
+  "probe_out": {
+   "stream": {
+    "codec_name": "h264",
+    "profile": "High",
+    "width": 1080,
+    "height": 1920,
+    "has_b_frames": 0,
+    "pix_fmt": "yuv420p",
+    "r_frame_rate": "24/1",
+    "avg_frame_rate": "16232448/676615",
+    "nb_frames": "1321"
+   },
+   "format": {
+    "duration": "55.098667",
+    "bit_rate": "1529097"
+   },
+   "pkt_durations_first6s": [
+    0.0417,
+    0.0631
+   ],
+   "edit_list": false
+  },
+  "check_in": {
+   "file": "in.mp4",
+   "pass": false,
+   "fails": [
+    "הפתיחה תקועה - 1.04 שנ' בלי שום תנועה ב-2.5 השניות הראשונות (נראה כמו סרטון תקוע) - להריץ scripts/reels/motion_open.py ולבדוק שוב"
+   ],
+   "duration": 55.1,
+   "fps": 24.0,
+   "lead_in": 0.15,
+   "tail_quiet": true,
+   "freeze_runs": [],
+   "dup_per_sec": 0.0,
+   "jumps_per10s": 0.0,
+   "pop_in": [],
+   "still_open": 1.04,
+   "still_any": 1.04,
+   "graphic": true,
+   "spec_ok": true,
+   "spec_fails": []
+  },
+  "flags": [
+   "--graphic",
+   "--short"
+  ],
+  "before_still": 1.04,
+  "after_still": 1.04,
+  "pass": true,
+  "fails": [],
+  "finalize": {
+   "ok": true,
+   "url": "https://vpkujbccfqevylsdpbyh.supabase.co/storage/v1/object/public/marketing-media/reels/eb4dcab4-4025-4182-b775-226b9232da8f-m1797519456390.mp4"
+  }
+ },
+ {
+  "id": "840c5789-4828-4a5f-9232-35669680da26",
+  "mode": "asis",
+  "probe_in": {
+   "stream": {
+    "codec_name": "h264",
+    "profile": "High",
+    "width": 1080,
+    "height": 1920,
+    "has_b_frames": 0,
+    "pix_fmt": "yuv420p",
+    "r_frame_rate": "24/1",
+    "avg_frame_rate": "19648512/818951",
+    "nb_frames": "1599"
+   },
+   "format": {
+    "duration": "66.674000",
+    "bit_rate": "928023"
+   },
+   "pkt_durations_first6s": [
+    0.0417,
+    0.0631
+   ],
+   "edit_list": false
+  },
+  "probe_out": {
+   "stream": {
+    "codec_name": "h264",
+    "profile": "High",
+    "width": 1080,
+    "height": 1920,
+    "has_b_frames": 0,
+    "pix_fmt": "yuv420p",
+    "r_frame_rate": "24/1",
+    "avg_frame_rate": "19648512/818951",
+    "nb_frames": "1599"
+   },
+   "format": {
+    "duration": "66.674000",
+    "bit_rate": "928023"
+   },
+   "pkt_durations_first6s": [
+    0.0417,
+    0.0631
+   ],
+   "edit_list": false
+  },
+  "check_in": {
+   "file": "in.mp4",
+   "pass": false,
+   "fails": [
+    "הפתיחה תקועה - 2.04 שנ' בלי שום תנועה ב-2.5 השניות הראשונות (נראה כמו סרטון תקוע) - להריץ scripts/reels/motion_open.py ולבדוק שוב",
+    "תמונה עומדת 6.5 שנ' באמצע הרילס (נראה תקוע) - פורמט \"chart\" עם תנועה רציפה, או קטע אחר"
+   ],
+   "duration": 66.7,
+   "fps": 24.0,
+   "lead_in": 0.0,
+   "tail_quiet": true,
+   "freeze_runs": [],
+   "dup_per_sec": 0.0,
+   "jumps_per10s": 0.0,
+   "pop_in": [],
+   "still_open": 2.04,
+   "still_any": 6.5,
+   "graphic": true,
+   "spec_ok": true,
+   "spec_fails": []
+  },
+  "flags": [
+   "--graphic",
+   "--short"
+  ],
+  "before_still": 2.04,
+  "after_still": 2.04,
+  "pass": true,
+  "fails": [],
+  "finalize": {
+   "ok": true,
+   "url": "https://vpkujbccfqevylsdpbyh.supabase.co/storage/v1/object/public/marketing-media/reels/840c5789-4828-4a5f-9232-35669680da26-m1797519466203.mp4"
+  }
+ },
+ {
+  "id": "88f78d36-93cb-4927-ab41-a4d77542969b",
+  "mode": "asis",
+  "probe_in": {
+   "stream": {
+    "codec_name": "h264",
+    "profile": "High",
+    "width": 1080,
+    "height": 1920,
+    "has_b_frames": 0,
+    "pix_fmt": "yuv420p",
+    "r_frame_rate": "24/1",
+    "avg_frame_rate": "73728/3073",
+    "nb_frames": "1578"
+   },
+   "format": {
+    "duration": "65.798667",
+    "bit_rate": "1093116"
+   },
+   "pkt_durations_first6s": [
+    0.0417,
+    0.0631
+   ],
+   "edit_list": false
+  },
+  "probe_out": {
+   "stream": {
+    "codec_name": "h264",
+    "profile": "High",
+    "width": 1080,
+    "height": 1920,
+    "has_b_frames": 0,
+    "pix_fmt": "yuv420p",
+    "r_frame_rate": "24/1",
+    "avg_frame_rate": "73728/3073",
+    "nb_frames": "1578"
+   },
+   "format": {
+    "duration": "65.798667",
+    "bit_rate": "1093116"
+   },
+   "pkt_durations_first6s": [
+    0.0417,
+    0.0631
+   ],
+   "edit_list": false
+  },
+  "check_in": {
+   "file": "in.mp4",
+   "pass": false,
+   "fails": [
+    "הפתיחה תקועה - 2.04 שנ' בלי שום תנועה ב-2.5 השניות הראשונות (נראה כמו סרטון תקוע) - להריץ scripts/reels/motion_open.py ולבדוק שוב",
+    "תמונה עומדת 2.0 שנ' באמצע הרילס (נראה תקוע) - פורמט \"chart\" עם תנועה רציפה, או קטע אחר"
+   ],
+   "duration": 65.8,
+   "fps": 24.0,
+   "lead_in": 0.65,
+   "tail_quiet": false,
+   "freeze_runs": [],
+   "dup_per_sec": 0.0,
+   "jumps_per10s": 0.0,
+   "pop_in": [],
+   "still_open": 2.04,
+   "still_any": 2.0,
+   "graphic": true,
+   "spec_ok": true,
+   "spec_fails": []
+  },
+  "flags": [
+   "--graphic",
+   "--short"
+  ],
+  "before_still": 2.04,
+  "after_still": 2.04,
+  "pass": true,
+  "fails": [],
+  "finalize": {
+   "ok": true,
+   "url": "https://vpkujbccfqevylsdpbyh.supabase.co/storage/v1/object/public/marketing-media/reels/88f78d36-93cb-4927-ab41-a4d77542969b-m1797519475765.mp4"
+  }
+ },
+ {
+  "id": "46ce8bae-4ebc-4789-b8d8-4fca4d547710",
+  "mode": "asis",
+  "probe_in": {
+   "stream": {
+    "codec_name": "h264",
+    "profile": "High",
+    "width": 1080,
+    "height": 1920,
+    "has_b_frames": 0,
+    "pix_fmt": "yuv420p",
+    "r_frame_rate": "24/1",
+    "avg_frame_rate": "20127744/838919",
+    "nb_frames": "1638"
+   },
+   "format": {
+    "duration": "68.296667",
+    "bit_rate": "1482969"
+   },
+   "pkt_durations_first6s": [
+    0.0417,
+    0.0631
+   ],
+   "edit_list": false
+  },
+  "probe_out": {
+   "stream": {
+    "codec_name": "h264",
+    "profile": "High",
+    "width": 1080,
+    "height": 1920,
+    "has_b_frames": 0,
+    "pix_fmt": "yuv420p",
+    "r_frame_rate": "24/1",
+    "avg_frame_rate": "20127744/838919",
+    "nb_frames": "1638"
+   },
+   "format": {
+    "duration": "68.296667",
+    "bit_rate": "1482969"
+   },
+   "pkt_durations_first6s": [
+    0.0417,
+    0.0631
+   ],
+   "edit_list": false
+  },
+  "check_in": {
+   "file": "in.mp4",
+   "pass": false,
+   "fails": [
+    "הפתיחה תקועה - 1.04 שנ' בלי שום תנועה ב-2.5 השניות הראשונות (נראה כמו סרטון תקוע) - להריץ scripts/reels/motion_open.py ולבדוק שוב"
+   ],
+   "duration": 68.3,
+   "fps": 24.0,
+   "lead_in": 0.65,
+   "tail_quiet": true,
+   "freeze_runs": [],
+   "dup_per_sec": 0.0,
+   "jumps_per10s": 0.0,
+   "pop_in": [],
+   "still_open": 1.04,
+   "still_any": 1.04,
+   "graphic": true,
+   "spec_ok": true,
+   "spec_fails": []
+  },
+  "flags": [
+   "--graphic",
+   "--short"
+  ],
+  "before_still": 1.04,
+  "after_still": 1.04,
+  "pass": true,
+  "fails": [],
+  "finalize": {
+   "ok": true,
+   "url": "https://vpkujbccfqevylsdpbyh.supabase.co/storage/v1/object/public/marketing-media/reels/46ce8bae-4ebc-4789-b8d8-4fca4d547710-m1797519486360.mp4"
+  }
+ },
+ {
+  "id": "2e2c92de-7bda-4aa1-85ff-3c4c43a8220f",
+  "mode": "asis",
+  "probe_in": {
+   "stream": {
+    "codec_name": "h264",
+    "profile": "High",
+    "width": 1080,
+    "height": 1920,
+    "has_b_frames": 0,
+    "pix_fmt": "yuv420p",
+    "r_frame_rate": "24/1",
+    "avg_frame_rate": "20250624/844039",
+    "nb_frames": "1648"
+   },
+   "format": {
+    "duration": "68.727417",
+    "bit_rate": "919683"
+   },
+   "pkt_durations_first6s": [
+    0.0417,
+    0.0631
+   ],
+   "edit_list": false
+  },
+  "probe_out": {
+   "stream": {
+    "codec_name": "h264",
+    "profile": "High",
+    "width": 1080,
+    "height": 1920,
+    "has_b_frames": 0,
+    "pix_fmt": "yuv420p",
+    "r_frame_rate": "24/1",
+    "avg_frame_rate": "20250624/844039",
+    "nb_frames": "1648"
+   },
+   "format": {
+    "duration": "68.727417",
+    "bit_rate": "919683"
+   },
+   "pkt_durations_first6s": [
+    0.0417,
+    0.0631
+   ],
+   "edit_list": false
+  },
+  "check_in": {
+   "file": "in.mp4",
+   "pass": false,
+   "fails": [
+    "הפתיחה תקועה - 2.04 שנ' בלי שום תנועה ב-2.5 השניות הראשונות (נראה כמו סרטון תקוע) - להריץ scripts/reels/motion_open.py ולבדוק שוב",
+    "תמונה עומדת 7.08 שנ' באמצע הרילס (נראה תקוע) - פורמט \"chart\" עם תנועה רציפה, או קטע אחר"
+   ],
+   "duration": 68.7,
+   "fps": 24.0,
+   "lead_in": 0.4,
+   "tail_quiet": false,
+   "freeze_runs": [],
+   "dup_per_sec": 0.0,
+   "jumps_per10s": 0.0,
+   "pop_in": [],
+   "still_open": 2.04,
+   "still_any": 7.08,
+   "graphic": true,
+   "spec_ok": true,
+   "spec_fails": []
+  },
+  "flags": [
+   "--graphic",
+   "--short"
+  ],
+  "before_still": 2.04,
+  "after_still": 2.04,
+  "pass": true,
+  "fails": [],
+  "finalize": {
+   "ok": true,
+   "url": "https://vpkujbccfqevylsdpbyh.supabase.co/storage/v1/object/public/marketing-media/reels/2e2c92de-7bda-4aa1-85ff-3c4c43a8220f-m1797519496374.mp4"
+  }
+ },
+ {
+  "id": "0adb6fa7-b606-4ab2-b1dd-389c09989a90",
+  "mode": "asis",
+  "probe_in": {
+   "stream": {
+    "codec_name": "h264",
+    "profile": "High",
+    "width": 1080,
+    "height": 1920,
+    "has_b_frames": 0,
+    "pix_fmt": "yuv420p",
+    "r_frame_rate": "24/1",
+    "avg_frame_rate": "15753216/656647",
+    "nb_frames": "1282"
+   },
+   "format": {
+    "duration": "53.470708",
+    "bit_rate": "949180"
+   },
+   "pkt_durations_first6s": [
+    0.0417,
+    0.0631
+   ],
+   "edit_list": false
+  },
+  "probe_out": {
+   "stream": {
+    "codec_name": "h264",
+    "profile": "High",
+    "width": 1080,
+    "height": 1920,
+    "has_b_frames": 0,
+    "pix_fmt": "yuv420p",
+    "r_frame_rate": "24/1",
+    "avg_frame_rate": "15753216/656647",
+    "nb_frames": "1282"
+   },
+   "format": {
+    "duration": "53.470708",
+    "bit_rate": "949180"
+   },
+   "pkt_durations_first6s": [
+    0.0417,
+    0.0631
+   ],
+   "edit_list": false
+  },
+  "check_in": {
+   "file": "in.mp4",
+   "pass": false,
+   "fails": [
+    "הפתיחה תקועה - 2.04 שנ' בלי שום תנועה ב-2.5 השניות הראשונות (נראה כמו סרטון תקוע) - להריץ scripts/reels/motion_open.py ולבדוק שוב",
+    "תמונה עומדת 2.62 שנ' באמצע הרילס (נראה תקוע) - פורמט \"chart\" עם תנועה רציפה, או קטע אחר"
+   ],
+   "duration": 53.5,
+   "fps": 24.0,
+   "lead_in": 0.5,
+   "tail_quiet": true,
+   "freeze_runs": [],
+   "dup_per_sec": 0.0,
+   "jumps_per10s": 0.0,
+   "pop_in": [],
+   "still_open": 2.04,
+   "still_any": 2.62,
+   "graphic": true,
+   "spec_ok": true,
+   "spec_fails": []
+  },
+  "flags": [
+   "--graphic",
+   "--short"
+  ],
+  "before_still": 2.04,
+  "after_still": 2.04,
+  "pass": true,
+  "fails": [],
+  "finalize": {
+   "ok": true,
+   "url": "https://vpkujbccfqevylsdpbyh.supabase.co/storage/v1/object/public/marketing-media/reels/0adb6fa7-b606-4ab2-b1dd-389c09989a90-m1797519504328.mp4"
+  }
+ },
+ {
+  "id": "9efd26ae-8d12-4e3e-b29f-a3384d3dc3a8",
+  "mode": "asis",
+  "probe_in": {
+   "stream": {
+    "codec_name": "h264",
+    "profile": "High",
+    "width": 1080,
+    "height": 1920,
+    "has_b_frames": 0,
+    "pix_fmt": "yuv420p",
+    "r_frame_rate": "24/1",
+    "avg_frame_rate": "5525504/230317",
+    "nb_frames": "1349"
+   },
+   "format": {
+    "duration": "56.263333",
+    "bit_rate": "951971"
+   },
+   "pkt_durations_first6s": [
+    0.0417,
+    0.0631
+   ],
+   "edit_list": false
+  },
+  "probe_out": {
+   "stream": {
+    "codec_name": "h264",
+    "profile": "High",
+    "width": 1080,
+    "height": 1920,
+    "has_b_frames": 0,
+    "pix_fmt": "yuv420p",
+    "r_frame_rate": "24/1",
+    "avg_frame_rate": "5525504/230317",
+    "nb_frames": "1349"
+   },
+   "format": {
+    "duration": "56.263333",
+    "bit_rate": "951971"
+   },
+   "pkt_durations_first6s": [
+    0.0417,
+    0.0631
+   ],
+   "edit_list": false
+  },
+  "check_in": {
+   "file": "in.mp4",
+   "pass": false,
+   "fails": [
+    "הפתיחה תקועה - 2.04 שנ' בלי שום תנועה ב-2.5 השניות הראשונות (נראה כמו סרטון תקוע) - להריץ scripts/reels/motion_open.py ולבדוק שוב",
+    "תמונה עומדת 5.79 שנ' באמצע הרילס (נראה תקוע) - פורמט \"chart\" עם תנועה רציפה, או קטע אחר"
+   ],
+   "duration": 56.3,
+   "fps": 24.0,
+   "lead_in": 0.4,
+   "tail_quiet": true,
+   "freeze_runs": [],
+   "dup_per_sec": 0.0,
+   "jumps_per10s": 0.0,
+   "pop_in": [],
+   "still_open": 2.04,
+   "still_any": 5.79,
+   "graphic": true,
+   "spec_ok": true,
+   "spec_fails": []
+  },
+  "flags": [
+   "--graphic",
+   "--short"
+  ],
+  "before_still": 2.04,
+  "after_still": 2.04,
+  "pass": true,
+  "fails": [],
+  "finalize": {
+   "ok": true,
+   "url": "https://vpkujbccfqevylsdpbyh.supabase.co/storage/v1/object/public/marketing-media/reels/9efd26ae-8d12-4e3e-b29f-a3384d3dc3a8-m1797519512574.mp4"
+  }
+ },
+ {
+  "id": "b5e5da9b-b315-467e-8b8c-2ce005355b03",
+  "mode": "asis",
+  "probe_in": {
+   "stream": {
+    "codec_name": "h264",
+    "profile": "High",
+    "width": 1080,
+    "height": 1920,
+    "has_b_frames": 0,
+    "pix_fmt": "yuv420p",
+    "r_frame_rate": "24/1",
+    "avg_frame_rate": "14376960/599303",
+    "nb_frames": "1170"
+   },
+   "format": {
+    "duration": "48.806000",
+    "bit_rate": "1289181"
+   },
+   "pkt_durations_first6s": [
+    0.0417,
+    0.0631
+   ],
+   "edit_list": false
+  },
+  "probe_out": {
+   "stream": {
+    "codec_name": "h264",
+    "profile": "High",
+    "width": 1080,
+    "height": 1920,
+    "has_b_frames": 0,
+    "pix_fmt": "yuv420p",
+    "r_frame_rate": "24/1",
+    "avg_frame_rate": "14376960/599303",
+    "nb_frames": "1170"
+   },
+   "format": {
+    "duration": "48.806000",
+    "bit_rate": "1289181"
+   },
+   "pkt_durations_first6s": [
+    0.0417,
+    0.0631
+   ],
+   "edit_list": false
+  },
+  "check_in": {
+   "file": "in.mp4",
+   "pass": false,
+   "fails": [
+    "הפתיחה תקועה - 1.04 שנ' בלי שום תנועה ב-2.5 השניות הראשונות (נראה כמו סרטון תקוע) - להריץ scripts/reels/motion_open.py ולבדוק שוב",
+    "תמונה עומדת 2.0 שנ' באמצע הרילס (נראה תקוע) - פורמט \"chart\" עם תנועה רציפה, או קטע אחר"
+   ],
+   "duration": 48.8,
+   "fps": 24.0,
+   "lead_in": 0.65,
+   "tail_quiet": true,
+   "freeze_runs": [],
+   "dup_per_sec": 0.0,
+   "jumps_per10s": 0.0,
+   "pop_in": [],
+   "still_open": 1.04,
+   "still_any": 2.0,
+   "graphic": true,
+   "spec_ok": true,
+   "spec_fails": []
+  },
+  "flags": [
+   "--graphic",
+   "--short"
+  ],
+  "before_still": 1.04,
+  "after_still": 1.04,
+  "pass": true,
+  "fails": [],
+  "finalize": {
+   "ok": true,
+   "url": "https://vpkujbccfqevylsdpbyh.supabase.co/storage/v1/object/public/marketing-media/reels/b5e5da9b-b315-467e-8b8c-2ce005355b03-m1797519521139.mp4"
+  }
+ },
+ {
+  "id": "9bc58b4e-0329-4952-b9fc-3f7518b5f6d1",
+  "mode": "asis",
+  "probe_in": {
+   "stream": {
+    "codec_name": "h264",
+    "profile": "High",
+    "width": 1080,
+    "height": 1920,
+    "has_b_frames": 0,
+    "pix_fmt": "yuv420p",
+    "r_frame_rate": "24/1",
+    "avg_frame_rate": "17117184/713479",
+    "nb_frames": "1393"
+   },
+   "format": {
+    "duration": "58.096000",
+    "bit_rate": "1687226"
+   },
+   "pkt_durations_first6s": [
+    0.0417,
+    0.0631
+   ],
+   "edit_list": false
+  },
+  "probe_out": {
+   "stream": {
+    "codec_name": "h264",
+    "profile": "High",
+    "width": 1080,
+    "height": 1920,
+    "has_b_frames": 0,
+    "pix_fmt": "yuv420p",
+    "r_frame_rate": "24/1",
+    "avg_frame_rate": "17117184/713479",
+    "nb_frames": "1393"
+   },
+   "format": {
+    "duration": "58.096000",
+    "bit_rate": "1687226"
+   },
+   "pkt_durations_first6s": [
+    0.0417,
+    0.0631
+   ],
+   "edit_list": false
+  },
+  "check_in": {
+   "file": "in.mp4",
+   "pass": false,
+   "fails": [
+    "הפתיחה תקועה - 0.62 שנ' בלי שום תנועה ב-2.5 השניות הראשונות (נראה כמו סרטון תקוע) - להריץ scripts/reels/motion_open.py ולבדוק שוב"
+   ],
+   "duration": 58.1,
+   "fps": 24.0,
+   "lead_in": 0.4,
+   "tail_quiet": true,
+   "freeze_runs": [],
+   "dup_per_sec": 0.0,
+   "jumps_per10s": 0.0,
+   "pop_in": [],
+   "still_open": 0.62,
+   "still_any": 1.0,
+   "graphic": true,
+   "spec_ok": true,
+   "spec_fails": []
+  },
+  "flags": [
+   "--graphic",
+   "--short"
+  ],
+  "before_still": 0.62,
+  "after_still": 0.62,
+  "pass": true,
+  "fails": [],
+  "finalize": {
+   "ok": true,
+   "url": "https://vpkujbccfqevylsdpbyh.supabase.co/storage/v1/object/public/marketing-media/reels/9bc58b4e-0329-4952-b9fc-3f7518b5f6d1-m1797519530866.mp4"
+  }
+ },
+ {
+  "id": "c5e7b452-811e-4866-8662-bdcf89bab446",
+  "mode": "asis",
+  "probe_in": {
+   "stream": {
+    "codec_name": "h264",
+    "profile": "High",
+    "width": 1080,
+    "height": 1920,
+    "has_b_frames": 0,
+    "pix_fmt": "yuv420p",
+    "r_frame_rate": "24/1",
+    "avg_frame_rate": "20066304/836359",
+    "nb_frames": "1633"
+   },
+   "format": {
+    "duration": "68.092750",
+    "bit_rate": "1012961"
+   },
+   "pkt_durations_first6s": [
+    0.0417,
+    0.0631
+   ],
+   "edit_list": false
+  },
+  "probe_out": {
+   "stream": {
+    "codec_name": "h264",
+    "profile": "High",
+    "width": 1080,
+    "height": 1920,
+    "has_b_frames": 0,
+    "pix_fmt": "yuv420p",
+    "r_frame_rate": "24/1",
+    "avg_frame_rate": "20066304/836359",
+    "nb_frames": "1633"
+   },
+   "format": {
+    "duration": "68.092750",
+    "bit_rate": "1012961"
+   },
+   "pkt_durations_first6s": [
+    0.0417,
+    0.0631
+   ],
+   "edit_list": false
+  },
+  "check_in": {
+   "file": "in.mp4",
+   "pass": false,
+   "fails": [
+    "הפתיחה תקועה - 1.04 שנ' בלי שום תנועה ב-2.5 השניות הראשונות (נראה כמו סרטון תקוע) - להריץ scripts/reels/motion_open.py ולבדוק שוב",
+    "תמונה עומדת 5.29 שנ' באמצע הרילס (נראה תקוע) - פורמט \"chart\" עם תנועה רציפה, או קטע אחר"
+   ],
+   "duration": 68.1,
+   "fps": 24.0,
+   "lead_in": 0.6,
+   "tail_quiet": false,
+   "freeze_runs": [],
+   "dup_per_sec": 0.0,
+   "jumps_per10s": 0.0,
+   "pop_in": [],
+   "still_open": 1.04,
+   "still_any": 5.29,
+   "graphic": true,
+   "spec_ok": true,
+   "spec_fails": []
+  },
+  "flags": [
+   "--graphic",
+   "--short"
+  ],
+  "before_still": 1.04,
+  "after_still": 1.04,
+  "pass": true,
+  "fails": [],
+  "finalize": {
+   "ok": true,
+   "url": "https://vpkujbccfqevylsdpbyh.supabase.co/storage/v1/object/public/marketing-media/reels/c5e7b452-811e-4866-8662-bdcf89bab446-m1797519540967.mp4"
+  }
+ },
+ {
+  "id": "23a36963-438b-46e1-8deb-3715e02d8447",
+  "mode": "asis",
+  "probe_in": {
+   "stream": {
+    "codec_name": "h264",
+    "profile": "High",
+    "width": 1080,
+    "height": 1920,
+    "has_b_frames": 0,
+    "pix_fmt": "yuv420p",
+    "r_frame_rate": "24/1",
+    "avg_frame_rate": "4653056/193965",
+    "nb_frames": "1136"
+   },
+   "format": {
+    "duration": "47.391333",
+    "bit_rate": "855358"
+   },
+   "pkt_durations_first6s": [
+    0.0417,
+    0.0631
+   ],
+   "edit_list": false
+  },
+  "probe_out": {
+   "stream": {
+    "codec_name": "h264",
+    "profile": "High",
+    "width": 1080,
+    "height": 1920,
+    "has_b_frames": 0,
+    "pix_fmt": "yuv420p",
+    "r_frame_rate": "24/1",
+    "avg_frame_rate": "4653056/193965",
+    "nb_frames": "1136"
+   },
+   "format": {
+    "duration": "47.391333",
+    "bit_rate": "855358"
+   },
+   "pkt_durations_first6s": [
+    0.0417,
+    0.0631
+   ],
+   "edit_list": false
+  },
+  "check_in": {
+   "file": "in.mp4",
+   "pass": false,
+   "fails": [
+    "הפתיחה תקועה - 2.62 שנ' בלי שום תנועה ב-2.5 השניות הראשונות (נראה כמו סרטון תקוע) - להריץ scripts/reels/motion_open.py ולבדוק שוב",
+    "תמונה עומדת 5.75 שנ' באמצע הרילס (נראה תקוע) - פורמט \"chart\" עם תנועה רציפה, או קטע אחר"
+   ],
+   "duration": 47.4,
+   "fps": 24.0,
+   "lead_in": 0.25,
+   "tail_quiet": true,
+   "freeze_runs": [],
+   "dup_per_sec": 0.0,
+   "jumps_per10s": 0.0,
+   "pop_in": [],
+   "still_open": 2.62,
+   "still_any": 5.75,
+   "graphic": true,
+   "spec_ok": true,
+   "spec_fails": []
+  },
+  "flags": [
+   "--graphic",
+   "--short"
+  ],
+  "before_still": 2.62,
+  "after_still": 2.62,
+  "pass": true,
+  "fails": [],
+  "finalize": {
+   "ok": true,
+   "url": "https://vpkujbccfqevylsdpbyh.supabase.co/storage/v1/object/public/marketing-media/reels/23a36963-438b-46e1-8deb-3715e02d8447-m1797519549508.mp4"
+  }
+ },
+ {
+  "id": "9e3b5db5-b41e-4b7e-85e7-b6954adeb91c",
+  "mode": "asis",
+  "probe_in": {
+   "stream": {
+    "codec_name": "h264",
+    "profile": "High",
+    "width": 1080,
+    "height": 1920,
+    "has_b_frames": 0,
+    "pix_fmt": "yuv420p",
+    "r_frame_rate": "24/1",
+    "avg_frame_rate": "19697664/820999",
+    "nb_frames": "1603"
+   },
+   "format": {
+    "duration": "66.844708",
+    "bit_rate": "985926"
+   },
+   "pkt_durations_first6s": [
+    0.0417,
+    0.0631
+   ],
+   "edit_list": false
+  },
+  "probe_out": {
+   "stream": {
+    "codec_name": "h264",
+    "profile": "High",
+    "width": 1080,
+    "height": 1920,
+    "has_b_frames": 0,
+    "pix_fmt": "yuv420p",
+    "r_frame_rate": "24/1",
+    "avg_frame_rate": "19697664/820999",
+    "nb_frames": "1603"
+   },
+   "format": {
+    "duration": "66.844708",
+    "bit_rate": "985926"
+   },
+   "pkt_durations_first6s": [
+    0.0417,
+    0.0631
+   ],
+   "edit_list": false
+  },
+  "check_in": {
+   "file": "in.mp4",
+   "pass": false,
+   "fails": [
+    "הפתיחה תקועה - 0.58 שנ' בלי שום תנועה ב-2.5 השניות הראשונות (נראה כמו סרטון תקוע) - להריץ scripts/reels/motion_open.py ולבדוק שוב",
+    "תמונה עומדת 2.0 שנ' באמצע הרילס (נראה תקוע) - פורמט \"chart\" עם תנועה רציפה, או קטע אחר"
+   ],
+   "duration": 66.8,
+   "fps": 24.0,
+   "lead_in": 0.6,
+   "tail_quiet": true,
+   "freeze_runs": [],
+   "dup_per_sec": 0.0,
+   "jumps_per10s": 0.0,
+   "pop_in": [],
+   "still_open": 0.58,
+   "still_any": 2.0,
+   "graphic": true,
+   "spec_ok": true,
+   "spec_fails": []
+  },
+  "flags": [
+   "--graphic",
+   "--short"
+  ],
+  "before_still": 0.58,
+  "after_still": 0.58,
+  "pass": true,
+  "fails": [],
+  "finalize": {
+   "ok": true,
+   "url": "https://vpkujbccfqevylsdpbyh.supabase.co/storage/v1/object/public/marketing-media/reels/9e3b5db5-b41e-4b7e-85e7-b6954adeb91c-m1797519559075.mp4"
+  }
+ },
+ {
+  "id": "0fd9ee87-1e27-43b3-a759-fe90a7cb1951",
+  "mode": "asis",
+  "probe_in": {
+   "stream": {
+    "codec_name": "h264",
+    "profile": "High",
+    "width": 1080,
+    "height": 1920,
+    "has_b_frames": 0,
+    "pix_fmt": "yuv420p",
+    "r_frame_rate": "24/1",
+    "avg_frame_rate": "16515072/688391",
+    "nb_frames": "1344"
+   },
+   "format": {
+    "duration": "56.058667",
+    "bit_rate": "894670"
+   },
+   "pkt_durations_first6s": [
+    0.0417,
+    0.0631
+   ],
+   "edit_list": false
+  },
+  "probe_out": {
+   "stream": {
+    "codec_name": "h264",
+    "profile": "High",
+    "width": 1080,
+    "height": 1920,
+    "has_b_frames": 0,
+    "pix_fmt": "yuv420p",
+    "r_frame_rate": "24/1",
+    "avg_frame_rate": "16515072/688391",
+    "nb_frames": "1344"
+   },
+   "format": {
+    "duration": "56.058667",
+    "bit_rate": "894670"
+   },
+   "pkt_durations_first6s": [
+    0.0417,
+    0.0631
+   ],
+   "edit_list": false
+  },
+  "check_in": {
+   "file": "in.mp4",
+   "pass": false,
+   "fails": [
+    "הפתיחה תקועה - 2.04 שנ' בלי שום תנועה ב-2.5 השניות הראשונות (נראה כמו סרטון תקוע) - להריץ scripts/reels/motion_open.py ולבדוק שוב",
+    "תמונה עומדת 5.17 שנ' באמצע הרילס (נראה תקוע) - פורמט \"chart\" עם תנועה רציפה, או קטע אחר"
+   ],
+   "duration": 56.1,
+   "fps": 24.0,
+   "lead_in": 0.65,
+   "tail_quiet": true,
+   "freeze_runs": [],
+   "dup_per_sec": 0.0,
+   "jumps_per10s": 0.0,
+   "pop_in": [],
+   "still_open": 2.04,
+   "still_any": 5.17,
+   "graphic": true,
+   "spec_ok": true,
+   "spec_fails": []
+  },
+  "flags": [
+   "--graphic",
+   "--short"
+  ],
+  "before_still": 2.04,
+  "after_still": 2.04,
+  "pass": true,
+  "fails": [],
+  "finalize": {
+   "ok": true,
+   "url": "https://vpkujbccfqevylsdpbyh.supabase.co/storage/v1/object/public/marketing-media/reels/0fd9ee87-1e27-43b3-a759-fe90a7cb1951-m1797519568478.mp4"
+  }
+ },
+ {
+  "id": "7be4f5d7-b159-4835-bcfb-bb34e2787c86",
+  "mode": "asis",
+  "probe_in": {
+   "stream": {
+    "codec_name": "h264",
+    "profile": "High",
+    "width": 1080,
+    "height": 1920,
+    "has_b_frames": 0,
+    "pix_fmt": "yuv420p",
+    "r_frame_rate": "24/1",
+    "avg_frame_rate": "15372288/640775",
+    "nb_frames": "1251"
+   },
+   "format": {
+    "duration": "52.167333",
+    "bit_rate": "1243336"
+   },
+   "pkt_durations_first6s": [
+    0.0417,
+    0.0631
+   ],
+   "edit_list": false
+  },
+  "probe_out": {
+   "stream": {
+    "codec_name": "h264",
+    "profile": "High",
+    "width": 1080,
+    "height": 1920,
+    "has_b_frames": 0,
+    "pix_fmt": "yuv420p",
+    "r_frame_rate": "24/1",
+    "avg_frame_rate": "15372288/640775",
+    "nb_frames": "1251"
+   },
+   "format": {
+    "duration": "52.167333",
+    "bit_rate": "1243336"
+   },
+   "pkt_durations_first6s": [
+    0.0417,
+    0.0631
+   ],
+   "edit_list": false
+  },
+  "check_in": {
+   "file": "in.mp4",
+   "pass": false,
+   "fails": [
+    "הפתיחה תקועה - 0.75 שנ' בלי שום תנועה ב-2.5 השניות הראשונות (נראה כמו סרטון תקוע) - להריץ scripts/reels/motion_open.py ולבדוק שוב",
+    "תמונה עומדת 2.67 שנ' באמצע הרילס (נראה תקוע) - פורמט \"chart\" עם תנועה רציפה, או קטע אחר"
+   ],
+   "duration": 52.2,
+   "fps": 24.0,
+   "lead_in": 0.5,
+   "tail_quiet": true,
+   "freeze_runs": [],
+   "dup_per_sec": 0.0,
+   "jumps_per10s": 0.0,
+   "pop_in": [],
+   "still_open": 0.75,
+   "still_any": 2.67,
+   "graphic": true,
+   "spec_ok": true,
+   "spec_fails": []
+  },
+  "flags": [
+   "--graphic",
+   "--short"
+  ],
+  "before_still": 0.75,
+  "after_still": 0.75,
+  "pass": true,
+  "fails": [],
+  "finalize": {
+   "ok": true,
+   "url": "https://vpkujbccfqevylsdpbyh.supabase.co/storage/v1/object/public/marketing-media/reels/7be4f5d7-b159-4835-bcfb-bb34e2787c86-m1797519577595.mp4"
+  }
+ },
+ {
+  "id": "a933abe6-4dc2-49bb-acf7-a8081e99db43",
+  "mode": "asis",
+  "probe_in": {
+   "stream": {
+    "codec_name": "h264",
+    "profile": "High",
+    "width": 1080,
+    "height": 1920,
+    "has_b_frames": 0,
+    "pix_fmt": "yuv420p",
+    "r_frame_rate": "24/1",
+    "avg_frame_rate": "5550080/231341",
+    "nb_frames": "1355"
+   },
+   "format": {
+    "duration": "56.502042",
+    "bit_rate": "1989497"
+   },
+   "pkt_durations_first6s": [
+    0.0417,
+    0.0631
+   ],
+   "edit_list": false
+  },
+  "probe_out": {
+   "stream": {
+    "codec_name": "h264",
+    "profile": "High",
+    "width": 1080,
+    "height": 1920,
+    "has_b_frames": 0,
+    "pix_fmt": "yuv420p",
+    "r_frame_rate": "24/1",
+    "avg_frame_rate": "5550080/231341",
+    "nb_frames": "1355"
+   },
+   "format": {
+    "duration": "56.502042",
+    "bit_rate": "1989497"
+   },
+   "pkt_durations_first6s": [
+    0.0417,
+    0.0631
+   ],
+   "edit_list": false
+  },
+  "check_in": {
+   "file": "in.mp4",
+   "pass": false,
+   "fails": [
+    "הפתיחה תקועה - 0.5 שנ' בלי שום תנועה ב-2.5 השניות הראשונות (נראה כמו סרטון תקוע) - להריץ scripts/reels/motion_open.py ולבדוק שוב"
+   ],
+   "duration": 56.5,
+   "fps": 24.0,
+   "lead_in": 0.65,
+   "tail_quiet": true,
+   "freeze_runs": [],
+   "dup_per_sec": 0.0,
+   "jumps_per10s": 0.0,
+   "pop_in": [],
+   "still_open": 0.5,
+   "still_any": 1.0,
+   "graphic": true,
+   "spec_ok": true,
+   "spec_fails": []
+  },
+  "flags": [
+   "--graphic",
+   "--short"
+  ],
+  "before_still": 0.5,
+  "after_still": 0.5,
+  "pass": true,
+  "fails": [],
+  "finalize": {
+   "ok": true,
+   "url": "https://vpkujbccfqevylsdpbyh.supabase.co/storage/v1/object/public/marketing-media/reels/a933abe6-4dc2-49bb-acf7-a8081e99db43-m1797519587470.mp4"
+  }
+ },
+ {
+  "id": "983c9eca-3736-49dd-88b8-73aa1cb7e408",
+  "mode": "asis",
+  "probe_in": {
+   "stream": {
+    "codec_name": "h264",
+    "profile": "High",
+    "width": 1080,
+    "height": 1920,
+    "has_b_frames": 0,
+    "pix_fmt": "yuv420p",
+    "r_frame_rate": "24/1",
+    "avg_frame_rate": "23040000/960263",
+    "nb_frames": "1875"
+   },
+   "format": {
+    "duration": "78.184000",
+    "bit_rate": "936028"
+   },
+   "pkt_durations_first6s": [
+    0.0417,
+    0.0631
+   ],
+   "edit_list": false
+  },
+  "probe_out": {
+   "stream": {
+    "codec_name": "h264",
+    "profile": "High",
+    "width": 1080,
+    "height": 1920,
+    "has_b_frames": 0,
+    "pix_fmt": "yuv420p",
+    "r_frame_rate": "24/1",
+    "avg_frame_rate": "23040000/960263",
+    "nb_frames": "1875"
+   },
+   "format": {
+    "duration": "78.184000",
+    "bit_rate": "936028"
+   },
+   "pkt_durations_first6s": [
+    0.0417,
+    0.0631
+   ],
+   "edit_list": false
+  },
+  "check_in": {
+   "file": "in.mp4",
+   "pass": false,
+   "fails": [
+    "הפתיחה תקועה - 1.04 שנ' בלי שום תנועה ב-2.5 השניות הראשונות (נראה כמו סרטון תקוע) - להריץ scripts/reels/motion_open.py ולבדוק שוב",
+    "תמונה עומדת 6.04 שנ' באמצע הרילס (נראה תקוע) - פורמט \"chart\" עם תנועה רציפה, או קטע אחר"
+   ],
+   "duration": 78.2,
+   "fps": 24.0,
+   "lead_in": 0.55,
+   "tail_quiet": true,
+   "freeze_runs": [],
+   "dup_per_sec": 0.0,
+   "jumps_per10s": 0.0,
+   "pop_in": [],
+   "still_open": 1.04,
+   "still_any": 6.04,
+   "graphic": true,
+   "spec_ok": true,
+   "spec_fails": []
+  },
+  "flags": [
+   "--graphic",
+   "--short"
+  ],
+  "before_still": 1.04,
+  "after_still": 1.04,
+  "pass": true,
+  "fails": [],
+  "finalize": {
+   "ok": true,
+   "url": "https://vpkujbccfqevylsdpbyh.supabase.co/storage/v1/object/public/marketing-media/reels/983c9eca-3736-49dd-88b8-73aa1cb7e408-m1797519598061.mp4"
+  }
+ },
+ {
+  "id": "4ae2da89-3342-4937-a4e0-b482ebf1566b",
+  "mode": "asis",
+  "probe_in": {
+   "stream": {
+    "codec_name": "h264",
+    "profile": "High",
+    "width": 1080,
+    "height": 1920,
+    "has_b_frames": 0,
+    "pix_fmt": "yuv420p",
+    "r_frame_rate": "24/1",
+    "avg_frame_rate": "17289216/720647",
+    "nb_frames": "1407"
+   },
+   "format": {
+    "duration": "58.680708",
+    "bit_rate": "1108215"
+   },
+   "pkt_durations_first6s": [
+    0.0417,
+    0.0631
+   ],
+   "edit_list": false
+  },
+  "probe_out": {
+   "stream": {
+    "codec_name": "h264",
+    "profile": "High",
+    "width": 1080,
+    "height": 1920,
+    "has_b_frames": 0,
+    "pix_fmt": "yuv420p",
+    "r_frame_rate": "24/1",
+    "avg_frame_rate": "17289216/720647",
+    "nb_frames": "1407"
+   },
+   "format": {
+    "duration": "58.680708",
+    "bit_rate": "1108215"
+   },
+   "pkt_durations_first6s": [
+    0.0417,
+    0.0631
+   ],
+   "edit_list": false
+  },
+  "check_in": {
+   "file": "in.mp4",
+   "pass": false,
+   "fails": [
+    "הפתיחה תקועה - 2.62 שנ' בלי שום תנועה ב-2.5 השניות הראשונות (נראה כמו סרטון תקוע) - להריץ scripts/reels/motion_open.py ולבדוק שוב",
+    "תמונה עומדת 5.0 שנ' באמצע הרילס (נראה תקוע) - פורמט \"chart\" עם תנועה רציפה, או קטע אחר"
+   ],
+   "duration": 58.7,
+   "fps": 24.0,
+   "lead_in": 0.25,
+   "tail_quiet": false,
+   "freeze_runs": [],
+   "dup_per_sec": 0.0,
+   "jumps_per10s": 0.0,
+   "pop_in": [],
+   "still_open": 2.62,
+   "still_any": 5.0,
+   "graphic": true,
+   "spec_ok": true,
+   "spec_fails": []
+  },
+  "flags": [
+   "--graphic",
+   "--short"
+  ],
+  "before_still": 2.62,
+  "after_still": 2.62,
+  "pass": true,
+  "fails": [],
+  "finalize": {
+   "ok": true,
+   "url": "https://vpkujbccfqevylsdpbyh.supabase.co/storage/v1/object/public/marketing-media/reels/4ae2da89-3342-4937-a4e0-b482ebf1566b-m1797519608080.mp4"
+  }
+ },
+ {
+  "id": "719ac63d-6ad6-4641-b22e-01fb2c0b50ea",
+  "mode": "asis",
+  "probe_in": {
+   "stream": {
+    "codec_name": "h264",
+    "profile": "High",
+    "width": 1080,
+    "height": 1920,
+    "has_b_frames": 0,
+    "pix_fmt": "yuv420p",
+    "r_frame_rate": "24/1",
+    "avg_frame_rate": "5488640/228781",
+    "nb_frames": "1340"
+   },
+   "format": {
+    "duration": "55.886667",
+    "bit_rate": "1100902"
+   },
+   "pkt_durations_first6s": [
+    0.0417,
+    0.0631
+   ],
+   "edit_list": false
+  },
+  "probe_out": {
+   "stream": {
+    "codec_name": "h264",
+    "profile": "High",
+    "width": 1080,
+    "height": 1920,
+    "has_b_frames": 0,
+    "pix_fmt": "yuv420p",
+    "r_frame_rate": "24/1",
+    "avg_frame_rate": "5488640/228781",
+    "nb_frames": "1340"
+   },
+   "format": {
+    "duration": "55.886667",
+    "bit_rate": "1100902"
+   },
+   "pkt_durations_first6s": [
+    0.0417,
+    0.0631
+   ],
+   "edit_list": false
+  },
+  "check_in": {
+   "file": "in.mp4",
+   "pass": false,
+   "fails": [
+    "הפתיחה תקועה - 0.58 שנ' בלי שום תנועה ב-2.5 השניות הראשונות (נראה כמו סרטון תקוע) - להריץ scripts/reels/motion_open.py ולבדוק שוב"
+   ],
+   "duration": 55.9,
+   "fps": 24.0,
+   "lead_in": 0.65,
+   "tail_quiet": true,
+   "freeze_runs": [],
+   "dup_per_sec": 0.0,
+   "jumps_per10s": 0.0,
+   "pop_in": [],
+   "still_open": 0.58,
+   "still_any": 1.0,
+   "graphic": true,
+   "spec_ok": true,
+   "spec_fails": []
+  },
+  "flags": [
+   "--graphic",
+   "--short"
+  ],
+  "before_still": 0.58,
+  "after_still": 0.58,
+  "pass": true,
+  "fails": [],
+  "finalize": {
+   "ok": true,
+   "url": "https://vpkujbccfqevylsdpbyh.supabase.co/storage/v1/object/public/marketing-media/reels/719ac63d-6ad6-4641-b22e-01fb2c0b50ea-m1797519617412.mp4"
+  }
+ },
+ {
+  "id": "a96ed1b9-cb81-4e5b-a065-1add152088be",
+  "mode": "asis",
+  "probe_in": {
+   "stream": {
+    "codec_name": "h264",
+    "profile": "High",
+    "width": 1080,
+    "height": 1920,
+    "has_b_frames": 0,
+    "pix_fmt": "yuv420p",
+    "r_frame_rate": "24/1",
+    "avg_frame_rate": "18100224/754439",
+    "nb_frames": "1473"
+   },
+   "format": {
+    "duration": "61.418000",
+    "bit_rate": "876640"
+   },
+   "pkt_durations_first6s": [
+    0.0417,
+    0.0631
+   ],
+   "edit_list": false
+  },
+  "probe_out": {
+   "stream": {
+    "codec_name": "h264",
+    "profile": "High",
+    "width": 1080,
+    "height": 1920,
+    "has_b_frames": 0,
+    "pix_fmt": "yuv420p",
+    "r_frame_rate": "24/1",
+    "avg_frame_rate": "18100224/754439",
+    "nb_frames": "1473"
+   },
+   "format": {
+    "duration": "61.418000",
+    "bit_rate": "876640"
+   },
+   "pkt_durations_first6s": [
+    0.0417,
+    0.0631
+   ],
+   "edit_list": false
+  },
+  "check_in": {
+   "file": "in.mp4",
+   "pass": false,
+   "fails": [
+    "הפתיחה תקועה - 1.04 שנ' בלי שום תנועה ב-2.5 השניות הראשונות (נראה כמו סרטון תקוע) - להריץ scripts/reels/motion_open.py ולבדוק שוב",
+    "תמונה עומדת 6.08 שנ' באמצע הרילס (נראה תקוע) - פורמט \"chart\" עם תנועה רציפה, או קטע אחר"
+   ],
+   "duration": 61.4,
+   "fps": 24.0,
+   "lead_in": 0.65,
+   "tail_quiet": true,
+   "freeze_runs": [],
+   "dup_per_sec": 0.0,
+   "jumps_per10s": 0.0,
+   "pop_in": [],
+   "still_open": 1.04,
+   "still_any": 6.08,
+   "graphic": true,
+   "spec_ok": true,
+   "spec_fails": []
+  },
+  "flags": [
+   "--graphic",
+   "--short"
+  ],
+  "before_still": 1.04,
+  "after_still": 1.04,
+  "pass": true,
+  "fails": [],
+  "finalize": {
+   "ok": true,
+   "url": "https://vpkujbccfqevylsdpbyh.supabase.co/storage/v1/object/public/marketing-media/reels/a96ed1b9-cb81-4e5b-a065-1add152088be-m1797519627767.mp4"
+  }
+ },
+ {
+  "id": "2a5a9ac0-dde2-4a1f-aa69-1f3220374e30",
+  "mode": "asis",
+  "probe_in": {
+   "stream": {
+    "codec_name": "h264",
+    "profile": "High",
+    "width": 1080,
+    "height": 1920,
+    "has_b_frames": 0,
+    "pix_fmt": "yuv420p",
+    "r_frame_rate": "24/1",
+    "avg_frame_rate": "15187968/633095",
+    "nb_frames": "1236"
+   },
+   "format": {
+    "duration": "51.551375",
+    "bit_rate": "1393641"
+   },
+   "pkt_durations_first6s": [
+    0.0417,
+    0.0631
+   ],
+   "edit_list": false
+  },
+  "probe_out": {
+   "stream": {
+    "codec_name": "h264",
+    "profile": "High",
+    "width": 1080,
+    "height": 1920,
+    "has_b_frames": 0,
+    "pix_fmt": "yuv420p",
+    "r_frame_rate": "24/1",
+    "avg_frame_rate": "15187968/633095",
+    "nb_frames": "1236"
+   },
+   "format": {
+    "duration": "51.551375",
+    "bit_rate": "1393641"
+   },
+   "pkt_durations_first6s": [
+    0.0417,
+    0.0631
+   ],
+   "edit_list": false
+  },
+  "check_in": {
+   "file": "in.mp4",
+   "pass": false,
+   "fails": [
+    "הפתיחה תקועה - 1.04 שנ' בלי שום תנועה ב-2.5 השניות הראשונות (נראה כמו סרטון תקוע) - להריץ scripts/reels/motion_open.py ולבדוק שוב",
+    "תמונה עומדת 2.75 שנ' באמצע הרילס (נראה תקוע) - פורמט \"chart\" עם תנועה רציפה, או קטע אחר"
+   ],
+   "duration": 51.6,
+   "fps": 24.0,
+   "lead_in": 0.65,
+   "tail_quiet": true,
+   "freeze_runs": [],
+   "dup_per_sec": 0.0,
+   "jumps_per10s": 0.0,
+   "pop_in": [],
+   "still_open": 1.04,
+   "still_any": 2.75,
+   "graphic": true,
+   "spec_ok": true,
+   "spec_fails": []
+  },
+  "flags": [
+   "--graphic",
+   "--short"
+  ],
+  "before_still": 1.04,
+  "after_still": 1.04,
+  "pass": true,
+  "fails": [],
+  "finalize": {
+   "ok": true,
+   "url": "https://vpkujbccfqevylsdpbyh.supabase.co/storage/v1/object/public/marketing-media/reels/2a5a9ac0-dde2-4a1f-aa69-1f3220374e30-m1797519637242.mp4"
+  }
+ },
+ {
+  "id": "0f953bee-24d8-4b4a-82bc-a4e085281bf6",
+  "mode": "asis",
+  "probe_in": {
+   "stream": {
+    "codec_name": "h264",
+    "profile": "High",
+    "width": 1080,
+    "height": 1920,
+    "has_b_frames": 0,
+    "pix_fmt": "yuv420p",
+    "r_frame_rate": "24/1",
+    "avg_frame_rate": "17104896/712967",
+    "nb_frames": "1392"
+   },
+   "format": {
+    "duration": "58.044000",
+    "bit_rate": "831979"
+   },
+   "pkt_durations_first6s": [
+    0.0417,
+    0.0631
+   ],
+   "edit_list": false
+  },
+  "probe_out": {
+   "stream": {
+    "codec_name": "h264",
+    "profile": "High",
+    "width": 1080,
+    "height": 1920,
+    "has_b_frames": 0,
+    "pix_fmt": "yuv420p",
+    "r_frame_rate": "24/1",
+    "avg_frame_rate": "17104896/712967",
+    "nb_frames": "1392"
+   },
+   "format": {
+    "duration": "58.044000",
+    "bit_rate": "831979"
+   },
+   "pkt_durations_first6s": [
+    0.0417,
+    0.0631
+   ],
+   "edit_list": false
+  },
+  "check_in": {
+   "file": "in.mp4",
+   "pass": false,
+   "fails": [
+    "הפתיחה תקועה - 2.04 שנ' בלי שום תנועה ב-2.5 השניות הראשונות (נראה כמו סרטון תקוע) - להריץ scripts/reels/motion_open.py ולבדוק שוב",
+    "תמונה עומדת 8.67 שנ' באמצע הרילס (נראה תקוע) - פורמט \"chart\" עם תנועה רציפה, או קטע אחר"
+   ],
+   "duration": 58.0,
+   "fps": 24.0,
+   "lead_in": 0.25,
+   "tail_quiet": true,
+   "freeze_runs": [],
+   "dup_per_sec": 0.0,
+   "jumps_per10s": 0.0,
+   "pop_in": [],
+   "still_open": 2.04,
+   "still_any": 8.67,
+   "graphic": true,
+   "spec_ok": true,
+   "spec_fails": []
+  },
+  "flags": [
+   "--graphic",
+   "--short"
+  ],
+  "before_still": 2.04,
+  "after_still": 2.04,
+  "pass": true,
+  "fails": [],
+  "finalize": {
+   "ok": true,
+   "url": "https://vpkujbccfqevylsdpbyh.supabase.co/storage/v1/object/public/marketing-media/reels/0f953bee-24d8-4b4a-82bc-a4e085281bf6-m1797519646810.mp4"
+  }
+ },
+ {
+  "id": "0bfa3833-6555-409e-970e-d2540b82dda6",
+  "mode": "asis",
+  "probe_in": {
+   "stream": {
+    "codec_name": "h264",
+    "profile": "High",
+    "width": 1080,
+    "height": 1920,
+    "has_b_frames": 0,
+    "pix_fmt": "yuv420p",
+    "r_frame_rate": "24/1",
+    "avg_frame_rate": "73728/3073",
+    "nb_frames": "1578"
+   },
+   "format": {
+    "duration": "65.801333",
+    "bit_rate": "832825"
+   },
+   "pkt_durations_first6s": [
+    0.0417,
+    0.0631
+   ],
+   "edit_list": false
+  },
+  "probe_out": {
+   "stream": {
+    "codec_name": "h264",
+    "profile": "High",
+    "width": 1080,
+    "height": 1920,
+    "has_b_frames": 0,
+    "pix_fmt": "yuv420p",
+    "r_frame_rate": "24/1",
+    "avg_frame_rate": "73728/3073",
+    "nb_frames": "1578"
+   },
+   "format": {
+    "duration": "65.801333",
+    "bit_rate": "832825"
+   },
+   "pkt_durations_first6s": [
+    0.0417,
+    0.0631
+   ],
+   "edit_list": false
+  },
+  "check_in": {
+   "file": "in.mp4",
+   "pass": false,
+   "fails": [
+    "הפתיחה תקועה - 1.04 שנ' בלי שום תנועה ב-2.5 השניות הראשונות (נראה כמו סרטון תקוע) - להריץ scripts/reels/motion_open.py ולבדוק שוב",
+    "תמונה עומדת 8.38 שנ' באמצע הרילס (נראה תקוע) - פורמט \"chart\" עם תנועה רציפה, או קטע אחר"
+   ],
+   "duration": 65.8,
+   "fps": 24.0,
+   "lead_in": 0.25,
+   "tail_quiet": true,
+   "freeze_runs": [],
+   "dup_per_sec": 0.0,
+   "jumps_per10s": 0.0,
+   "pop_in": [],
+   "still_open": 1.04,
+   "still_any": 8.38,
+   "graphic": true,
+   "spec_ok": true,
+   "spec_fails": []
+  },
+  "flags": [
+   "--graphic",
+   "--short"
+  ],
+  "before_still": 1.04,
+  "after_still": 1.04,
+  "pass": true,
+  "fails": [],
+  "finalize": {
+   "ok": true,
+   "url": "https://vpkujbccfqevylsdpbyh.supabase.co/storage/v1/object/public/marketing-media/reels/0bfa3833-6555-409e-970e-d2540b82dda6-m1797519656315.mp4"
+  }
+ },
+ {
+  "id": "4cec441a-562f-45d8-ad8e-5a42e15f1d8c",
+  "mode": "asis",
+  "probe_in": {
+   "stream": {
+    "codec_name": "h264",
+    "profile": "High",
+    "width": 1080,
+    "height": 1920,
+    "has_b_frames": 0,
+    "pix_fmt": "yuv420p",
+    "r_frame_rate": "24/1",
+    "avg_frame_rate": "21454848/894215",
+    "nb_frames": "1746"
+   },
+   "format": {
+    "duration": "72.793375",
+    "bit_rate": "1830784"
+   },
+   "pkt_durations_first6s": [
+    0.0417,
+    0.0631
+   ],
+   "edit_list": false
+  },
+  "probe_out": {
+   "stream": {
+    "codec_name": "h264",
+    "profile": "High",
+    "width": 1080,
+    "height": 1920,
+    "has_b_frames": 0,
+    "pix_fmt": "yuv420p",
+    "r_frame_rate": "24/1",
+    "avg_frame_rate": "21454848/894215",
+    "nb_frames": "1746"
+   },
+   "format": {
+    "duration": "72.793375",
+    "bit_rate": "1830784"
+   },
+   "pkt_durations_first6s": [
+    0.0417,
+    0.0631
+   ],
+   "edit_list": false
+  },
+  "check_in": {
+   "file": "in.mp4",
+   "pass": false,
+   "fails": [
+    "תמונה עומדת 2.0 שנ' באמצע הרילס (נראה תקוע) - פורמט \"chart\" עם תנועה רציפה, או קטע אחר"
+   ],
+   "duration": 72.8,
+   "fps": 24.0,
+   "lead_in": 0.3,
+   "tail_quiet": true,
+   "freeze_runs": [],
+   "dup_per_sec": 0.0,
+   "jumps_per10s": 0.0,
+   "pop_in": [],
+   "still_open": 0.38,
+   "still_any": 2.0,
+   "graphic": true,
+   "spec_ok": true,
+   "spec_fails": []
+  },
+  "flags": [
+   "--graphic",
+   "--short"
+  ],
+  "before_still": 0.38,
+  "after_still": 0.38,
+  "pass": true,
+  "fails": [],
+  "finalize": {
+   "ok": true,
+   "url": "https://vpkujbccfqevylsdpbyh.supabase.co/storage/v1/object/public/marketing-media/reels/4cec441a-562f-45d8-ad8e-5a42e15f1d8c-m1797519666655.mp4"
+  }
+ },
+ {
+  "id": "4f67effa-b4a2-4950-8ea2-0e39b1270c73",
+  "mode": "asis",
+  "probe_in": {
+   "stream": {
+    "codec_name": "h264",
+    "profile": "High",
+    "width": 1080,
+    "height": 1920,
+    "has_b_frames": 0,
+    "pix_fmt": "yuv420p",
+    "r_frame_rate": "24/1",
+    "avg_frame_rate": "6950912/289709",
+    "nb_frames": "1697"
+   },
+   "format": {
+    "duration": "70.770667",
+    "bit_rate": "1327416"
+   },
+   "pkt_durations_first6s": [
+    0.0417,
+    0.0631
+   ],
+   "edit_list": false
+  },
+  "probe_out": {
+   "stream": {
+    "codec_name": "h264",
+    "profile": "High",
+    "width": 1080,
+    "height": 1920,
+    "has_b_frames": 0,
+    "pix_fmt": "yuv420p",
+    "r_frame_rate": "24/1",
+    "avg_frame_rate": "6950912/289709",
+    "nb_frames": "1697"
+   },
+   "format": {
+    "duration": "70.770667",
+    "bit_rate": "1327416"
+   },
+   "pkt_durations_first6s": [
+    0.0417,
+    0.0631
+   ],
+   "edit_list": false
+  },
+  "check_in": {
+   "file": "in.mp4",
+   "pass": false,
+   "fails": [
+    "הפתיחה תקועה - 1.04 שנ' בלי שום תנועה ב-2.5 השניות הראשונות (נראה כמו סרטון תקוע) - להריץ scripts/reels/motion_open.py ולבדוק שוב",
+    "תמונה עומדת 2.0 שנ' באמצע הרילס (נראה תקוע) - פורמט \"chart\" עם תנועה רציפה, או קטע אחר"
+   ],
+   "duration": 70.8,
+   "fps": 24.0,
+   "lead_in": 0.35,
+   "tail_quiet": true,
+   "freeze_runs": [],
+   "dup_per_sec": 0.0,
+   "jumps_per10s": 0.0,
+   "pop_in": [],
+   "still_open": 1.04,
+   "still_any": 2.0,
+   "graphic": true,
+   "spec_ok": true,
+   "spec_fails": []
+  },
+  "flags": [
+   "--graphic",
+   "--short"
+  ],
+  "before_still": 1.04,
+  "after_still": 1.04,
+  "pass": true,
+  "fails": [],
+  "finalize": {
+   "ok": true,
+   "url": "https://vpkujbccfqevylsdpbyh.supabase.co/storage/v1/object/public/marketing-media/reels/4f67effa-b4a2-4950-8ea2-0e39b1270c73-m1797519678178.mp4"
+  }
+ },
+ {
+  "id": "2297fd95-d766-4451-b524-2c2676ec7232",
+  "mode": "asis",
+  "probe_in": {
+   "stream": {
+    "codec_name": "h264",
+    "profile": "High",
+    "width": 1080,
+    "height": 1920,
+    "has_b_frames": 0,
+    "pix_fmt": "yuv420p",
+    "r_frame_rate": "24/1",
+    "avg_frame_rate": "5857280/244141",
+    "nb_frames": "1430"
+   },
+   "format": {
+    "duration": "59.642042",
+    "bit_rate": "924225"
+   },
+   "pkt_durations_first6s": [
+    0.0417,
+    0.0631
+   ],
+   "edit_list": false
+  },
+  "probe_out": {
+   "stream": {
+    "codec_name": "h264",
+    "profile": "High",
+    "width": 1080,
+    "height": 1920,
+    "has_b_frames": 0,
+    "pix_fmt": "yuv420p",
+    "r_frame_rate": "24/1",
+    "avg_frame_rate": "5857280/244141",
+    "nb_frames": "1430"
+   },
+   "format": {
+    "duration": "59.642042",
+    "bit_rate": "924225"
+   },
+   "pkt_durations_first6s": [
+    0.0417,
+    0.0631
+   ],
+   "edit_list": false
+  },
+  "check_in": {
+   "file": "in.mp4",
+   "pass": false,
+   "fails": [
+    "הפתיחה תקועה - 2.62 שנ' בלי שום תנועה ב-2.5 השניות הראשונות (נראה כמו סרטון תקוע) - להריץ scripts/reels/motion_open.py ולבדוק שוב",
+    "תמונה עומדת 7.08 שנ' באמצע הרילס (נראה תקוע) - פורמט \"chart\" עם תנועה רציפה, או קטע אחר"
+   ],
+   "duration": 59.6,
+   "fps": 24.0,
+   "lead_in": 0.5,
+   "tail_quiet": true,
+   "freeze_runs": [],
+   "dup_per_sec": 0.0,
+   "jumps_per10s": 0.0,
+   "pop_in": [],
+   "still_open": 2.62,
+   "still_any": 7.08,
+   "graphic": true,
+   "spec_ok": true,
+   "spec_fails": []
+  },
+  "flags": [
+   "--graphic",
+   "--short"
+  ],
+  "before_still": 2.62,
+  "after_still": 2.62,
+  "pass": true,
+  "fails": [],
+  "finalize": {
+   "ok": true,
+   "url": "https://vpkujbccfqevylsdpbyh.supabase.co/storage/v1/object/public/marketing-media/reels/2297fd95-d766-4451-b524-2c2676ec7232-m1797519687973.mp4"
+  }
+ },
+ {
+  "id": "da2bc5a7-9d5c-4892-afbc-f8ff6e2aeb1f",
+  "mode": "asis",
+  "probe_in": {
+   "stream": {
+    "codec_name": "h264",
+    "profile": "High",
+    "width": 1080,
+    "height": 1920,
+    "has_b_frames": 0,
+    "pix_fmt": "yuv420p",
+    "r_frame_rate": "24/1",
+    "avg_frame_rate": "18874368/786695",
+    "nb_frames": "1536"
+   },
+   "format": {
+    "duration": "64.058042",
+    "bit_rate": "765857"
+   },
+   "pkt_durations_first6s": [
+    0.0417,
+    0.0631
+   ],
+   "edit_list": false
+  },
+  "probe_out": {
+   "stream": {
+    "codec_name": "h264",
+    "profile": "High",
+    "width": 1080,
+    "height": 1920,
+    "has_b_frames": 0,
+    "pix_fmt": "yuv420p",
+    "r_frame_rate": "24/1",
+    "avg_frame_rate": "18874368/786695",
+    "nb_frames": "1536"
+   },
+   "format": {
+    "duration": "64.058042",
+    "bit_rate": "765857"
+   },
+   "pkt_durations_first6s": [
+    0.0417,
+    0.0631
+   ],
+   "edit_list": false
+  },
+  "check_in": {
+   "file": "in.mp4",
+   "pass": false,
+   "fails": [
+    "הפתיחה תקועה - 2.04 שנ' בלי שום תנועה ב-2.5 השניות הראשונות (נראה כמו סרטון תקוע) - להריץ scripts/reels/motion_open.py ולבדוק שוב",
+    "תמונה עומדת 5.88 שנ' באמצע הרילס (נראה תקוע) - פורמט \"chart\" עם תנועה רציפה, או קטע אחר"
+   ],
+   "duration": 64.1,
+   "fps": 24.0,
+   "lead_in": 0.65,
+   "tail_quiet": true,
+   "freeze_runs": [],
+   "dup_per_sec": 0.0,
+   "jumps_per10s": 0.0,
+   "pop_in": [],
+   "still_open": 2.04,
+   "still_any": 5.88,
+   "graphic": true,
+   "spec_ok": true,
+   "spec_fails": []
+  },
+  "flags": [
+   "--graphic",
+   "--short"
+  ],
+  "before_still": 2.04,
+  "after_still": 2.04,
+  "pass": true,
+  "fails": [],
+  "finalize": {
+   "ok": true,
+   "url": "https://vpkujbccfqevylsdpbyh.supabase.co/storage/v1/object/public/marketing-media/reels/da2bc5a7-9d5c-4892-afbc-f8ff6e2aeb1f-m1797519699051.mp4"
+  }
+ },
+ {
+  "id": "0fd5c7d2-6838-4c4b-83d8-4d34ab4ea61c",
+  "mode": "asis",
+  "probe_in": {
+   "stream": {
+    "codec_name": "h264",
+    "profile": "High",
+    "width": 1080,
+    "height": 1920,
+    "has_b_frames": 0,
+    "pix_fmt": "yuv420p",
+    "r_frame_rate": "24/1",
+    "avg_frame_rate": "19402752/808711",
+    "nb_frames": "1579"
+   },
+   "format": {
+    "duration": "65.837333",
+    "bit_rate": "1534679"
+   },
+   "pkt_durations_first6s": [
+    0.0417,
+    0.0631
+   ],
+   "edit_list": false
+  },
+  "probe_out": {
+   "stream": {
+    "codec_name": "h264",
+    "profile": "High",
+    "width": 1080,
+    "height": 1920,
+    "has_b_frames": 0,
+    "pix_fmt": "yuv420p",
+    "r_frame_rate": "24/1",
+    "avg_frame_rate": "19402752/808711",
+    "nb_frames": "1579"
+   },
+   "format": {
+    "duration": "65.837333",
+    "bit_rate": "1534679"
+   },
+   "pkt_durations_first6s": [
+    0.0417,
+    0.0631
+   ],
+   "edit_list": false
+  },
+  "check_in": {
+   "file": "in.mp4",
+   "pass": false,
+   "fails": [
+    "הפתיחה תקועה - 1.04 שנ' בלי שום תנועה ב-2.5 השניות הראשונות (נראה כמו סרטון תקוע) - להריץ scripts/reels/motion_open.py ולבדוק שוב"
+   ],
+   "duration": 65.8,
+   "fps": 24.0,
+   "lead_in": 0.45,
+   "tail_quiet": true,
+   "freeze_runs": [],
+   "dup_per_sec": 0.0,
+   "jumps_per10s": 0.0,
+   "pop_in": [],
+   "still_open": 1.04,
+   "still_any": 1.04,
+   "graphic": true,
+   "spec_ok": true,
+   "spec_fails": []
+  },
+  "flags": [
+   "--graphic",
+   "--short"
+  ],
+  "before_still": 1.04,
+  "after_still": 1.04,
+  "pass": true,
+  "fails": [],
+  "finalize": {
+   "ok": true,
+   "url": "https://vpkujbccfqevylsdpbyh.supabase.co/storage/v1/object/public/marketing-media/reels/0fd5c7d2-6838-4c4b-83d8-4d34ab4ea61c-m1797519709306.mp4"
+  }
+ }
+]
