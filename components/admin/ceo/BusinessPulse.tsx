@@ -131,8 +131,8 @@ function TrialFlow({ t }: { t: Trial['totals'] | null }) {
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 8, marginTop: 16 }}>
             {[
               { n: String(t.trial), l: 'בחודש ה-₪1 עכשיו' },
-              { n: `₪${t.revenueIn.toLocaleString('he-IL')}`, l: 'נכנסו מחיובים' },
-              { n: `₪${t.mrrFromStay.toLocaleString('he-IL')}`, l: 'בחודש מהנשארים' },
+              { n: `₪${t.revenueIn.toLocaleString('he-IL')}`, l: 'כבר נכנסו (חיוב ראשון)' },
+              { n: `₪${t.mrrFromStay.toLocaleString('he-IL')}`, l: 'כל חודש מהנשארים' },
             ].map((x) => (
               <div key={x.l} style={{ background: ceo.surfaceRaised, borderRadius: 16, padding: '10px 12px' }}>
                 <div style={{ fontSize: 20, fontWeight: 800 }}>{x.n}</div>

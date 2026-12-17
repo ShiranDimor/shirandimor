@@ -113,14 +113,14 @@ export default function TrialStatsPage() {
             {/* כסף */}
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: 14, marginBottom: 16 }}>
               <div style={{ ...card, marginBottom: 0 }}>
-                <div style={{ fontSize: 13.5, color: ceo.textTertiary }}>נכנס כבר מחיובי ₪400</div>
+                <div style={{ fontSize: 13.5, color: ceo.textTertiary }}>כבר נכנס - החיוב הראשון של כל מי ששילם</div>
                 <div style={{ fontSize: 34, fontWeight: 800, marginTop: 6 }}>{money(t.revenueIn)}</div>
-                <div style={{ fontSize: 13, color: ceo.textSecondary, marginTop: 4 }}>{t.paid} חיובים ראשונים</div>
+                <div style={{ fontSize: 13, color: ceo.textSecondary, marginTop: 4 }}>{t.paid} שילמו ₪400 פעם אחת (כולל מי שעזב אחר כך)</div>
               </div>
               <div style={{ ...card, marginBottom: 0 }}>
-                <div style={{ fontSize: 13.5, color: ceo.textTertiary }}>הכנסה חודשית מהנשארים</div>
+                <div style={{ fontSize: 13.5, color: ceo.textTertiary }}>נכנס כל חודש מעכשיו</div>
                 <div style={{ fontSize: 34, fontWeight: 800, marginTop: 6, color: ceo.success }}>{money(t.mrrFromStay)}</div>
-                <div style={{ fontSize: 13, color: ceo.textSecondary, marginTop: 4 }}>כל חודש, כל עוד הם נשארים</div>
+                <div style={{ fontSize: 13, color: ceo.textSecondary, marginTop: 4 }}>{t.stay} שנשארים × ₪400, כל עוד הם נשארים</div>
               </div>
               <div style={{ ...card, marginBottom: 0 }}>
                 <div style={{ fontSize: 13.5, color: ceo.textTertiary }}>אם הנוכחיים יתנהגו אותו דבר</div>
