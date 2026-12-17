@@ -10,7 +10,7 @@ import { ceo } from '@/lib/ceoTheme';
 import { GOAL_LABEL } from '@/lib/memberGoals';
 
 type Ev = { at: string; who: 'shiran' | 'site'; text: string };
-type M = {
+export type M = {
   id: string; name: string; firstName: string; phone: string; dayN: number; chargeOn: string; daysLeft: number;
   level: 'green' | 'orange' | 'red'; missing: string[]; good: string[]; isNew: boolean; welcomePending: boolean;
   lastShiran: string | null; events: Ev[]; needsShiran: boolean; why: string; note: string | null; snoozeUntil: string | null;
@@ -22,7 +22,7 @@ const he = (d: string) => new Date(d).toLocaleDateString('he-IL', { day: 'numeri
 
 // נוסח אישי מהכרטיס שלו (שירן 8.12: "יהיה יותר אישי אם אשלח משהו מהכרטיס האישי שלו - אם התחיל את המסלול
 // משהו על זה, אם לא - משהו על זה"): איפה הוא במסלול הסוחר, מה הוא סימן שחשוב לו, התראות, הלייב הבא.
-function message(m: M): string {
+export function message(m: M): string {
   // מנוי כבר מכיר אותה - בלי שורת ההיכרות (שירן 8.12)
   const hi = m.firstName ? `היי ${m.firstName}, מה שלומך?` : 'היי, מה שלומך?';
   const lines: string[] = [];

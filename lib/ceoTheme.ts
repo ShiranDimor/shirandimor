@@ -43,6 +43,7 @@ export const CEO_NAV = [
   // "מבנה העסק" נמצא בלוח תחת "עוד" (העמוד עצמו קיים)
   { href: '/admin', label: 'לוח המנכ"לית', icon: 'dashboard' },
   { href: '/admin/new-leads', label: '📲 לידים חדשים', icon: 'goals' },
+  { href: '/admin/trials', label: '🌱 מנויי ₪1 - אחד אחד', icon: 'goals' },
   // 16.12: קבוצת "מדברים עסקאות" נסגרה - במקומה הערוץ
   { href: '/admin/channel', label: '📣 הערוץ - מה מפרסמים היום', icon: 'goals' },
   { href: '/admin/channel-invites', label: '📨 הזמנות לערוץ', icon: 'goals' },
