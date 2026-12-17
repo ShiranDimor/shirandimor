@@ -18,7 +18,15 @@ const BELL_LINE = '🔔 כדי שהפוסטים מהערוץ יגיעו אליכ
 // 16.12 (שירן): להפריד בבירור בין הפעמון בערוץ לבין ההתראה באתר, ולא להטעות - ההתראה החינמית רק אומרת שנפתחה עסקה
 const SITE_ALERT = `📲 ובנפרד מהערוץ - התראה לנייד מהאתר, ברגע שאני נכנסת לעסקה חדשה.\nההתראה אומרת שנפתחה עסקה. שם המניה והפרטים המלאים - למנויים.\nההפעלה בחינם:\n${ALERTS}`;
 // 16.12 (שירן): בערוץ ההתראות כבויות כברירת מחדל - בכל סטורי ובכל פרסום מזכירים להדליק את הפעמון
-const STATUS_CAPTION = `סיכום הבוקר המלא - בפוסט האחרון בערוץ\n\nרוצים לדעת ברגע שאני נכנסת לעסקה? התראה לנייד, בחינם:\nshirandimor.com/alerts`;
+const STATUS_CAPTION = `סיכום הבוקר המלא בפוסט האחרון בערוץ\nהתראה לנייד ברגע שאני נכנסת לעסקה, בחינם: shirandimor.com/alerts`;
+
+// 17.12 (שירן: "אני מעתיקה מהלפטופ ולא מצליחה לרדת שורה"): בכיתוב של סטטוס בווטסאפ במחשב ירידות השורה נעלמות
+// בהדבקה. לכן כיתוב הסטורי בשורה אחת זורמת - כל חלק נגמר בנקודה, הלינק מוקף ברווחים, וזה נקרא טוב גם בלי ירידות שורה
+function flat(t: string) {
+  return t.split(/\n+/).map((l) => l.trim()).filter(Boolean)
+    .map((l) => (/[.!?:…]$|https?:\/\/\S+$|\.com\/\S*$|[\u{1F300}-\u{1FAFF}\u2600-\u27BF]$/u.test(l) ? l : l + '.'))
+    .join(' ').replace(/\s{2,}/g, ' ');
+}
 
 // עדכון הבוקר נכתב גם לאתר - בערוץ אין תגובות והקבוצה נסגרה, אז מנקים את מה שלא מתאים
 function forChannel(title: string, content: string) {
@@ -290,10 +298,10 @@ export default function ChannelPage() {
                 <div style={{ flex: 1, minWidth: 0 }}>
                   <div style={{ fontSize: 12.5, color: ceo.accent, fontWeight: 700 }}>{st.label}</div>
                   <div style={{ fontSize: 15, fontWeight: 700, margin: '2px 0 8px' }}>{st.title}</div>
-                  <div style={{ ...pre, margin: '0 0 8px', fontSize: 13.5 }}>{st.caption}</div>
+                  <div style={{ ...pre, margin: '0 0 8px', fontSize: 13.5 }}>{flat(st.caption)}</div>
                   <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
                     <button onClick={() => drawStory(st, k)} style={btn(ceo.accent, '#fff')}>הורדת תמונה</button>
-                    <button onClick={() => copy(st.caption)} style={btn('transparent', ceo.accent)}>העתקת כיתוב</button>
+                    <button onClick={() => copy(flat(st.caption))} style={btn('transparent', ceo.accent)}>העתקת כיתוב</button>
                     <button onClick={() => togglePosted(st.key)} style={btn('transparent', ceo.success)}>✓ העליתי</button>
                   </div>
                 </div>
