@@ -40,7 +40,8 @@ while True:
     if CUTS:
         # 17.12 (שירן: "עדיין מקוטע"): בלי תנועה רציפה - מסגור קבוע שמתחלף בחיתוך חד כל CUT_SEC שניות.
         # תנועה איטית רציפה על גרף מלא פרטים נהרסת בכיווץ של אינסטגרם/פייסבוק; פריימים זהים בין חיתוכים - לא
-        seg = int(t // CUT_SEC) % len(FRAMES)
+        # החיתוך הראשון כבר אחרי שנייה - הפתיחה לא נראית עומדת
+        seg = 0 if t < 1.0 else (1 + int((t - 1.0) // CUT_SEC)) % len(FRAMES)
         z, fx = FRAMES[seg]
         cx, cy = W * fx, h / 2
         f = np.frombuffer(cur, np.uint8).reshape(H, W, 3).copy()
