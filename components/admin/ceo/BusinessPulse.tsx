@@ -15,7 +15,7 @@ type Metrics = {
   leadsDaily: { label: string; plan: number; live: number; pay: number; mentoring: number }[];
   goals: { key: string; current: number | null; target: number }[];
 };
-type Trial = { totals: { signups: number; decided: number; paid: number; stay: number; trial: number; revenueIn: number; mrrFromStay: number } };
+type Trial = { totals: { signups: number; decided: number; paid: number; stay: number; trial: number; pending: number; paidLeaving: number; paidLeft: number; leftBefore: number } };
 
 const W = 160, H = 46;
 function spark(vals: number[]) {
@@ -99,47 +99,36 @@ function JoinsLeaves({ weekly }: { weekly: Metrics['weekly'] }) {
   );
 }
 
-// המסע של ה-₪1 - ארבעה עיגולים מחוברים
+// מבצע ה-₪1 (שירן 17.12: "כמה נרשמו, כמה נשארו, כמה עזבו") - שלושה מספרים ופס אחד
 function TrialFlow({ t }: { t: Trial['totals'] | null }) {
-  const steps = t ? [
-    { n: t.signups, l: 'נרשמו', c: '#7B2FF7' },
-    { n: t.decided, l: 'הכריעו', c: '#A23BEA' },
-    { n: t.paid, l: 'שילמו', c: '#E0186A' },
-    { n: t.stay, l: 'נשארים', c: '#0F9D58' },
+  const left = t ? t.paidLeaving + t.paidLeft + t.leftBefore : 0;
+  const parts = t ? [
+    { n: t.stay, l: 'נשארו ומשלמים', c: '#0F9D58' },
+    { n: t.trial + t.pending, l: 'עדיין בחודש ה-₪1', c: '#7B2FF7' },
+    { n: left, l: 'עזבו או מבטלים', c: '#E0186A' },
   ] : [];
-  const rate = t && t.decided ? Math.round((t.stay / t.decided) * 100) : null;
   return (
     <Link href="/admin/trial-stats" style={{ textDecoration: 'none', color: 'inherit' }}>
       <div style={{ background: ceo.surface, borderRadius: 26, padding: 18, border: `1px solid ${ceo.border}`, height: '100%', boxSizing: 'border-box' }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline' }}>
           <span style={{ fontSize: 13, color: ceo.textTertiary, fontWeight: 600 }}>מבצע ₪1</span>
-          {rate !== null && <span style={{ fontSize: 13, fontWeight: 800, color: '#0F9D58' }}>{rate}% נשארים</span>}
+          {t && <span style={{ fontSize: 13, fontWeight: 700 }}>{t.signups} נרשמו</span>}
         </div>
         {!t && <div style={{ fontSize: 13, color: ceo.textTertiary, marginTop: 30 }}>—</div>}
-        <div style={{ display: 'flex', alignItems: 'center', marginTop: 18 }}>
-          {steps.map((s, k) => (
-            <div key={s.l} style={{ display: 'flex', alignItems: 'center', flex: k < steps.length - 1 ? 1 : '0 0 auto' }}>
-              <div style={{ textAlign: 'center' }}>
-                <div style={{ width: 50, height: 50, borderRadius: 25, background: s.c, color: '#fff', display: 'grid', placeItems: 'center', fontSize: 20, fontWeight: 800, boxShadow: `0 8px 18px -8px ${s.c}` }}>{s.n}</div>
-                <div style={{ fontSize: 12, color: ceo.textSecondary, marginTop: 6 }}>{s.l}</div>
-              </div>
-              {k < steps.length - 1 && <div style={{ flex: 1, height: 3, borderRadius: 2, margin: '0 6px 20px', background: `linear-gradient(to left, ${s.c}, ${steps[k + 1].c})`, opacity: 0.5 }} />}
-            </div>
-          ))}
-        </div>
         {t && (
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 8, marginTop: 16 }}>
-            {[
-              { n: String(t.trial), l: 'בחודש ה-₪1 עכשיו' },
-              { n: `₪${t.revenueIn.toLocaleString('he-IL')}`, l: 'כבר נכנסו (חיוב ראשון)' },
-              { n: `₪${t.mrrFromStay.toLocaleString('he-IL')}`, l: 'כל חודש מהנשארים' },
-            ].map((x) => (
-              <div key={x.l} style={{ background: ceo.surfaceRaised, borderRadius: 16, padding: '10px 12px' }}>
-                <div style={{ fontSize: 20, fontWeight: 800 }}>{x.n}</div>
-                <div style={{ fontSize: 11.5, color: ceo.textSecondary, marginTop: 2 }}>{x.l}</div>
-              </div>
-            ))}
-          </div>
+          <>
+            <div style={{ display: 'flex', height: 14, borderRadius: 7, overflow: 'hidden', marginTop: 16, gap: 3 }}>
+              {parts.filter((p) => p.n > 0).map((p) => <div key={p.l} style={{ flex: p.n, background: p.c }} />)}
+            </div>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 8, marginTop: 14 }}>
+              {parts.map((p) => (
+                <div key={p.l}>
+                  <div style={{ fontSize: 34, fontWeight: 800, color: p.c, lineHeight: 1 }}>{p.n}</div>
+                  <div style={{ fontSize: 12.5, color: ceo.textSecondary, marginTop: 6 }}>{p.l}</div>
+                </div>
+              ))}
+            </div>
+          </>
         )}
       </div>
     </Link>
