@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { supabaseAdmin } from '@/lib/instantLogin';
+import { normalizePhone, normalizeEmail } from '@/lib/subscriberStatus';
 
 // נתונים לגרפים של לוח המנכ"לית (שירן, 3.12: "פחות מילים, יותר גרפים ותרשימים").
 // הכל מחושב מהטבלאות האמיתיות - אין מספר מומצא. מה שאין לו מקור מוחזר כ-null.
@@ -30,7 +31,7 @@ export async function GET(request: Request) {
     supabaseAdmin.from('push_subscriptions').select('user_id').is('invalid_at', null).not('user_id', 'is', null),
     supabaseAdmin.from('live_registrations').select('created_at, is_subscriber').gte('created_at', since14),
     supabaseAdmin.from('agent_runs').select('agent_key, status, summary, ran_at').gte('ran_at', new Date(now - 4 * DAY).toISOString()).order('ran_at', { ascending: false }),
-    supabaseAdmin.from('push_subscriptions').select('user_id, endpoint, email').is('invalid_at', null),
+    supabaseAdmin.from('push_subscriptions').select('user_id, endpoint, email, phone').is('invalid_at', null),
   ]);
 
   const people = (profilesRes.data || []).filter((p) => p.role !== 'admin' && !p.excluded_from_subscriber_list);
@@ -132,7 +133,13 @@ export async function GET(request: Request) {
   // מי שמקבל התראות ולא מנוי (שירן 6.12: "נתון מאוד חשוב") - לידים שאפשר להגיע אליהם בלחיצה.
   // לפי מכשיר/משתמש ייחודי; לא נספרים מנויים פעילים, אדמין וחשבונות בדיקה
   const notLead = new Set((profilesRes.data || []).filter((p: any) => p.role === 'admin' || p.excluded_from_subscriber_list || p.subscription_status === 'active').map((p: any) => p.id));
-  const leadPushOnly = new Set((allPushRes.data || []).filter((r: any) => !r.user_id || !notLead.has(r.user_id)).map((r: any) => r.user_id || r.endpoint)).size;
+  // 17.12 (שירן: "רשום 50 אבל בפועל 31"): סופרים אנשים ולא מכשירים - בדיוק כמו עמוד ההתראות
+  // (ליד בלי חשבון לפי טלפון/מייל מנורמלים, כך שאותו אדם מכמה מכשירים נספר פעם אחת)
+  const leadPushOnly = new Set((allPushRes.data || []).filter((r: any) => !r.user_id || !notLead.has(r.user_id)).map((r: any) => {
+    if (r.user_id) return `u:${r.user_id}`;
+    const ph = normalizePhone(r.phone), em = normalizeEmail(r.email);
+    return ph || em ? `c:${ph}|${em}` : `e:${r.endpoint}`;
+  })).size;
   // 16.12: מאז שהלידים נרשמים קודם במייל - נספרים גם מי שמקבלים את העדכונים במייל (ולא מנויים)
   const { data: freeEmails } = await supabaseAdmin.from('free_alert_emails').select('email').is('unsubscribed_at', null);
   const { data: memberEmails } = await supabaseAdmin.from('profiles').select('email').eq('subscription_status', 'active');
