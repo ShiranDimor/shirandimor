@@ -551,7 +551,7 @@ export default function AdminAnnouncementsPage() {
               <p style={{ fontSize: '10.5px', color: 'var(--text-tertiary)', marginTop: '6px', marginBottom: 0 }}>בדיקה פנימית כל 15 דקות - ייתכן איחור קטן בטווח הזה מהזמן המדויק שנבחר.</p>
             </div>
           )}
-          {editingId !== a.id && a.image_url && <img src={a.image_url} alt="" style={{ width: '100%', borderRadius: '8px', marginBottom: '10px' }} />}
+          {editingId !== a.id && a.image_url && (/\.mp4($|\?)/i.test(a.image_url) ? <video src={a.image_url} controls playsInline preload="metadata" style={{ ...{ width: '100%', borderRadius: '8px', marginBottom: '10px' }, display: 'block', background: '#000', maxHeight: '70vh' }} /> : <img src={a.image_url} alt="" style={{ width: '100%', borderRadius: '8px', marginBottom: '10px' }} />)}
           {editingId === a.id ? (
             <>
               <input className="tp-text-input" style={{ minHeight: 'auto', marginBottom: '8px' }} placeholder="כותרת" value={editTitle} onChange={(e) => setEditTitle(e.target.value)} />
