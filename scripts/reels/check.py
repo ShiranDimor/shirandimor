@@ -166,8 +166,10 @@ if (_v.get('width'), _v.get('height')) != (1080, 1920):
 if _v.get('pix_fmt') != 'yuv420p':
     spec_fails.append(f"pix_fmt {_v.get('pix_fmt')} (צריך yuv420p)")
 _avg = eval(_v.get('avg_frame_rate', '0/1') or '0') if _v.get('avg_frame_rate', '0/0') != '0/0' else 0
-if abs(fps - 30) > 0.01 or abs(_avg - 30) > 0.3:
-    spec_fails.append(f'קצב {fps:.2f}/{_avg:.2f} פריימים לשנייה (צריך 30 קבוע)')
+# 17.12: גם 24/25 קבוע מותר (מטא: 23-60) - לסרטונים שנבנו ב-24 ושאין בהם זום רציף; המרה ל-30 משכפלת פריים מכל 4 ויוצרת קפיצה
+_ok_rates = [r for r in (24, 25, 30) if abs(fps - r) < 0.01 and abs(_avg - r) < 0.3]
+if not _ok_rates:
+    spec_fails.append(f'קצב {fps:.2f}/{_avg:.2f} פריימים לשנייה (צריך קבוע: 30, או 24/25)')
 if _a and str(_a.get('sample_rate')) != '48000':
     spec_fails.append(f"שמע ב-{_a.get('sample_rate')}Hz (צריך 48000)")
 _pts = subprocess.run(['ffprobe', '-v', 'error', '-select_streams', 'v', '-show_entries', 'packet=duration_time', '-of', 'csv=p=0', f], capture_output=True, text=True).stdout.split()

@@ -28,7 +28,7 @@ for rid in job['ids']:
         flags = ['--graphic', '--short'] if vc.get('graphic') else (['--screen'] if vc.get('screen') else [])
         subprocess.run(['curl', '-sSfL', '-o', 'in.mp4', g['video_url']], check=True)
         if mode == 'spec':
-            subprocess.run([sys.executable, f'{here}/finalize.py', 'in.mp4', 'out.mp4'], check=True, capture_output=True)
+            subprocess.run([sys.executable, f'{here}/finalize.py', 'in.mp4', 'out.mp4'] + (['--keep-fps'] if job.get('keep_fps') else []), check=True, capture_output=True)
         else:
             subprocess.run([sys.executable, f'{here}/motion_open.py', 'in.mp4', 'out.mp4'], check=True, capture_output=True)
         chk = json.loads(subprocess.run([sys.executable, f'{here}/check.py', 'out.mp4'] + flags, capture_output=True, text=True).stdout.strip().splitlines()[-1])
