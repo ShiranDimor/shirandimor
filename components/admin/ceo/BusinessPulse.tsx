@@ -47,7 +47,7 @@ function Tile({ label, value, sub, series, color = '#7B2FF7', delta, href, dot, 
   const s = useMemo(() => spark(series || []), [series]);
   const id = `g${label.length}${color.replace('#', '')}`;
   return (
-    <Link href={href} style={{ textDecoration: 'none', color: 'inherit', gridColumn: hero ? 'span 2' : undefined }} className="pulse-tile">
+    <Link href={href} style={{ textDecoration: 'none', color: 'inherit', gridColumn: undefined }} className="pulse-tile">
       <div style={{ background: hero ? 'linear-gradient(135deg,#FF3E8C 0%,#7B2FF7 100%)' : ceo.surface, color: hero ? '#fff' : 'inherit', borderRadius: 26, padding: '16px 18px 12px', border: hero ? 'none' : `1px solid ${ceo.border}`, height: '100%', boxSizing: 'border-box', display: 'flex', flexDirection: 'column', minHeight: 150, transition: 'transform .15s ease, box-shadow .15s ease' }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 6 }}>
           <span style={{ fontSize: 13.5, fontWeight: 700, color: hero ? 'rgba(255,255,255,0.9)' : ceo.textSecondary, display: 'inline-flex', alignItems: 'center', gap: 7 }}>
