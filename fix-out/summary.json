@@ -1,0 +1,616 @@
+[
+ {
+  "id": "55b1c342-98b3-423f-a099-2378fef42013",
+  "error": "HTTP Error 404: Not Found"
+ },
+ {
+  "id": "d005d753-9486-4ffe-840c-38fcd68b046c",
+  "error": "HTTP Error 404: Not Found"
+ },
+ {
+  "id": "a3800956-d4e0-466b-975c-cde13213be5f",
+  "error": "HTTP Error 404: Not Found"
+ },
+ {
+  "id": "0bfa3833-6555-409e-970e-d2540b82dda6",
+  "mode": "spec",
+  "probe_in": {
+   "stream": {
+    "codec_name": "h264",
+    "profile": "High",
+    "width": 1080,
+    "height": 1920,
+    "has_b_frames": 0,
+    "pix_fmt": "yuv420p",
+    "r_frame_rate": "24/1",
+    "avg_frame_rate": "24/1",
+    "nb_frames": "1578"
+   },
+   "format": {
+    "duration": "65.780000",
+    "bit_rate": "1749060"
+   },
+   "pkt_durations_first6s": [
+    0.0417
+   ],
+   "edit_list": true
+  },
+  "probe_out": {
+   "stream": {
+    "codec_name": "h264",
+    "profile": "High",
+    "width": 1080,
+    "height": 1920,
+    "has_b_frames": 0,
+    "pix_fmt": "yuv420p",
+    "r_frame_rate": "24/1",
+    "avg_frame_rate": "73728/3073",
+    "nb_frames": "1578"
+   },
+   "format": {
+    "duration": "65.771403",
+    "bit_rate": "2050380"
+   },
+   "pkt_durations_first6s": [
+    0.0417,
+    0.0631
+   ],
+   "edit_list": false
+  },
+  "check_in": {
+   "file": "in.mp4",
+   "pass": false,
+   "fails": [
+    "לא עומד במפרט - להריץ scripts/reels/finalize.py ולבדוק שוב: יש edit list בקובץ (מטא דורשת שלא יהיה)"
+   ],
+   "duration": 65.8,
+   "fps": 24.0,
+   "lead_in": 0.2,
+   "tail_quiet": true,
+   "freeze_runs": [],
+   "dup_per_sec": 0.0,
+   "jumps_per10s": 0.0,
+   "pop_in": [],
+   "still_open": 0.0,
+   "still_any": 0.29,
+   "graphic": true,
+   "spec_ok": false,
+   "spec_fails": [
+    "יש edit list בקובץ (מטא דורשת שלא יהיה)"
+   ]
+  },
+  "flags": [
+   "--graphic",
+   "--short"
+  ],
+  "before_still": 0.0,
+  "after_still": 0.0,
+  "pass": true,
+  "fails": [],
+  "finalize": {
+   "ok": true,
+   "url": "https://vpkujbccfqevylsdpbyh.supabase.co/storage/v1/object/public/marketing-media/reels/0bfa3833-6555-409e-970e-d2540b82dda6-m1797501240935.mp4"
+  }
+ },
+ {
+  "id": "eb4dcab4-4025-4182-b775-226b9232da8f",
+  "mode": "spec",
+  "probe_in": {
+   "stream": {
+    "codec_name": "h264",
+    "profile": "High",
+    "width": 1080,
+    "height": 1920,
+    "has_b_frames": 0,
+    "pix_fmt": "yuv420p",
+    "r_frame_rate": "24/1",
+    "avg_frame_rate": "24/1",
+    "nb_frames": "1321"
+   },
+   "format": {
+    "duration": "55.077000",
+    "bit_rate": "2993627"
+   },
+   "pkt_durations_first6s": [
+    0.0417
+   ],
+   "edit_list": true
+  },
+  "probe_out": {
+   "stream": {
+    "codec_name": "h264",
+    "profile": "High",
+    "width": 1080,
+    "height": 1920,
+    "has_b_frames": 0,
+    "pix_fmt": "yuv420p",
+    "r_frame_rate": "24/1",
+    "avg_frame_rate": "16232448/676615",
+    "nb_frames": "1321"
+   },
+   "format": {
+    "duration": "55.063070",
+    "bit_rate": "2757538"
+   },
+   "pkt_durations_first6s": [
+    0.0417,
+    0.0631
+   ],
+   "edit_list": false
+  },
+  "check_in": {
+   "file": "in.mp4",
+   "pass": false,
+   "fails": [
+    "לא עומד במפרט - להריץ scripts/reels/finalize.py ולבדוק שוב: יש edit list בקובץ (מטא דורשת שלא יהיה)"
+   ],
+   "duration": 55.1,
+   "fps": 24.0,
+   "lead_in": 0.15,
+   "tail_quiet": false,
+   "freeze_runs": [],
+   "dup_per_sec": 0.0,
+   "jumps_per10s": 0.0,
+   "pop_in": [],
+   "still_open": 0.0,
+   "still_any": 0.42,
+   "graphic": true,
+   "spec_ok": false,
+   "spec_fails": [
+    "יש edit list בקובץ (מטא דורשת שלא יהיה)"
+   ]
+  },
+  "flags": [
+   "--graphic",
+   "--short"
+  ],
+  "before_still": 0.0,
+  "after_still": 0.0,
+  "pass": true,
+  "fails": [],
+  "finalize": {
+   "ok": true,
+   "url": "https://vpkujbccfqevylsdpbyh.supabase.co/storage/v1/object/public/marketing-media/reels/eb4dcab4-4025-4182-b775-226b9232da8f-m1797501288141.mp4"
+  }
+ },
+ {
+  "id": "7acd0aa9-9803-4b7c-8d53-cb1d2659121f",
+  "error": "HTTP Error 404: Not Found"
+ },
+ {
+  "id": "a576c202-de66-467d-b330-ce586809dfd8",
+  "error": "HTTP Error 404: Not Found"
+ },
+ {
+  "id": "840c5789-4828-4a5f-9232-35669680da26",
+  "mode": "spec",
+  "probe_in": {
+   "stream": {
+    "codec_name": "h264",
+    "profile": "High",
+    "width": 1080,
+    "height": 1920,
+    "has_b_frames": 0,
+    "pix_fmt": "yuv420p",
+    "r_frame_rate": "24/1",
+    "avg_frame_rate": "24/1",
+    "nb_frames": "1599"
+   },
+   "format": {
+    "duration": "66.652000",
+    "bit_rate": "2009830"
+   },
+   "pkt_durations_first6s": [
+    0.0417
+   ],
+   "edit_list": true
+  },
+  "probe_out": {
+   "stream": {
+    "codec_name": "h264",
+    "profile": "High",
+    "width": 1080,
+    "height": 1920,
+    "has_b_frames": 0,
+    "pix_fmt": "yuv420p",
+    "r_frame_rate": "24/1",
+    "avg_frame_rate": "19648512/818951",
+    "nb_frames": "1599"
+   },
+   "format": {
+    "duration": "66.646403",
+    "bit_rate": "2360259"
+   },
+   "pkt_durations_first6s": [
+    0.0417,
+    0.0631
+   ],
+   "edit_list": false
+  },
+  "check_in": {
+   "file": "in.mp4",
+   "pass": false,
+   "fails": [
+    "לא עומד במפרט - להריץ scripts/reels/finalize.py ולבדוק שוב: יש edit list בקובץ (מטא דורשת שלא יהיה)"
+   ],
+   "duration": 66.7,
+   "fps": 24.0,
+   "lead_in": 0.0,
+   "tail_quiet": true,
+   "freeze_runs": [],
+   "dup_per_sec": 0.0,
+   "jumps_per10s": 0.0,
+   "pop_in": [],
+   "still_open": 0.0,
+   "still_any": 0.29,
+   "graphic": true,
+   "spec_ok": false,
+   "spec_fails": [
+    "יש edit list בקובץ (מטא דורשת שלא יהיה)"
+   ]
+  },
+  "flags": [
+   "--graphic",
+   "--short"
+  ],
+  "before_still": 0.0,
+  "after_still": 0.0,
+  "pass": true,
+  "fails": [],
+  "finalize": {
+   "ok": true,
+   "url": "https://vpkujbccfqevylsdpbyh.supabase.co/storage/v1/object/public/marketing-media/reels/840c5789-4828-4a5f-9232-35669680da26-m1797501330170.mp4"
+  }
+ },
+ {
+  "id": "88f78d36-93cb-4927-ab41-a4d77542969b",
+  "mode": "spec",
+  "probe_in": {
+   "stream": {
+    "codec_name": "h264",
+    "profile": "High",
+    "width": 1080,
+    "height": 1920,
+    "has_b_frames": 0,
+    "pix_fmt": "yuv420p",
+    "r_frame_rate": "24/1",
+    "avg_frame_rate": "24/1",
+    "nb_frames": "1578"
+   },
+   "format": {
+    "duration": "65.777000",
+    "bit_rate": "1997376"
+   },
+   "pkt_durations_first6s": [
+    0.0417
+   ],
+   "edit_list": true
+  },
+  "probe_out": {
+   "stream": {
+    "codec_name": "h264",
+    "profile": "High",
+    "width": 1080,
+    "height": 1920,
+    "has_b_frames": 0,
+    "pix_fmt": "yuv420p",
+    "r_frame_rate": "24/1",
+    "avg_frame_rate": "73728/3073",
+    "nb_frames": "1578"
+   },
+   "format": {
+    "duration": "65.771403",
+    "bit_rate": "2342701"
+   },
+   "pkt_durations_first6s": [
+    0.0417,
+    0.0631
+   ],
+   "edit_list": false
+  },
+  "check_in": {
+   "file": "in.mp4",
+   "pass": false,
+   "fails": [
+    "לא עומד במפרט - להריץ scripts/reels/finalize.py ולבדוק שוב: יש edit list בקובץ (מטא דורשת שלא יהיה)"
+   ],
+   "duration": 65.8,
+   "fps": 24.0,
+   "lead_in": 0.6,
+   "tail_quiet": false,
+   "freeze_runs": [],
+   "dup_per_sec": 0.0,
+   "jumps_per10s": 0.0,
+   "pop_in": [],
+   "still_open": 0.0,
+   "still_any": 0.46,
+   "graphic": true,
+   "spec_ok": false,
+   "spec_fails": [
+    "יש edit list בקובץ (מטא דורשת שלא יהיה)"
+   ]
+  },
+  "flags": [
+   "--graphic",
+   "--short"
+  ],
+  "before_still": 0.0,
+  "after_still": 0.0,
+  "pass": true,
+  "fails": [],
+  "finalize": {
+   "ok": true,
+   "url": "https://vpkujbccfqevylsdpbyh.supabase.co/storage/v1/object/public/marketing-media/reels/88f78d36-93cb-4927-ab41-a4d77542969b-m1797501375707.mp4"
+  }
+ },
+ {
+  "id": "46ce8bae-4ebc-4789-b8d8-4fca4d547710",
+  "mode": "spec",
+  "probe_in": {
+   "stream": {
+    "codec_name": "h264",
+    "profile": "High",
+    "width": 1080,
+    "height": 1920,
+    "has_b_frames": 0,
+    "pix_fmt": "yuv420p",
+    "r_frame_rate": "24/1",
+    "avg_frame_rate": "24/1",
+    "nb_frames": "1638"
+   },
+   "format": {
+    "duration": "68.275000",
+    "bit_rate": "1878323"
+   },
+   "pkt_durations_first6s": [
+    0.0417
+   ],
+   "edit_list": true
+  },
+  "probe_out": {
+   "stream": {
+    "codec_name": "h264",
+    "profile": "High",
+    "width": 1080,
+    "height": 1920,
+    "has_b_frames": 0,
+    "pix_fmt": "yuv420p",
+    "r_frame_rate": "24/1",
+    "avg_frame_rate": "20127744/838919",
+    "nb_frames": "1638"
+   },
+   "format": {
+    "duration": "68.271403",
+    "bit_rate": "2226435"
+   },
+   "pkt_durations_first6s": [
+    0.0417,
+    0.0631
+   ],
+   "edit_list": false
+  },
+  "check_in": {
+   "file": "in.mp4",
+   "pass": false,
+   "fails": [
+    "לא עומד במפרט - להריץ scripts/reels/finalize.py ולבדוק שוב: יש edit list בקובץ (מטא דורשת שלא יהיה)"
+   ],
+   "duration": 68.3,
+   "fps": 24.0,
+   "lead_in": 0.65,
+   "tail_quiet": true,
+   "freeze_runs": [],
+   "dup_per_sec": 0.0,
+   "jumps_per10s": 0.0,
+   "pop_in": [],
+   "still_open": 0.0,
+   "still_any": 0.5,
+   "graphic": true,
+   "spec_ok": false,
+   "spec_fails": [
+    "יש edit list בקובץ (מטא דורשת שלא יהיה)"
+   ]
+  },
+  "flags": [
+   "--graphic",
+   "--short"
+  ],
+  "before_still": 0.0,
+  "after_still": 0.0,
+  "pass": true,
+  "fails": [],
+  "finalize": {
+   "ok": true,
+   "url": "https://vpkujbccfqevylsdpbyh.supabase.co/storage/v1/object/public/marketing-media/reels/46ce8bae-4ebc-4789-b8d8-4fca4d547710-m1797501424623.mp4"
+  }
+ },
+ {
+  "id": "4ac3d558-8ab4-4a1b-b37d-6cac54ec2b97",
+  "mode": "spec",
+  "probe_in": {
+   "stream": {
+    "codec_name": "h264",
+    "profile": "High",
+    "width": 1080,
+    "height": 1920,
+    "has_b_frames": 0,
+    "pix_fmt": "yuv420p",
+    "r_frame_rate": "24/1",
+    "avg_frame_rate": "24/1",
+    "nb_frames": "1689"
+   },
+   "format": {
+    "duration": "70.416000",
+    "bit_rate": "1680603"
+   },
+   "pkt_durations_first6s": [
+    0.0417
+   ],
+   "edit_list": true
+  },
+  "probe_out": {
+   "stream": {
+    "codec_name": "h264",
+    "profile": "High",
+    "width": 1080,
+    "height": 1920,
+    "has_b_frames": 0,
+    "pix_fmt": "yuv420p",
+    "r_frame_rate": "24/1",
+    "avg_frame_rate": "20754432/865031",
+    "nb_frames": "1689"
+   },
+   "format": {
+    "duration": "70.396403",
+    "bit_rate": "1964223"
+   },
+   "pkt_durations_first6s": [
+    0.0417,
+    0.0631
+   ],
+   "edit_list": false
+  },
+  "check_in": {
+   "file": "in.mp4",
+   "pass": false,
+   "fails": [
+    "לא עומד במפרט - להריץ scripts/reels/finalize.py ולבדוק שוב: יש edit list בקובץ (מטא דורשת שלא יהיה)"
+   ],
+   "duration": 70.4,
+   "fps": 24.0,
+   "lead_in": 0.35,
+   "tail_quiet": true,
+   "freeze_runs": [],
+   "dup_per_sec": 0.0,
+   "jumps_per10s": 0.0,
+   "pop_in": [],
+   "still_open": 0.0,
+   "still_any": 0.33,
+   "graphic": true,
+   "spec_ok": false,
+   "spec_fails": [
+    "יש edit list בקובץ (מטא דורשת שלא יהיה)"
+   ]
+  },
+  "flags": [
+   "--graphic",
+   "--short"
+  ],
+  "before_still": 0.0,
+  "after_still": 0.0,
+  "pass": true,
+  "fails": [],
+  "finalize": {
+   "ok": true,
+   "url": "https://vpkujbccfqevylsdpbyh.supabase.co/storage/v1/object/public/marketing-media/reels/4ac3d558-8ab4-4a1b-b37d-6cac54ec2b97-m1797501467003.mp4"
+  }
+ },
+ {
+  "id": "2d94c7ef-c639-46dd-b4c5-e4dc9a241c38",
+  "error": "HTTP Error 401: Unauthorized"
+ },
+ {
+  "id": "53d01ddd-fcbf-4651-9ecd-2be74dc487f2",
+  "error": "HTTP Error 401: Unauthorized"
+ },
+ {
+  "id": "b6c21401-b2cf-4754-a48f-d13138bdc44e",
+  "error": "HTTP Error 401: Unauthorized"
+ },
+ {
+  "id": "0adb6fa7-b606-4ab2-b1dd-389c09989a90",
+  "error": "HTTP Error 401: Unauthorized"
+ },
+ {
+  "id": "92254547-7d9c-46df-b50c-28e219211393",
+  "error": "HTTP Error 401: Unauthorized"
+ },
+ {
+  "id": "f53bb369-f0fd-42c7-bfea-f43b913ecda2",
+  "error": "HTTP Error 401: Unauthorized"
+ },
+ {
+  "id": "9efd26ae-8d12-4e3e-b29f-a3384d3dc3a8",
+  "error": "HTTP Error 401: Unauthorized"
+ },
+ {
+  "id": "2e2c92de-7bda-4aa1-85ff-3c4c43a8220f",
+  "error": "HTTP Error 401: Unauthorized"
+ },
+ {
+  "id": "9bc58b4e-0329-4952-b9fc-3f7518b5f6d1",
+  "error": "HTTP Error 401: Unauthorized"
+ },
+ {
+  "id": "c5e7b452-811e-4866-8662-bdcf89bab446",
+  "error": "HTTP Error 401: Unauthorized"
+ },
+ {
+  "id": "b5e5da9b-b315-467e-8b8c-2ce005355b03",
+  "error": "HTTP Error 401: Unauthorized"
+ },
+ {
+  "id": "23a36963-438b-46e1-8deb-3715e02d8447",
+  "error": "HTTP Error 401: Unauthorized"
+ },
+ {
+  "id": "9e3b5db5-b41e-4b7e-85e7-b6954adeb91c",
+  "error": "HTTP Error 401: Unauthorized"
+ },
+ {
+  "id": "0fd9ee87-1e27-43b3-a759-fe90a7cb1951",
+  "error": "HTTP Error 401: Unauthorized"
+ },
+ {
+  "id": "7be4f5d7-b159-4835-bcfb-bb34e2787c86",
+  "error": "HTTP Error 401: Unauthorized"
+ },
+ {
+  "id": "a933abe6-4dc2-49bb-acf7-a8081e99db43",
+  "error": "HTTP Error 401: Unauthorized"
+ },
+ {
+  "id": "983c9eca-3736-49dd-88b8-73aa1cb7e408",
+  "error": "HTTP Error 401: Unauthorized"
+ },
+ {
+  "id": "4ae2da89-3342-4937-a4e0-b482ebf1566b",
+  "error": "HTTP Error 401: Unauthorized"
+ },
+ {
+  "id": "719ac63d-6ad6-4641-b22e-01fb2c0b50ea",
+  "error": "HTTP Error 401: Unauthorized"
+ },
+ {
+  "id": "a96ed1b9-cb81-4e5b-a065-1add152088be",
+  "error": "HTTP Error 401: Unauthorized"
+ },
+ {
+  "id": "2a5a9ac0-dde2-4a1f-aa69-1f3220374e30",
+  "error": "HTTP Error 401: Unauthorized"
+ },
+ {
+  "id": "0f953bee-24d8-4b4a-82bc-a4e085281bf6",
+  "error": "HTTP Error 401: Unauthorized"
+ },
+ {
+  "id": "4cec441a-562f-45d8-ad8e-5a42e15f1d8c",
+  "error": "HTTP Error 401: Unauthorized"
+ },
+ {
+  "id": "4f67effa-b4a2-4950-8ea2-0e39b1270c73",
+  "error": "HTTP Error 401: Unauthorized"
+ },
+ {
+  "id": "2297fd95-d766-4451-b524-2c2676ec7232",
+  "error": "HTTP Error 401: Unauthorized"
+ },
+ {
+  "id": "da2bc5a7-9d5c-4892-afbc-f8ff6e2aeb1f",
+  "error": "HTTP Error 401: Unauthorized"
+ },
+ {
+  "id": "0fd5c7d2-6838-4c4b-83d8-4d34ab4ea61c",
+  "error": "HTTP Error 401: Unauthorized"
+ }
+]
