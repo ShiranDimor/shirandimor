@@ -127,7 +127,7 @@ if _n2 > 6 and fps > 0:
         run = run + 1 if s else 0
         best = max(best, run)
     still_open = round((best + _k) / fps, 2) if best else 0.0
-    if still_open >= (1.2 if '--cuts' in sys.argv else 0.4):
+    if '--static' not in sys.argv and still_open >= (1.2 if '--cuts' in sys.argv else 0.4):
         fails.append(f'הפתיחה תקועה - {still_open} שנ\' בלי שום תנועה ב-2.5 השניות הראשונות (נראה כמו סרטון תקוע) - להריץ scripts/reels/motion_open.py ולבדוק שוב')
 
 # 3ה. תקוע באמצע (14.12): ברילסים מהקלטת OBS השקופית עמדה 3-7 שנ' בלי תנועה (רק הכתוביות התחלפו) - נראה תקוע לכל האורך.
@@ -145,7 +145,7 @@ if _n3 > 10 and fps > 0:
         else:
             run = 0
     still_any = round((best + _k3) / fps, 2) if best else 0.0
-    if still_any >= (3.0 if '--cuts' in sys.argv else 1.5):
+    if '--static' not in sys.argv and still_any >= (3.0 if '--cuts' in sys.argv else 1.5):
         fails.append(f'תמונה עומדת {still_any} שנ\' באמצע הרילס (נראה תקוע) - פורמט "chart" עם תנועה רציפה, או קטע אחר')
 
 # 0. מפרט מטא להעלאה דרך ה-API (16.12.2026, אחרי "כל הסרטונים עדיין מקוטעים"): בלי edit lists, moov בתחילת הקובץ,

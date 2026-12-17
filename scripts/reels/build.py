@@ -109,6 +109,9 @@ for r in job['reels']:
     subprocess.run(['ffmpeg', '-v', 'error', '-y', '-f', 'concat', '-safe', '0', '-i', lst, '-c', 'copy', pre], check=True)
     dur = sum(b - a for a, b in segs)
     spec = {k: r[k] for k in ('cam', 'chart_x', 'chart_w', 'chart_y', 'chart_h', 'fps', 'kicker', 'title', 'layout') if k in r}
+    if 'fps' not in spec:  # 17.12: תמיד בקצב של ההקלטה המקורית - המרת קצב יוצרת קפיצות
+        _r = subprocess.run(['ffprobe', '-v', 'error', '-select_streams', 'v:0', '-show_entries', 'stream=r_frame_rate', '-of', 'csv=p=0', SRC], capture_output=True, text=True).stdout.strip().split('/')
+        spec['fps'] = round(int(_r[0]) / int(_r[1] or 1))
     chunks = rel(segs, r['chunks'])
     # הכתובית הראשונה מופיעה כבר מהפריים הראשון (14.12) - אחרת היא "קופצת" לתוך הפריים בשנייה הראשונה (pop_in)
     if chunks:
@@ -120,9 +123,10 @@ for r in job['reels']:
     final = f'{OUT}/{name}.mp4'
     if r.get('layout') == 'chart':
         # בלי מצלמה אין מה ש-drop.py ינקה; התנועה הרציפה (zoom איטי על הגרף לכל האורך) מונעת "תקוע"
-        env = dict(os.environ, REEL_CUTS='1') if r.get('cuts') or job_cuts else None
+        # 17.12: ברירת מחדל - הקצב המקורי בלי zoom (ר' kenburns.py). cuts/motion רק אם ביקשו במפורש
+        env = dict(os.environ, REEL_CUTS='1') if r.get('cuts') or job_cuts else (dict(os.environ, REEL_MOTION='1') if r.get('motion') else None)
         subprocess.run([sys.executable, f'{here}/kenburns.py', f'{OUT}/raw_{name}.mp4', final, '480', '820'], check=True, env=env)
-        flags = ['--screen'] + (['--cuts'] if env else [])
+        flags = ['--screen'] + (['--cuts'] if r.get('cuts') or job_cuts else ([] if r.get('motion') else ['--static']))
     else:
         subprocess.run([sys.executable, f'{here}/drop.py', f'{OUT}/raw_{name}.mp4', f'{OUT}/dr_{name}.mp4'], check=True)
         flags = []

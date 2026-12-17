@@ -12,8 +12,11 @@ info = json.loads(subprocess.run(['ffprobe', '-v', 'error', '-select_streams', '
                                   '-of', 'json', src], capture_output=True, text=True).stdout)['streams'][0]
 W, H = int(info['width']), int(info['height'])
 n, d = info['r_frame_rate'].split('/'); fps = float(n) / float(d)
-OUT_FPS = 30
 CUTS = os.environ.get('REEL_CUTS') == '1'
+# 17.12 (הבדיקה עם שירן): קטע גולמי מהלייב ב-24fps המקוריים, בלי zoom - עלה חלק גם מהטלפון וגם בהעלאה האוטומטית.
+# הקפיצות נוצרו אצלנו: המרה 24→30 (כל פריים רביעי כפול) + zoom/חיתוכים. מעכשיו ברירת המחדל: הקצב המקורי, בלי תנועה.
+STATIC = os.environ.get('REEL_MOTION') != '1' and not CUTS
+OUT_FPS = round(fps) if STATIC else 30
 CUT_SEC = 2.4
 FRAMES = [(1.0, 0.5), (1.14, 0.38), (1.0, 0.5), (1.14, 0.62)]
 gop = OUT_FPS
@@ -37,6 +40,10 @@ while True:
         cur, src_i = buf, src_i + 1
     if ended or cur is None:
         break
+    if STATIC:
+        enc.stdin.write(cur)
+        i += 1
+        continue
     if CUTS:
         # 17.12 (שירן: "עדיין מקוטע"): בלי תנועה רציפה - מסגור קבוע שמתחלף בחיתוך חד כל CUT_SEC שניות.
         # תנועה איטית רציפה על גרף מלא פרטים נהרסת בכיווץ של אינסטגרם/פייסבוק; פריימים זהים בין חיתוכים - לא
