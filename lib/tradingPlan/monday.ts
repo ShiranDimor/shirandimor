@@ -2,6 +2,7 @@ import { classifyProfile } from './profile';
 import { getProfileContent } from './profileContent';
 import { findOptions } from './questions';
 import { hasFullAccessContact } from '@/lib/subscriberStatus';
+import { getMondayContacts, findCachedContact } from '@/lib/mondayContactCache';
 
 const LEAD_GROUP_NAME = 'לידים חדשים';
 const SUBSCRIBER_GROUP_NAME = 'קבוצת סוחרים';
@@ -179,76 +180,31 @@ export async function classifyContactMonday(
   // שגרם ליצירת ליד כפול בטעות למישהי שכבר מנויה בפועל ולא "שלחה פרטים" בשום מקום
   if (await hasFullAccessContact(phone, email).catch(() => false)) return 'member_active';
 
-  const token = process.env.MONDAY_API_TOKEN;
-  const boardId = process.env.MONDAY_BOARD_ID;
-  if (!token || !boardId) return 'unknown';
-
+  // 16.12: מתמונת אנשי הקשר השמורה (מתרעננת פעם בשעה, lib/mondayContactCache.ts) - לא סריקה של כל
+  // הלוח בכל בדיקה. זה מה ששרף את מכסת הקריאות היומית של מאנדיי
   try {
-    const { subscriberGroupId, updatesGroupId, trialGroupId, phoneColumnId, emailColumnId, pushActivatedColumnId } = await getBoardSchema(token, boardId);
-    if ((!subscriberGroupId && !updatesGroupId && !trialGroupId) || (!phoneColumnId && !emailColumnId)) return 'unknown';
-
-    const targetPhone = phone && phoneColumnId ? normalizePhone(phone) : null;
-    const targetEmail = email && emailColumnId ? email.trim().toLowerCase() : null;
-    if (!targetPhone && !targetEmail) return 'unknown';
-
-    const columnIds = [phoneColumnId, emailColumnId].filter(Boolean) as string[];
-    const groupIds = [subscriberGroupId, trialGroupId, updatesGroupId].filter(Boolean) as string[];
-
-    const matchesContact = (item: { column_values: { id: string; text: string | null }[] }) => {
-      if (targetPhone && phoneColumnId) {
-        const text = item.column_values?.find((cv) => cv.id === phoneColumnId)?.text;
-        if (text && normalizePhone(text) === targetPhone) return true;
-      }
-      if (targetEmail && emailColumnId) {
-        const text = item.column_values?.find((cv) => cv.id === emailColumnId)?.text;
-        if (text && text.trim().toLowerCase() === targetEmail) return true;
-      }
-      return false;
-    };
-
-    for (const groupId of groupIds) {
-      let cursor: string | null = null;
-      do {
-        const itemsData: any = await mondayRequest(
-          token,
-          `query ($boardId: ID!, $groupId: [String!], $cursor: String, $columnIds: [String!]) {
-            boards (ids: [$boardId]) {
-              groups (ids: $groupId) {
-                items_page (limit: 500, cursor: $cursor) {
-                  cursor
-                  items { column_values (ids: $columnIds) { id text } }
-                }
-              }
-            }
-          }`,
-          { boardId, groupId: [groupId], cursor, columnIds }
-        );
-
-        const page = itemsData?.data?.boards?.[0]?.groups?.[0]?.items_page;
-        const items: { column_values: { id: string; text: string | null }[] }[] = page?.items || [];
-
-        if (items.some(matchesContact)) {
-          return groupId === subscriberGroupId || groupId === trialGroupId ? 'member_active' : 'updates_group';
-        }
-
-        cursor = page?.cursor || null;
-      } while (cursor);
-    }
-
-    // מי שהפעיל/ה התראות פוש בעבר (בכל קבוצה שהוא/היא נמצא/ת בה עכשיו - לא קבוצה ייעודית
-    // יותר, ר' עמודת pushActivatedColumnId) - בלי הבדיקה הזו מישהו כזה נראה/ית "ליד חדש"
-    // לגמרי כשהוא/היא ממלא/ת טופס אחר, וזה פתח כרטיס "לידים חדשים" כפול במקום להכיר בקיים -
-    // בדיוק המקרה שקרה בפועל עם ראובן בכר
-    if (pushActivatedColumnId) {
-      const match = await findItemByContactAnywhere(token, boardId, phoneColumnId, emailColumnId, targetPhone, targetEmail, [pushActivatedColumnId]);
-      if (match && match.columnValues[pushActivatedColumnId] === APP_DOWNLOAD_SOURCE_VALUE) return 'updates_group';
-    }
-
+    const snap = await getMondayContacts();
+    if (!snap) return 'unknown';
+    const { subscriber, trial, updates } = snap.groups;
+    if (findCachedContact(snap, phone, email, [subscriber, trial])) return 'member_active';
+    if (findCachedContact(snap, phone, email, [updates])) return 'updates_group';
+    // מי שהפעיל/ה התראות פוש בעבר (בכל קבוצה) - לא ליד חדש (המקרה של ראובן בכר)
+    const any = findCachedContact(snap, phone, email);
+    if (any && any[5] === APP_DOWNLOAD_SOURCE_VALUE) return 'updates_group';
     return 'lead_new';
   } catch (e) {
     console.error('שגיאה בסיווג איש קשר מול מאנדיי', e);
     return 'unknown';
   }
+}
+
+// 16.12: גרסה מהירה (מתמונת אנשי הקשר השמורה) של isContactInSubscribersGroupMonday - לבדיקות תכופות
+// שלא קובעות גישה (למשל ספירת אירועים במשפך). בדיקות שפותחות גישה ממשיכות לבדוק ישירות מול מאנדיי
+export async function isContactInSubscribersGroupCached(phone: string | null | undefined, email: string | null | undefined): Promise<boolean> {
+  if (!phone && !email) return false;
+  const snap = await getMondayContacts().catch(() => null);
+  if (!snap) return false;
+  return !!findCachedContact(snap, phone, email, [snap.groups.subscriber, snap.groups.trial]);
 }
 
 // תאימות לאחור
