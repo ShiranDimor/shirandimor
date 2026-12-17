@@ -10,6 +10,15 @@ import { ceo } from '@/lib/ceoTheme';
 
 type Row = { batch: number; pos: number; name: string; phone: string; monday_group: string | null; sent_at: string | null };
 
+// שירן 17.12: כפתור SMS רגיל / ווטסאפ ליד כל שם - פותח את ההודעה בטלפון עם נוסח קבוע, והיא שולחת בעצמה.
+const TEXT_KEY = 'channel_invite_text';
+const DEFAULT_TEXT = 'היי {שם}, מה שלומך? 😊\nפתחתי ערוץ ווטסאפ - שם אני משתפת עדכונים קצרים מהשוק, עסקאות ולייבים.\nמוזמנים להצטרף:\nhttps://whatsapp.com/channel/0029Vb9nCc7FSAt9uD2RZN21\nובערוץ לוחצים על הפעמון 🔔 כדי לקבל התראות';
+const firstName = (n: string) => (n || '').trim().split(/\s+/)[0] || '';
+const fill = (t: string, r: Row) => t.replace(/\{שם\}/g, firstName(r.name)).replace(/ ,/g, ',');
+const intl = (p: string) => { const d = (p || '').replace(/\D/g, ''); return d.startsWith('972') ? d : d.startsWith('0') ? `972${d.slice(1)}` : d; };
+const smsHref = (r: Row, t: string) => `sms:+${intl(r.phone)}?&body=${encodeURIComponent(fill(t, r))}`;
+const waHref = (r: Row, t: string) => `https://wa.me/${intl(r.phone)}?text=${encodeURIComponent(fill(t, r))}`;
+
 async function auth() { const { data: { session } } = await supabase.auth.getSession(); return { Authorization: `Bearer ${session?.access_token}`, 'Content-Type': 'application/json' }; }
 
 export default function ChannelInvitesPage() {
@@ -46,7 +55,20 @@ export default function ChannelInvitesPage() {
     setRows((cur) => (cur || []).map((x) => (x.pos === r.pos ? { ...x, sent_at: undo ? null : new Date().toISOString() } : x)));
     await fetch('/api/admin/channel-invites', { method: 'POST', headers: await auth(), body: JSON.stringify({ action: 'one', pos: r.pos, undo }) }).catch(() => null);
   }
-  useEffect(() => { load(); }, []);
+  const [text, setText] = useState(DEFAULT_TEXT);
+  const [editText, setEditText] = useState(false);
+  const [textMsg, setTextMsg] = useState('');
+  async function saveText() {
+    const { error } = await supabase.from('admin_kv').upsert({ key: TEXT_KEY, value: text, updated_at: new Date().toISOString() });
+    setTextMsg(error ? `לא נשמר: ${error.message}` : '✓ הנוסח נשמר');
+    if (!error) setEditText(false);
+  }
+  // לחיצה על SMS / ווטסאפ = נפתחת הודעה מוכנה, והשורה מסומנת כנשלחה (טעות? "ביטול")
+  function openMsg(e: React.MouseEvent, r: Row) { e.stopPropagation(); if (!r.sent_at) toggleOne(r); }
+  useEffect(() => {
+    load();
+    supabase.from('admin_kv').select('value').eq('key', TEXT_KEY).maybeSingle().then(({ data }) => { if (data?.value) setText(data.value); });
+  }, []);
 
   const batches = useMemo(() => {
     const m = new Map<number, Row[]>();
@@ -81,7 +103,11 @@ export default function ChannelInvitesPage() {
       {rs.map((r) => (
         <div key={r.pos} onClick={() => toggleOne(r)} title="לחיצה - שלחתי לו / ביטול" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10, fontSize: 14, padding: '7px 10px', borderRadius: 10, cursor: 'pointer', background: r.sent_at ? ceo.successBg : ceo.surfaceRaised, color: r.sent_at ? ceo.textTertiary : 'inherit' }}>
           <span style={{ display: 'flex', alignItems: 'center', gap: 8 }}><span style={{ width: 20, height: 20, borderRadius: 6, border: `1.5px solid ${r.sent_at ? ceo.success : ceo.borderStrong}`, background: r.sent_at ? ceo.success : 'transparent', color: '#fff', fontSize: 13, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', flex: 'none' }}>{r.sent_at ? '✓' : ''}</span><span><b>{r.name}</b> <span style={{ color: ceo.textTertiary }}>(מאנדיי)</span></span></span>
-          <span style={{ color: ceo.textTertiary, fontSize: 12.5 }}>{r.monday_group} · <span dir="ltr">{r.phone}</span></span>
+          <span style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', justifyContent: 'flex-end' }}>
+            <span style={{ color: ceo.textTertiary, fontSize: 12.5 }}>{r.monday_group} · <span dir="ltr">{r.phone}</span></span>
+            <a href={smsHref(r, text)} onClick={(e) => openMsg(e, r)} style={{ background: ceo.accent, color: '#fff', borderRadius: 999, padding: '5px 12px', fontSize: 12.5, fontWeight: 700, textDecoration: 'none' }}>💬 SMS</a>
+            <a href={waHref(r, text)} target="_blank" rel="noreferrer" onClick={(e) => openMsg(e, r)} style={{ background: '#25D366', color: '#fff', borderRadius: 999, padding: '5px 12px', fontSize: 12.5, fontWeight: 700, textDecoration: 'none' }}>ווטסאפ</a>
+          </span>
         </div>
       ))}
     </div>
@@ -92,6 +118,27 @@ export default function ChannelInvitesPage() {
       <div style={{ maxWidth: 820 }}>
         <div style={{ ...card, background: ceo.accentSoft, lineHeight: 1.8, fontSize: 14.5 }}>
           <b>אפשר לסמן כל אחד בנפרד:</b> לוחצים על שם = שלחתי לו, והוא יורד מהרשימה (טעות? &quot;ביטול&quot; למעלה). או בסוף המנה - &quot;✓ שלחתי את המנה&quot; מסמן את כולם.<br /><b>איך שולחים מנה:</b> בווטסאפ ← הערוץ ← שלוש הנקודות ← <b>הזמנה לערוץ</b> ← מסמנים את 30 השמות של המנה (כולם מסתיימים ב&quot;(מאנדיי)&quot;) ← שליחה. אחר כך לוחצים כאן <b>&quot;✓ שלחתי את המנה&quot;</b> - וזה מסומן גם במאנדיי (עמודה &quot;הוזמן לערוץ&quot;).
+        </div>
+
+        <div style={card}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
+            <div style={{ fontSize: 15, fontWeight: 800 }}>💬 הנוסח שנפתח בכפתורי SMS / ווטסאפ</div>
+            {!editText && <button onClick={() => { setEditText(true); setTextMsg(''); }} style={{ ...btn(false), padding: '6px 14px', fontSize: 13 }}>עריכה</button>}
+          </div>
+          {editText ? (
+            <>
+              <textarea value={text} onChange={(e) => setText(e.target.value)} rows={6} style={{ width: '100%', marginTop: 10, padding: '10px 14px', borderRadius: 12, border: `1px solid ${ceo.border}`, fontFamily: 'inherit', fontSize: 14, lineHeight: 1.6, boxSizing: 'border-box' }} />
+              <div style={{ fontSize: 12.5, color: ceo.textTertiary, marginTop: 4 }}>{'{שם}'} מתחלף בשם הפרטי של כל אחד</div>
+              <div style={{ display: 'flex', gap: 8, marginTop: 8 }}>
+                <button onClick={saveText} style={btn(true)}>שמירה</button>
+                <button onClick={() => setText(DEFAULT_TEXT)} style={btn(false)}>לנוסח המקורי</button>
+              </div>
+            </>
+          ) : (
+            <div style={{ whiteSpace: 'pre-wrap', fontSize: 14, lineHeight: 1.7, marginTop: 8, color: ceo.textSecondary }}>{text}</div>
+          )}
+          {textMsg && <div style={{ fontSize: 13.5, color: ceo.success, marginTop: 8 }}>{textMsg}</div>}
+          <div style={{ fontSize: 12.5, color: ceo.textTertiary, marginTop: 8 }}>לחיצה על הכפתור ליד שם פותחת הודעה מוכנה בטלפון - שולחים בעצמך, והשם מסומן כנשלח. הכי טוב מהנייד.</div>
         </div>
 
         {!rows ? <div style={card}>{msg || 'טוענים…'}</div> : (
