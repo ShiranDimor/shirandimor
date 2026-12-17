@@ -4,9 +4,9 @@ import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { supabase } from '@/lib/supabase';
 import DailyChecklist from '@/components/admin/DailyChecklist';
+import TrialsMini from '@/components/admin/ceo/TrialsMini';
 import BusinessPulse from '@/components/admin/ceo/BusinessPulse';
 import MeetingCard from '@/components/admin/ceo/MeetingCard';
-import TrialWatch from '@/components/admin/TrialWatch';
 import DorFollowups from '@/components/admin/DorFollowups';
 import CeoShell from '@/components/admin/ceo/CeoShell';
 import GlobalSearch from '@/components/admin/ceo/GlobalSearch';
@@ -366,7 +366,7 @@ export default function AdminDashboard() {
 
 
       {/* החודש הראשון ב-₪1 (שירן 8.12): כל מנוי ₪1 עד החיוב הראשון - מי צריך אותה, מה כבר נשלח, ווטסאפ מוכן */}
-      <div id="trial-watch" style={{ scrollMarginTop: 80 }}><TrialWatch /></div>
+      <div id="trial-watch" style={{ scrollMarginTop: 80 }}><TrialsMini /></div>
       <div id="dor-followups" style={{ scrollMarginTop: 80 }}><DorFollowups /></div>
       {/* הפס הירוק של הלידים והכפתור של משימת העל - נכנסו לצ'קליסט למעלה (שירן 8.12) */}
 
