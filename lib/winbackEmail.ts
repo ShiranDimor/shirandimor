@@ -116,7 +116,7 @@ export async function winbackRecipients(opts: { ignoreWinbackSent?: boolean } = 
 const WA_GROUP_URL = 'https://whatsapp.com/channel/0029Vb9nCc7FSAt9uD2RZN21';
 let waOverride = '';
 function waLink() {
-  return process.env.WHATSAPP_GROUP_INVITE_URL || WA_GROUP_URL || waOverride;
+  return WA_GROUP_URL || process.env.WHATSAPP_GROUP_INVITE_URL || waOverride; // 18.12: הקבוצה נסגרה - תמיד הערוץ, גם אם נשאר משתנה סביבה ישן
 }
 
 export function winbackHtml(email: string, first: string) {

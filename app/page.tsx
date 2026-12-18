@@ -161,7 +161,7 @@ export default function HomePage() {
           <ol className="h26-steps">
             <li className="h26-step">
               <span className="h26-step-num">1</span>
-              <span className="h26-step-body"><b>נרשמים בחינם</b><span>שם ומייל - ומסלול הסוחר שלי מגיע אליכם, עם עדכון בכל עסקה שאני פותחת</span></span>
+              <span className="h26-step-body"><b>נרשמים בחינם</b><span>שם, מייל ונייד - ומסלול הסוחר שלי מגיע אליכם, עם עדכון בכל עסקה שאני פותחת</span></span>
             </li>
             <li className="h26-step">
               <span className="h26-step-num">2</span>

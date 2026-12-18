@@ -56,7 +56,7 @@ export default function GlossaryPage() {
                     background: `linear-gradient(135deg, ${c.color}1f, var(--bg-surface) 70%)`, border: `1px solid ${isOpen ? c.color : `${c.color}40`}`,
                     gridColumn: isOpen ? '1 / -1' : undefined }}>
                   <div style={{ fontWeight: 700, fontSize: 15, color: c.color }}>{t.term}{t.aka?.length ? <span style={{ color: 'var(--text-tertiary)', fontWeight: 400, fontSize: 12 }}> · {t.aka.join(', ')}</span> : null}</div>
-                  <div style={{ fontSize: 13, color: 'var(--text-secondary)', lineHeight: 1.55, marginTop: 3 }}>{locked ? '🔒 נפתח בחינם - שם ומייל למעלה' : isOpen ? t.def : firstSentence(t.def)}</div>
+                  <div style={{ fontSize: 13, color: 'var(--text-secondary)', lineHeight: 1.55, marginTop: 3 }}>{locked ? '🔒 נפתח בחינם - שם, מייל ונייד למעלה' : isOpen ? t.def : firstSentence(t.def)}</div>
                 </button>
               );
             })}

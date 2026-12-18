@@ -378,7 +378,7 @@ export default function SubscribePage() {
           onClick={() => trackFunnelEvent('subscribe_alerts_click')}
           style={{ display: 'block', textAlign: 'center', fontSize: '13px', color: 'var(--text-secondary)', textDecoration: 'none', margin: '4px 0 16px' }}
         >
-          לא עכשיו? <strong style={{ color: 'var(--lavender)' }}>מסלול הסוחר + עדכונים, בחינם</strong> - שם ומייל, והמסלול נשלח אליך למייל ←
+          לא עכשיו? <strong style={{ color: 'var(--lavender)' }}>מסלול הסוחר + עדכונים, בחינם</strong> - שם, מייל ונייד, והמסלול נשלח אליך למייל ←
         </Link>
       )}
 
