@@ -1,5 +1,5 @@
 import webpush from 'web-push';
-import { isQuietNow } from '@/lib/quietHours';
+import { isQuietNow, isShabbatNow } from '@/lib/quietHours';
 import { supabaseAdmin } from '@/lib/instantLogin';
 import { entitlementOrFilter } from '@/lib/entitlement';
 
@@ -187,6 +187,8 @@ export async function flushPendingPushes(): Promise<number> {
 // עבור ליד שאינו מחובר. attempted=0 בתוצאה שמתקבלת היא בדיוק הדרך לדעת שאין יותר שום מכשיר
 // תקף לאיש הקשר הזה (לא אישר/ה, או שההרשאה נשברה) - בלי query נפרד לבדיקת תוקף
 export async function sendPushToContact(contact: { userId?: string | null; phone?: string | null; email?: string | null }, payload: PushPayload): Promise<SendResult> {
+  // 18.12 (שירן): ללידים/לקוחות לא שולחים בשעות השקטות (לילה, שישי מ-15:00, שבת). רצפים ממשיכים כשהחלון נפתח
+  if (isQuietNow()) return { configured: true, attempted: 0, sent: 0, failed: 0, removedStale: 0 };
   if (contact.userId) return sendPushToUser(contact.userId, payload);
 
   const targetPhone = normalizePhone(contact.phone);
@@ -213,6 +215,7 @@ async function getActiveSubscriberUserIds(): Promise<string[]> {
 
 // שולח התראת פוש לכל המנויים הפעילים (ולשירן עצמה) - לכל מי שה-user_id שלו שייך למנוי פעיל/אדמין
 export async function sendPushToActiveSubscribers(payload: PushPayload, kind: NotificationKind, sourceId?: string): Promise<SendResult> {
+  if (kind !== 'trade' && isShabbatNow()) return { configured: true, attempted: 0, sent: 0, failed: 0, removedStale: 0 }; // 18.12 (שירן): לא בשישי מ-15:00 ובשבת, חוץ מהתראות עסקה בזמן אמת
   const logId = await logNotification(kind, 'subscribers', payload, sourceId);
   const ids = await getActiveSubscriberUserIds();
   if (ids.length === 0) {
@@ -245,6 +248,7 @@ export async function sendPushToNonSubscribers(
   // החרגה נוספת (למשל אנשי קשר חסומים, או מי שכבר מימש את ההטבה) - ר' lib/deadlineCampaign.ts
   exclude?: (row: { user_id: string | null; phone: string | null; email: string | null }) => boolean
 ): Promise<SendResult> {
+  if (kind !== 'trade' && isShabbatNow()) return { configured: true, attempted: 0, sent: 0, failed: 0, removedStale: 0 }; // 18.12 (שירן): לא בשישי מ-15:00 ובשבת, חוץ מהתראות עסקה בזמן אמת
   const logId = await logNotification(kind, 'non_subscribers', payload, sourceId);
   const subscriberIds = await getActiveSubscriberUserIds();
   const query = supabaseAdmin.from('push_subscriptions').select('id, endpoint, p256dh, auth, user_id, phone, email').is('invalid_at', null);
@@ -258,6 +262,7 @@ export async function sendPushToNonSubscribers(
 // שולח ללא יוצא מן הכלל - גם מנויים וגם לא-מנויים (לשימוש בהתראות שרוצים שכולם יראו, כמו
 // עסקה שנסגרה)
 export async function sendPushToEveryone(payload: PushPayload, kind: NotificationKind, sourceId?: string): Promise<SendResult> {
+  if (kind !== 'trade' && isShabbatNow()) return { configured: true, attempted: 0, sent: 0, failed: 0, removedStale: 0 }; // 18.12 (שירן): לא בשישי מ-15:00 ובשבת, חוץ מהתראות עסקה בזמן אמת
   const logId = await logNotification(kind, 'everyone', payload, sourceId);
   const { data: rows } = await supabaseAdmin.from('push_subscriptions').select('id, endpoint, p256dh, auth, user_id, phone, email').is('invalid_at', null);
   const result = await sendToRows(rows || [], { ...payload, kind, logId: logId || undefined });
@@ -272,6 +277,7 @@ export async function sendPushToEveryone(payload: PushPayload, kind: Notificatio
 // ההתראות (audience='user' + target_user_id) כדי שתופיע גם בפעמון שבאתר אצל אותו/ה משתמש/ת
 // בלבד (ר' /api/notifications/feed), ונשלחת כפוש עם kind+logId כמו broadcast רגיל
 export async function sendPersonalPush(userId: string, payload: PushPayload, kind: NotificationKind, sourceId?: string): Promise<SendResult> {
+  if (kind !== 'trade' && isShabbatNow()) return { configured: true, attempted: 0, sent: 0, failed: 0, removedStale: 0 }; // 18.12 (שירן): לא בשישי מ-15:00 ובשבת, חוץ מהתראות עסקה בזמן אמת
   const logId = await logNotification(kind, 'user', payload, sourceId, userId);
   const { data: rows } = await supabaseAdmin.from('push_subscriptions').select('id, endpoint, p256dh, auth, user_id').eq('user_id', userId).is('invalid_at', null);
   const result = await sendToRows(rows || [], { ...payload, kind, logId: logId || undefined });

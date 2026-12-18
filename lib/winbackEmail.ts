@@ -1,3 +1,4 @@
+import { isQuietNow } from '@/lib/quietHours';
 import { supabaseAdmin } from '@/lib/instantLogin';
 import { entitlementOrFilter } from '@/lib/entitlement';
 import { normalizePhone, normalizeEmail } from '@/lib/webPush';
@@ -174,6 +175,7 @@ function winbackText(email: string, first: string) {
 export async function runWinbackEmail(opts: { dryRun: boolean; limit?: number; onlyEmail?: string; list?: boolean; approvedOnly?: boolean }) {
   const { totalInGroups, recipients, perGroup, skipped, removedList } = await winbackRecipients();
   if (opts.list) return { dryRun: true, toSend: recipients.length, perGroup, removedList, fixed: recipients.filter((r) => r.fixedFrom).map((r) => `${r.fixedFrom} → ${r.email}`), recipients: recipients.map((r) => ({ email: r.email, first: r.first, group: r.group })) };
+  if (!opts.dryRun && isQuietNow()) return { dryRun: false, sent: 0, failed: 0, lastError: 'שעות שקטות', perGroup, skipped };
   if (opts.dryRun) return { dryRun: true, totalInGroups, toSend: recipients.length, perGroup, skipped, waLinkSet: !!waLink(), sample: recipients.slice(0, 5).map((r) => `${r.first || '-'} · ${r.group}`) };
   // מייל בדיקה לשירן בלבד: אם עוד אין לינק אמיתי לקבוצה - כפתור עם לינק זמני, כדי שתראה איך זה נראה
   if (opts.onlyEmail && !waLink()) waOverride = 'https://chat.whatsapp.com/';

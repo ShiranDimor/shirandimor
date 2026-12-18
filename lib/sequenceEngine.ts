@@ -1,3 +1,4 @@
+import { isQuietNow } from '@/lib/quietHours';
 import { supabaseAdmin } from '@/lib/instantLogin';
 import { getEffectiveTemplate } from '@/lib/automations';
 import { SEQUENCES, SequenceKey, StepSkip } from '@/lib/sequences';
@@ -386,6 +387,7 @@ async function resumeRecoveredPushInvalid(): Promise<{ resumed: number }> {
 // נקרא כל 15 דקות (cron) - קודם מחדש מי שהתאוששו מ-push_invalid (ר' resumeRecoveredPushInvalid),
 // ואז עובר על כל איש קשר בכל רצף שעוד לא הסתיים/נעצר, ובודק אם הגיע הזמן לצעד הבא שלו/ה
 export async function runSequenceStepsForToday(): Promise<{ processed: number; resumed: number }> {
+  if (isQuietNow()) return { processed: 0, resumed: 0 }; // 18.12: שעות שקטות
   const { resumed } = await resumeRecoveredPushInvalid();
 
   let processed = 0;

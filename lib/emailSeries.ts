@@ -1,3 +1,4 @@
+import { isQuietNow } from '@/lib/quietHours';
 import { supabaseAdmin } from '@/lib/instantLogin';
 import { sendPushToAdmins, normalizeEmail } from '@/lib/webPush';
 import { optoutToken } from '@/lib/deadlineCampaign';
@@ -231,6 +232,7 @@ export async function seriesStatus() {
 // הריצה היומית של הסוכן
 export async function runEmailCampaignsDaily() {
   const today = ilDate();
+  if (isQuietNow()) return { today, log: ['שעות שקטות - לא שולחים בשבת'], budgetLeft: 0 };
   // שירן 8.12: הקמפיין לא הביא תוצאות (330 מיילים, 0 לחיצות על ההרשמה, 10 הסרות) ושרף את מכסת המיילים
   // היומית - כך שמיילי הכניסה לאתר נחסמו. מושהה עד שהיא תחליט אחרת (admin_kv email_campaigns_paused).
   const { data: paused } = await supabaseAdmin.from('admin_kv').select('value').eq('key', 'email_campaigns_paused').maybeSingle();

@@ -1,3 +1,4 @@
+import { isQuietNow } from '@/lib/quietHours';
 import { supabaseAdmin } from '@/lib/instantLogin';
 import { freeAlertHtml } from '@/lib/freeAlerts';
 
@@ -81,6 +82,7 @@ async function forbiddenEmails(): Promise<Set<string>> {
 }
 
 export async function runFreeEmailNurture() {
+  if (isQuietNow()) return { sent: 0 }; // 18.12: שעות שקטות - ממשיך בחלון הבא
   const { data: list } = await supabaseAdmin.from('free_alert_emails').select('email, token, name, created_at').is('unsubscribed_at', null).limit(2000);
   const { data: members } = await supabaseAdmin.from('profiles').select('email').eq('subscription_status', 'active');
   const memberSet = new Set((members || []).map((m: { email: string | null }) => (m.email || '').toLowerCase()).filter(Boolean));

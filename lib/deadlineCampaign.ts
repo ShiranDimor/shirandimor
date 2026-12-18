@@ -1,3 +1,4 @@
+import { isQuietNow } from '@/lib/quietHours';
 import crypto from 'crypto';
 import { supabaseAdmin } from '@/lib/instantLogin';
 import { entitlementOrFilter } from '@/lib/entitlement';
@@ -131,6 +132,7 @@ async function recipientsForEmail(ex: Awaited<ReturnType<typeof exclusions>>) {
 }
 
 export async function runDeadlineCampaign(opts: { now?: Date; dryRun?: boolean } = {}) {
+  if (!opts.dryRun && isQuietNow()) return { due: 0, results: [] };
   const now = opts.now || new Date();
   const due = DEADLINE_STEPS.filter((s) => {
     const t = new Date(s.at).getTime();

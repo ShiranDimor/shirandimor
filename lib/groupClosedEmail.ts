@@ -1,4 +1,5 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
+import { isQuietNow } from '@/lib/quietHours';
 import { supabaseAdmin } from '@/lib/instantLogin';
 import { entitlementOrFilter } from '@/lib/entitlement';
 import { normalizePhone, normalizeEmail } from '@/lib/webPush';
@@ -159,6 +160,7 @@ async function sendBatch(apiKey: string, list: Recipient[], subjectPrefix = '') 
 
 export async function runGroupClosedEmail(opts: { dryRun?: boolean } = {}) {
   const { total, perGroup, sentBefore, pending } = await groupClosedRecipients();
+  if (!opts.dryRun && isQuietNow()) return { dryRun: false, total, perGroup, sentBefore, pending: pending.length, sent: 0 };
   if (opts.dryRun || pending.length === 0) return { dryRun: !!opts.dryRun, total, perGroup, sentBefore, pending: pending.length, sent: 0 };
   const apiKey = process.env.RESEND_API_KEY;
   if (!apiKey) throw new Error('RESEND_API_KEY חסר');
