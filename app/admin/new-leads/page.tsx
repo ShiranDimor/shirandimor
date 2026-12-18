@@ -401,8 +401,24 @@ export default function NewLeadsPage() {
         <div style={{ color: ceo.textTertiary, fontSize: 14 }}>טוען את הלידים ממאנדיי…</div>
       ) : groupOnly ? (
         <>
-          <h2 style={{ fontSize: 16, margin: '14px 2px 10px' }}>לידים פתוחים ({leads.length})</h2>
-          {leads.length === 0 && !err ? <div style={{ color: ceo.textSecondary, fontSize: 14 }}>אין כרגע לידים פתוחים</div> : leads.map(groupCard)}
+          {/* 18.12 (שירן: "הודעה שכבר שלחת - שלא תהייה למעלה כי זה מבלבל"): למעלה רק מי שמחכה להודעה הראשונה.
+              מי שכבר קיבל אותה - אין מה לעשות איתו כאן (בלי הודעות המשך), אז הוא מקופל למטה */}
+          {(() => {
+            const todo = leads.filter((l) => !(l.touches > 0));
+            const done = leads.filter((l) => l.touches > 0);
+            return (
+              <>
+                <h2 style={{ fontSize: 16, margin: '14px 2px 10px' }}>לשלוח הודעה ראשונה ({todo.length})</h2>
+                {todo.length === 0 && !err ? <div style={{ background: ceo.surface, border: `1px solid ${ceo.border}`, borderRadius: 14, padding: '18px', textAlign: 'center', color: ceo.textSecondary, fontSize: 14 }}>אין כרגע למי לשלוח 🎉</div> : todo.map(groupCard)}
+                {done.length > 0 && (
+                  <details style={{ marginTop: 18, background: ceo.surface, border: `1px solid ${ceo.border}`, borderRadius: 14, padding: '12px 18px' }}>
+                    <summary style={{ cursor: 'pointer', fontSize: 14, fontWeight: 700 }}>כבר קיבלו הודעה ראשונה ({done.length}) - ממשיכים לבד באתר ובמייל</summary>
+                    <div style={{ marginTop: 10 }}>{done.map(groupCard)}</div>
+                  </details>
+                )}
+              </>
+            );
+          })()}
           {removed.length > 0 && (
             <details style={{ marginTop: 18, background: ceo.surface, border: `1px solid ${ceo.border}`, borderRadius: 14, padding: '12px 18px' }}>
               <summary style={{ cursor: 'pointer', fontSize: 14, fontWeight: 700 }}>הוצאו כ&quot;לא רלוונטי&quot; בשבוע האחרון ({removed.length}) - אפשר להחזיר</summary>
