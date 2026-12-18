@@ -239,9 +239,9 @@ export default function SubscribePage() {
       </p>
 
       <div className="price-card" id="join">
-        {/* מועד אחרון אמיתי להטבה (החלטת שירן 26.11.2026) - לעדכן/להסיר אחרי 31.12 */}
+        {/* 18.12: ₪1 הוא הצעת הכניסה הקבועה - בלי תאריך סיום */}
         <div style={{ display: 'inline-block', background: 'rgba(255,179,71,0.15)', color: '#ffb347', fontSize: '13px', fontWeight: 700, padding: '4px 12px', borderRadius: '20px', marginBottom: '12px' }}>
-          ⏳ ההטבה בתוקף עד 31.12
+          בלי התחייבות · מבטלים בהודעה אחת
         </div>
         <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'center', gap: '10px', marginBottom: '6px' }}>
           <span style={{ fontSize: '52px', fontWeight: 900, lineHeight: 1 }}>₪1</span>

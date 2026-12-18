@@ -404,7 +404,7 @@ export function buildPersonalOutreachEmail(r: PlanRow & { id: string; status?: s
         <a href="${SITE_URL}/subscribe?src=plan_personal_email" style="display:block;text-align:center;background:linear-gradient(90deg,#FF2D78,#FFB648);color:#1A181C;text-decoration:none;font-weight:700;padding:13px;border-radius:10px;margin-top:6px;">
           להצטרפות - חודש ראשון ב-₪1 ←
         </a>
-        <p style="font-size:12px;color:#9A939B;line-height:1.6;text-align:center;margin:8px 0 18px;">ההטבה בתוקף עד 31.12. אחרי החודש הראשון ₪400 לחודש, וביטול בהודעה אחת. זו לא המלצה להשקעה.</p>
+        <p style="font-size:12px;color:#9A939B;line-height:1.6;text-align:center;margin:8px 0 18px;">אחרי החודש הראשון ₪400 לחודש, וביטול בהודעה אחת. זו לא המלצה להשקעה.</p>
 
         ${completed ? `<a href="${SITE_URL}/my-plan/${r.id}" style="display:block;text-align:center;color:#E8A33D;text-decoration:none;font-size:13px;font-weight:700;margin-bottom:18px;">לתוכנית ולמעקב האישי שלך ←</a>` : ''}
 

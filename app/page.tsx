@@ -194,7 +194,7 @@ export default function HomePage() {
             <li><b>ליווי ממני</b> - שאלות על עסקה, על התיק, על השיטה</li>
             <li><b>תיק שקוף</b> - כולל העסקאות שהפסידו</li>
           </ul>
-          <div className="h26-price">₪400 לחודש<span> · החודש הראשון ב-₪1 עד 31.12</span></div>
+          <div className="h26-price">₪400 לחודש<span> · החודש הראשון ב-₪1</span></div>
           <Link href="/subscribe" className="h26-btn" style={{ display: 'block', textAlign: 'center' }}>להצטרף לקהילה ←</Link>
           <div className="h26-fine">בלי התחייבות. ביטול בהודעה אחת.</div>
         </section>

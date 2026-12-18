@@ -307,8 +307,8 @@ export default function AlertsSignup({ compact = false }: { compact?: boolean })
       <Link href="/path/start" className="btn-primary" style={{ display: 'block', textAlign: 'center', marginTop: 12 }}>להתחיל את המסלול עכשיו ←</Link>
       <a href={CHANNEL_URL} target="_blank" rel="noopener noreferrer" style={{ display: 'block', textAlign: 'center', marginTop: 10, padding: '11px', borderRadius: 999, border: '1px solid rgba(37,211,102,0.55)', color: '#25D366', fontWeight: 700, textDecoration: 'none' }}>להצטרף לערוץ הווטסאפ שלי</a>
       {/* 17.12 (מנהל אזור ההתראות): הצעת ה-₪1 הופיעה רק אחרי הפעלת התראה לנייד - ורוב הנרשמים (למשל מהמודעות) נרשמים רק במייל */}
-      {!member && new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Jerusalem' }) <= '2026-12-31' && (
-        <p style={{ margin: '14px 0 0', fontSize: 14, color: 'var(--text-secondary)', lineHeight: 1.6, textAlign: 'center' }}>רוצים לראות גם את המניה, הכניסה והסטופ של כל עסקה? עד 31.12 החודש הראשון ב-₪1 - <Link href="/subscribe?src=alerts_email_done" style={{ color: 'var(--teal)', fontWeight: 700 }}>לפרטים</Link></p>
+      {!member && (
+        <p style={{ margin: '14px 0 0', fontSize: 14, color: 'var(--text-secondary)', lineHeight: 1.6, textAlign: 'center' }}>רוצים לראות גם את המניה, הכניסה והסטופ של כל עסקה? החודש הראשון ב-₪1 - <Link href="/subscribe?src=alerts_email_done" style={{ color: 'var(--teal)', fontWeight: 700 }}>לפרטים</Link></p>
       )}
     </div>
   ) : (
@@ -375,7 +375,7 @@ export default function AlertsSignup({ compact = false }: { compact?: boolean })
                 <Link href="/path" className="btn-primary" style={{ display: 'block', textAlign: 'center' }}>למסלול הסוחר</Link>
                 {/* שירן 16.12: אחרי ההרשמה - גם לערוץ (לינק בלבד) וגם ל-₪1. האתר שלה, אז לינק לערוץ מותר */}
                 <a href={CHANNEL_URL} target="_blank" rel="noopener noreferrer" style={{ display: 'block', textAlign: 'center', marginTop: 10, padding: '12px', borderRadius: 10, background: '#25D366', color: '#0B2E17', fontWeight: 700, textDecoration: 'none' }}>להצטרפות לערוץ הווטסאפ שלי 📣</a>
-                <p style={{ margin: '14px 0 0', fontSize: 14, color: 'var(--text-secondary)', lineHeight: 1.6, textAlign: 'center' }}>רוצים לראות גם את המניה, הכניסה והסטופ של כל עסקה? עד 31.12 החודש הראשון ב-₪1 - <Link href="/subscribe?src=alerts_done" style={{ color: 'var(--teal)', fontWeight: 700 }}>לפרטים</Link></p>
+                <p style={{ margin: '14px 0 0', fontSize: 14, color: 'var(--text-secondary)', lineHeight: 1.6, textAlign: 'center' }}>רוצים לראות גם את המניה, הכניסה והסטופ של כל עסקה? החודש הראשון ב-₪1 - <Link href="/subscribe?src=alerts_done" style={{ color: 'var(--teal)', fontWeight: 700 }}>לפרטים</Link></p>
               </>
             )}
           </div>

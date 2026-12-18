@@ -41,7 +41,7 @@ export default function PathPage() {
       {acc && guest && passedCount === STATIONS.length && (
         <div style={{ background: 'var(--bg-surface)', border: '1px solid var(--border-hairline-strong)', borderRadius: 16, padding: 18, margin: '0 0 18px' }}>
           <div style={{ fontSize: 16.5, fontWeight: 800, marginBottom: 4 }}>את הבסיס כבר יש לך. עכשיו לראות את זה קורה באמת</div>
-          <p style={{ margin: '0 0 12px', fontSize: 13.5, color: 'var(--text-secondary)', lineHeight: 1.6 }}>בקהילה רואים את העסקאות שלי בזמן אמת - כניסה, סטופ, יעד ולמה - פלוס לייבים וספריית שיעורים. <b style={{ color: 'var(--text-primary)' }}>החודש הראשון ב-₪1 (עד 31.12).</b></p>
+          <p style={{ margin: '0 0 12px', fontSize: 13.5, color: 'var(--text-secondary)', lineHeight: 1.6 }}>בקהילה רואים את העסקאות שלי בזמן אמת - כניסה, סטופ, יעד ולמה - פלוס לייבים וספריית שיעורים. <b style={{ color: 'var(--text-primary)' }}>החודש הראשון ב-₪1, בלי התחייבות.</b></p>
           <Link href="/subscribe?src=path_done" className="btn-primary" style={{ display: 'block', textAlign: 'center', textDecoration: 'none' }}>להצטרפות - חודש ראשון ב-₪1</Link>
         </div>
       )}
