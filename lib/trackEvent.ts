@@ -50,6 +50,8 @@ export type FunnelEvent =
   | 'subscribe_path_click'
   | 'subscribe_alerts_click'
   | 'subscribe_bottom_cta'
+  // 18.12: "העסקאות האחרונות שנסגרו" בדף ההרשמה - לחיצה למעבר לתיק המלא
+  | 'subscribe_proof_click'
   | 'alerts_open_browser_click';
 
 // מיפוי לאירועי המרה סטנדרטיים של פייסבוק/מטא, כדי שקמפיינים ממומנים ידעו לבצע אופטימיזציה

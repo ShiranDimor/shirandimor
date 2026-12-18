@@ -20,6 +20,13 @@ const GROW_LINK_FULL_PRICE = 'https://pay.grow.link/fa06d1567670f11fc90c7c3a25a3
 // מי שלא מחובר/ת ומנסה לנצל שוב מחיר מוזל לא ניתן לזיהוי בצד שלנו לפני התשלום בפועל ב-Grow
 type EligibilityStatus = 'checking' | 'eligible' | 'already-active' | 'used-trial';
 
+// עסקה סגורה לרצועת ההוכחה (עסקאות סגורות גלויות לכולם ב-/api/portfolio/trades, כמו בתיק הציבורי)
+type ClosedTrade = { id: string; symbol: string; direction: string; entry_price: number; exit_price: number | null; closed_at: string | null };
+function closedPct(t: ClosedTrade) {
+  if (!t.exit_price || !t.entry_price) return null;
+  return ((t.exit_price - t.entry_price) / t.entry_price) * 100 * (t.direction === 'short' ? -1 : 1);
+}
+
 export default function SubscribePage() {
   const [status, setStatus] = useState<EligibilityStatus>('checking');
   // שלב 1 לפני התשלום: שם+נייד (חובה), ורק אחריו המעבר ל-Grow והאשראי, שהוא השלב המרתיע.
@@ -108,6 +115,18 @@ export default function SubscribePage() {
 
     window.location.href = GROW_LINK;
   }
+
+  // רצועת "העסקאות האחרונות שנסגרו - גם ההפסדים" (18.12): ב-7 ימים 127 מבקרים לא-מנויים הגיעו לדף,
+  // 87 מהם ראו רק אותו ועזבו (70 מפייסבוק, כמעט כולם בעמוד אחד), ו-3 התשלומים הגיעו כולם מקהל חם.
+  // לא-מנויים שראו את התיק הגיעו להרשמה ב-47% מול 28% (14.12). הדף טוען "אני מראה גם את העסקאות
+  // שהפסידו" בלי להראות אף אחת - כאן מראים. שגיאה/אין עסקאות = לא מציגים כלום (בלי מספרים מומצאים)
+  const [recentClosed, setRecentClosed] = useState<ClosedTrade[]>([]);
+  useEffect(() => {
+    fetch('/api/portfolio/trades?closedLimit=5')
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => { if (d && Array.isArray(d.closed)) setRecentClosed((d.closed as ClosedTrade[]).filter((t) => closedPct(t) !== null).slice(0, 5)); })
+      .catch(() => {});
+  }, []);
 
   useEffect(() => {
     try { setFromForm(new URLSearchParams(window.location.search).get('src') === 'fb_form'); } catch {}
@@ -276,6 +295,29 @@ export default function SubscribePage() {
           <strong style={{ color: 'var(--text-primary)' }}>מה קורה בדף הבא:</strong> בוחרים אשראי או PayBox ומשלמים ₪1, ומיד מגיע למייל קישור כניסה. כתוב שם &quot;הוראת קבע ללא הגבלה&quot; - זה פשוט המנוי החודשי, שרץ עד שמבטלים.
         </div>
       </div>
+
+      {recentClosed.length > 0 && (
+        <div style={{ background: 'var(--bg-surface)', border: '1px solid var(--border-hairline-strong)', borderRadius: '14px', padding: '12px 14px', marginTop: '16px', textAlign: 'right' }}>
+          <div style={{ fontWeight: 800, fontSize: '15.5px', marginBottom: '4px' }}>העסקאות האחרונות שנסגרו בתיק</div>
+          <div style={{ fontSize: '12.5px', color: 'var(--text-secondary)', marginBottom: '8px' }}>כמו שהן, גם אלה שהפסידו.</div>
+          {recentClosed.map((t) => {
+            const p = closedPct(t) as number;
+            return (
+              <div key={t.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '6px 0', borderTop: '1px solid var(--border-hairline-strong)', fontSize: '14px' }}>
+                <span><span dir="ltr" style={{ fontWeight: 700 }}>{t.symbol}</span>{t.direction === 'short' && <span style={{ fontSize: '12px', color: 'var(--text-tertiary)' }}> (שורט)</span>}{t.closed_at && <span style={{ fontSize: '12px', color: 'var(--text-tertiary)' }}> · {new Date(t.closed_at).toLocaleDateString('he-IL', { day: 'numeric', month: 'numeric' })}</span>}</span>
+                <span dir="ltr" style={{ fontWeight: 700, color: p >= 0 ? 'var(--profit)' : 'var(--text-danger, #d9534f)' }}>{p >= 0 ? '+' : ''}{p.toFixed(1)}%</span>
+              </div>
+            );
+          })}
+          <Link
+            href="/portfolio?source=subscribe_proof"
+            onClick={() => trackFunnelEvent('subscribe_proof_click')}
+            style={{ display: 'block', textAlign: 'center', fontSize: '13px', fontWeight: 700, color: 'var(--lavender)', textDecoration: 'none', marginTop: '8px' }}
+          >
+            לכל העסקאות בתיק ←
+          </Link>
+        </div>
+      )}
 
       <h2 style={{ fontSize: '20px', fontWeight: 800, margin: '26px 0 12px', textAlign: 'right' }}>מה מקבלים מהרגע הראשון</h2>
       {[
