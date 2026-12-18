@@ -93,15 +93,16 @@ export const SERIES: SeriesStep[] = [
     cta: 'להצטרף ולהתחיל לעבוד נכון ב-₪1',
   },
   {
-    id: 's6', sendOn: '2026-12-24',
-    subject: 'פרסומת | שבוע אחרון לחודש ב-₪1',
-    preheader: 'ב-31.12 ההטבה נגמרת.',
+    // 18.12: ₪1 נשאר הצעת כניסה קבועה - המייל של 24.12 כבר לא "שבוע אחרון". מזהה חדש (s6b) = צריך אישור מחדש של שירן
+    id: 's6b', sendOn: '2026-12-24',
+    subject: 'פרסומת | מה הייתי עושה אחרת ב-2027',
+    preheader: 'שאלה אחת לפני שהשנה נגמרת.',
     blocks: [
-      p('רק רציתי שזה לא יפתיע אותך: ההטבה של <b>חודש ראשון ב-₪1</b> בקהילה "מדברים עסקאות" נגמרת ב-31.12.'),
-      p('מה מקבלים: כל עסקה שלי בזמן אמת עם כניסה, סטופ והסבר, לייבים של מסחר חי, ספריית שיעורים ומחשבון גודל פוזיציה.'),
-      p('אם חשבת על זה בשבועות האחרונים, זה הזמן. ואם לא מתאים, מבטלים בהודעה אחת לפני החיוב הבא.'),
+      p('לפני שהשנה נגמרת, שאלה אחת: מה היית רוצה לעשות אחרת במסחר ב-2027?'),
+      p('אצלי התשובה תמיד מתחילה באותו מקום: לדעת מראש כמה אני מוכנה להפסיד בכל עסקה, ולהיצמד לזה. גם כשקשה.'),
+      p('בקהילה "מדברים עסקאות" רואים את זה קורה בזמן אמת: כל עסקה שלי עם כניסה, סטופ והסבר, לייבים של מסחר חי וספריית שיעורים. החודש הראשון ב-₪1, ומבטלים בהודעה אחת לפני החיוב הבא.'),
     ],
-    cta: 'להצטרף לפני 31.12 ב-₪1',
+    cta: 'להתחיל את 2027 מבפנים ב-₪1',
     waLine: 'וכדי לא לפספס אף עדכון, אפשר להצטרף גם לערוץ הווטסאפ שלי:',
   },
 ];
@@ -122,7 +123,7 @@ export function seriesHtml(step: SeriesStep, email: string, first: string) {
         ${p(`היי${first ? ` ${first}` : ''},`)}
         ${step.blocks.join('\n        ')}
         <a href="${join}" style="display:block;text-align:center;background:linear-gradient(90deg,#FF2D78,#FFB648);background-color:#FF2D78;color:#1A181C;text-decoration:none;font-weight:700;font-size:16px;padding:14px;border-radius:10px;margin:20px 0 8px;">${step.cta} ←</a>
-        <p style="font-size:12.5px;color:#B8B1B6;line-height:1.6;margin:0 0 18px;text-align:center;">ההטבה בתוקף עד 31.12. אחרי החודש הראשון ₪400 לחודש, ומבטלים בהודעה אחת לפני החיוב הבא.</p>
+        <p style="font-size:12.5px;color:#B8B1B6;line-height:1.6;margin:0 0 18px;text-align:center;">אחרי החודש הראשון ₪400 לחודש, ומבטלים בהודעה אחת לפני החיוב הבא.</p>
         ${p(waLine)}
         <a href="${WA_GROUP_URL}" style="display:block;text-align:center;background:#25D366;color:#0B2E17;text-decoration:none;font-weight:700;font-size:15px;padding:12px;border-radius:10px;margin:0 0 6px;">להצטרף לערוץ הווטסאפ ←</a>
         <p style="font-size:12.5px;color:#B8B1B6;line-height:1.6;margin:0 0 18px;text-align:center;">🔔 בערוץ ההתראות כבויות כברירת מחדל - לוחצים שם על הפעמון כדי לקבל כל עדכון.</p>
@@ -139,7 +140,7 @@ function seriesText(step: SeriesStep, email: string, first: string) {
     `היי${first ? ` ${first}` : ''},`,
     ...step.blocks.map(strip),
     `${step.cta}: ${SITE}/subscribe?src=series_${step.id}`,
-    'ההטבה בתוקף עד 31.12. אחרי החודש הראשון ₪400 לחודש, ומבטלים בהודעה אחת לפני החיוב הבא.',
+    'אחרי החודש הראשון ₪400 לחודש, ומבטלים בהודעה אחת לפני החיוב הבא.',
     `ערוץ הווטסאפ: ${WA_GROUP_URL}`,
     'שירן',
     `---\nזו לא המלצה להשקעה. שירן דימור, מסחר אחראי במניות · shiran@shirandimor.com\nלהסרה: ${SITE}/api/email-optout?e=${encodeURIComponent(email)}&t=${optoutToken(email)}`,

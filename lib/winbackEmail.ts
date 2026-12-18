@@ -17,7 +17,7 @@ const GROUPS: Record<string, string> = { group_mkt2qgws: 'קבוצת עדכונ�
 const WA_DATE_COL = 'date_mm0c2z84';
 // קבוצות "הסר" - אף אחד מהן לא מקבל מייל, גם אם אותו אדם מופיע בעוד כרטיס בקבוצה אחרת (לפי מייל או נייד)
 const REMOVE_GROUPS = ['group_mkp6ahax', 'group_mm0w4x7'];
-export const WINBACK_SUBJECT = 'פרסומת | הדלת פתוחה: חודש ראשון ב-₪1 (עד 31.12)';
+export const WINBACK_SUBJECT = 'פרסומת | הדלת פתוחה: חודש ראשון ב-₪1';
 
 type Recipient = { email: string; first: string; itemId: string; group: string; fixedFrom?: string };
 
@@ -145,7 +145,7 @@ export function winbackHtml(email: string, first: string) {
         </ul>
         ${p('אני לא מבטיחה שכל עסקה מרוויחה. אני מראה גם את ההפסדים, ואיך מנהלים אותם. זה מה שבאמת מלמד לסחור.')}
         <a href="${join}" style="display:block;text-align:center;background:linear-gradient(90deg,#FF2D78,#FFB648);color:#1A181C;text-decoration:none;font-weight:700;font-size:16px;padding:14px;border-radius:10px;margin:20px 0 8px;">אני רוצה להצטרף ב-₪1 ←</a>
-        <p style="font-size:12.5px;color:#B8B1B6;line-height:1.6;margin:0 0 18px;text-align:center;">ההטבה בתוקף עד 31.12. אחרי החודש הראשון ₪400 לחודש, ומבטלים בהודעה אחת לפני החיוב הבא.</p>
+        <p style="font-size:12.5px;color:#B8B1B6;line-height:1.6;margin:0 0 18px;text-align:center;">אחרי החודש הראשון ₪400 לחודש, ומבטלים בהודעה אחת לפני החיוב הבא.</p>
         ${wa ? `${p('וכדי לא לפספס אף עדכון, שווה להצטרף גם לערוץ הווטסאפ שלי:')}
         <a href="${wa}" style="display:block;text-align:center;background:#25D366;color:#0B2E17;text-decoration:none;font-weight:700;font-size:15px;padding:12px;border-radius:10px;margin:0 0 18px;">להצטרף לערוץ הווטסאפ ←</a>` : ''}
         ${p('מחכה לראות אותך בפנים,<br/>שירן')}
@@ -164,7 +164,7 @@ function winbackText(email: string, first: string) {
     'מה מקבלים מהיום הראשון: התראה לנייד על כל עסקה שאני פותחת (כניסה, סטופ, יעד והיגיון), לייבים של מסחר חי, ספריית שיעורים ומחשבון גודל פוזיציה.',
     'אני לא מבטיחה שכל עסקה מרוויחה. אני מראה גם את ההפסדים, ואיך מנהלים אותם.',
     `להצטרף ב-₪1: ${SITE}/subscribe?src=winback_email`,
-    'ההטבה בתוקף עד 31.12. אחרי החודש הראשון ₪400 לחודש, ומבטלים בהודעה אחת לפני החיוב הבא.',
+    'אחרי החודש הראשון ₪400 לחודש, ומבטלים בהודעה אחת לפני החיוב הבא.',
     wa ? `וכדי לא לפספס אף עדכון, ערוץ הווטסאפ שלי: ${wa}` : '',
     'מחכה לראות אותך בפנים,\nשירן',
     `---\nזו לא המלצה להשקעה. שירן דימור, מסחר אחראי במניות · shiran@shirandimor.com\nלהסרה: ${SITE}/api/email-optout?e=${encodeURIComponent(email)}&t=${optoutToken(email)}`,

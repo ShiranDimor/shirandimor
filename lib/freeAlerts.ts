@@ -14,7 +14,7 @@ const MAX_PER_EVENT = 120; // מכסת המיילים היומית של האתר
 
 export function offerLine() {
   const today = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Jerusalem' });
-  return today <= '2026-12-31' ? `החודש הראשון בקהילה ב-₪${FIRST_MONTH_PRICE} (עד 31.12)` : 'להצטרפות לקהילה';
+  void today; return `החודש הראשון בקהילה ב-₪${FIRST_MONTH_PRICE}`;
 }
 
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]!));

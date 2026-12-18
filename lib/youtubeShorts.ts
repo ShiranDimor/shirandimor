@@ -19,7 +19,7 @@ function shortDescription(caption: string | null): string {
     .split('\n')
     .filter((l) => !/בא לי|כנסו ללינק|shirandimor\.com/i.test(l));
   const body = lines.join('\n').replace(/\n{3,}/g, '\n\n').trim();
-  return `${body}\n\nהחודש הראשון בקהילה ב-₪1 (עד 31.12):\nhttps://shirandimor.com/subscribe?src=yt_shorts\n\n#shorts #מסחר #מניות`.trim();
+  return `${body}\n\nהחודש הראשון בקהילה ב-₪1:\nhttps://shirandimor.com/subscribe?src=yt_shorts\n\n#shorts #מסחר #מניות`.trim();
 }
 
 export async function uploadNextShort(): Promise<{ id: string; youtubeId?: string; error?: string } | null> {
