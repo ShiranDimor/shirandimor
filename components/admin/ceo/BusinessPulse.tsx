@@ -13,12 +13,12 @@ type Metrics = {
   mrrSeries: { label: string; value: number }[];
   subsDaily: { label: string; value: number }[];
   weekly: { label: string; joins: number; leaves: number }[];
-  leadsDaily: { label: string; plan: number; live: number; pay: number; mentoring: number }[];
+  leadsDaily: { label: string; plan: number; live: number; pay: number; mentoring: number; alerts: number }[];
   goals: { key: string; current: number | null; target: number }[];
   agents: { state: string }[];
 };
 type TrialT = { signups: number; stay: number; trial: number; pending: number; paidLeaving: number; paidLeft: number; leftBefore: number };
-type Life = { lifeMonths: number; ltv: number; costPerLead: number | null; maxCostPerMember: number };
+type Life = { lifeMonths: number; ltv: number; costPerLead: number | null; maxCostPerMember: number; costPerLeadAt?: string | null; costPerLeadTarget?: number };
 type Dot = 'ok' | 'watch' | 'stuck' | null;
 const DOT: Record<string, string> = { ok: '#16A34A', watch: '#D97706', stuck: '#DC2626' };
 
@@ -130,7 +130,7 @@ export default function BusinessPulse({ tasksCount }: { tasksCount?: number | nu
 
   const k = m?.kpi;
   const subs = m?.subsDaily.map((x) => x.value) || [];
-  const leads = m?.leadsDaily.map((x) => x.plan + x.live + x.pay + x.mentoring) || [];
+  const leads = m?.leadsDaily.map((x) => x.plan + x.live + x.pay + x.mentoring + (x.alerts || 0)) || [];
   const goal = (key: string) => m?.goals.find((g) => g.key === key);
   const fmt = (n: number | null | undefined) => (n == null ? '—' : n.toLocaleString('he-IL'));
   const left = tr ? tr.paidLeaving + tr.paidLeft + tr.leftBefore : 0;
@@ -151,7 +151,7 @@ export default function BusinessPulse({ tasksCount }: { tasksCount?: number | nu
         <Tile label="לידים השבוע" value={fmt(k?.leads7)} series={leads} color="#F59E0B" delta={<Delta now={k?.leads7} prev={k?.leadsPrev7} />} sub={life?.costPerLead ? `₪${life.costPerLead} לליד בקמפיין` : 'מול השבוע הקודם'} href="/admin/new-leads" dot={k ? (k.leads7 >= 25 ? 'ok' : k.leads7 >= 12 ? 'watch' : 'stuck') : null} />
         <Tile label="התראות - לא מנויים" value={fmt(freeSubs?.current)} sub={freeSubs ? `מנויים עם התראות: ${fmt((k as any)?.pushSubscribers)}` : undefined} color="#2563EB" href="/admin/push-subscriptions" dot={freeSubs?.current != null ? (freeSubs.current >= freeSubs.target ? 'ok' : 'watch') : null} />
         <Tile label="הערוץ" value={fmt(followers?.current)} sub={followers ? `עוקבים · יעד ${followers.target}` : undefined} color="#25D366" href="/admin/channel" dot={followers?.current != null ? (followers.current >= followers.target ? 'ok' : 'watch') : null} />
-        <Tile label="סושיאל וקמפיין" value={life?.costPerLead ? `₪${life.costPerLead}` : '—'} sub={life ? `לליד · מותר עד ₪${fmt(life.maxCostPerMember)} למנוי` : undefined} color="#C13584" href="/admin/marketing" />
+        <Tile label="סושיאל וקמפיין" value={life?.costPerLead ? `₪${life.costPerLead}` : '—'} dot={life?.costPerLead ? (life.costPerLead <= (life.costPerLeadTarget ?? 15) ? 'ok' : life.costPerLead <= 25 ? 'watch' : 'stuck') : null} sub={life?.costPerLead ? `לליד · יעד עד ₪${life.costPerLeadTarget ?? 15}${life.costPerLeadAt ? ` · נכון ל-${new Date(life.costPerLeadAt).toLocaleDateString('he-IL', { day: 'numeric', month: 'numeric', timeZone: 'Asia/Jerusalem' })}` : ''}` : undefined} color="#C13584" href="/admin/marketing" />
         <Tile label="תיק המסחר" value={trades == null ? '—' : String(trades)} sub="עסקאות פתוחות" href="/admin/trades" dot={trades == null ? null : 'ok'} />
         <Tile label="הצוות (הסוכנים)" value={agentsBad == null ? '—' : agentsBad === 0 ? '✓' : String(agentsBad)} sub={agentsBad ? 'לא רצו בזמן' : 'כולם רצים'} href="/admin/agents" dot={agentsBad == null ? null : agentsBad ? 'stuck' : 'ok'} />
       </div>

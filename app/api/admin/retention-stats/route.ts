@@ -77,7 +77,7 @@ export async function GET(request: Request) {
       const l = rs.filter((r) => !r.active);
       return { offer: o, n: rs.length, active: rs.length - l.length, after3: Math.round(s[3] * 100), avgLeft: l.length ? Math.round((l.reduce((a, r) => a + r.m, 0) / l.length) * 10) / 10 : null, young: rs.filter((r) => r.m < 3).length > rs.length / 2 };
     }).filter((o) => o.n > 0);
-    const { data: cpl } = await supabaseAdmin.from('admin_kv').select('value').eq('key', 'cost_per_lead').maybeSingle();
+    const { data: cpl } = await supabaseAdmin.from('admin_kv').select('value, updated_at').eq('key', 'cost_per_lead').maybeSingle();
     const costPerLead = cpl?.value && /^\d+(\.\d+)?$/.test(cpl.value) ? Number(cpl.value) : null;
 
     const out = {
@@ -86,6 +86,7 @@ export async function GET(request: Request) {
       medianLeftMonths: left.length ? Math.round(left[Math.floor(left.length / 2)] * 10) / 10 : null,
       avgLeftMonths: left.length ? Math.round((left.reduce((a, b) => a + b, 0) / left.length) * 10) / 10 : null,
       avgPrice, ltv, maxCostPerMember: Math.round(ltv / 3 / 50) * 50, costPerLead,
+      costPerLeadAt: cpl?.updated_at || null, costPerLeadTarget: 15,
       curve: surv.slice(0, 13).map((s, t) => ({ month: t, pct: Math.round(s * 100) })),
       buckets, offers,
     };

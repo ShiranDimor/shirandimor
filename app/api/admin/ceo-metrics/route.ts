@@ -76,10 +76,13 @@ export async function GET(request: Request) {
   const live = byDay((livesRes.data || []).filter((r: any) => !r.is_subscriber));
   const pay = byDay((attemptsRes.data || []) as any);
   const mentoring = byDay(fe.filter((e) => e.event_name === 'mentoring_form_started'));
-  const leadsDaily = days.map((d, i) => ({ label: short(d), plan: plan[i], live: live[i], pay: pay[i], mentoring: mentoring[i] }));
+  // הרשמה להתראות במייל מהאתר (קמפיין ההתראות מ-16.12) - בלי זה "לידים השבוע" לא ספר את ערוץ הלידים המרכזי
+  const { data: alertSignups } = await supabaseAdmin.from('free_alert_emails').select('created_at').gte('created_at', new Date(now - 14 * DAY).toISOString());
+  const alerts = byDay((alertSignups || []) as { created_at: string }[]);
+  const leadsDaily = days.map((d, i) => ({ label: short(d), plan: plan[i], live: live[i], pay: pay[i], mentoring: mentoring[i], alerts: alerts[i] }));
   const sum = (a: number[], from: number, to: number) => a.slice(from, to).reduce((x, y) => x + y, 0);
-  const leads7 = sum(plan, 7, 14) + sum(live, 7, 14) + sum(pay, 7, 14) + sum(mentoring, 7, 14);
-  const leadsPrev7 = sum(plan, 0, 7) + sum(live, 0, 7) + sum(pay, 0, 7) + sum(mentoring, 0, 7);
+  const leads7 = sum(plan, 7, 14) + sum(live, 7, 14) + sum(pay, 7, 14) + sum(mentoring, 7, 14) + sum(alerts, 7, 14);
+  const leadsPrev7 = sum(plan, 0, 7) + sum(live, 0, 7) + sum(pay, 0, 7) + sum(mentoring, 0, 7) + sum(alerts, 0, 7);
 
   // משפך 7 ימים
   const since7 = now - 7 * DAY;
