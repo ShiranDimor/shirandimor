@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { syncSubscribersBidirectional } from '@/lib/mondaySubscriberSync';
 import { supabaseAdmin } from '@/lib/instantLogin';
 import { syncFunnelStages } from '@/lib/mondayFunnelStage';
+import { snapshotMondayUsage } from '@/lib/mondayUsage';
 
 // GET - מופעל ע"י Vercel Cron פעם ביום, סנכרון דו-כיווני מלא מול קבוצת הסוחרים במאנדיי:
 // גם מי שקיים רק במאנדיי (למשל שולב ידנית, או מעולם לא נכנס לאתר בעצמו) נספר אוטומטית כמנוי/ה
@@ -16,6 +17,8 @@ export async function GET(request: Request) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   }
 
+  // 19.12: נתוני השימוש של אתמול במאנדיי (מי שורף את המכסה) - נשמרים ב-admin_kv, ר' lib/mondayUsage.ts
+  await snapshotMondayUsage().catch(() => null);
   const result = await syncSubscribersBidirectional();
   // דיווח ללוח הבקרה ("הצוות שלך") - כדי שיהיה רואים שהסנכרון מול מאנדיי רץ ומה הוא שינה
   try {
