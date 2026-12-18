@@ -1,4 +1,3 @@
-import { isShabbatNow } from '@/lib/quietHours';
 import { NextResponse } from 'next/server';
 import { supabaseAdmin } from '@/lib/instantLogin';
 import { MAX_PUBLISH_ATTEMPTS, ensureVideoUploaded, publishMarketingPost, renderSlidesIfNeeded } from '@/lib/marketingPublisher';
@@ -17,8 +16,6 @@ export async function GET(request: Request) {
   if (authHeader !== `Bearer ${process.env.PG_CRON_SECRET}`) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   }
-  // 18.12 (שירן): לא מפרסמים ברשתות משישי 15:00 ועד סוף שבת - מה שמתוזמן יוצא אחרי
-  if (isShabbatNow()) return NextResponse.json({ skipped: 'שבת' });
 
   const startedAt = Date.now();
   const { data: due, error } = await supabaseAdmin
