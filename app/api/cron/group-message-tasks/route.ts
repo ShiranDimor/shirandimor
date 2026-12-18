@@ -7,6 +7,7 @@ import { runFreeEmailNurture } from '@/lib/freeEmailNurture';
 import { syncPendingInvites } from '@/lib/channelInvites';
 import { addEmailLeadToMonday } from '@/lib/mondayEmailLead';
 import { runDueCancellations } from '@/lib/cancellations';
+import { getMondayContacts, findCachedContact, addToMondayContacts } from '@/lib/mondayContactCache';
 
 // שירן (13.12): כשמגיע הזמן לשלוח הודעה מוכנה לקבוצות ווטסאפ (שהיא שולחת בעצמה) - התראה אחת לטלפון.
 // ההודעה עצמה מופיעה ב"מה לעשות היום" בבורד (DailyChecklist) - בלי משימות נפרדות (היא לא רוצה אזור משימות).
@@ -89,10 +90,11 @@ export async function GET(request: Request) {
     }
   }
   const backlog = await retryLeadBacklog().catch((e) => ({ error: String(e).slice(0, 200) }));
+  const emailLeads = await reconcileEmailSignups().catch((e) => ({ error: String(e).slice(0, 200) }));
   // 17.12: ביטולים מהבורד - מי שביטל סופית והגיע סוף הגישה שלו: מאנדיי + האתר מתעדכנים לבד
   await runDueCancellations().catch((e) => console.error('cancellations', e));
   const invites = await syncPendingInvites().catch((e) => ({ error: String(e).slice(0, 200) }));
-  return NextResponse.json({ ok: true, opened, closed, daily, nurture, backlog, invites });
+  return NextResponse.json({ ok: true, opened, closed, daily, nurture, backlog, emailLeads, invites });
 }
 
 // שירן 16.12: "כל מה שצריך לשלוח או לעלות - שתקפוץ לי משימה בשעה שאתה רוצה, שלא אצטרך להיכנס כל הזמן".
@@ -179,4 +181,28 @@ async function retryLeadBacklog() {
     else break; // המכסה עדיין חסומה - לא שורפים עוד קריאות
   }
   return { pending: (rows || []).length, synced };
+}
+
+// 18.12: שלושה נרשמי מייל מ-17.12 לא קיבלו כרטיס ולא נשמרו בגיבוי. מי שהשאיר/ה גם נייד - הכרטיס תלוי בבקשה שנייה
+// מהדפדפן (/api/lead), ואם היא לא הגיעה לשרת (דפדפן בתוך אינסטגרם/פייסבוק, סגירת הדף, פריסה באמצע) - אין שום עקבה.
+// לכן כל שעה: נרשמי מייל מ-48 השעות האחרונות (ותיקים מ-20 דקות) שהמייל שלהם לא מופיע באף כרטיס בלוח -
+// נפתח להם כרטיס דרך מסלול המייל (שבודק שוב לפי מייל מול מאנדיי לפני שהוא יוצר). עד 3 בריצה, בלי לשלוח כלום לאף אחד
+async function reconcileEmailSignups() {
+  const since = new Date(Date.now() - 48 * 3600_000).toISOString();
+  const until = new Date(Date.now() - 20 * 60_000).toISOString();
+  const { data: rows } = await supabaseAdmin.from('free_alert_emails').select('email, name, source').gte('created_at', since).lt('created_at', until).is('unsubscribed_at', null).order('created_at');
+  if (!rows?.length) return { missing: 0, created: 0 };
+  const snap = await getMondayContacts().catch(() => null);
+  if (!snap) return { missing: -1, created: 0 };
+  const missing = rows.filter((r) => r.email && !findCachedContact(snap, null, r.email));
+  let created = 0;
+  for (const r of missing.slice(0, 3)) {
+    const res = await addEmailLeadToMonday(r.email, r.name || undefined, r.source || undefined, { fromBacklog: true });
+    if (!res.ok) break; // מאנדיי חסום (מכסה) - ננסה בשעה הבאה
+    if ('created' in res && res.created) {
+      created++;
+      await addToMondayContacts({ id: String(res.created), name: r.name || r.email, groupId: snap.groups.lead || '', phone: '', email: r.email }).catch(() => {});
+    }
+  }
+  return { missing: missing.length, created };
 }
