@@ -43,6 +43,7 @@ export const CEO_NAV = [
   // דפי נתונים (₪1 שווה?, כמה זמן מנוי נשאר, יעדים) נפתחים מהאריחים בלוח; השאר תחת "עוד"
   { href: '/admin', label: 'לוח המנכ"לית', icon: 'dashboard', section: '' },
   { href: '/admin/today', label: '✅ משימות היום', icon: 'goals', section: '' },
+  { href: '/admin/trades', label: '💼 תיק המסחר', icon: 'portfolio', section: '' },
   { href: '/admin/new-leads', label: '📲 לידים חדשים', icon: 'goals', section: 'לקוחות' },
   { href: '/admin/trials', label: '🌱 מנויי ₪1', icon: 'goals', section: 'לקוחות' },
   { href: '/admin/cancellations', label: '👋 ביטולים', icon: 'goals', section: 'לקוחות' },
@@ -53,7 +54,6 @@ export const CEO_NAV = [
   { href: '/admin/member-lifetime', label: '⏳ כמה זמן מנוי נשאר', icon: 'goals', section: 'עוד' },
   { href: '/admin/goals', label: 'יעדים', icon: 'goals', section: 'עוד' },
   { href: '/admin/announcements', label: '📌 לוח מודעות', icon: 'goals', section: 'עוד' },
-  { href: '/admin/channel-invites', label: '📨 הזמנות לערוץ', icon: 'goals', section: 'עוד' },
   { href: '/admin/updates-group', label: '💬 קבוצת העדכונים', icon: 'goals', section: 'עוד' },
   { href: '/admin/automations', label: 'אוטומציות והודעות לאתר', icon: 'automations', section: 'עוד' },
   { href: '/admin/ceo-assistant', label: 'עוזרת המנכ"לית', icon: 'assistant', section: 'עוד' },
