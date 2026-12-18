@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server';
 import { isNotificationHoldWindow } from '@/lib/automationDraft';
 import { supabaseAdmin } from '@/lib/instantLogin';
 import { sendAnnouncementNotification } from '@/lib/announcementNotify';
-import { flushPendingPushes } from '@/lib/webPush';
+import { flushPendingPushes, sendPushToAdmins } from '@/lib/webPush';
 
 // נקרא כל כמה דקות - לא דרך קרון של Vercel (בחשבון Hobby קרון מוגבל לפעם ביום, לא מספיק כדי
 // לכבד תזמון שהוא "בעוד שעה") אלא דרך pg_cron+pg_net ב-Supabase עצמו, שאין לו הגבלת תדירות
@@ -15,6 +15,19 @@ export async function GET(request: Request) {
   if (authHeader !== `Bearer ${process.env.PG_CRON_SECRET}`) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   }
+
+  // 18.12 (שירן: "תזכיר לי לעלות את הבא"): תזכורות מתוזמנות לשירן בלבד (לא לקהל) - admin_kv
+  // 'scheduled-reminders' = [{id, at, title, body, url}]. נשלחות גם בשבת (היא מעלה תוכן בסופ"ש), פעם אחת
+  try {
+    const nowMs = Date.now();
+    const { data: kv } = await supabaseAdmin.from('admin_kv').select('value').eq('key', 'scheduled-reminders').maybeSingle();
+    const list: { id: string; at: string; title: string; body: string; url?: string }[] = JSON.parse(kv?.value || '[]');
+    const due = list.filter((r) => new Date(r.at).getTime() <= nowMs);
+    if (due.length) {
+      await supabaseAdmin.from('admin_kv').upsert({ key: 'scheduled-reminders', value: JSON.stringify(list.filter((r) => new Date(r.at).getTime() > nowMs)), updated_at: new Date().toISOString() });
+      for (const r of due) await sendPushToAdmins({ title: r.title, body: r.body, url: r.url || '/admin' }, 'announcement', r.id);
+    }
+  } catch (e) { console.error('scheduled-reminders', e); }
 
   // שום דבר לא יוצא בשבת (משישי 15:00 עד סוף שבת, כולל מוצ"ש) - שירן, 1.12. מה שהגיע זמנו
   // בתוך החלון ממתין ויוצא ביום ראשון מ-08:00
