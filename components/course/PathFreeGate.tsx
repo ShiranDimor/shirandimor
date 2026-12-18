@@ -54,7 +54,7 @@ export default function PathFreeGate({ tier, onChange, compact = false }: { tier
     if (!/^05\d{8}$/.test(digits)) { setErr('צריך גם מספר נייד תקין (10 ספרות, לדוגמה 0501234567)'); return; }
     setErr('');
     setBusy(true);
-    const res = await fetch('/api/alerts/email', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email: e, name: n, source: getJoinSource() || 'path_gate', withPhone: !!digits }) }).catch(() => null);
+    const res = await fetch('/api/alerts/email', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email: e, name: n, phone: digits, source: getJoinSource() || 'path_gate', withPhone: !!digits }) }).catch(() => null);
     if (!res?.ok) { const j = await res?.json().catch(() => ({})); setErr(j?.error || 'לא נשמר - כדאי לנסות שוב'); setBusy(false); return; }
     if (digits) {
       fetch('/api/lead', {
@@ -76,7 +76,7 @@ export default function PathFreeGate({ tier, onChange, compact = false }: { tier
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(e)) { setErr('צריך כתובת מייל תקינה'); return; }
     const lead = getPathLead();
     setErr(''); setBusy(true);
-    const res = await fetch('/api/alerts/email', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email: e, name: lead?.name, source: 'path_gate' }) }).catch(() => null);
+    const res = await fetch('/api/alerts/email', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email: e, name: lead?.name, phone: lead?.phone, source: 'path_gate', withPhone: !!lead?.phone }) }).catch(() => null);
     setBusy(false);
     if (!res?.ok) { const j = await res?.json().catch(() => ({})); setErr(j?.error || 'לא נשמר - כדאי לנסות שוב'); return; }
     setPathLead({ name: lead?.name || '', phone: lead?.phone || '', at: new Date().toISOString(), email: true });
@@ -117,8 +117,8 @@ export default function PathFreeGate({ tier, onChange, compact = false }: { tier
         <div style={{ fontSize: compact ? 15.5 : 17.5, fontWeight: 800, marginBottom: 4 }}>{compact ? 'להמשיך את המסלול - בחינם 🎁' : 'כל המסלול פתוח בחינם 🎁'}</div>
         <p style={{ margin: '0 0 12px', fontSize: 13.5, color: 'var(--text-secondary)', lineHeight: 1.6 }}>
           {compact
-            ? 'משאירים שם ומייל - וכל 10 התחנות נפתחות מיד. המסלול נשלח גם למייל, כדי שאפשר יהיה לחזור אליו מכל מכשיר.'
-            : 'התחנה הראשונה פתוחה לכולם - אפשר להתחיל עכשיו. כדי לפתוח את כל 10 התחנות משאירים שם ומייל: המסלול נשלח למייל שלך, ומעכשיו גם מייל ממני בכל עסקה שאני פותחת וסוגרת.'}
+            ? 'משאירים שם, מייל ונייד - וכל 10 התחנות נפתחות מיד. המסלול נשלח גם למייל, כדי שאפשר יהיה לחזור אליו מכל מכשיר.'
+            : 'התחנה הראשונה פתוחה לכולם - אפשר להתחיל עכשיו. כדי לפתוח את כל 10 התחנות משאירים שם, מייל ונייד: המסלול נשלח למייל שלך, ומעכשיו גם מייל ממני בכל עסקה שאני פותחת וסוגרת.'}
         </p>
         <input style={input} placeholder="איך קוראים לך?" value={name} onChange={(e) => setName(e.target.value)} autoComplete="name" />
         <input style={input} type="email" placeholder="המייל שלך" value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" inputMode="email" dir="ltr" />
