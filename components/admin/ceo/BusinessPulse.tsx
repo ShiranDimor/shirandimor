@@ -9,7 +9,7 @@ import { supabase } from '@/lib/supabase';
 import { ceo } from '@/lib/ceoTheme';
 
 type Metrics = {
-  kpi: { mrr: number | null; mrrPrev: number | null; active: number; leads7: number; leadsPrev7: number; churnPct: number | null; left30: number; reachPct: number | null };
+  kpi: { mrr: number | null; mrrPrev: number | null; active: number; paying?: number | null; trials?: number | null; leads7: number; leadsPrev7: number; churnPct: number | null; left30: number; reachPct: number | null };
   mrrSeries: { label: string; value: number }[];
   subsDaily: { label: string; value: number }[];
   weekly: { label: string; joins: number; leaves: number }[];
@@ -43,21 +43,24 @@ function Delta({ now, prev, invert }: { now: number | null | undefined; prev: nu
   return <span style={{ fontSize: 12, fontWeight: 800, color: good ? '#0F9D58' : '#E0186A', background: good ? 'rgba(15,157,88,0.10)' : 'rgba(224,24,106,0.10)', borderRadius: 999, padding: '2px 8px' }}>{p > 0 ? '▲' : '▼'} {Math.abs(p)}%</span>;
 }
 
-function Tile({ label, value, sub, series, color = '#7B2FF7', delta, href, dot, hero }: { label: string; value: string; sub?: string; series?: number[]; color?: string; delta?: React.ReactNode; href: string; dot?: Dot; hero?: boolean }) {
+function Tile({ label, value, sub, series, color = '#7B2FF7', delta, href, dot, hero, small, children }: { label: string; value: string; sub?: string; series?: number[]; color?: string; delta?: React.ReactNode; href: string; dot?: Dot; hero?: boolean; small?: boolean; children?: React.ReactNode }) {
+  // 18.12: צבע רק כשמשהו לא בסדר - אריח תקין שקט, כתום/אדום בולט במסגרת
+  const alert = dot === 'watch' || dot === 'stuck';
   const s = useMemo(() => spark(series || []), [series]);
   const id = `g${label.length}${color.replace('#', '')}`;
   return (
     <Link href={href} style={{ textDecoration: 'none', color: 'inherit', gridColumn: undefined }} className="pulse-tile">
-      <div style={{ background: hero ? 'linear-gradient(135deg,#FF3E8C 0%,#7B2FF7 100%)' : ceo.surface, color: hero ? '#fff' : 'inherit', borderRadius: 26, padding: '16px 18px 12px', border: hero ? 'none' : `1px solid ${ceo.border}`, height: '100%', boxSizing: 'border-box', display: 'flex', flexDirection: 'column', minHeight: 150, transition: 'transform .15s ease, box-shadow .15s ease' }}>
+      <div style={{ background: hero ? 'linear-gradient(135deg,#FF3E8C 0%,#7B2FF7 100%)' : ceo.surface, color: hero ? '#fff' : 'inherit', borderRadius: small ? 20 : 26, padding: small ? '12px 14px 10px' : '18px 20px 14px', border: hero ? 'none' : alert ? `2px solid ${DOT[dot!]}` : `1px solid ${ceo.border}`, height: '100%', boxSizing: 'border-box', display: 'flex', flexDirection: 'column', minHeight: small ? 104 : 170, transition: 'transform .15s ease, box-shadow .15s ease' }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 6 }}>
           <span style={{ fontSize: 13.5, fontWeight: 700, color: hero ? 'rgba(255,255,255,0.9)' : ceo.textSecondary, display: 'inline-flex', alignItems: 'center', gap: 7 }}>
-            {dot && <i style={{ width: 9, height: 9, borderRadius: 99, background: DOT[dot], flexShrink: 0 }} />}{label}
+            {alert && <i style={{ width: 9, height: 9, borderRadius: 99, background: DOT[dot!], flexShrink: 0 }} />}{label}
           </span>
           {delta}
         </div>
-        <div style={{ fontSize: 'clamp(30px, 3.6vw, 40px)', fontWeight: 800, letterSpacing: '-0.02em', marginTop: 8, lineHeight: 1 }}>{value}</div>
+        <div style={{ fontSize: small ? 'clamp(22px, 2.4vw, 28px)' : 'clamp(36px, 4.4vw, 52px)', fontWeight: 800, letterSpacing: '-0.02em', marginTop: 8, lineHeight: 1 }}>{value}</div>
         {sub && <div style={{ fontSize: 12.5, color: hero ? 'rgba(255,255,255,0.85)' : ceo.textTertiary, marginTop: 6 }}>{sub}</div>}
-        {s.line && (
+        {children}
+        {!small && s.line && (
           <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" style={{ width: '100%', height: 40, marginTop: 'auto', paddingTop: 8, transform: 'scaleX(-1)' }} aria-hidden>
             <defs><linearGradient id={id} x1="0" x2="0" y1="0" y2="1"><stop offset="0" stopColor={color} stopOpacity="0.28" /><stop offset="1" stopColor={color} stopOpacity="0" /></linearGradient></defs>
             <path d={s.area} fill={`url(#${id})`} />
@@ -129,7 +132,6 @@ export default function BusinessPulse({ tasksCount }: { tasksCount?: number | nu
   }, []);
 
   const k = m?.kpi;
-  const subs = m?.subsDaily.map((x) => x.value) || [];
   const leads = m?.leadsDaily.map((x) => x.plan + x.live + x.pay + x.mentoring + (x.alerts || 0)) || [];
   const goal = (key: string) => m?.goals.find((g) => g.key === key);
   const fmt = (n: number | null | undefined) => (n == null ? '—' : n.toLocaleString('he-IL'));
@@ -138,22 +140,46 @@ export default function BusinessPulse({ tasksCount }: { tasksCount?: number | nu
   const followers = goal('channel_followers');
   const freeSubs = goal('lead_push');
 
+  // 18.12 (שירן: "כמנכ"ל של אילון מאסק"): 4 מספרים גדולים למעלה - משלמים מול 100, הכנסה, לידים ועלות, משימות.
+  // מתחתיהם שורה אחת "מה השתנה השבוע", ואחריה אריחים קטנים. צבע רק כשמשהו לא בסדר.
+  const paying = k?.paying ?? null;
+  const cplDot: Dot = life?.costPerLead ? (life.costPerLead <= (life.costPerLeadTarget ?? 15) ? 'ok' : life.costPerLead <= 25 ? 'watch' : 'stuck') : null;
+  const lastWeek = m?.weekly[m.weekly.length - 1];
+  const change: string[] = [];
+  if (lastWeek) change.push(`+${lastWeek.joins} הצטרפו`, `${lastWeek.leaves} עזבו`);
+  if (k) change.push(`${k.leads7} לידים`);
+  if (canc?.pending) change.push(`${canc.pending} ביקשו לבטל`);
+
   return (
     <div style={{ marginBottom: 16 }}>
-      <style>{`.pulse-tile:hover > div { transform: translateY(-2px); box-shadow: 0 12px 28px -16px rgba(20,19,28,0.35); } @media (max-width: 560px) { .pulse-tile { grid-column: auto !important; } } .pulse-grid { display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(165px, 1fr)); } @media (min-width: 1000px) { .pulse-grid { grid-template-columns: repeat(6, 1fr); } }`}</style>
-      <div className="pulse-grid">
-        <Tile hero label="משימות היום" value={tasksCount == null ? '…' : String(tasksCount)} sub={tasksCount === 0 ? 'הכול בוצע' : 'לחיצה - הרשימה המלאה עם ווטסאפ מוכן'} href="/admin/today" />
-        <Tile label="מנויים פעילים" value={fmt(k?.active)} series={subs} delta={<Delta now={subs[subs.length - 1]} prev={subs[0]} />} sub="45 ימים" href="/admin/subscribers" dot={k ? 'ok' : null} />
+      <style>{`.pulse-tile:hover > div { transform: translateY(-2px); box-shadow: 0 12px 28px -16px rgba(20,19,28,0.35); } .pulse-hero { display: grid; gap: 14px; grid-template-columns: repeat(2, 1fr); } @media (min-width: 1000px) { .pulse-hero { grid-template-columns: repeat(4, 1fr); } } .pulse-grid { display: grid; gap: 10px; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); } @media (min-width: 1000px) { .pulse-grid { grid-template-columns: repeat(7, 1fr); } }`}</style>
+      <div className="pulse-hero">
+        <Tile label="מנויים משלמים" value={paying == null ? '—' : `${paying}`} sub={`מתוך יעד 100${k?.trials ? ` · עוד ${k.trials} בחודש ה-₪1` : ''}`} color="#7B2FF7" href="/admin/member-lifetime">
+          {paying != null && (
+            <div style={{ marginTop: 'auto', paddingTop: 12 }}>
+              <div style={{ height: 10, borderRadius: 99, background: ceo.border, overflow: 'hidden' }}>
+                <div style={{ width: `${Math.min(100, paying)}%`, height: '100%', borderRadius: 99, background: 'linear-gradient(90deg,#7B2FF7,#FF3E8C)' }} />
+              </div>
+            </div>
+          )}
+        </Tile>
         <Tile label="הכנסה חודשית" value={k?.mrr != null ? `₪${fmt(k.mrr)}` : '—'} series={m?.mrrSeries.map((x) => x.value)} color="#E0186A" delta={<Delta now={k?.mrr} prev={k?.mrrPrev} />} sub="מול החודש הקודם" href="/admin/member-lifetime" />
-        <Tile label="מבצע ₪1" value={tr ? `${tr.stay}` : '—'} sub={tr ? `נשארו · ${tr.trial + tr.pending} בחודש ה-₪1 · ${left} עזבו` : undefined} color="#0F9D58" href="/admin/trial-stats" dot={tr ? (tr.stay >= left ? 'ok' : 'watch') : null} />
-        <Tile label="ביטולים" value={canc ? String(canc.pending) : '—'} sub={canc ? `ביקשו לבטל · ₪${fmt(canc.atRisk)} בסיכון בחודש` : undefined} href="/admin/cancellations" dot={canc ? (canc.pending ? 'watch' : 'ok') : null} />
-        <Tile label="עזיבה ב-30 יום" value={k?.churnPct != null ? `${k.churnPct}%` : '—'} sub={k ? `${k.left30} עזבו · מנוי נשאר ${life ? `${life.lifeMonths} חודשים` : '…'}` : undefined} href="/admin/member-lifetime" dot={k?.churnPct != null ? (k.churnPct <= 6 ? 'ok' : k.churnPct <= 12 ? 'watch' : 'stuck') : null} />
-        <Tile label="לידים השבוע" value={fmt(k?.leads7)} series={leads} color="#F59E0B" delta={<Delta now={k?.leads7} prev={k?.leadsPrev7} />} sub={life?.costPerLead ? `₪${life.costPerLead} לליד בקמפיין` : 'מול השבוע הקודם'} href="/admin/new-leads" dot={k ? (k.leads7 >= 25 ? 'ok' : k.leads7 >= 12 ? 'watch' : 'stuck') : null} />
-        <Tile label="התראות - לא מנויים" value={fmt(freeSubs?.current)} sub={freeSubs ? `מנויים עם התראות: ${fmt((k as any)?.pushSubscribers)}` : undefined} color="#2563EB" href="/admin/push-subscriptions" dot={freeSubs?.current != null ? (freeSubs.current >= freeSubs.target ? 'ok' : 'watch') : null} />
-        <Tile label="הערוץ" value={fmt(followers?.current)} sub={followers ? `עוקבים · יעד ${followers.target}` : undefined} color="#25D366" href="/admin/channel" dot={followers?.current != null ? (followers.current >= followers.target ? 'ok' : 'watch') : null} />
-        <Tile label="סושיאל וקמפיין" value={life?.costPerLead ? `₪${life.costPerLead}` : '—'} dot={life?.costPerLead ? (life.costPerLead <= (life.costPerLeadTarget ?? 15) ? 'ok' : life.costPerLead <= 25 ? 'watch' : 'stuck') : null} sub={life?.costPerLead ? `לליד · יעד עד ₪${life.costPerLeadTarget ?? 15}${life.costPerLeadAt ? ` · נכון ל-${new Date(life.costPerLeadAt).toLocaleDateString('he-IL', { day: 'numeric', month: 'numeric', timeZone: 'Asia/Jerusalem' })}` : ''}` : undefined} color="#C13584" href="/admin/marketing" />
-        <Tile label="תיק המסחר" value={trades == null ? '—' : String(trades)} sub="עסקאות פתוחות" href="/admin/trades" dot={trades == null ? null : 'ok'} />
-        <Tile label="הצוות (הסוכנים)" value={agentsBad == null ? '—' : agentsBad === 0 ? '✓' : String(agentsBad)} sub={agentsBad ? 'לא רצו בזמן' : 'כולם רצים'} href="/admin/agents" dot={agentsBad == null ? null : agentsBad ? 'stuck' : 'ok'} />
+        <Tile label="לידים השבוע" value={fmt(k?.leads7)} series={leads} color="#F59E0B" delta={<Delta now={k?.leads7} prev={k?.leadsPrev7} />} sub={life?.costPerLead ? `₪${life.costPerLead} לליד · יעד עד ₪${life.costPerLeadTarget ?? 15}` : 'מול השבוע הקודם'} href="/admin/new-leads" dot={cplDot} />
+        <Tile hero label="משימות היום" value={tasksCount == null ? '…' : String(tasksCount)} sub={tasksCount === 0 ? 'הכול בוצע' : 'לחיצה - הרשימה המלאה'} href="/admin/today" />
+      </div>
+      {change.length > 0 && (
+        <div style={{ margin: '12px 4px', fontSize: 14.5, fontWeight: 700, color: ceo.textSecondary }}>
+          השבוע: <span style={{ color: 'inherit' }}>{change.join(' · ')}</span>
+        </div>
+      )}
+      <div className="pulse-grid">
+        <Tile small label="מבצע ₪1" value={tr ? `${tr.stay}` : '—'} sub={tr ? `נשארו · ${tr.trial + tr.pending} בחודש` : undefined} href="/admin/trial-stats" dot={tr ? (tr.stay >= left ? 'ok' : 'watch') : null} />
+        <Tile small label="ביטולים" value={canc ? String(canc.pending) : '—'} sub={canc ? `₪${fmt(canc.atRisk)} בסיכון` : undefined} href="/admin/cancellations" dot={canc ? (canc.pending ? 'watch' : 'ok') : null} />
+        <Tile small label="עזיבה ב-30 יום" value={k?.churnPct != null ? `${k.churnPct}%` : '—'} sub={k ? `${k.left30} עזבו` : undefined} href="/admin/member-lifetime" dot={k?.churnPct != null ? (k.churnPct <= 6 ? 'ok' : k.churnPct <= 12 ? 'watch' : 'stuck') : null} />
+        <Tile small label="התראות - לא מנויים" value={fmt(freeSubs?.current)} sub={freeSubs ? `יעד ${freeSubs.target}` : undefined} href="/admin/push-subscriptions" />
+        <Tile small label="הערוץ" value={fmt(followers?.current)} sub={followers ? `יעד ${followers.target}` : undefined} href="/admin/channel" />
+        <Tile small label="תיק המסחר" value={trades == null ? '—' : String(trades)} sub="עסקאות פתוחות" href="/admin/trades" />
+        <Tile small label="הצוות" value={agentsBad == null ? '—' : agentsBad === 0 ? '✓' : String(agentsBad)} sub={agentsBad ? 'לא רצו בזמן' : 'כולם רצים'} href="/admin/agents" dot={agentsBad == null ? null : agentsBad ? 'stuck' : 'ok'} />
       </div>
       {m && <div style={{ marginTop: 12 }}><JoinsLeaves weekly={m.weekly} /></div>}
     </div>
