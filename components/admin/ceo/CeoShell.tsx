@@ -181,60 +181,6 @@ export default function CeoShell({
         {/* 18.12: כלים שלא צריך כל יום - סגורים כברירת מחדל */}
         <details>
           <summary style={{ cursor: 'pointer', fontSize: '12.5px', color: ceo.sidebarTextMuted, padding: '8px 14px', listStyle: 'none' }}>כלים ובדיקות ▾</summary>
-        </details>
-        <Link href="/" title="חזרה לאתר הציבורי" style={{ display: 'flex', alignItems: 'center', gap: '10px', padding: '6px 10px 22px', textDecoration: 'none' }}>
-          <div className="grad-ring" style={{ width: '34px', height: '34px', flexShrink: 0 }}>
-            <div style={{ width: '100%', height: '100%', borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 800, color: '#fff', fontSize: '15px', background: ceo.sidebarBg }}>ש</div>
-          </div>
-          <div>
-            <div style={{ fontWeight: 700, fontSize: '14.5px', color: '#fff', lineHeight: 1.3 }}>חדר הבקרה של שירן</div>
-            <div style={{ fontSize: '10.5px', color: ceo.sidebarTextMuted }}>מערכת ניהול העסק</div>
-          </div>
-        </Link>
-
-        {(() => {
-          const link = (item: (typeof CEO_NAV)[number]) => {
-            const active = item.href === '/admin' ? pathname === '/admin' : (pathname === item.href || !!pathname?.startsWith(item.href + '/'));
-            return (
-              <Link
-                key={item.href}
-                href={item.href}
-                className={active ? undefined : 'ceoShell-navItem'}
-                style={{
-                  display: 'flex', alignItems: 'center', gap: '10px', padding: '11px 14px', borderRadius: '12px',
-                  background: active ? 'linear-gradient(135deg, rgba(255,45,120,0.22), rgba(255,106,61,0.14))' : 'transparent',
-                  color: active ? '#fff' : ceo.sidebarText,
-                  fontWeight: active ? 600 : 400, fontSize: '13.5px', textDecoration: 'none',
-                  boxShadow: active ? 'inset 0 0 0 1px rgba(255,45,120,0.35)' : 'none',
-                }}
-              >
-                <Icon name={item.icon} />
-                {item.label}
-              </Link>
-            );
-          };
-          const head = (t: string) => <div key={'h-' + t} style={{ fontSize: '11px', color: ceo.sidebarTextMuted, margin: '14px 14px 4px', letterSpacing: '0.02em' }}>{t}</div>;
-          const sec = (name: string) => CEO_NAV.filter((i) => i.section === name);
-          const more = sec('עוד');
-          const moreActive = more.some((i) => pathname === i.href || !!pathname?.startsWith(i.href + '/'));
-          return (
-            <>
-              {sec('').map(link)}
-              {head('לקוחות')}
-              {sec('לקוחות').map(link)}
-              {head('שיווק')}
-              {sec('שיווק').map(link)}
-              <details open={moreActive} style={{ marginTop: 10 }}>
-                <summary style={{ cursor: 'pointer', fontSize: '12.5px', color: ceo.sidebarTextMuted, padding: '8px 14px', listStyle: 'none' }}>עוד ▾</summary>
-                {more.map(link)}
-              </details>
-            </>
-          );
-        })()}
-
-        <div style={{ flex: 1 }} />
-
-        <div style={{ height: '1px', background: ceo.sidebarDivider, margin: '8px 6px 10px' }} />
         <Link href="/admin/email-campaign" style={{ display: 'flex', alignItems: 'center', gap: '10px', padding: '10px 12px', borderRadius: '9px', color: ceo.sidebarTextMuted, fontSize: '12.5px', textDecoration: 'none' }}>
           <span style={{ width: 18, textAlign: 'center' }}>✉️</span>
           מיילים לאישור
@@ -261,6 +207,7 @@ export default function CeoShell({
           <span style={{ width: 18, textAlign: 'center' }}>🤝</span>
           סוכן השימור
         </Link>
+        </details>
         <Link href="/" style={{ display: 'flex', alignItems: 'center', gap: '10px', padding: '10px 12px', borderRadius: '9px', color: ceo.sidebarTextMuted, fontSize: '12.5px', textDecoration: 'none' }}>
           <Icon name="site" />
           חזרה לאתר הציבורי
