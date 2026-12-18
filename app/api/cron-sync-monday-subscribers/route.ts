@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { syncSubscribersBidirectional } from '@/lib/mondaySubscriberSync';
 import { supabaseAdmin } from '@/lib/instantLogin';
+import { syncFunnelStages } from '@/lib/mondayFunnelStage';
 
 // GET - מופעל ע"י Vercel Cron פעם ביום, סנכרון דו-כיווני מלא מול קבוצת הסוחרים במאנדיי:
 // גם מי שקיים רק במאנדיי (למשל שולב ידנית, או מעולם לא נכנס לאתר בעצמו) נספר אוטומטית כמנוי/ה
@@ -33,8 +34,19 @@ export async function GET(request: Request) {
       });
     }
   } catch { /* הדיווח לא אמור להפיל את הסנכרון */ }
-  if ('error' in result) {
-    return NextResponse.json(result, { status: 500 });
+  // 18.12 (תוכנית 30 יום): "שלב במשפך" במאנדיי מתעדכן לבד אחרי הסנכרון
+  let stages: Awaited<ReturnType<typeof syncFunnelStages>> | { error: string };
+  try {
+    stages = await syncFunnelStages();
+    const c = stages.counts;
+    await supabaseAdmin.from('agent_runs').insert({ agent_key: 'monday_sync', status: 'ok', needs_shiran: false,
+      summary: `שלבי המשפך במאנדיי עודכנו (${stages.changed} כרטיסים): ` + Object.entries(c).filter(([k]) => /^\d/.test(k)).map(([k, v]) => `${k.replace(/^\d\. /, '')} ${v}`).join(' · ') });
+  } catch (e) {
+    stages = { error: String(e) };
+    await supabaseAdmin.from('agent_runs').insert({ agent_key: 'monday_sync', status: 'warn', needs_shiran: false, summary: `עדכון שלבי המשפך נכשל: ${String(e).slice(0, 200)}` }).then(() => {}, () => {});
   }
-  return NextResponse.json(result);
+  if ('error' in result) {
+    return NextResponse.json({ ...result, stages }, { status: 500 });
+  }
+  return NextResponse.json({ ...result, stages });
 }
