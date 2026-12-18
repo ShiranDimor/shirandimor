@@ -13,7 +13,7 @@ type Metrics = {
   mrrSeries: { label: string; value: number }[];
   subsDaily: { label: string; value: number }[];
   weekly: { label: string; joins: number; leaves: number }[];
-  leadsDaily: { label: string; plan: number; live: number; pay: number; mentoring: number }[];
+  leadsDaily: { label: string; plan: number; live: number; pay: number; mentoring: number; alerts: number }[];
   goals: { key: string; current: number | null; target: number }[];
   agents: { state: string }[];
 };
@@ -130,7 +130,7 @@ export default function BusinessPulse({ tasksCount }: { tasksCount?: number | nu
 
   const k = m?.kpi;
   const subs = m?.subsDaily.map((x) => x.value) || [];
-  const leads = m?.leadsDaily.map((x) => x.plan + x.live + x.pay + x.mentoring) || [];
+  const leads = m?.leadsDaily.map((x) => x.plan + x.live + x.pay + x.mentoring + (x.alerts || 0)) || [];
   const goal = (key: string) => m?.goals.find((g) => g.key === key);
   const fmt = (n: number | null | undefined) => (n == null ? '—' : n.toLocaleString('he-IL'));
   const left = tr ? tr.paidLeaving + tr.paidLeft + tr.leftBefore : 0;

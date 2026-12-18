@@ -15,7 +15,7 @@ type Metrics = {
   mrrSeries: { label: string; value: number }[];
   subsDaily: { label: string; value: number }[];
   weekly: { label: string; joins: number; leaves: number }[];
-  leadsDaily: { label: string; plan: number; live: number; pay: number; mentoring: number }[];
+  leadsDaily: { label: string; plan: number; live: number; pay: number; mentoring: number; alerts: number }[];
   funnel: { label: string; value: number }[];
   traffic?: Traffic | null;
   agents: { key: string; name: string; lastRan: string | null; summary: string | null; state: 'ok' | 'warn' | 'late' | 'error' | 'idle' }[];
@@ -236,7 +236,7 @@ export default function CeoCharts({ only, tilesOnly = false }: { only?: string[]
         </Card>
         <Card title="לידים מהאתר" sub="14 יום">
           <div style={{ fontSize: '12px', marginBottom: '4px' }}><Delta now={m.kpi.leads7} prev={m.kpi.leadsPrev7} suffix=" מהשבוע הקודם" /></div>
-          <Bars data={m.leadsDaily} stacked series={[{ key: 'pay', label: 'התחילו תשלום', color: C.pink }, { key: 'plan', label: 'תוכנית מסחר', color: C.blue }, { key: 'live', label: 'נרשמו ללייב', color: C.orange }, { key: 'mentoring', label: 'ליווי אישי', color: C.green }]} />
+          <Bars data={m.leadsDaily} stacked series={[{ key: 'pay', label: 'התחילו תשלום', color: C.pink }, { key: 'plan', label: 'תוכנית מסחר', color: C.blue }, { key: 'live', label: 'נרשמו ללייב', color: C.orange }, { key: 'mentoring', label: 'ליווי אישי', color: C.green }, { key: 'alerts', label: 'התראות במייל', color: '#2563EB' }]} />
         </Card>
         <Card title="מבקרים באתר" sub="14 יום · בלי מנויים">
           {!m.traffic?.since ? <div style={{ fontSize: '13px', color: ceo.textSecondary }}>אין עדיין נתונים להצגה - המדידה התחילה ב-10.12</div> : (() => {
