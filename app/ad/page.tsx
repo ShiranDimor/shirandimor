@@ -76,7 +76,7 @@ export default function AdLandingPage() {
         <div className="perk-list">
           <div>כניסה מלאה ל<strong>תיק המסחר החי שלי</strong> - איך ולמה אני נכנסת ויוצאת מכל עסקה</div>
           <div><strong>לייבים</strong> שאפשר להצטרף אליהם ולשאול, ועוד עסקאות סווינג שמשותפות לאורך השבוע</div>
-          <div><strong>קהילת סוחרים</strong> לדיון מעמיק, לא רק אני מדברת</div>
+          <div><strong>ליווי אישי ממני</strong> - שאלות על עסקה, על התיק או על השיטה, ואני עונה אישית</div>
           <div>אפשרות <strong>לבניית תוכנית מסחר אישית</strong>, לצדי</div>
         </div>
         <p style={{ fontSize: '11.5px', color: 'var(--text-tertiary)', lineHeight: 1.6, textAlign: 'center', marginTop: '14px' }}>

@@ -9,7 +9,7 @@ import { supabase } from '@/lib/supabase';
 import { ceo } from '@/lib/ceoTheme';
 
 type Metrics = {
-  kpi: { mrr: number | null; mrrPrev: number | null; active: number; paying?: number | null; trials?: number | null; leads7: number; leadsPrev7: number; churnPct: number | null; left30: number; reachPct: number | null };
+  kpi: { mrr: number | null; mrrPrev: number | null; active: number; paying?: number | null; trials?: number | null; trials7?: number | null; leads7: number; leadsPrev7: number; churnPct: number | null; left30: number; reachPct: number | null };
   mrrSeries: { label: string; value: number }[];
   subsDaily: { label: string; value: number }[];
   weekly: { label: string; joins: number; leaves: number }[];
@@ -135,7 +135,6 @@ export default function BusinessPulse({ tasksCount }: { tasksCount?: number | nu
   const leads = m?.leadsDaily.map((x) => x.plan + x.live + x.pay + x.mentoring + (x.alerts || 0)) || [];
   const goal = (key: string) => m?.goals.find((g) => g.key === key);
   const fmt = (n: number | null | undefined) => (n == null ? '—' : n.toLocaleString('he-IL'));
-  const left = tr ? tr.paidLeaving + tr.paidLeft + tr.leftBefore : 0;
   const agentsBad = m ? m.agents.filter((a) => a.state === 'error' || a.state === 'late').length : null;
   const followers = goal('channel_followers');
   const freeSubs = goal('lead_push');
@@ -143,6 +142,8 @@ export default function BusinessPulse({ tasksCount }: { tasksCount?: number | nu
   // 18.12 (שירן: "כמנכ"ל של אילון מאסק"): 4 מספרים גדולים למעלה - משלמים מול 100, הכנסה, לידים ועלות, משימות.
   // מתחתיהם שורה אחת "מה השתנה השבוע", ואחריה אריחים קטנים. צבע רק כשמשהו לא בסדר.
   const paying = k?.paying ?? null;
+  const members = paying == null ? null : paying + (k?.trials || 0);
+  const t7 = k?.trials7 ?? null;
   const cplDot: Dot = life?.costPerLead ? (life.costPerLead <= (life.costPerLeadTarget ?? 15) ? 'ok' : life.costPerLead <= 25 ? 'watch' : 'stuck') : null;
   const lastWeek = m?.weekly[m.weekly.length - 1];
   const change: string[] = [];
@@ -154,11 +155,11 @@ export default function BusinessPulse({ tasksCount }: { tasksCount?: number | nu
     <div style={{ marginBottom: 16 }}>
       <style>{`.pulse-tile:hover > div { transform: translateY(-2px); box-shadow: 0 12px 28px -16px rgba(20,19,28,0.35); } .pulse-hero { display: grid; gap: 14px; grid-template-columns: repeat(2, 1fr); } @media (min-width: 1000px) { .pulse-hero { grid-template-columns: repeat(4, 1fr); } } .pulse-grid { display: grid; gap: 10px; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); } @media (min-width: 1000px) { .pulse-grid { grid-template-columns: repeat(7, 1fr); } }`}</style>
       <div className="pulse-hero">
-        <Tile label="מנויים משלמים" value={paying == null ? '—' : `${paying}`} sub={`מתוך יעד 100${k?.trials ? ` · עוד ${k.trials} בחודש ה-₪1` : ''}`} color="#7B2FF7" href="/admin/member-lifetime">
-          {paying != null && (
+        <Tile label="מנויים" value={members == null ? '—' : `${members}`} sub={paying == null ? 'מתוך יעד 100' : `${paying} ב-₪400 · ${k?.trials || 0} ב-₪1 · יעד 100`} color="#7B2FF7" href="/admin/member-lifetime">
+          {members != null && (
             <div style={{ marginTop: 'auto', paddingTop: 12 }}>
               <div style={{ height: 10, borderRadius: 99, background: ceo.border, overflow: 'hidden' }}>
-                <div style={{ width: `${Math.min(100, paying)}%`, height: '100%', borderRadius: 99, background: 'linear-gradient(90deg,#7B2FF7,#FF3E8C)' }} />
+                <div style={{ width: `${Math.min(100, members ?? 0)}%`, height: '100%', borderRadius: 99, background: 'linear-gradient(90deg,#7B2FF7,#FF3E8C)' }} />
               </div>
             </div>
           )}
@@ -173,7 +174,7 @@ export default function BusinessPulse({ tasksCount }: { tasksCount?: number | nu
         </div>
       )}
       <div className="pulse-grid">
-        <Tile small label="מבצע ₪1" value={tr ? `${tr.stay}` : '—'} sub={tr ? `נשארו · ${tr.trial + tr.pending} בחודש` : undefined} href="/admin/trial-stats" dot={tr ? (tr.stay >= left ? 'ok' : 'watch') : null} />
+        <Tile small label="הרשמות ₪1 השבוע" value={t7 == null ? '—' : String(t7)} sub={`יעד 6${tr ? ` · ${tr.stay} נשארו אחרי ₪1` : ''}`} href="/admin/trial-stats" dot={t7 == null ? null : t7 >= 6 ? 'ok' : t7 >= 3 ? 'watch' : 'stuck'} />
         <Tile small label="ביטולים" value={canc ? String(canc.pending) : '—'} sub={canc ? `₪${fmt(canc.atRisk)} בסיכון` : undefined} href="/admin/cancellations" dot={canc ? (canc.pending ? 'watch' : 'ok') : null} />
         <Tile small label="עזיבה ב-30 יום" value={k?.churnPct != null ? `${k.churnPct}%` : '—'} sub={k ? `${k.left30} עזבו` : undefined} href="/admin/member-lifetime" dot={k?.churnPct != null ? (k.churnPct <= 6 ? 'ok' : k.churnPct <= 12 ? 'watch' : 'stuck') : null} />
         <Tile small label="התראות - לא מנויים" value={fmt(freeSubs?.current)} sub={freeSubs ? `יעד ${freeSubs.target}` : undefined} href="/admin/push-subscriptions" />

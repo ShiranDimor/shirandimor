@@ -107,6 +107,9 @@ export async function GET(request: Request) {
     return NextResponse.json(out);
   } catch (e) {
     console.error('trial-stats', e);
+    // מאנדיי לא זמין (למשל מכסה יומית) - מציגים את החישוב האחרון במקום ריק
+    const { data: c } = await supabaseAdmin.from('admin_kv').select('value').eq('key', 'trial-stats-cache').maybeSingle();
+    if (c?.value) return NextResponse.json(JSON.parse(c.value));
     return NextResponse.json({ error: 'לא הצלחנו לחשב את הנתונים - כדאי לנסות שוב' }, { status: 502 });
   }
 }
