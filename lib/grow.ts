@@ -198,6 +198,20 @@ export async function syncGrowPaymentToMonday(
     if (existingItemId) {
       let columnsFailed = false;
 
+      // חיוב חוזר (או מעבר מ-₪1 ל-₪400, או החלפת כרטיס אשראי) של מי שכבר בקבוצת הסוחרים עם תאריך הרשמה -
+      // לא דורסים את תאריך ההרשמה. אחרת הוא נראה כמו מצטרף חדש בלוח ובחישובי החודש הראשון
+      // (קרה בפועל: פאבל קוזנצוב, הצטרף ב-18.11 ב-₪1, חיוב ₪400 ב-17.12 הפך אותו ל"מנוי חדש")
+      if (regDateColumnId && columnValues[regDateColumnId]) {
+        const cur = await mondayRequest(
+          token,
+          `query ($itemId: ID!, $col: [String!]) { items (ids: [$itemId]) { group { id } column_values (ids: $col) { text } } }`,
+          { itemId: existingItemId, col: [regDateColumnId] }
+        ).catch(() => null);
+        const it = cur?.data?.items?.[0];
+        const hasRegDate = !!it?.column_values?.[0]?.text;
+        if (hasRegDate && subscriberGroupId && it?.group?.id === subscriberGroupId) delete columnValues[regDateColumnId];
+      }
+
       // מי שהגיע/ה מטופס הלידים בפייסבוק עובר/ת ישר ל-Grow בלי למלא פרטים באתר, אז אין רשומת
       // מקור לפי נייד - במקרה כזה לוקחים את שם הטופס מהכרטיס הקיים במאנדיי (עמודת form_name)
       if (joinSourceColumnId && isFirstMonthPrice && columnValues[joinSourceColumnId] === DIRECT_LABEL) {
