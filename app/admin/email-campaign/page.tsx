@@ -81,7 +81,7 @@ export default function EmailCampaignPage() {
       )}
       {data?.series && (
         <div className="ec-card" style={{ marginBottom: 18 }}>
-          <h2 style={{ fontSize: 18, margin: '0 0 4px' }}>📬 סדרת מיילים (פעמיים בשבוע, עד 31.12)</h2>
+          <h2 style={{ fontSize: 18, margin: '0 0 4px' }}>📬 סדרת מיילים (פעמיים בשבוע)</h2>
           <p style={{ color: 'var(--text-secondary)', fontSize: 13, margin: '0 0 10px' }}>לאותן שלוש קבוצות ובאותם סינונים. כל מייל יוצא בבוקר של התאריך שלו (10:07) - <b>רק אם אישרת אותו</b>. המכסה היומית: נשארו היום {data.budgetLeft ?? '-'} מיילים לקמפיינים (תמיד נשארים 10 לשאר האתר).</p>
           {data.series.map((s) => (
             <div key={s.id} className="ser-row">
