@@ -48,6 +48,7 @@ export const CEO_NAV = [
   { href: '/admin/trials', label: '🌱 מנויי ₪1', icon: 'goals', section: 'לקוחות' },
   { href: '/admin/cancellations', label: '👋 ביטולים', icon: 'goals', section: 'לקוחות' },
   { href: '/admin/channel', label: '📣 הערוץ - מה מפרסמים היום', icon: 'goals', section: 'שיווק' },
+  { href: '/admin/channel-invites', label: '📨 הזמנות לערוץ', icon: 'goals', section: 'שיווק' },
   { href: '/admin/marketing', label: '📈 סושיאל וקמפיין', icon: 'goals', section: 'שיווק' },
   { href: '/admin/agents', label: 'הצוות שלי (הסוכנים)', icon: 'team', section: 'עוד' },
   { href: '/admin/trial-stats', label: '📊 האם ה-₪1 שווה?', icon: 'goals', section: 'עוד' },
