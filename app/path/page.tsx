@@ -66,7 +66,7 @@ export default function PathPage() {
                 <div style={{ fontSize: 16, fontWeight: 600 }}>{s.title}</div>
                 <div style={{ fontSize: 13, color: 'var(--text-secondary)', marginTop: 2 }}>{s.short}</div>
                 {isCurrent && <div style={{ fontSize: 12.5, color: STATION_COLOR[s.key], marginTop: 6, fontWeight: 700 }}>{passedCount === 0 ? 'מתחילים כאן ←' : 'התחנה הבאה שלך ←'}</div>}
-                {lockedByPush && <div style={{ fontSize: 12, color: 'var(--text-tertiary)', marginTop: 4 }}>{acc?.tier === 'none' ? '🎁 נפתחת עם שם ומייל (חינם)' : '✉️ נפתחת עם השארת מייל (חינם)'}</div>}
+                {lockedByPush && <div style={{ fontSize: 12, color: 'var(--text-tertiary)', marginTop: 4 }}>{acc?.tier === 'none' ? '🎁 נפתחת עם שם, מייל ונייד (חינם)' : '✉️ נפתחת עם השארת מייל (חינם)'}</div>}
                 {!open && !lockedByPush && acc?.allowed && <div style={{ fontSize: 12, color: 'var(--text-tertiary)', marginTop: 4 }}>נפתחת אחרי התחנה הקודמת</div>}
               </div>
             </div>
