@@ -62,7 +62,7 @@ export default function DailyChecklist({ onCount, hidden }: { onCount?: (n: numb
       const warmLeft = warmJ?.people ? Math.min(warmJ.people.length, Math.max(0, 20 - sentToday)) : null;
 
       // שירן 16.12: הערוץ הוא המקום שבו כולם נמצאים - כל בוקר להעביר אליו את עדכון השוק מלוח המודעות (היא מעתיקה ומפרסמת בעצמה)
-      if (new Date().getDay() !== 6) list.push({ key: 'channel', label: 'הערוץ: עדכון הבוקר, פוסט צהריים ו-3-4 סטוריז', detail: 'הכול מוכן בעמוד הערוץ: עדכון הבוקר להעתקה, סטוריז עם תמונה וכיתוב, שורות לעסקה חדשה וללייב, ועדכון מספר העוקבים', href: '/admin/channel', count: null, autoDone: false });
+      if (new Date().getDay() !== 6) list.push({ key: 'channel', label: 'הערוץ: עדכון הבוקר ותמונה אחת', detail: 'שניהם מוכנים בעמוד הערוץ - להעתיק, להדביק ולסמן ✓', href: '/admin/channel', count: null, autoDone: false });
       list.push({ key: 'requests', label: 'בקשות מהצוות שמחכות לך', detail: 'אישור, תיקון או "לא צריך"', href: '#command-inbox', count: reqT.count ?? 0, autoDone: (reqT.count ?? 0) === 0 });
       list.push({ key: 'trial', label: 'מנויי ₪1 שצריכים אותך', detail: 'ווטסאפ אישי לפני החיוב הראשון - בכרטיס "החודש הראשון ב-₪1"', href: '/admin/trials', count: trialN, autoDone: trialN === 0 });
       const dorN = (dorJ?.conversations || []).length;

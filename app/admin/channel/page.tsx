@@ -124,17 +124,20 @@ export default function ChannelPage() {
   const isSunday = new Date().getDay() === 0;
   type Story = { key: string; label: string; title: string; sub: string; caption: string };
   const liveWhen = live ? new Date(live.scheduled_at).toLocaleDateString('he-IL', { timeZone: 'Asia/Jerusalem', weekday: 'long', day: 'numeric', month: 'numeric' }) + ' ב-' + new Date(live.scheduled_at).toLocaleTimeString('he-IL', { timeZone: 'Asia/Jerusalem', hour: '2-digit', minute: '2-digit' }) : '';
+  // 18.12 (תוכנית 30 יום): תמונה אחת ביום - מפגש פתוח קרוב, אחרת עסקה מהשבוע, אחרת עדכון הבוקר
+  const pickKeyOf = (list: Story[]) => (list.find((x) => x.key === 'live') || list.find((x) => x.key === 'trade') || list[0])?.key;
   const stories: Story[] = [
     ...(digest ? [{ key: 'digest', label: `עדכון הבוקר · ${new Date().toLocaleDateString('he-IL', { timeZone: 'Asia/Jerusalem', day: 'numeric', month: 'numeric' })}`, title: digest.title, sub: 'כל הסיכום - בעדכון האחרון בערוץ', caption: STATUS_CAPTION }] : []),
     ...(lastClosed ? [{ key: 'trade', label: 'מהתיק שלי השבוע', title: `${lastClosed.symbol} נסגרה ${lastClosed.pct >= 0 ? 'ברווח' : 'בהפסד'} של ${Math.abs(lastClosed.pct).toFixed(1)}%`, sub: lastClosed.pct >= 0 ? 'כל העסקאות - גם ההפסדים - באתר' : 'הסטופ עשה את העבודה. כל העסקאות באתר', caption: `כל העסקאות שלי, גם ההפסדים 👇\nshirandimor.com/portfolio\n\nזו לא המלצה להשקעה` }] : []),
     ...(live ? [{ key: 'live', label: 'מפגש פתוח לכולם', title: live.title.replace(/^מפגש פתוח לכולם\s*-\s*/, '').replace(/\s*\(\d{1,2}\.\d{1,2}\.\d{4}\)\s*$/, ''), sub: `${liveWhen} · בחינם`, caption: `מפגש פתוח לכולם, בחינם 🎯\nנרשמים ומוסיפים ליומן 👇\nshirandimor.com/lives` }] : []),
     // 16.12: תמיד גם סטורי אחד שמוביל לאתר (מסלול הסוחר בחינם) - כדי שיהיו 3-4 ביום ושכל יום יהיה צעד אחד לאתר
-    { key: 'path', label: 'בחינם באתר', title: 'מסלול הסוחר שלי: 10 תחנות קצרות, מאפס ועד העסקה הראשונה', sub: 'שם ומייל - והמסלול אצלכם', caption: `מסלול הסוחר שלי, בחינם 🎁\nשם ומייל - והמסלול נשלח אליכם 👇\nshirandimor.com/path` },
+    { key: 'path', label: 'בחינם באתר', title: 'מסלול הסוחר שלי: 10 תחנות קצרות, מאפס ועד העסקה הראשונה', sub: 'שם, מייל ונייד - והמסלול אצלכם', caption: `מסלול הסוחר שלי, בחינם 🎁\nשם, מייל ונייד - והמסלול נשלח אליכם 👇\nshirandimor.com/path` },
     // 16.12 (שירן: "מה שמעניין זה איך מתחילים, לא עסקה של 10,000 ₪"): פריט היום מסדרת "איך מתחילים"
     { key: 'series', label: series.theme, title: series.title, sub: series.sub, caption: `${series.title} 👇\n${series.link}` },
     // סטורי נפרד שכולו "להדליק את הפעמון" - בימים א', ג', ה' (כדי שכל מי שהצטרף לאחרונה יראה)
     ...([0, 2, 4].includes(new Date().getDay()) ? [{ key: 'bell', label: 'רגע לפני שממשיכים', title: 'בערוץ ההתראות כבויות. לחיצה על הפעמון למעלה - וכל עדכון מגיע', sub: 'לוקח שנייה', caption: `🔔 לוחצים על הפעמון בראש הערוץ\nככה לא מפספסים עסקה, לייב או עדכון` }] : []),
   ].map((st) => (st.key === 'bell' || st.caption.includes('הפעמון') ? st : { ...st, caption: `${st.caption}\n\n${BELL_LINE}` }));
+  const pickKey = pickKeyOf(stories);
 
   // 17.12 (שירן: "כל הזמן התמונה לסטורי היא עם הרקע שלי, לא חייב תמיד אותו הדבר" + "לא לשכוח להזכיר להפעיל את
   // ההתראות בערוץ"): 5 עיצובים מתחלפים (לפי היום והסטורי, ואפשר "עיצוב אחר"), ובכל תמונה שורת פעמון בתחתית.
@@ -284,7 +287,7 @@ export default function ChannelPage() {
     <CeoShell title="מה מפרסמים היום בערוץ">
       <div style={{ maxWidth: 760 }}>
         <div style={{ ...card, background: ceo.accentSoft, lineHeight: 1.8, fontSize: 14.5 }}>
-          <b>הכול כאן מוכן להעתקה.</b> מעתיקים, מדביקים בערוץ, ומסמנים ✓ - ככה הלוח יודע מה כבר עלה היום.
+          <b>בכל יום רק 2 דברים:</b> עדכון הבוקר ותמונה אחת. מעתיקים, מדביקים בערוץ ומסמנים ✓. כל השאר - רק כשקורה משהו (עסקה, לייב), בתפריט הסגור למטה.
         </div>
 
         <div style={card}>
@@ -306,10 +309,10 @@ export default function ChannelPage() {
         </div>
 
         <div style={card}>
-          <div style={{ fontSize: 17, fontWeight: 800 }}>2. תמונות היום ({stories.filter((x) => !posted.includes(x.key)).length} נשארו)</div>
+          <div style={{ fontSize: 17, fontWeight: 800 }}>2. תמונת היום</div>
           <div style={{ fontSize: 13.5, color: ceo.textSecondary, marginTop: 4, lineHeight: 1.7 }}>לכל תמונה: פוסט בערוץ (📎 בתוך הערוץ) וגם סטטוס אישי (לשונית "עדכונים" ← הסטטוס שלי) - לערוץ עצמו אין סטטוס. מדביקים את הכיתוב מתחת לתמונה (שם הלינק לחיץ).</div>
           <div style={{ display: 'grid', gap: 10, marginTop: 12 }}>
-            {stories.map((st, k) => posted.includes(st.key) ? (
+            {stories.filter((x) => x.key === pickKey).map((st) => ({ st, k: stories.indexOf(st) })).map(({ st, k }) => posted.includes(st.key) ? (
               <div key={st.key} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, borderRadius: 14, padding: '8px 12px', background: ceo.successBg, fontSize: 13.5, color: ceo.textSecondary }}>
                 <span>✓ עלה היום: <b>{st.label}</b></span>
                 <button onClick={() => togglePosted(st.key)} style={{ ...btn('transparent', ceo.textTertiary), padding: '4px 10px', fontSize: 12.5 }}>ביטול</button>
@@ -335,6 +338,9 @@ export default function ChannelPage() {
           </div>
         </div>
 
+        <details style={{ ...card, padding: 0 }}>
+          <summary style={{ padding: 16, fontSize: 16, fontWeight: 800, cursor: 'pointer' }}>כשקורה משהו - עסקה חדשה, עסקה שנסגרה, לייב, פוסט נוסף ▾</summary>
+          <div style={{ padding: '0 12px 12px' }}>
         <div style={card}>
           <div style={{ fontSize: 17, fontWeight: 800 }}>פוסט הצהריים לערוץ · {series.theme}</div>
           <div style={{ fontSize: 13.5, color: ceo.textSecondary, marginTop: 4 }}>סדרת &quot;איך מתחילים&quot; - כל יום נושא אחר: הפחדים, למי זה מתאים, איך קוראים עסקה. בלי סכומי רווח.</div>
@@ -422,6 +428,8 @@ export default function ChannelPage() {
             <button onClick={saveFollowers} style={btn(ceo.accent, '#fff')}>שמירה</button>
           </div>
         </div>
+          </div>
+        </details>
       </div>
       {toast && <div style={{ position: 'fixed', bottom: 24, insetInlineStart: '50%', transform: 'translateX(50%)', background: '#111', color: '#fff', padding: '10px 18px', borderRadius: 10, fontWeight: 700, zIndex: 50 }}>{toast}</div>}
     </CeoShell>
