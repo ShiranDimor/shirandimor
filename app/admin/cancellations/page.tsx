@@ -57,6 +57,11 @@ export default function CancellationsPage() {
   const Row = ({ c }: { c: C }) => {
     const d = days(c.date);
     const urgent = c.status === 'pending' && d <= 1;
+    // 18.12: הודעת שימור מוכנה - שירן לוחצת ושולחת בעצמה מהווטסאפ שלה (רק לינק wa.me, שום חיבור)
+    const ph = (c.phone || members.find((m) => m.id === c.userId)?.phone || '').replace(/\D/g, '');
+    const intl = ph.startsWith('0') ? `972${ph.slice(1)}` : ph;
+    const first = c.name.trim().split(/\s+/)[0] || '';
+    const waText = `היי ${first}, מה שלומך?\nראיתי שביקשת לעצור את המנוי, וזה לגמרי בסדר. רציתי רק לשאול מה לא התאים לך - זה באמת עוזר לי.\nואם זה עניין של זמן או תקציב: אפשר להישאר עוד חודש ב-₪200 במקום ₪400, בלי התחייבות, ולהחליט אחר כך. מה אומר לך?`;
     return (
       <div style={{ display: 'flex', alignItems: 'center', gap: 14, padding: '14px 0', borderTop: `1px solid ${ceo.borderSoft}`, flexWrap: 'wrap' }}>
         <div style={{ width: 56, height: 56, borderRadius: 28, flexShrink: 0, display: 'grid', placeItems: 'center', textAlign: 'center', color: '#fff', background: c.status === 'cancelled' ? '#7A8091' : urgent ? 'linear-gradient(135deg,#FF3E8C,#FF7A45)' : 'linear-gradient(135deg,#7B2FF7,#A23BEA)' }}>
@@ -71,6 +76,7 @@ export default function CancellationsPage() {
         </div>
         {c.status === 'pending' && (
           <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+            {intl.length >= 11 && <a href={`https://wa.me/${intl}?text=${encodeURIComponent(waText)}`} target="_blank" rel="noopener noreferrer" style={{ ...pill('#25D366', '#0B2E17'), textDecoration: 'none' }}>💬 הודעת שימור (₪200)</a>}
             <button disabled={busy} onClick={() => post({ id: c.id, action: 'kept' })} style={pill('#0F9D58', '#fff')}>💚 נשמר</button>
             <button disabled={busy} onClick={() => post({ id: c.id, action: 'cancel' })} style={pill(ceo.surface, ceo.danger, ceo.border)}>ביטל סופית</button>
             <button disabled={busy} onClick={() => post({ id: c.id, action: 'remove' })} title="נרשם בטעות" style={pill('transparent', ceo.textTertiary)}>✕</button>
