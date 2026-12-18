@@ -30,5 +30,22 @@ export async function GET(request: Request) {
     );
     sent++;
   }
-  return NextResponse.json({ ok: true, sent });
+  // 18.12 (שירן: "תזכיר לי לעלות את הבא"): תזכורות מתוזמנות כלליות לשירן - admin_kv 'scheduled-reminders'
+  // = [{id, at (ISO), title, body, url}]. כל תזכורת שהגיע זמנה נשלחת פעם אחת כפוש ונמחקת מהרשימה
+  let reminders = 0;
+  const { data: kv } = await supabaseAdmin.from('admin_kv').select('value').eq('key', 'scheduled-reminders').maybeSingle();
+  let list: { id: string; at: string; title: string; body: string; url?: string }[] = [];
+  try { list = JSON.parse(kv?.value || '[]'); } catch { list = []; }
+  if (list.length) {
+    const due = list.filter((r) => new Date(r.at).getTime() <= now);
+    for (const r of due) {
+      await sendPushToAdmins({ title: r.title, body: r.body, url: r.url || '/admin' }, 'announcement', r.id);
+      reminders++;
+    }
+    if (due.length) {
+      const left = list.filter((r) => new Date(r.at).getTime() > now);
+      await supabaseAdmin.from('admin_kv').upsert({ key: 'scheduled-reminders', value: JSON.stringify(left), updated_at: new Date().toISOString() });
+    }
+  }
+  return NextResponse.json({ ok: true, sent, reminders });
 }
