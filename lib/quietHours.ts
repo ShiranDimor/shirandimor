@@ -17,6 +17,15 @@ export function isQuietAt(d: Date): boolean {
   return hour < QUIET_END_HOUR || hour >= QUIET_START_HOUR;
 }
 
+// 18.12 (שירן): ללקוחות ולידים לא יוצא כלום משישי 15:00 ועד סוף שבת - גם לא תוכן מתוזמן ברשתות
+export function isShabbatAt(d: Date): boolean {
+  const { day, hour } = israelParts(d);
+  return day === 6 || (day === 5 && hour >= 15);
+}
+export function isShabbatNow(): boolean {
+  return isShabbatAt(new Date());
+}
+
 export function isQuietNow(): boolean {
   return isQuietAt(new Date());
 }

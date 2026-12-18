@@ -1,3 +1,4 @@
+import { isQuietNow } from '@/lib/quietHours';
 import { NextResponse } from 'next/server';
 import { supabaseAdmin } from '@/lib/instantLogin';
 import { buildAbandonedEmailHtml } from '@/lib/tradingPlan/emailContent';
@@ -33,6 +34,7 @@ export async function GET(request: Request) {
   if (providedToken !== process.env.CRON_SECRET) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   }
+  if (isQuietNow()) return NextResponse.json({ skipped: 'שעות שקטות (לילה / שישי מ-15:00 / שבת)' });
 
   const apiKey = process.env.RESEND_API_KEY;
 

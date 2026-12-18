@@ -1,3 +1,4 @@
+import { isQuietNow } from '@/lib/quietHours';
 import { supabaseAdmin } from '@/lib/instantLogin';
 import { entitlementOrFilter } from '@/lib/entitlement';
 
@@ -42,6 +43,7 @@ function buildReminderEmail(firstName: string) {
 // push_subscriptions - כלומר מי שלא לחץ מעולם על "הפעלת התראות". לא שולח שוב למי שכבר יש לו
 // מינוי אחד לפחות, גם אם בוטל אח"כ במכשיר מסוים (יש לו עדיין מכשיר אחר פעיל)
 export async function sendPushEnableReminders(): Promise<{ sent: number; skipped: number }> {
+  if (isQuietNow()) return { sent: 0, skipped: 0 }; // 18.12: שעות שקטות
   const apiKey = process.env.RESEND_API_KEY;
   if (!apiKey) throw new Error('RESEND_API_KEY לא מוגדר');
 
