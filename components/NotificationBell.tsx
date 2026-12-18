@@ -111,6 +111,9 @@ export default function NotificationBell() {
   // (עמוד ההתראות, עם שם וטלפון). בעמוד ההתראות עצמו אין צורך בו
   if (!signedIn) {
     if (pathname?.startsWith('/alerts')) return null;
+    // 18.12 (בקר האיכות): בדף התשלום (/subscribe, וגם /trial שמפנה אליו) הפעמון המהבהב יושב על שדה הנייד
+    // בטופס ה-₪1 ומוביל החוצה ל-/alerts - אותה הסחה שבגללה הוא מוסתר ב-/ad. שם המטרה היא אחת: להירשם
+    if (pathname?.startsWith('/subscribe') || pathname?.startsWith('/trial') || pathname?.startsWith('/join')) return null;
     return (
       <a href="/alerts?src=bell" className="notif-bell-btn notif-bell-visitor" aria-label="הפעלת התראות לנייד בחינם" title="הפעלת התראות לנייד בחינם">
         🔔
