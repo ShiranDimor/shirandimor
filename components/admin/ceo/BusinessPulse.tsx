@@ -136,7 +136,6 @@ export default function BusinessPulse({ tasksCount }: { tasksCount?: number | nu
   const goal = (key: string) => m?.goals.find((g) => g.key === key);
   const fmt = (n: number | null | undefined) => (n == null ? '—' : n.toLocaleString('he-IL'));
   const agentsBad = m ? m.agents.filter((a) => a.state === 'error' || a.state === 'late').length : null;
-  const followers = goal('channel_followers');
   const freeSubs = goal('lead_push');
 
   // 18.12 (שירן: "כמנכ"ל של אילון מאסק"): 4 מספרים גדולים למעלה - משלמים מול 100, הכנסה, לידים ועלות, משימות.
@@ -178,7 +177,6 @@ export default function BusinessPulse({ tasksCount }: { tasksCount?: number | nu
         <Tile small label="ביטולים" value={canc ? String(canc.pending) : '—'} sub={canc ? `₪${fmt(canc.atRisk)} בסיכון` : undefined} href="/admin/cancellations" dot={canc ? (canc.pending ? 'watch' : 'ok') : null} />
         <Tile small label="עזיבה ב-30 יום" value={k?.churnPct != null ? `${k.churnPct}%` : '—'} sub={k ? `${k.left30} עזבו` : undefined} href="/admin/member-lifetime" dot={k?.churnPct != null ? (k.churnPct <= 6 ? 'ok' : k.churnPct <= 12 ? 'watch' : 'stuck') : null} />
         <Tile small label="התראות - לא מנויים" value={fmt(freeSubs?.current)} sub={freeSubs ? `יעד ${freeSubs.target}` : undefined} href="/admin/push-subscriptions" />
-        <Tile small label="הערוץ" value={fmt(followers?.current)} sub={followers ? `יעד ${followers.target}` : undefined} href="/admin/channel" />
         <Tile small label="תיק המסחר" value={trades == null ? '—' : String(trades)} sub="עסקאות פתוחות" href="/admin/trades" />
         <Tile small label="הצוות" value={agentsBad == null ? '—' : agentsBad === 0 ? '✓' : String(agentsBad)} sub={agentsBad ? 'לא רצו בזמן' : 'כולם רצים'} href="/admin/agents" dot={agentsBad == null ? null : agentsBad ? 'stuck' : 'ok'} />
       </div>
