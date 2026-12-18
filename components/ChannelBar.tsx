@@ -5,7 +5,7 @@ import { usePathname } from 'next/navigation';
 // פס "ערוץ הווטסאפ החדש" (שירן 15.12.2026): קבוצת הווטסאפ נסגרה ונפתח ערוץ. לינק בלבד - שום חיבור לווטסאפ.
 // בתוך הזרימה של העמוד (לא צף), כדי לא לחסום כפתורים. שירן 15.12: בלי אפשרות לסגור - מוצג תמיד.
 export const CHANNEL_URL = 'https://whatsapp.com/channel/0029Vb9nCc7FSAt9uD2RZN21';
-const HIDE_ON = ['/admin', '/alerts', '/subscribe', '/business', '/dor-english', '/lives', '/path'];
+const HIDE_ON = ['/admin', '/alerts', '/subscribe', '/business', '/dor-english', '/lives', '/path', '/ad', '/trial'];
 
 // 18.12 (תוכנית 30 יום, שירן אישרה): הערוץ = עדכונים, לא שלב במשפך. בעמודי המשפך (בית, מפגשים, מסלול)
 // הפס לא מוצג כדי לא להוציא מבקרים מהאתר לפני שהשאירו פרטים. הערוץ מוצע אחרי ההרשמה (AlertsSignup).

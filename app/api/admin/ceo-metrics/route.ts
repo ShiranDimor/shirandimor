@@ -46,6 +46,8 @@ export async function GET(request: Request) {
   const prev = snaps[snaps.length - 2];
   const paying = cur ? cur.items.filter((i) => Number(i.price) >= 200).length : null;
   const trials = cur ? cur.items.filter((i) => Number(i.price) <= 1).length : null;
+  // 18.12 (תוכנית 30 יום): הרשמות ל-₪1 ב-7 ימים אחרונים - מהאתר, בלי מאנדיי (יעד 6 בשבוע)
+  const trials7 = people.filter((p) => { const s = started(p); return s !== null && s >= now - 7 * DAY && Number(p.monthly_price) <= 1; }).length;
   const mrrSeries = snaps.slice(-8).map((s) => ({ label: `${Number(s.month.slice(5, 7))}/${s.month.slice(2, 4)}`, value: s.mrr }));
 
   // מנויים פעילים לאורך 45 יום (לפי תאריכי הצטרפות/עזיבה)
@@ -208,7 +210,7 @@ export async function GET(request: Request) {
   return NextResponse.json({
     areas,
     lists: { trials_month: joinsMonthList, churn: left30List, paying: trialList },
-    kpi: { leadEmailOnly: leadEmail, pushSubscribers: pushCount.subscribers, mrr: cur?.mrr ?? null, mrrPrev: prev?.mrr ?? null, paying, trials, active: active.length, churnPct, left30, joinsMonth, leads7, leadsPrev7, reachPct },
+    kpi: { leadEmailOnly: leadEmail, pushSubscribers: pushCount.subscribers, mrr: cur?.mrr ?? null, mrrPrev: prev?.mrr ?? null, paying, trials, trials7, active: active.length, churnPct, left30, joinsMonth, leads7, leadsPrev7, reachPct },
     goals, mrrSeries, subsDaily, weekly, leadsDaily, funnel, agents, traffic: traffic || null,
   });
 }
