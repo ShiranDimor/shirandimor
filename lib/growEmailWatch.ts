@@ -87,6 +87,32 @@ function israelDateYMD(d: Date): string {
 // שולף תשלומים מהימים האחרונים (לא רק "מאז הבדיקה הקודמת") - בכוונה, כדי שגם אם הרצה אחת
 // נכשלת/מדולגת, ההרצה הבאה עדיין תראה את אותו תשלום. בטוח לגמרי כי הצעד הבא (הענקת מנוי)
 // בודק בעצמו אם כבר יש חשבון - תשלום שכבר טופל פשוט ידולג, לא ייווצר לו כלום פעמיים
+// חיובים חוזרים בהוראת קבע (כולל החיוב הראשון של ₪400 אחרי חודש ה-₪1) לא שולחים "בוצע תשלום" -
+// רק חשבונית: "חשבונית מס קבלה עבור עסקה NNN" עם "עבור <שם>" בגוף (שם לפעמים בסדר הפוך: "בכר ראובן").
+// בלי זה מנוי שעבר מ-₪1 ל-₪400 נשאר רשום ב-₪1 בלוח ובחישובי ההכנסה (קרה: מוקי הראל, ראובן בכר 17-18.12)
+export async function listRecentGrowInvoiceNames(daysBack = 3): Promise<{ messageId: string; name: string }[] | null> {
+  const accessToken = await getAccessToken();
+  if (!accessToken) return null;
+  const since = new Date(Date.now() - daysBack * 24 * 60 * 60 * 1000);
+  const query = `from:${GROW_SENDER} subject:"חשבונית מס קבלה עבור עסקה" after:${israelDateYMD(since)}`;
+  const listRes = await fetch(`${GMAIL_API}/messages?q=${encodeURIComponent(query)}&maxResults=50`, {
+    headers: { Authorization: `Bearer ${accessToken}` },
+    cache: 'no-store',
+  });
+  if (!listRes.ok) return null;
+  const ids: string[] = ((await listRes.json()).messages || []).map((m: { id: string }) => m.id);
+  const out: { messageId: string; name: string }[] = [];
+  for (const id of ids) {
+    const msgRes = await fetch(`${GMAIL_API}/messages/${id}?format=FULL`, { headers: { Authorization: `Bearer ${accessToken}` }, cache: 'no-store' });
+    if (!msgRes.ok) continue;
+    const body = extractPlainTextBody((await msgRes.json()).payload);
+    const m = body.match(/לצרכי מס[\s|]*עבור\s+([^\n|]+)/);
+    const name = m?.[1]?.trim();
+    if (name && !/שירן דימור/.test(name)) out.push({ messageId: id, name });
+  }
+  return out;
+}
+
 export async function listRecentGrowPayments(daysBack = 3): Promise<GrowEmailPayment[] | null> {
   const accessToken = await getAccessToken();
   if (!accessToken) return null;

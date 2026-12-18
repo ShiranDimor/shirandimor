@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { listRecentGrowPayments } from '@/lib/growEmailWatch';
+import { listRecentGrowPayments, listRecentGrowInvoiceNames } from '@/lib/growEmailWatch';
 import { ensureActiveSubscriberAccount } from '@/lib/subscriberStatus';
 import { sendLoginEmail, supabaseAdmin } from '@/lib/instantLogin';
 import { syncGrowPaymentToMonday, FIRST_MONTH_PRICE } from '@/lib/grow';
@@ -102,5 +102,33 @@ export async function GET(request: Request) {
     }
   }
 
-  return NextResponse.json({ ok: true, checked: payments.length, skipped, recovered, alreadyActive, failed });
+  // מעבר מ-₪1 ל-₪400: חשבונית Grow על שם מנוי פעיל שעדיין רשום ב-₪1 ושעברו לו 25+ יום מההצטרפות =
+  // החיוב הראשון בהוראת הקבע. מעדכנים עלות חודשית 400 באתר ובמאנדיי (בלי לגעת בתאריך ההרשמה)
+  let converted = 0;
+  const invoices = await listRecentGrowInvoiceNames(3).catch(() => null);
+  if (invoices?.length) {
+    const tokens = (s: string) => (s || '').replace(/\(.*?\)/g, ' ').trim().split(/\s+/).filter(Boolean).sort().join(' ');
+    const { data: trials } = await supabaseAdmin
+      .from('profiles')
+      .select('id, full_name, phone, email, subscription_started_at')
+      .eq('subscription_status', 'active')
+      .eq('monthly_price', 1)
+      .lte('subscription_started_at', new Date(Date.now() - 25 * 24 * 3600 * 1000).toISOString());
+    for (const inv of invoices) {
+      if (processedIds.has(inv.messageId)) continue;
+      const hits = (trials || []).filter((p) => tokens(p.full_name || '') === tokens(inv.name));
+      if (hits.length !== 1) continue; // שם לא חד-משמעי - לא מנחשים
+      const p = hits[0];
+      await supabaseAdmin.from('profiles').update({ monthly_price: 400 }).eq('id', p.id).eq('monthly_price', 1);
+      await syncGrowPaymentToMonday({
+        phone: p.phone, email: p.email, fullName: p.full_name, amount: 400, transactionId: null, webhookKey: null,
+      }).catch((e) => console.error('check-grow-emails: נכשל עדכון מאנדיי למעבר ל-400', e));
+      await supabaseAdmin.from('grow_email_recovery_log').insert({
+        message_id: inv.messageId, transaction_id: null, phone: p.phone, name: p.full_name, outcome: 'trial_converted',
+      });
+      converted++;
+    }
+  }
+
+  return NextResponse.json({ ok: true, checked: payments.length, skipped, recovered, alreadyActive, failed, converted });
 }
