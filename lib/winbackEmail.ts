@@ -55,7 +55,7 @@ export async function winbackRecipients(opts: { ignoreWinbackSent?: boolean } = 
         ? await monday(`query ($b: [ID!], $g: [String]) { boards(ids: $b) { groups(ids: $g) { items_page(limit: 500) { cursor items { id name column_values(ids: ["contact_email","contact_phone","status"]) { id text } } } } } }`, { b: [BOARD], g: [gid] })
         : await monday(`query ($c: String!) { next_items_page(limit: 500, cursor: $c) { cursor items { id name column_values(ids: ["contact_email","contact_phone","status"]) { id text } } } }`, { c: cursor });
       const page = first ? data?.data?.boards?.[0]?.groups?.[0]?.items_page : data?.data?.next_items_page;
-      if (!page) throw new Error(`monday: לא הצלחתי לקרוא את הקבוצה ${GROUPS[gid] || gid}`);
+      if (!page) throw new Error(`מאנדיי לא זמין כרגע (כנראה המכסה היומית) - מתחדש בלילה, אין צורך לעשות כלום (${GROUPS[gid] || gid})`);
       for (const it of page.items || []) {
         const v = (k: string) => (it.column_values || []).find((c: { id: string }) => c.id === k)?.text || '';
         items.push({ id: it.id, name: it.name, group: GROUPS[gid] || 'REMOVE', email: v('contact_email'), phone: v('contact_phone'), status: v('status') });
