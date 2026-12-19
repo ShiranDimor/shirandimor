@@ -161,13 +161,21 @@ export async function sendPushToUsers(userIds: string[], payload: PushPayload) {
   await Promise.all(userIds.map((id) => sendPushToUser(id, payload)));
 }
 
-// (כרגע לא בשימוש: שירן 2.12 - התראות אליה יוצאות בכל שעה. התור נשאר למקרה שנרצה בעתיד.)
-// שולח את מה שהמתין בשעות השקטות. נקרא מ-send-scheduled-announcements (כל רבע שעה) מחוץ לשעות השקטות.
+// התור שהסוכנים כותבים אליו (pending_pushes). נקרא מ-send-scheduled-announcements כל רבע שעה.
+// 19.12 (בקר האיכות): התראות לשירן/מנהלות יוצאות בכל שעה, גם בלילה ובשבת (CLAUDE.md: "לשירן עצמה
+// מותר בכל שעה") - קודם הן חיכו עד ראשון 08:00, כך שגם "תקלה דחופה" משישי אחר הצהריים לא הגיעה.
+// התראות למנויים/לידים (למשל תזכורת אישית מסוכן) - עדיין רק מחוץ לשעות השקטות ולשבת.
 // יותר מ-3 התראות ממתינות לאותו אדם - מאוחדות להתראה אחת, כדי לא להציף את הטלפון בבוקר
 export async function flushPendingPushes(): Promise<number> {
-  if (isQuietNow()) return 0;
-  const { data: rows } = await supabaseAdmin.from('pending_pushes').select('id, user_id, payload').is('sent_at', null).order('created_at').limit(200);
-  if (!rows?.length) return 0;
+  const { data: pending } = await supabaseAdmin.from('pending_pushes').select('id, user_id, payload').is('sent_at', null).order('created_at').limit(200);
+  if (!pending?.length) return 0;
+  let rows = pending;
+  if (isQuietNow()) {
+    const { data: admins } = await supabaseAdmin.from('profiles').select('id').eq('role', 'admin');
+    const adminIds = new Set((admins || []).map((a) => a.id));
+    rows = pending.filter((r) => adminIds.has(r.user_id));
+    if (!rows.length) return 0;
+  }
   await supabaseAdmin.from('pending_pushes').update({ sent_at: new Date().toISOString() }).in('id', rows.map((r) => r.id));
   const byUser = new Map<string, PushPayload[]>();
   for (const r of rows) byUser.set(r.user_id, [...(byUser.get(r.user_id) || []), r.payload as PushPayload]);
