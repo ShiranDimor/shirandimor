@@ -29,12 +29,13 @@ export async function GET(request: Request) {
     }
   } catch (e) { console.error('scheduled-reminders', e); }
 
+  // התור של הסוכנים (pending_pushes): לשירן - בכל שעה; למנויים/לידים - רק מחוץ לשעות השקטות
+  // (הסינון בתוך flushPendingPushes). לכן לפני בדיקת השבת למטה
+  const flushed = await flushPendingPushes().catch(() => 0);
+
   // שום דבר לא יוצא בשבת (משישי 15:00 עד סוף שבת, כולל מוצ"ש) - שירן, 1.12. מה שהגיע זמנו
   // בתוך החלון ממתין ויוצא ביום ראשון מ-08:00
-  if (isNotificationHoldWindow()) return NextResponse.json({ ok: true, skipped: 'quiet_hours' });
-
-  // התראות לשירן שהמתינו מהלילה
-  const flushed = await flushPendingPushes().catch(() => 0);
+  if (isNotificationHoldWindow()) return NextResponse.json({ ok: true, skipped: 'quiet_hours', flushed });
 
   const { data: due, error } = await supabaseAdmin
     .from('announcements')
